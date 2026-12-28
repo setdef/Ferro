@@ -8,6 +8,7 @@ require "rubygems/package"
 require "stringio"
 require "tmpdir"
 require_relative "cargo_output"
+require_relative "ferro_gems"
 require_relative "../vendor/patched_crates"
 require_relative "package_check"
 require_relative "precompiled_rubies"
@@ -219,17 +220,22 @@ class PlatformGem
   # dependency on a range of versions, such as a source gem's on rb_sys, is
   # left to RubyGems. Raises Failure when +folder+ lacks one.
   def self.needed(spec, folder, platform)
-    spec.runtime_dependencies.select { |dependency| dependency.requirement.exact? }.flat_map do |dependency|
+    FerroGem.needed_first(:gem) { |file| needed_files((file == :gem) ? spec : Gem::Package.new(file).spec, folder, platform) } - [:gem]
+  end
+
+  # The precompiled gem for +platform+ in +folder+ of each gem that the gem
+  # +spec+ describes itself depends on at an exact version.
+  def self.needed_files(spec, folder, platform)
+    spec.runtime_dependencies.select { |dependency| dependency.requirement.exact? }.map do |dependency|
       version = dependency.requirement.requirements.first.last
       file = File.join(folder, "#{dependency.name}-#{version}-#{platform}.gem")
-      unless File.file?(file)
-        raise Failure, "#{spec.name} #{spec.version} depends on #{dependency.name} #{version}, and #{folder} holds no " \
-          "#{File.basename(file)}"
-      end
+      next file if File.file?(file)
 
-      [*needed(Gem::Package.new(file).spec, folder, platform), file]
-    end.uniq
+      raise Failure, "#{spec.name} #{spec.version} depends on #{dependency.name} #{version}, and #{folder} holds no " \
+        "#{File.basename(file)}"
+    end
   end
+  private_class_method :needed_files
 
   # The gem's platform. A Mac's has no darwin version: RubyGems installs an
   # <tt>arm64-darwin-24</tt> gem only on a Ruby that reports exactly darwin

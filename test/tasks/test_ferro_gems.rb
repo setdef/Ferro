@@ -210,6 +210,28 @@ class TestFerroGems < Minitest::Test
     assert_equal %w[ipaddr socket], pattern.sig_libraries(all)
   end
 
+  # Each gem needs every gem before it, as a gem lists each gem below it in
+  # its needs, so a walk that followed every path from the last would take
+  # twice as long for each gem added, and rake asks for every gem's as it
+  # loads the tasks.
+  def test_a_gem_with_many_needs_reads_the_needs_of_each_gem_once
+    reads = Hash.new(0)
+    names = Array.new(61) { |index| "g#{index}" }
+    counted = Class.new(FerroGem) { define_method(:needs) { super().tap { reads[short_name] += 1 } } }
+    all = names.each_with_index.map { |name, index| counted.new(**gem(short_name: name, needs: names.first(index)).to_h) }
+
+    reads.clear
+
+    assert_equal names, all.last.with_needed(all).map(&:short_name)
+    assert_equal names.to_h { |name| [name, 1] }, reads
+  end
+
+  def test_a_need_that_no_gem_has_the_name_of_is_refused
+    error = assert_raises(KeyError) { gem(needs: %w[nothing]).with_needed([]) }
+
+    assert_includes error.message, "nothing"
+  end
+
   def test_rbs_validate_reads_each_needed_gem_once_before_the_gems_that_need_it
     url = gem(short_name: "url", rbs_libraries: %w[ipaddr])
     pattern = gem(short_name: "urlpattern", needs: %w[url])

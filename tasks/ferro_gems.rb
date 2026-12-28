@@ -205,8 +205,25 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # check this gem's, since its signatures name their types, as
   # ferro-urlpattern's name Ferro::Url::Url.
   def with_needed(all = FERRO_GEMS)
-    needed = needs.flat_map { |short| all.find { |gem| gem.short_name == short }.with_needed(all) }
-    [*needed, self].uniq
+    gems = all.to_h { |gem| [gem.short_name, gem] }.merge(short_name => self)
+    FerroGem.needed_first(short_name) { |short| gems.fetch(short).needs }.map { |short| gems.fetch(short) }
+  end
+
+  # +last+ and everything it needs, each after what it needs itself. The
+  # block answers what one needs, and is asked once for each: a gem lists
+  # every gem below it in its needs, so following every path to a gem would
+  # double the work with each gem added below another.
+  def self.needed_first(last, &needs)
+    seen = Set.new
+    ordered = []
+    visit = lambda do |each|
+      next unless seen.add?(each)
+
+      needs.call(each).each(&visit)
+      ordered << each
+    end
+    visit.call(last)
+    ordered
   end
 
   # The library crates of the gems this gem needs, of +all+, which it

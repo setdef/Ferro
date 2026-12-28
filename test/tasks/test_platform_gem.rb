@@ -306,6 +306,28 @@ class TestPlatformGem < Minitest::Test
     assert_empty PlatformGem.needed(Gem::Package.new(std).spec, File.join(@root, "pkg"), "x64-mingw-ucrt")
   end
 
+  # The file of each package RubyGems reads or builds in this process.
+  PACKAGES_READ = []
+  Gem::Package.singleton_class.prepend(Module.new do
+    def new(file, *)
+      PACKAGES_READ << file
+      super
+    end
+  end)
+
+  # Each gem depends on every gem before it, as a Ferro gem's needs list
+  # each gem below it, so a walk that followed every path from the last
+  # would read twice as many packages for each gem added.
+  def test_the_package_of_each_gem_a_gem_needs_is_read_once
+    names = Array.new(12) { |index| "g#{index}" }
+    files = names.each_with_index.map { |name, index| needed_gem(name, depends: names.first(index)) }
+    spec = Gem::Package.new(files.last).spec
+    PACKAGES_READ.clear
+
+    assert_equal files.first(11), PlatformGem.needed(spec, File.join(@root, "pkg"), Gem::Platform.local)
+    assert_equal files.first(11), PACKAGES_READ.sort_by { |file| files.index(file) }
+  end
+
   def test_a_needed_gem_with_no_precompiled_file_for_the_platform_stops_the_build
     needed_gem("std", platform: "x64-mingw-ucrt")
     spec = Gem::Specification.new do |each|
