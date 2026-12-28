@@ -121,10 +121,19 @@ dependencies = [
 name = "ferro_usage_lib"
 version = "0.13.0"
 dependencies = [
+ "ferro_usage_lib_core",
  "indexmap",
  "magnus",
  "miette",
  "rb-sys",
+ "usage-lib",
+]
+
+[[package]]
+name = "ferro_usage_lib_core"
+version = "0.0.0"
+dependencies = [
+ "miette",
  "tera",
  "usage-lib",
 ]

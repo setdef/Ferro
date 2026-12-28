@@ -36,6 +36,9 @@ use usage::kdl::KdlDocument;
 
 use crate::failure::Failure;
 
+/// An environment an include path is expanded with.
+pub type Env = HashMap<String, String>;
+
 /// Where a read begins, as each entry point of `Spec` gives it.
 pub enum Root<'a> {
     /// `Spec::parse_file`: the file, whose spec is its `#USAGE` comments
@@ -64,11 +67,17 @@ struct Frame {
     next: usize,
 }
 
-/// `Ok` unless the includes of `root` lead back to a file they have begun
-/// to read, which is refused as an `ArgumentError` naming the files in the
-/// cycle. `env` is what `Spec::parse_str_with_path_and_env` expands an
-/// include path with; included files inherit it.
-pub fn refuse(root: &Root<'_>, env: Option<&HashMap<String, String>>) -> Result<(), Failure> {
+/// Refuses the includes of `root` that lead back to a file they have begun to
+/// read.
+///
+/// The refusal is an `ArgumentError` naming the files in the cycle. `env` is
+/// what `Spec::parse_str_with_path_and_env` expands an include path with;
+/// included files inherit it.
+///
+/// # Errors
+///
+/// The `ArgumentError` for a cycle.
+pub fn refuse(root: &Root<'_>, env: Option<&Env>) -> Result<(), Failure> {
     let Some(first) = frame_of_root(root, env) else {
         return Ok(());
     };
@@ -154,7 +163,7 @@ fn kind(path: &Path) -> Kind {
 
 /// The first frame of a walk, or `None` when the root is not a file the walk
 /// can read, or usage-lib's first read of it fails, which it raises itself.
-fn frame_of_root(root: &Root<'_>, env: Option<&HashMap<String, String>>) -> Option<Frame> {
+fn frame_of_root(root: &Root<'_>, env: Option<&Env>) -> Option<Frame> {
     let (name, id, text, file) = match root {
         Root::File(path) => {
             if !matches!(kind(path), Kind::Regular) {
@@ -212,11 +221,7 @@ fn refusal(cycle: &[Frame]) -> Failure {
 /// after them: its parse of the text fails, or an `include` has no `file`
 /// string, an undefined variable, or a relative path with nothing to be
 /// relative to (`src/spec/mod.rs:902-934`).
-fn includes_of(
-    text: &str,
-    file: &Path,
-    env: Option<&HashMap<String, String>>,
-) -> (Vec<PathBuf>, bool) {
+fn includes_of(text: &str, file: &Path, env: Option<&Env>) -> (Vec<PathBuf>, bool) {
     let Ok(document) = text.parse::<KdlDocument>() else {
         return (Vec::new(), true);
     };

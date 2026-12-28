@@ -39,7 +39,6 @@ mod go;
 mod gvl;
 mod held;
 mod help_template;
-mod include_cycle;
 mod macros;
 #[cfg(feature = "manpage")]
 mod manpage;
@@ -53,44 +52,13 @@ mod sdk;
 mod sh;
 mod source_code;
 mod spec;
-mod stack;
 mod std_error;
 
-// The unit tests of cli-help builds make a tera error; others have no use
-// for the crate.
-#[cfg(all(test, not(feature = "cli-help")))]
-use tera as _;
-
-use std::any::Any;
-use std::panic::{self, AssertUnwindSafe};
+use ferro_usage_lib_core::{capture, include_cycle, stack, Panic, FEATURES};
 
 use magnus::{prelude::*, Error, ExceptionClass, RArray, RModule, RString, Ruby, Value};
 
-use crate::failure::Failure;
-
-/// A panic inside usage, with its message.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Panic(pub String);
-
-/// Runs `operation`, catching a panic.
-pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
-    panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
-}
-
-/// The panic a caught payload carries.
-pub(crate) fn panic_of(payload: &Box<dyn Any + Send>) -> Panic {
-    Panic(panic_message(payload.as_ref()))
-}
-
-/// The message a panic carried, worded as Rust's default panic hook words
-/// a payload that is not a string.
-fn panic_message(payload: &(dyn Any + Send)) -> String {
-    payload
-        .downcast_ref::<&str>()
-        .map(|message| (*message).to_owned())
-        .or_else(|| payload.downcast_ref::<String>().cloned())
-        .unwrap_or_else(|| "Box<dyn Any>".to_owned())
-}
+use crate::failure::{Failure, Tagged};
 
 /// Runs `work` under `catch_unwind`, raising the gem's base `Error`,
 /// `usage panicked: ...`, for a panic: for a call that usage cannot fail.
@@ -117,23 +85,6 @@ pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
         Err(error) => error,
     }
 }
-
-/// The features of the gem's `[features]` table (`Cargo.toml`), each with
-/// whether this extension was built with it, for `Ferro::UsageLib::FEATURES`
-/// (`docs/contributors/design/cargo-features.md`, "What the design
-/// accepts"). A test checks the names against the table.
-pub(crate) const FEATURES: [(&str, bool); 7] = [
-    ("docs", cfg!(feature = "docs")),
-    ("markdown", cfg!(feature = "markdown")),
-    ("manpage", cfg!(feature = "manpage")),
-    ("roff", cfg!(feature = "roff")),
-    ("cli-help", cfg!(feature = "cli-help")),
-    ("validation", cfg!(feature = "validation")),
-    (
-        "unstable_choices_env",
-        cfg!(feature = "unstable_choices_env"),
-    ),
-];
 
 /// `Native.binary_copy`: a new binary String with the bytes of `bytes`,
 /// for Ruby to freeze. Ruby's own copies of a whole String (`String.new`
@@ -318,58 +269,4 @@ fn resolve_classes(ruby: &Ruby) {
     let _ = <markdown::RMarkdown as TypedData>::class(ruby);
     #[cfg(feature = "manpage")]
     let _ = <manpage::RManpage as TypedData>::class(ruby);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{capture, Failure, Panic};
-
-    #[test]
-    fn capture_passes_values_through() {
-        assert_eq!(capture(|| 7), Ok(7));
-    }
-
-    #[test]
-    fn capture_turns_panics_into_their_messages() {
-        assert_eq!(
-            capture::<()>(|| panic!("boom")),
-            Err(Panic("boom".to_owned()))
-        );
-        let built = capture::<()>(|| {
-            panic!(
-                "{} {}",
-                std::hint::black_box("bad"),
-                std::hint::black_box(7)
-            )
-        });
-        assert_eq!(built, Err(Panic("bad 7".to_owned())));
-        let other = capture::<()>(|| std::panic::panic_any(7_u8));
-        assert_eq!(other, Err(Panic("Box<dyn Any>".to_owned())));
-    }
-
-    /// `FEATURES` names exactly the features of the `[features]` table in
-    /// the crate's `Cargo.toml`, so a feature added there cannot be
-    /// missing from `Ferro::UsageLib::FEATURES`.
-    #[test]
-    fn features_name_the_cargo_feature_table() {
-        let manifest = include_str!("../Cargo.toml");
-        let table: Vec<&str> = manifest
-            .lines()
-            .skip_while(|line| line.trim() != "[features]")
-            .skip(1)
-            .take_while(|line| !line.starts_with('['))
-            .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim()))
-            .filter(|name| !name.starts_with('#') && !["default", "test-hooks"].contains(name))
-            .collect();
-        let names: Vec<&str> = super::FEATURES.iter().map(|(name, _)| *name).collect();
-        assert_eq!(names, table);
-    }
-
-    #[test]
-    fn a_panic_raises_the_gems_base_error() {
-        let panic = capture::<()>(|| panic!("boom")).unwrap_err();
-        let failure = Failure::panicked(&panic);
-        assert_eq!(failure.path, "Error");
-        assert_eq!(failure.message, "usage panicked: boom");
-    }
 }

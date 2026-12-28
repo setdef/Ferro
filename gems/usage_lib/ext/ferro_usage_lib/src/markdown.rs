@@ -15,9 +15,7 @@
 //! other threads run meanwhile (`gvl.rs`). It calls no Ruby code. The rest
 //! runs no template and holds the GVL.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
-
+use ferro_usage_lib_core::renderer::Rendering;
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, RString, Ruby,
     TryConvert, Value,
@@ -27,63 +25,25 @@ use usage::docs::markdown::{MarkdownRenderer, MarkdownTemplate, MarkdownTheme};
 use crate::failure::classify;
 use crate::model::wrap_in;
 use crate::read::{arg_of, command_of, flag_of, spec_of};
-use crate::stack::{self, Nested};
+use crate::stack::Nested;
 use crate::{gvl, on, settle};
 
 /// `Ferro::UsageLib::Docs::Markdown::MarkdownRenderer`, holding usage's
 /// renderer. A frozen one is shareable: the renderer is `Sync`, and only
 /// its `with_` methods, which Ruby refuses on a frozen object, change it.
+#[derive(Default)]
 #[magnus::wrap(
     class = "Ferro::UsageLib::Docs::Markdown::MarkdownRenderer",
     free_immediately,
     size,
     frozen_shareable
 )]
-pub struct RMarkdown(Mutex<MarkdownRenderer>, AtomicUsize);
-
-/// What Ruby allocates for `dup`, `clone`, and another Ractor's copy, and
-/// `initialize_copy` then replaces: a renderer of an empty spec, a value
-/// usage can make, so no object ever holds none.
-impl Default for RMarkdown {
-    fn default() -> Self {
-        Self(
-            Mutex::new(MarkdownRenderer::new(usage::Spec::default())),
-            AtomicUsize::new(0),
-        )
-    }
-}
-
-impl Drop for RMarkdown {
-    /// The renderer keeps its spec private, so it cannot be taken apart as
-    /// a spec is: one over a deep spec drops on a thread of its own
-    /// (`stack::discard`).
-    fn drop(&mut self) {
-        let levels = *self.1.get_mut();
-        if levels > stack::SHALLOW {
-            let renderer = self.0.get_mut().unwrap_or_else(PoisonError::into_inner);
-            let renderer =
-                std::mem::replace(renderer, MarkdownRenderer::new(usage::Spec::default()));
-            stack::discard(levels, renderer);
-        }
-    }
-}
+pub struct RMarkdown(Rendering<MarkdownRenderer>);
 
 impl RMarkdown {
-    /// The levels the renderer's spec nests.
-    fn levels(&self) -> usize {
-        self.1.load(Ordering::Relaxed)
-    }
-
-    /// The renderer as it is now. No code panics while holding the lock,
-    /// and a render works on a copy, so a poisoned lock holds a whole
-    /// renderer.
-    fn lock(&self) -> MutexGuard<'_, MarkdownRenderer> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
     /// Replaces the renderer with what `change` answers for a copy of it.
     fn change(&self, change: impl FnOnce(MarkdownRenderer) -> MarkdownRenderer) {
-        let mut renderer = self.lock();
+        let mut renderer = self.0.lock();
         let changed = change(renderer.clone());
         *renderer = changed;
     }
@@ -124,10 +84,10 @@ fn new(ruby: &Ruby, class: RClass, spec: Value) -> Result<Obj<RMarkdown>, Error>
     let spec = spec_of(ruby, spec)?;
     let levels = spec.levels();
     let renderer = crate::over(ruby, levels, move || {
-        RMarkdown(
-            Mutex::new(MarkdownRenderer::new((*spec).clone())),
-            AtomicUsize::new(levels),
-        )
+        RMarkdown(Rendering::new(
+            MarkdownRenderer::new((*spec).clone()),
+            levels,
+        ))
     })?;
     wrap_in(ruby, renderer, class)
 }
@@ -137,44 +97,45 @@ fn new(ruby: &Ruby, class: RClass, spec: Value) -> Result<Obj<RMarkdown>, Error>
 fn initialize_copy(ruby: &Ruby, rb_self: Obj<RMarkdown>, other: Value) -> Result<(), Error> {
     rb_self.check_frozen()?;
     let other = <&RMarkdown>::try_convert(other)?;
-    let levels = other.levels();
-    let copy = crate::over(ruby, levels, || other.lock().clone())?;
-    *rb_self.lock() = copy;
-    rb_self.1.store(levels, Ordering::Relaxed);
+    let levels = other.0.levels();
+    let copy = crate::over(ruby, levels, || other.0.lock().clone())?;
+    rb_self.0.replace(copy, levels);
     Ok(())
 }
 
 /// The derived `Debug` (`src/docs/markdown/renderer.rs:114`).
 fn debug(ruby: &Ruby, rb_self: &RMarkdown) -> Result<String, Error> {
-    crate::over(ruby, rb_self.levels(), || format!("{:?}", *rb_self.lock()))
+    crate::over(ruby, rb_self.0.levels(), || {
+        format!("{:?}", *rb_self.0.lock())
+    })
 }
 
 fn with_header_level(ruby: &Ruby, rb_self: &RMarkdown, level: usize) -> Result<(), Error> {
-    crate::over(ruby, rb_self.levels(), || {
+    crate::over(ruby, rb_self.0.levels(), || {
         rb_self.change(|renderer| renderer.with_header_level(level));
     })
 }
 
 fn with_multi(ruby: &Ruby, rb_self: &RMarkdown, index: bool) -> Result<(), Error> {
-    crate::over(ruby, rb_self.levels(), || {
+    crate::over(ruby, rb_self.0.levels(), || {
         rb_self.change(|renderer| renderer.with_multi(index));
     })
 }
 
 fn with_url_prefix(ruby: &Ruby, rb_self: &RMarkdown, prefix: String) -> Result<(), Error> {
-    crate::over(ruby, rb_self.levels(), move || {
+    crate::over(ruby, rb_self.0.levels(), move || {
         rb_self.change(|renderer| renderer.with_url_prefix(prefix));
     })
 }
 
 fn with_html_encode(ruby: &Ruby, rb_self: &RMarkdown, encode: bool) -> Result<(), Error> {
-    crate::over(ruby, rb_self.levels(), || {
+    crate::over(ruby, rb_self.0.levels(), || {
         rb_self.change(|renderer| renderer.with_html_encode(encode));
     })
 }
 
 fn with_link_extension(ruby: &Ruby, rb_self: &RMarkdown, extension: String) -> Result<(), Error> {
-    crate::over(ruby, rb_self.levels(), move || {
+    crate::over(ruby, rb_self.0.levels(), move || {
         rb_self.change(|renderer| renderer.with_link_extension(extension));
     })
 }
@@ -184,7 +145,7 @@ fn with_indented_blocks_to_code_fences(
     rb_self: &RMarkdown,
     fences: bool,
 ) -> Result<(), Error> {
-    crate::over(ruby, rb_self.levels(), || {
+    crate::over(ruby, rb_self.0.levels(), || {
         rb_self.change(|renderer| renderer.with_indented_blocks_to_code_fences(fences));
     })
 }
@@ -194,14 +155,14 @@ fn with_replace_pre_with_code_fences(
     rb_self: &RMarkdown,
     fences: bool,
 ) -> Result<(), Error> {
-    crate::over(ruby, rb_self.levels(), || {
+    crate::over(ruby, rb_self.0.levels(), || {
         rb_self.change(|renderer| renderer.with_replace_pre_with_code_fences(fences));
     })
 }
 
 fn with_theme(ruby: &Ruby, rb_self: &RMarkdown, name: RString) -> Result<(), Error> {
     let theme = theme(ruby, &name.to_string()?)?;
-    crate::over(ruby, rb_self.levels(), || {
+    crate::over(ruby, rb_self.0.levels(), || {
         rb_self.change(|renderer| renderer.with_theme(theme));
     })
 }
@@ -213,20 +174,20 @@ fn with_template(
     source: String,
 ) -> Result<(), Error> {
     let template = template(ruby, &name.to_string()?)?;
-    crate::over(ruby, rb_self.levels(), move || {
+    crate::over(ruby, rb_self.0.levels(), move || {
         rb_self.change(|renderer| renderer.with_template(template, source));
     })
 }
 
 /// `config_page` (`src/docs/markdown/renderer.rs:196-198`).
 fn config_page(ruby: &Ruby, rb_self: &RMarkdown) -> Result<String, Error> {
-    on(ruby, || rb_self.lock().config_page().to_owned())
+    on(ruby, || rb_self.0.lock().config_page().to_owned())
 }
 
 /// `config_page_collision` (`src/docs/markdown/renderer.rs:204-212`).
 fn config_page_collision(ruby: &Ruby, rb_self: &RMarkdown) -> Result<Option<String>, Error> {
     on(ruby, || {
-        rb_self.lock().config_page_collision().map(str::to_owned)
+        rb_self.0.lock().config_page_collision().map(str::to_owned)
     })
 }
 
@@ -240,8 +201,8 @@ fn rendered(
     argument_levels: usize,
     render: impl FnOnce(&MarkdownRenderer) -> Result<String, usage::error::UsageErr> + Send,
 ) -> Result<RArray, Error> {
-    let levels = rb_self.levels().max(argument_levels);
-    let renderer = crate::over(ruby, levels, || rb_self.lock().clone())?;
+    let levels = rb_self.0.levels().max(argument_levels);
+    let renderer = crate::over(ruby, levels, || rb_self.0.lock().clone())?;
     let page = gvl::released(ruby, levels, move || {
         render(&renderer).map_err(|error| classify(&error))
     })?;
@@ -344,43 +305,4 @@ pub fn init(ruby: &Ruby, usage: RModule, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("markdown_theme_debug", function!(theme_debug, 1))?;
     native.define_singleton_method("markdown_theme_default", function!(theme_default, 0))?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use std::sync::atomic::AtomicUsize;
-    use std::sync::Mutex;
-    use std::time::Duration;
-
-    use usage::docs::markdown::MarkdownRenderer;
-
-    use super::RMarkdown;
-    use crate::stack::nested_command;
-
-    /// The renderer keeps its spec private, so usage-lib's `Drop` recurses
-    /// once per level of it. A thread with a 512 KiB stack could not drop a
-    /// renderer over a spec 20,000 levels deep, so the renderer hands it
-    /// to a thread of its own.
-    #[test]
-    fn a_renderer_over_a_deep_spec_drops_on_a_thread_of_its_own() {
-        let mut spec = usage::Spec::default();
-        spec.cmd = nested_command(20_000);
-        // Built on a stack that holds it, since `MarkdownRenderer::new` may recurse.
-        let renderer = crate::stack::deep(move || {
-            RMarkdown(
-                Mutex::new(MarkdownRenderer::new(spec)),
-                AtomicUsize::new(20_000),
-            )
-        })
-        .unwrap();
-        let dropped = std::thread::Builder::new()
-            .stack_size(512 << 10)
-            .spawn(move || drop(renderer))
-            .unwrap()
-            .join();
-        assert!(dropped.is_ok());
-        // The thread that frees the spec is detached: leave it time to
-        // finish, so that a failure there ends this test's process.
-        std::thread::sleep(Duration::from_secs(1));
-    }
 }

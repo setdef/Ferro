@@ -30,15 +30,21 @@ test-hooks = []
 # evaluates an argument's validate= expression, and unstable_choices_env reads
 # choices from the environment.
 default = ["docs"]
-docs = ["usage-lib/docs", "markdown", "manpage", "roff"]
-markdown = ["usage-lib/markdown", "cli-help"]
-manpage = ["usage-lib/manpage", "cli-help"]
-roff = ["usage-lib/roff", "manpage"]
-cli-help = ["usage-lib/cli-help"]
-validation = ["usage-lib/validation"]
-unstable_choices_env = ["usage-lib/unstable_choices_env"]
+docs = ["usage-lib/docs", "markdown", "manpage", "roff", "ferro_usage_lib_core/docs"]
+markdown = ["usage-lib/markdown", "cli-help", "ferro_usage_lib_core/markdown"]
+manpage = ["usage-lib/manpage", "cli-help", "ferro_usage_lib_core/manpage"]
+roff = ["usage-lib/roff", "manpage", "ferro_usage_lib_core/roff"]
+cli-help = ["usage-lib/cli-help", "ferro_usage_lib_core/cli-help"]
+validation = ["usage-lib/validation", "ferro_usage_lib_core/validation"]
+unstable_choices_env = [
+    "usage-lib/unstable_choices_env",
+    "ferro_usage_lib_core/unstable_choices_env",
+]
 
 [dependencies]
+# The native layer's Rust that calls nothing in Ruby, whose tests are Rust
+# tests (gems/usage_lib/docs/contributors/design.md, "The crates").
+ferro_usage_lib_core = { path = "../ferro_usage_lib_core" }
 # usage-lib's default features come from [features] above, so
 # --no-default-features leaves them out. Its miette feature is built in, on
 # the dependency line, so no option leaves it out: it implements miette's
@@ -62,13 +68,6 @@ indexmap = "2.14.2"
 # already.
 magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
-
-[dev-dependencies]
-# Rust's unit tests make the error that only usage-lib's Markdown renderer
-# raises, so they check TeraError in every build that has the class
-# (src/diagnostic.rs and src/std_error.rs, "tera"). Cargo takes the version
-# and features usage-lib's cli-help feature already builds.
-tera = "2"
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

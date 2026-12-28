@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "ferro_usage_lib_core"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# The native layer's Rust that calls nothing in Ruby. The extension links
+# it, and its unit tests build a test binary of their own, which links
+# usage-lib and no Ruby (gems/usage_lib/docs/contributors/design.md, "The
+# crates").
+[lib]
+doctest = false
+
+# The extension's features of the same names turn these on.
+[features]
+default = []
+docs = ["usage-lib/docs", "markdown", "manpage", "roff"]
+markdown = ["usage-lib/markdown", "cli-help"]
+manpage = ["usage-lib/manpage", "cli-help"]
+roff = ["usage-lib/roff", "manpage"]
+cli-help = ["usage-lib/cli-help"]
+validation = ["usage-lib/validation"]
+unstable_choices_env = ["usage-lib/unstable_choices_env"]
+
+# usage-lib with the features the extension asks for, and miette at the
+# version usage-lib locks (gems/usage_lib/docs/contributors/design.md,
+# "Dependencies").
+[dependencies]
+usage-lib = { version = "=7.6.0", default-features = false, features = ["miette"] }
+miette = { version = "7", default-features = false }
+
+[dev-dependencies]
+# The unit tests make the error that only usage-lib's Markdown renderer
+# raises, so they check TeraError in every build that has the class
+# (src/diagnostic.rs and src/std_error.rs, "tera"). Cargo takes the version
+# and features usage-lib's cli-help feature already builds.
+tera = "2"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

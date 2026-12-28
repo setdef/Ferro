@@ -32,22 +32,24 @@ use usage::{Spec, SpecCommand};
 
 use crate::{capture, panic_of, Panic};
 
-/// The stack, in bytes, of the thread each deep call runs on: 32 times
-/// what a Rust program's main thread gets on Linux and macOS, costing
-/// address space until a call touches it. Reading a spec takes about 13 KB
-/// of stack for each level, so a Ruby thread's 1 MiB held about 80 levels;
-/// on this stack a read of 16,000 levels worked on Linux, macOS, and
-/// Windows, and on macOS the process ended with `SIGILL` at 21,875. Most
-/// machines run out of memory first, since a spec's memory grows with the
-/// square of its depth (14.3 GB resident at 16,000 levels on Linux).
+/// The stack, in bytes, of the thread each deep call runs on.
+///
+/// It is 32 times what a Rust program's main thread gets on Linux and macOS,
+/// costing address space until a call touches it. Reading a spec takes about 13
+/// KB of stack for each level, so a Ruby thread's 1 MiB held about 80 levels;
+/// on this stack a read of 16,000 levels worked on Linux, macOS, and Windows,
+/// and on macOS the process ended with `SIGILL` at 21,875. Most machines run
+/// out of memory first, since a spec's memory grows with the square of its
+/// depth (14.3 GB resident at 16,000 levels on Linux).
 pub const STACK_SIZE: usize = 256 << 20;
 
-/// The most levels a spec may nest for a call over it to run on the
-/// calling thread. Starting and joining a thread took 29 microseconds on
-/// Linux, 27 on macOS, and 57 to 61 on Windows, more than a parse, a
-/// `to_s`, or a `debug` of a spec of a few commands (2.5 to 25 microseconds
-/// on Linux), while the deepest of the calls, a render, takes about 80 KB of
-/// the caller's stack at this depth.
+/// The most levels a spec may nest for a call over it to run on the calling
+/// thread.
+///
+/// Starting and joining a thread took 29 microseconds on Linux, 27 on macOS,
+/// and 57 to 61 on Windows, more than a parse, a `to_s`, or a `debug` of a spec
+/// of a few commands (2.5 to 25 microseconds on Linux), while the deepest of
+/// the calls, a render, takes about 80 KB of the caller's stack at this depth.
 pub const SHALLOW: usize = 8;
 
 /// The levels of a call that cannot know how deeply its input nests,
@@ -56,6 +58,10 @@ pub const UNKNOWN: usize = usize::MAX;
 
 /// Runs `work` on a new thread with a `STACK_SIZE` stack and returns its
 /// value, or its panic as `Err(Panic)`.
+///
+/// # Errors
+///
+/// The panic `work` raised.
 pub fn deep<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
     on_stack(STACK_SIZE, work)
 }
@@ -63,6 +69,10 @@ pub fn deep<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
 /// Runs `work`, which recurses once for each of `levels` levels, on the
 /// calling thread when `levels` is `SHALLOW` or less, and otherwise as
 /// `deep` does.
+///
+/// # Errors
+///
+/// The panic `work` raised.
 pub fn over<T: Send>(levels: usize, work: impl FnOnce() -> T + Send) -> Result<T, Panic> {
     if levels <= SHALLOW {
         capture(work)
@@ -187,10 +197,11 @@ pub fn dismantle_output(output: &mut ParseOutput) {
         .for_each(take_apart);
 }
 
-/// Drops `value`, which holds a spec that it keeps private and so cannot
-/// take apart, on a thread with a large stack when the spec nests more than
-/// `SHALLOW` levels, without waiting for it. Where no thread can start, the
-/// value drops here, as it would have.
+/// Drops `value`, which holds a spec that it keeps private.
+///
+/// It cannot be taken apart, so it drops on a thread with a large stack when
+/// the spec nests more than `SHALLOW` levels, without waiting for it. Where no
+/// thread can start, the value drops here, as it would have.
 #[cfg(any(feature = "markdown", feature = "manpage"))]
 pub fn discard<T: Send + 'static>(levels: usize, value: T) {
     if levels <= SHALLOW {
@@ -206,19 +217,42 @@ pub fn discard<T: Send + 'static>(levels: usize, value: T) {
     }
 }
 
-/// `Nested` for a type of usage-lib's that holds no commands. `SpecCommand`
-/// has its own.
-macro_rules! plain_nested {
-    (SpecCommand) => {};
-    ($rust:ident) => {
-        impl $crate::stack::Nested for $rust {}
-    };
+/// The types of usage-lib's that hold no commands, and nest no levels.
+macro_rules! plain {
+    ($($rust:ty),+ $(,)?) => {$(
+        impl Nested for $rust {}
+    )+};
 }
-pub(crate) use plain_nested;
+
+plain!(
+    usage::parse::TokenBinding,
+    usage::spec::cmd::SpecExample,
+    usage::spec::cmd::SpecHeading,
+    usage::spec::config::SpecConfig,
+    usage::spec::config::SpecConfigChoice,
+    usage::spec::config::SpecConfigFile,
+    usage::spec::config::SpecConfigProp,
+    usage::spec::config::SpecConfigSource,
+    usage::spec::flagset::SpecFlagSet,
+    usage::spec::flagset::SpecUse,
+    usage::SpecArg,
+    usage::SpecChoices,
+    usage::SpecClause,
+    usage::SpecComplete,
+    usage::SpecEnv,
+    usage::SpecExitCode,
+    usage::SpecFlag,
+    usage::SpecGroup,
+    usage::SpecMount,
+    usage::SpecOutput,
+    usage::SpecUnknownEnv,
+    usage::SpecView,
+);
 
 /// A command with one subcommand at each of `levels` levels, built without
 /// recursion, for the tests of everything that drops one.
 #[cfg(test)]
+#[must_use]
 pub fn nested_command(levels: usize) -> SpecCommand {
     let mut command = SpecCommand::default();
     for _ in 1..levels {

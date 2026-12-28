@@ -237,8 +237,6 @@ macro_rules! wrapped {
             const CLASS: &'static str = $class;
         }
 
-        crate::stack::plain_nested!($rust);
-
         impl Wraps for $wrapper {
             type Value = $rust;
 
@@ -320,8 +318,6 @@ macro_rules! counted {
         impl Named for $rust {
             const CLASS: &'static str = $class;
         }
-
-        crate::stack::plain_nested!($rust);
 
         impl Wraps for $wrapper {
             type Value = $rust;

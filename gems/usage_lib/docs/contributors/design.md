@@ -13,10 +13,26 @@ The contract is in the RDoc in `sig/`, and each mechanism is explained
 in the comment of the file that holds it: `lib.rs` for the rules every
 native function keeps, `held.rs` and `stack.rs` for how a value is held
 and recursed over, `gvl.rs` for the calls that release the GVL. This
-document holds what no one file can: why the spec model is built on owned
-values, how the gem sorts usage-lib's Cargo features, and what it leaves
-unbound. Citations are `file:line` under `src/` in the usage-lib that
+document holds what no one file can: how the native layer is divided,
+why the spec model is built on owned values, how the gem sorts usage-lib's
+Cargo features, and what it leaves unbound. Citations are `file:line` under `src/` in the usage-lib that
 `Cargo.lock` pins, unless they name another crate.
+
+## The crates
+
+`ext/ferro_usage_lib` is the extension Ruby loads, a `cdylib`, and it holds
+the Rust that handles Ruby values. `ext/ferro_usage_lib_core` holds the Rust
+that calls nothing in Ruby: catching a panic, where a value is held, the
+large stack, the walk that finds an include cycle, the parse, and the
+errors and reports as plain data. A file of one name in both crates holds
+the two halves of one part, and this document names a file without its
+crate.
+
+An extension that links magnus's shared library can't build a Rust test
+binary, since that library leaves Ruby's C API for the process to supply
+(#554). The core has no magnus, so its unit tests, those that drive
+usage-lib's panics among them, stay Rust tests. Test hooks, the other way
+to keep them, would put a native function and a Ruby test behind each.
 
 ## Owned values
 
