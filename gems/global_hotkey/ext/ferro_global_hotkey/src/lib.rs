@@ -30,31 +30,15 @@ mod events;
 mod gvl;
 mod hotkey;
 mod manager;
-mod owned;
 #[cfg(not(any(windows, target_os = "macos")))]
 mod wait_thread;
 
-use std::any::Any;
-use std::panic::{self, AssertUnwindSafe};
-
+pub(crate) use ferro_global_hotkey_core::capture;
+#[cfg(not(windows))]
+pub(crate) use ferro_global_hotkey_core::panic_of;
 use magnus::{function, prelude::*, Error, ExceptionClass, RModule, Ruby};
 
-use crate::error::Failure;
-
-/// A panic inside global-hotkey, with its message.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Panic(pub String);
-
-/// Runs `operation`, catching a panic.
-pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
-    panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
-}
-
-/// Runs `operation` under `catch_unwind`, turning a panic into the base
-/// `Error`, for a function that answers `[:ok, value]` or `[:error, ...]`.
-pub(crate) fn guarded<T>(operation: impl FnOnce() -> Result<T, Failure>) -> Result<T, Failure> {
-    capture(operation).unwrap_or_else(|panic| Err(error::panicked(&panic)))
-}
+use ferro_global_hotkey_core::error::{panicked, Failure};
 
 /// Runs `operation` under `catch_unwind`, raising
 /// `Ferro::GlobalHotkey::Error` for a panic, as `guarded` fails, for a
@@ -63,7 +47,7 @@ pub(crate) fn shielded<T>(
     ruby: &Ruby,
     operation: impl FnOnce() -> Result<T, Error>,
 ) -> Result<T, Error> {
-    capture(operation).unwrap_or_else(|panic| Err(raised(ruby, &error::panicked(&panic))))
+    capture(operation).unwrap_or_else(|panic| Err(raised(ruby, &panicked(&panic))))
 }
 
 /// The exception for `failure`, a panic's: the base
@@ -84,29 +68,16 @@ fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
         .const_get("Error")
 }
 
-/// The panic a caught payload carries.
-pub(crate) fn panic_of(payload: &Box<dyn Any + Send>) -> Panic {
-    Panic(panic_message(payload.as_ref()))
-}
-
-/// The message a panic carried, worded as Rust's default panic hook words
-/// a payload that is not a string.
-fn panic_message(payload: &(dyn Any + Send)) -> String {
-    payload
-        .downcast_ref::<&str>()
-        .map(|message| (*message).to_owned())
-        .or_else(|| payload.downcast_ref::<String>().cloned())
-        .unwrap_or_else(|| "Box<dyn Any>".to_owned())
-}
-
 /// The platform global-hotkey's `platform_impl` was built for
 /// (`src/platform_impl/mod.rs:5-33`). On a target with none of its three
 /// backends, global-hotkey builds a no-op one whose every call answers `Ok`
 /// (`src/platform_impl/no-op.rs`), and this is `linux` there.
 #[cfg(target_os = "macos")]
 const PLATFORM: &str = "macos";
+
 #[cfg(windows)]
 const PLATFORM: &str = "windows";
+
 #[cfg(not(any(target_os = "macos", windows)))]
 const PLATFORM: &str = "linux";
 
@@ -250,50 +221,4 @@ fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
         hooks.define_private_method("carbon_hold", function!(carbon::probe::hold, 1))?;
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{capture, guarded, Panic};
-    use crate::error::Failure;
-
-    #[test]
-    fn capture_passes_values_through() {
-        assert_eq!(capture(|| 7), Ok(7));
-    }
-
-    #[test]
-    fn capture_turns_panics_into_their_messages() {
-        assert_eq!(
-            capture::<()>(|| panic!("boom")),
-            Err(Panic("boom".to_owned()))
-        );
-
-        // A message built at run time is a String payload; literal
-        // arguments would be folded into a &'static str.
-        let built = capture::<()>(|| {
-            panic!(
-                "{} {}",
-                std::hint::black_box("bad"),
-                std::hint::black_box(7)
-            )
-        });
-        assert_eq!(built, Err(Panic("bad 7".to_owned())));
-
-        let other = capture::<()>(|| std::panic::panic_any(7_u8));
-        assert_eq!(other, Err(Panic("Box<dyn Any>".to_owned())));
-    }
-
-    #[test]
-    fn guarded_turns_a_panic_into_the_base_error() {
-        assert_eq!(guarded(|| Ok(7)), Ok(7));
-        assert_eq!(
-            guarded::<()>(|| Err(Failure::new("Error::FailedToRegister", "no"))),
-            Err(Failure::new("Error::FailedToRegister", "no"))
-        );
-        assert_eq!(
-            guarded::<()>(|| panic!("boom")),
-            Err(Failure::new("Error", "global-hotkey panicked: boom"))
-        );
-    }
 }

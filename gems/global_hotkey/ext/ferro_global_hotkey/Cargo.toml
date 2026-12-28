@@ -10,6 +10,10 @@ publish = false
 
 [lib]
 crate-type = ["cdylib"]
+# The Rust that calls nothing in Ruby is ferro_global_hotkey_core, which
+# holds the Rust tests; the gem's Ruby tests load the extension as built.
+test = false
+doctest = false
 
 [dependencies]
 # global-hotkey's features, serde and tracing, are dropped
@@ -22,14 +26,7 @@ global-hotkey = "=0.11.0"
 crossbeam-channel = "0.5"
 magnus = { version = "0.9.4", features = ["rb-sys"] }
 rb-sys = "0.9.130"
-
-[dev-dependencies]
-# keyboard-types' Modifiers gets its FLAGS table from bitflags' Flags
-# trait, which neither keyboard-types nor global-hotkey re-exports; a Rust
-# test reads the real table through it to check Flag#debug
-# (gems/global_hotkey/docs/contributors/design.md, "Builds and dependencies"). The
-# version keyboard-types already locks.
-bitflags = "=2.13.2"
+ferro_global_hotkey_core = { path = "../ferro_global_hotkey_core" }
 
 [features]
 # Hooks the gem's own tests read inside the native layer, such as how many

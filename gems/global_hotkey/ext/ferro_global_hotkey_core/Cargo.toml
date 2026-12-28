@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "ferro_global_hotkey_core"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+publish = false
+
+# The native layer's Rust that calls nothing in Ruby. The extension links
+# it, and its unit tests build a test binary of their own, which links
+# global-hotkey and no Ruby
+# (gems/global_hotkey/docs/contributors/design.md, "The crates").
+[lib]
+doctest = false
+
+[dependencies]
+global-hotkey = "=0.11.0"
+crossbeam-channel = "0.5"
+
+[dev-dependencies]
+# keyboard-types' Modifiers gets its FLAGS table from bitflags' Flags
+# trait, which neither keyboard-types nor global-hotkey re-exports; a Rust
+# test reads the real table through it to check Flag#debug
+# (gems/global_hotkey/docs/contributors/design.md, "Builds and dependencies"). The
+# version keyboard-types already locks.
+bitflags = "=2.13.2"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

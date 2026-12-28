@@ -6,7 +6,7 @@
 # versions this repository tests (docs/contributors/design/repository.md).
 
 [workspace]
-members = ["ext/ferro_global_hotkey"]
+members = ["ext/ferro_global_hotkey", "ext/ferro_global_hotkey_core"]
 exclude = ["vendor"]
 resolver = "2"
 

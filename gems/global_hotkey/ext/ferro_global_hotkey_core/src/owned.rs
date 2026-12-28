@@ -124,6 +124,7 @@ impl<T: Send + 'static> Drop for Owned<T> {
 }
 
 /// Drops every value in the graveyard that is due on the calling thread:
+///
 /// the deferred ones, and those of a thread-bound owner that is the caller.
 /// The graveyard's lock decides which are due, so no two threads drop one
 /// value; each drop runs outside it, under `catch_unwind`.

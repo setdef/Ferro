@@ -17,6 +17,22 @@ leaves open, what the gem leaves to its caller, and what its tests can't
 reach. Citations such as `macos/mod.rs:69-76` are to global-hotkey's
 `src/platform_impl/` at 0.11.0.
 
+## The crates
+
+`ext/ferro_global_hotkey` is the extension Ruby loads, a `cdylib`, and it
+holds the Rust that handles Ruby values. `ext/ferro_global_hotkey_core`
+holds the Rust that calls nothing in Ruby: catching a panic, the failures
+the gem raises, global-hotkey's manager and where it may drop, and the
+waits, Carbon's lock among them. A file of one name in both crates holds
+the two halves of one part, and this document names a file without its
+crate.
+
+An extension that links magnus's shared library can't build a Rust test
+binary, since that library leaves Ruby's C API for the process to supply
+(#554). The core has no magnus, so its unit tests stay Rust tests. Test
+hooks, the other way to keep them, would put a native function and a Ruby
+test behind each.
+
 ## Dropping a manager
 
 The garbage collector frees a manager on whichever thread sweeps it, and
