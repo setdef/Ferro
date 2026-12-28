@@ -26,6 +26,14 @@ module Desktop
   # The variable that lets a test process use the desktop.
   VARIABLE = "FERRO_DESKTOP"
 
+  # The variables of a process that loads a gem's files without using the
+  # desktop: a D-Bus session bus at a path that holds none. Loading one of
+  # ferro-notify_rust's files asks the notification server for its version,
+  # and D-Bus starts a server that is installed and not running, then waits
+  # for it, two minutes on a CI runner with no display for it. With no bus
+  # the request fails at once, and notify-rust answers its default version.
+  NO_BUS = { "DBUS_SESSION_BUS_ADDRESS" => "unix:path=/nonexistent/bus" }.freeze
+
   # Raised where a test outside a desktop run reaches the desktop.
   class Outside < StandardError; end
 

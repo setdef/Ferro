@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "tmpdir"
+require_relative "../../tasks/desktop"
 require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/package_check"
 
@@ -340,6 +341,17 @@ class TestPackageCheck < Minitest::Test
     error = assert_raises(PackageCheck::Failure) { check(target(smoke:)) }
 
     assert_includes error.message, "loaded from the repository instead of the package"
+  end
+
+  # ferro-notify_rust's spec_version.rb asks the notification server for its
+  # version as Ruby loads it, and the check loads every file, so on a CI
+  # runner D-Bus waited 120 s for a server that can't start there.
+  def test_a_package_s_files_and_smoke_script_find_no_session_bus
+    write("fixture/lib/fixture/part.rb", "module Fixture; PART = ENV.fetch('DBUS_SESSION_BUS_ADDRESS'); end\n")
+
+    check
+
+    assert_includes @out.string, "✅ fixture: #{Desktop::NO_BUS.fetch('DBUS_SESSION_BUS_ADDRESS')}"
   end
 
   def test_a_gem_activated_without_being_declared_fails

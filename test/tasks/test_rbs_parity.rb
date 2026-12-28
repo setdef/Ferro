@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "open3"
+require "rbconfig"
 require "tmpdir"
+require_relative "../../tasks/desktop"
 require_relative "../../tasks/rbs_parity"
 
 # A class defined outside the fixture library, which the library reopens.
@@ -515,6 +518,21 @@ class TestRbsParity < Minitest::Test
 
       found = RbsParity.new(sig_dirs: [sig], lib_dirs: [LIB], allowed: ["RbsParityFixture::Leaky"]).violations
       assert_empty found.grep(/which holds what Ruby keeps private/)
+    end
+  end
+
+  # The script loads every file of a gem, and one of ferro-notify_rust's
+  # asks the notification server for its version as Ruby loads it, so on a
+  # CI runner D-Bus waited 120 s for a server that can't start there.
+  def test_the_script_loads_a_gem_s_files_with_no_session_bus
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "asks.rb"), 'warn "bus: #{ENV.fetch(\'DBUS_SESSION_BUS_ADDRESS\')}"')
+
+      output, status = Open3.capture2e({ "DBUS_SESSION_BUS_ADDRESS" => "unix:path=/session/bus" }, RbConfig.ruby,
+        File.expand_path("../../tasks/rbs_parity.rb", __dir__), "--lib", dir)
+
+      assert_predicate status, :success?, output
+      assert_includes output, "bus: #{Desktop::NO_BUS.fetch('DBUS_SESSION_BUS_ADDRESS')}\n"
     end
   end
 end

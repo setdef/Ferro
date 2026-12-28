@@ -524,13 +524,15 @@ class RbsParity
 end
 
 # Run as a script: load every file in the lib dirs but those excluded, the
-# code of a feature the build lacks, then report.
+# code of a feature the build lacks, with no D-Bus session bus
+# (Desktop::NO_BUS), then report.
 #   ruby tasks/rbs_parity.rb --sig gems/arboard/sig --lib gems/arboard/lib \
 #     --native Ferro::Arboard --allow rbs_exceptions.rb \
 #     --exclude-sig gems/arboard/sig/ferro/arboard/linux.rbs \
 #     --exclude-lib gems/usage_lib/lib/ferro/usage_lib/docs.rb
 if $PROGRAM_NAME == __FILE__
   require "optparse"
+  require_relative "desktop"
   require_relative "lint"
 
   options = { sig: [], lib: [], native: [], allow: nil, exclude: [], exclude_lib: [] }
@@ -543,6 +545,7 @@ if $PROGRAM_NAME == __FILE__
     parser.on("--exclude-lib FILE") { |file| options[:exclude_lib] << File.expand_path(file) }
   end.parse!
 
+  ENV.update(Desktop::NO_BUS)
   options[:lib].each { |dir| $LOAD_PATH.unshift(File.expand_path(dir)) }
   options[:lib].each do |dir|
     Dir.glob("**/*.rb", base: dir).sort.map { |file| File.expand_path(file, dir) }

@@ -8,6 +8,7 @@ require "rubygems/package"
 require "stringio"
 require "tmpdir"
 require_relative "../gems/rb_sys/ext/ferro_rb_sys/library_crate"
+require_relative "desktop"
 require_relative "ferro_gems"
 
 # Checks that each gem works once packaged, not just in the repository.
@@ -762,12 +763,12 @@ class PackageCheck
     seen
   end
 
-  # An environment with no Bundler, no repository load path, and a GEM_HOME
-  # of its own. GEM_PATH keeps Ruby's own gem directory for rb_sys and the
+  # An environment with no Bundler, no repository load path, no D-Bus session
+  # bus (Desktop::NO_BUS), and a GEM_HOME of its own. GEM_PATH keeps Ruby's own gem directory for rb_sys and the
   # bundled gems (logger); the scripts reject any gem activated from it that
   # the gem under test does not declare.
   private def isolated_env(home, ruby = Gem.ruby)
-    UNBUNDLED.merge("GEM_HOME" => home, "GEM_PATH" => [home, default_dir(ruby)].join(File::PATH_SEPARATOR))
+    UNBUNDLED.merge(Desktop::NO_BUS, "GEM_HOME" => home, "GEM_PATH" => [home, default_dir(ruby)].join(File::PATH_SEPARATOR))
   end
 
   # +ruby+'s own gem directory, which holds its bundled gems.
