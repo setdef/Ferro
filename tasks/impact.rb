@@ -168,7 +168,6 @@ class Impact
     "tasks/lint.rb" => %w[test steep lint:rbs lint:rust package:check],
     "tasks/memory_limit.rb" => %w[test],
     "tasks/memory_tmpdir.rb" => %w[test],
-    "tasks/needed_releases.rb" => [],
     "tasks/package.rake" => %w[package:check],
     "tasks/package_check.rb" => %w[package:check],
     "tasks/pin_check.rb" => [],
