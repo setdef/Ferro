@@ -323,10 +323,10 @@ once it is compiled, and use no desktop. A check added beside the
 others must keep to that, or it becomes flaky in a way no single run
 shows.
 
-A push that reaches several gems' checks starts a Steep for each of
-them, several at once (`SteepOutput.run_all!`), since each process
-spends its time loading signatures and checks little once it has.
-Three other ways lost. One Steep over every gem, as rake's default task
+The hook runs a Steep for the one gem it checks, with targets for that
+gem and the gems it needs alone (`SteepOutput.gem_run`), since a Steep
+process spends its time loading signatures and checks little once it
+has. Three other ways lost. One Steep over every gem, as rake's default task
 runs it, has each worker load every gem's target, and took 260 to 450 s
 of a hook run that ran every check
 ([#97](https://github.com/setdef/Ferro/issues/97)). One Steep given a
@@ -338,9 +338,9 @@ others may still run.
 
 ### Tests under the hook's load
 
-The hook starts the tooling's shards, the compile of each gem a push
-changes, and those gems' tests, several gems at once, so a test that starts processes runs
-on a busy machine. Such a test starts the narrowest process it can, with
+The hook starts the tooling's shards, the compile of the gem it checks,
+and that gem's tests at once, so a test that starts processes runs on a
+busy machine. Such a test starts the narrowest process it can, with
 `RUBYOPT=--disable-gems` where the child runs only core Ruby; makes what
 it starts from once per class and copies it; ends a wait by the clock,
 well under the watchdog's limit, not after a count of sleeps; checks in

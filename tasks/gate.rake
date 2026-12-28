@@ -85,9 +85,8 @@ namespace :lint do
   desc "Run the pre-push hook's checks that read only what git tracks, for what changed since BASE"
   task :static, [:base] do |_, args|
     checks = HookChecks.new(Impact.between(args[:base], gems: FERRO_GEMS))
-    # One Steep for each gem Steep checks, several at once, since each
-    # spends its time loading signatures, in a process that reads nothing
-    # another writes.
+    # A Steep for each gem the hook checks (at most one), in a process that
+    # reads nothing another writes.
     gems = checks.gems.map(&:short_name)
     runs = gems.map { |gem| SteepOutput.gem_run(gem, jobs: SteepOutput::JOBS) }
     SteepOutput.run_all!(runs, width: SteepOutput.at_once)
