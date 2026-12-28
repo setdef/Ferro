@@ -3,6 +3,7 @@
 require "test_helper"
 require "yaml"
 require_relative "../../tasks/ferro_gems"
+require_relative "../../tasks/gate_part"
 require_relative "../../tasks/macos_checks"
 
 # Tests that each of CI's Linux and Windows gate jobs takes a part of the
@@ -13,33 +14,35 @@ require_relative "../../tasks/macos_checks"
 class TestCiGateParts < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
-  # The gate step's minutes at the usual speed of the runs gate.md's "Parts
-  # of the gate" measured, for each system: compiling what a part takes,
+  # The gate step's minutes in the runs gate.md's "Parts of the gate"
+  # measured, for each system: compiling the gems that a part's gems need,
   # which more parts do not shorten; the tooling's tests, which the parts
-  # share out; and each unit of a part, the repository's checks or one gem.
+  # share out; each gem that only holds a library (FerroGem#library_only?);
+  # and each other gem, or the repository's checks.
   GATE_MINUTES = {
-    "ubuntu-latest" => { compile: 3.6, tooling: 3.0, unit: 2.1 },
-    "windows-latest" => { compile: 8.4, tooling: 18.0, unit: 4.0 },
+    "ubuntu-latest" => { compile: 2.5, tooling: 4.5, library: 0.7, other: 3.1 },
+    "windows-latest" => { compile: 7.5, tooling: 24.0, library: 1.5, other: 5.2 },
   }.freeze
 
-  # The macOS job's minutes at the speed of the runs gate.md's "The macOS
-  # job" measured: for each gem, its compile, tests, Clippy, and packaging
-  # check; for each option set; and for the setup and the tooling's tests.
-  MACOS_MINUTES = { gem: 1.56, set: 4.3, setup: 2.0 }.freeze
+  # The macOS job's minutes in the run gate.md's "The macOS job" measured:
+  # for each gem that only holds a library, its compile, tests, Clippy, and
+  # packaging check; for each other gem; for each option set; and for the
+  # setup and the tooling's tests.
+  MACOS_MINUTES = { library: 0.85, other: 1.55, set: 2.2, setup: 2.0 }.freeze
 
   # How much slower than usual a runner may be, and every job still pass
   # (setdef/Ferro#490).
   SLOWER = 1.7
 
-  # Each platform's precompiled build at the speed of the runs gate.md's
-  # "The precompiled builds" estimates from: minutes for each gem the
+  # Each platform's precompiled build in the runs gate.md's "The precompiled
+  # builds" measured: minutes for each gem of either kind that the
   # choose_gems job lists, and minutes for the job's setup before the build.
   PRECOMPILED_MINUTES = {
-    "x86_64-linux-gnu" => { gem: 0.88, setup: 2.0 },
-    "aarch64-linux-gnu" => { gem: 0.53, setup: 2.0 },
-    "x64-mingw-ucrt" => { gem: 0.65, setup: 5.0 },
-    "aarch64-mingw-ucrt" => { gem: 0.48, setup: 5.0 },
-    "arm64-darwin" => { gem: 0.45, setup: 3.0 },
+    "x86_64-linux-gnu" => { library: 0.25, other: 1.0, setup: 4.0 },
+    "aarch64-linux-gnu" => { library: 0.16, other: 0.6, setup: 3.0 },
+    "x64-mingw-ucrt" => { library: 0.56, other: 1.6, setup: 5.0 },
+    "aarch64-mingw-ucrt" => { library: 0.64, other: 1.65, setup: 5.0 },
+    "arm64-darwin" => { library: 0.33, other: 0.97, setup: 3.0 },
   }.freeze
 
   def setup
@@ -59,19 +62,19 @@ class TestCiGateParts < Minitest::Test
     assert_equal GATE_MINUTES.keys.product(%w[4.0 4.1]).sort, @jobs.map { |job| job.values_at("os", "ruby") }.uniq.sort
   end
 
-  # The system's largest part, on a slow runner, ends within the limit of
-  # the step that runs the gate.
+  # Each part, on a slow runner, ends within the limit of the step that
+  # runs the gate.
   def test_each_part_of_the_gate_ends_within_its_step_s_limit_on_a_slow_runner
-    units = FERRO_GEMS.size + 1
     limit = gate_steps.map { |step| step.fetch("timeout-minutes") }.min
-    @jobs.group_by { |job| job.fetch("os") }.each do |os, jobs|
-      parts = jobs.first.fetch("parts")
-      most = units.fdiv(parts).ceil
-      compile, tooling, unit = GATE_MINUTES.fetch(os).values_at(:compile, :tooling, :unit)
-      minutes = compile + (tooling / parts) + (unit * most)
+    @jobs.uniq { |job| job.values_at("os", "part") }.each do |job|
+      os, index, parts = job.values_at("os", "part", "parts")
+      part = GatePart.new("#{index}/#{parts}", gems: FERRO_GEMS)
+      figures = GATE_MINUTES.fetch(os)
+      minutes = figures.fetch(:compile) + (figures.fetch(:tooling) / parts) + minutes_of(part.gems, figures)
+      minutes += figures.fetch(:other) if part.repository?
 
       assert_operator minutes * SLOWER, :<=, limit,
-        "#{os}'s #{parts} parts take up to #{most} units, #{minutes.round(1)} minutes: add a part " \
+        "#{os}'s part #{index}/#{parts} takes #{part.gems.size} gems, #{minutes.round(1)} minutes: add a part " \
           "(docs/contributors/design/gate.md, \"Parts of the gate\")"
     end
   end
@@ -150,7 +153,7 @@ class TestCiGateParts < Minitest::Test
   def test_the_macos_job_has_room_for_a_run_that_checks_every_gem_on_a_slow_runner
     sets = FERRO_GEMS.reject { |each| MacosChecks::LINKED_ONLY.include?(each.short_name) }
       .sum { |each| each.option_sets_on(MacosChecks::PLATFORM).size }
-    minutes = (MACOS_MINUTES.fetch(:gem) * FERRO_GEMS.size) + (MACOS_MINUTES.fetch(:set) * sets) + MACOS_MINUTES.fetch(:setup)
+    minutes = minutes_of(FERRO_GEMS, MACOS_MINUTES) + (MACOS_MINUTES.fetch(:set) * sets) + MACOS_MINUTES.fetch(:setup)
     step = @gate.fetch("steps").find { |candidate| candidate["run"].to_s.include?("gate:macos") }
 
     assert_operator minutes * SLOWER, :<=, step.fetch("timeout-minutes"),
@@ -168,21 +171,28 @@ class TestCiGateParts < Minitest::Test
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
     listed = workflow.dig("jobs", "choose_gems", "steps").filter_map { |step| step["run"] }.join[/for gem in ([^;]+); do/, 1].split
     job = workflow.dig("jobs", "precompiled")
-    long, short = job.fetch("timeout-minutes").match(/&& (\d+) \|\| (\d+)/).captures.map(&:to_i)
+    assert_match(/\A\$\{\{ startsWith\(matrix\.runner, 'windows'\) && \d+ \|\| \d+ \}\}\z/, job.fetch("timeout-minutes"))
+    long, short = job.fetch("timeout-minutes").scan(/\d+/).map(&:to_i)
     rooms = job.dig("strategy", "matrix", "include").to_h do |entry|
-      [entry.fetch("platform"), (entry.fetch("runner") == "windows-11-arm") ? long : short]
+      [entry.fetch("platform"), entry.fetch("runner").start_with?("windows") ? long : short]
     end
     step = @gate.fetch("steps").find { |candidate| candidate["run"].to_s.include?("gate:macos") }
     rooms["arm64-darwin"] = @gate.fetch("timeout-minutes")[/macos-latest' && (\d+)/, 1].to_i - step.fetch("timeout-minutes")
 
+    gems = FERRO_GEMS.select { |each| listed.include?(each.short_name) }
     assert_equal PRECOMPILED_MINUTES.keys.sort, rooms.keys.sort
     PRECOMPILED_MINUTES.each do |platform, minutes|
-      needed = ((minutes.fetch(:gem) * listed.size) + minutes.fetch(:setup)) * SLOWER
+      needed = (minutes_of(gems, minutes) + minutes.fetch(:setup)) * SLOWER
 
       assert_operator needed, :<=, rooms.fetch(platform),
         "#{platform}'s build of #{listed.size} gems takes #{needed.round(1)} minutes on a slow runner " \
           "(docs/contributors/design/gate.md, \"The precompiled builds\")"
     end
+  end
+
+  # The minutes that +gems+ take by +figures+, by the kind of each.
+  private def minutes_of(gems, figures)
+    gems.sum { |each| figures.fetch(each.library_only? ? :library : :other) }
   end
 
   # The steps of the gate job that run the gate, one for Linux and one for

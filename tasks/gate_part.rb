@@ -5,20 +5,24 @@ require_relative "option_set_check"
 
 # The share of the gate that one of CI's gate jobs takes
 # (docs/contributors/design/gate.md, "Parts of the gate"): with a part
-# INDEX/COUNT, every COUNT-th of the repository's checks and then each gem,
-# from the INDEX-th, dealt as OptionSetCheck.part deals option sets, so a
-# gem joins a part by its place in FERRO_GEMS. With none, all of them.
+# INDEX/COUNT, every COUNT-th of the repository's checks, then each gem that
+# binds its crate's items, and then each that only holds a library
+# (FerroGem#library_only?), from the INDEX-th, dealt as OptionSetCheck.part
+# deals option sets, so a gem joins a part by its place in FERRO_GEMS. With
+# none, all of them.
 class GatePart
   # [text] The part, as INDEX/COUNT with INDEX from 0, or empty for the
   #   whole gate. Anything else raises ArgumentError.
   # [gems] Every gem, in the gate's order.
   def initialize(text, gems:)
-    @units = OptionSetCheck.part([:repository, *gems], text)
+    libraries, others = gems.partition(&:library_only?)
+    @units = OptionSetCheck.part([:repository, *others, *libraries], text)
+    @all = gems
   end
 
   # The gems the part checks, in the gate's order.
   def gems
-    @units - [:repository]
+    @all & @units
   end
 
   # Whether the part runs the checks that read the whole repository once.

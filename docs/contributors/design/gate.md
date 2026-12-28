@@ -705,64 +705,55 @@ share of the gate takes under 26.5 minutes, 45 divided by 1.7, at the
 usual speed, and the steps after it leave the job's 60 minutes the same
 room.
 
-The usual speed is the mean of the two runs that checked every one of 37
-gems after ferro-url and ferro-time came to need other gems
-([52095021292](https://github.com/setdef/Ferro/actions/runs/52095021292)
-at 13d3028e and
-[52103696562](https://github.com/setdef/Ferro/actions/runs/52103696562)
-at f63d5288), with four parts on Linux and five on Windows. The gate step
-of each part took, in minutes, in the first run and then the second:
+The figures come from two runs that checked every gem, 38 at f27fd433
+([52193220076](https://github.com/setdef/Ferro/actions/runs/52193220076))
+and 39 at 79f2bfcd
+([52202502606](https://github.com/setdef/Ferro/actions/runs/52202502606)),
+with four parts on Linux and ten on Windows. The gate step took 7.7 to
+20.2 minutes in a Linux part and 7.3 to 22.6 in a Windows one. A gem
+that only holds a crate for other gems' extensions, as ferro-memchr
+does, took far less than one that binds a crate's items: its tests took
+13 to 18 s on Linux and 44 to 55 s on Windows, where ferro-idna's took
+151 to 189 s and 137 to 255 s. So the figures count the two kinds apart
+(`FerroGem#library_only?`).
 
-| Part | Linux, Ruby 4.0 | Linux, Ruby 4.1 | Windows, Ruby 4.0 | Windows, Ruby 4.1 |
-| - | - | - | - | - |
-| 0 | 24.8 and 29.4 | 21.4 and 20.9 | 34.1 and 22.8 | 32.6 and 20.0 |
-| 1 | 27.3 and 26.8 | 22.3 and 18.6 | past 45 in both | 42.3 and 39.9 |
-| 2 | 21.5 and 20.2 | 24.9 and 24.9 | 34.8 and 36.1 | 29.2 and 22.6 |
-| 3 | 18.9 and 21.9 | 15.4 and 21.7 | 40.2 and 40.2 | 28.5 and 21.8 |
-| 4 | | | 27.7 and 36.1 | 23.8 and 29.8 |
-
-On Linux the Wayland pass then took 2.0 to 8.5 minutes more.
-
-`test/tasks/test_ci_gate_parts.rb` adds up a part's minutes from three
-figures for each system, and fails when the largest part, times 1.7,
-passes the step's limit:
+`test/tasks/test_ci_gate_parts.rb` adds up each part's minutes from four
+figures for each system, and fails when a part, times 1.7, passes the
+step's limit:
 
 | Minutes | Linux | Windows |
 | - | - | - |
-| Compiling what the part takes, which more parts don't shorten | 3.6 | 8.4 |
-| The tooling's tests, which the parts share out | 3.0 | 18.0 |
-| Each unit, the repository's checks or one gem | 2.1 | 4.0 |
+| Compiling the gems a part's gems need, which more parts don't shorten | 2.5 | 7.5 |
+| The tooling's tests, which the parts share out | 4.5 | 24.0 |
+| Each gem that only holds a library | 0.7 | 1.5 |
+| Each other gem, or the repository's checks | 3.1 | 5.2 |
 
-The compile and tooling figures are those of the part with the longest
-mean, part 0 on Linux and part 1 on Windows, and the unit's figure is
-large enough that the sum reaches the mean of every part. A part's compile
-time doesn't follow from the number of gems it compiles: in the first run,
-Windows part 4, which compiles 17 gems on Ruby 4.0, took 8.3 minutes to
-compile them, and part 0, which compiles 25, took 6.2.
-
-Four parts on Linux and ten on Windows hold at most 10 and 4 units each,
-so 39 gems. A gem added past them fails the test, and a system takes one
-more part: one more index in `part` that its excludes leave, and its
-`parts` one higher. No run has had ten parts on Windows, so its figures
-for them are a sum, not a measurement.
+They are large enough that the sum reaches the minutes of every part in
+both runs. A gem added past the room fails the test, whichever kind it
+is, and a system takes one more part: one more index in `part` that its
+excludes leave, and its `parts` one higher. A gem that comes to bind its
+crate's items counts as the other kind from then on.
 
 `GatePart` deals the work out as `OptionSetCheck.part` deals out option
-sets, every COUNT-th unit from the INDEX-th, over the repository's checks
-as one unit and then each gem in `FERRO_GEMS`, so part 0 has the
-repository's checks. The tooling's tests are the exception: each part
-runs the shard of them with its index and count, its `PART` as
-`FERRO_TEST_SHARD` (`Impact::SHARDED`, `TestShard`), since in one part
-they would add all their minutes to it, 18 on Windows.
-`Impact#tasks_for` turns a part into tasks: each check's per-gem task
-for each gem of the part that the check runs for, which is every gem of
-the part where the check runs whole and a full impact runs every check,
-and the tasks that read the whole repository once, in part 0. The parts
-of one impact, over every gem, run what `Impact#tasks` runs and no task
-twice but the tooling's tests, each part its shard
-(`test/tasks/test_impact.rb`, `test/tasks/test_gate_affected.rb`), so a
-new gem joins a part by its place in `FERRO_GEMS`, and `ci.yml` doesn't
-need a list of gems. The Wayland pass on Linux runs the tests of the
-gems of its part that the run tests (`tasks/gate_part.rb`).
+sets, every COUNT-th unit from the INDEX-th, over the repository's
+checks as one unit, then each gem that binds a crate's items, and then
+each that only holds a library, both in the order of `FERRO_GEMS`. So
+part 0 has the repository's checks, no part gets more of the longer gems
+than its share, and adding a library leaves every other kind of gem in
+its part. The tooling's tests are the exception: each part runs the
+shard of them with its index and count, its `PART` as `FERRO_TEST_SHARD`
+(`Impact::SHARDED`, `TestShard`), since in one part they would add all
+their minutes to it, 24 on Windows. `Impact#tasks_for` turns a part into
+tasks: each check's per-gem task for each gem of the part that the check
+runs for, which is every gem of the part where the check runs whole and
+a full impact runs every check, and the tasks that read the whole
+repository once, in part 0. The parts of one impact, over every gem, run
+what `Impact#tasks` runs and no task twice but the tooling's tests, each
+part its shard (`test/tasks/test_impact.rb`,
+`test/tasks/test_gate_affected.rb`), so a new gem joins a part by its
+place in `FERRO_GEMS`, and `ci.yml` doesn't need a list of gems. The
+Wayland pass on Linux runs the tests of the gems of its part that the
+run tests (`tasks/gate_part.rb`).
 
 A part runs each check's per-gem form, as the hook does for a selection,
 and for Steep in every run, where rake's default task runs one RBS
@@ -815,12 +806,19 @@ Five other layouts lost:
   for each system and Ruby, where it holds 29. But each run's jobs, their
   names, and their caches would follow from code in that job, with none
   of them in `ci.yml`, and a cache for each count of parts.
-- **Each gem weighed by its time,** where each counts as one unit.
-  A gem's time doesn't follow from the size of its files: ferro-time has
-  the most test code, about 19,000 lines, and its tests took 55 s on
-  Linux, while ferro-idna's 3,600 lines took 163 s. Times that earlier runs recorded
-  would need a record of each gem kept and read back, as each gem's base
-  is.
+- **Each gem weighed by its time,** beyond its kind. A gem's time doesn't
+  follow from the size of its files: ferro-time has the most test code,
+  about 19,000 lines, and its tests took 55 s on Linux, while ferro-idna's
+  3,600 lines took 163 s. Times that earlier runs recorded would need a
+  record of each gem kept and read back, as each gem's base is.
+- **Fewer checks for a gem that only holds a library.** Its RBS
+  validation and its Steep read only what git tracks, but take a few
+  seconds on each system, too little to pay for a rule that leaves them
+  out. On macOS
+  its tests show what no other system does: the library's install name, and
+  the extension's search path and `-bind_at_load`. And one such gem can't
+  stand for the others, though they differ in little but their names, since
+  its lockfile, features, and paths make the names its dependents import.
 
 A list of gem names in `ci.yml` also lost: a gem added to `FERRO_GEMS`
 would fall out of every part until someone added it there.
@@ -874,17 +872,17 @@ calls for nothing on (setdef/Fledge#307, requirement 17). The job still
 starts, since Cutter counts a skipped job as a failed one.
 
 One job takes a run's every check only macOS can show, so a gem added
-lengthens it. In run 51859414205 the macOS Ruby 4.1 parts took, for 34
-gems, 16.0 minutes to compile, 26.9 to test, 4.9 for Clippy and rustfmt,
-and 5.1 for the packaging checks, about 1.56 minutes a gem, and an
-option set took up to 4.3 ("Option sets in CI"). A run that checks every
-gem takes about 80 minutes there, so the step's limit is 150 minutes,
-room for a runner 1.7 times slower, and the job's 180 adds the
-arm64-darwin build's ("The precompiled builds").
+lengthens it. In run 52193220076 that step took 48.6 minutes for 38 gems
+and two option sets: 10.2 to compile, 23.0 for the tests and RBS parity,
+3.5 for Clippy, 7.6 for the packaging checks, and 4.3 for the sets. That
+is about 0.85 minutes for each gem that only holds a library, 1.55 for
+each other gem, and 2.2 for each set. The step's limit is 110 minutes,
+room for a runner 1.7 times slower, and the job's 180 leaves the
+arm64-darwin build 70 ("The precompiled builds").
 `test/tasks/test_ci_gate_parts.rb` fails when a gem or set added leaves
 less. The limit then rises, or the job's work is cut, since a second
-macOS job is what the rule forbids. Such a run takes about an hour and a
-half of wall-clock, longer than the parts on Linux and Windows.
+macOS job is what the rule forbids. Such a run takes about an hour of
+wall-clock, longer than the parts on Linux and Windows.
 
 `LINKED_ONLY` rests on the crates' source: for each of its gems Cargo
 resolves the same crates on macOS as on Linux, and no code the gem
@@ -924,30 +922,27 @@ minutes with a build. A change that every listed gem's build reads, such
 as one to ferro-std, builds every listed gem on every platform, so each
 build has room for all of them on a runner 1.7 times slower.
 
-The minutes a build takes for each gem come from runs of each platform's
-build. In the scheduled run
-[51971088805](https://github.com/setdef/Ferro/actions/runs/51971088805),
-the six gems listed then, ferro-std, ferro-rb_sys, ferro-url,
-ferro-usage_lib, ferro-kdl, and ferro-dirs, took 7.8 minutes to build on
-x86_64-linux-gnu, 4.7 on aarch64-linux-gnu, 5.1 on x64-mingw-ucrt, and
-about 3.8 on aarch64-mingw-ucrt, the last two with their Cargo caches
-hit, and 6.9 on arm64-darwin in an earlier run. Building those six and
-then all 26 gems listed since #528, each from an empty Cargo folder on
-one build machine of the system, took 131 and 384 s on Linux x86_64, 345
-and 583 s on macOS arm64, and 321 and 1,055 s on Windows x64. Each CI
-figure, scaled by its system's ratio and divided by 26, gives about 0.88
-minutes a gem on x86_64-linux-gnu, 0.53 on aarch64-linux-gnu, 0.65 on
-x64-mingw-ucrt, 0.48 on aarch64-mingw-ucrt, and 0.45 on arm64-darwin.
-The estimate runs high, since CI's six-gem builds predate the Cargo
-folder that the gems of a build share.
+In runs 52193220076 and 52202502606, which built 27 and 28 gems, a gem
+that only holds a library and any other gem took, in minutes on average:
+
+| Platform | Each library | Each other gem |
+| - | - | - |
+| x86_64-linux-gnu | 0.25 | 1.0 |
+| aarch64-linux-gnu | 0.16 | 0.6 |
+| x64-mingw-ucrt | 0.56 | 1.6 |
+| aarch64-mingw-ucrt | 0.64 | 1.65 |
+| arm64-darwin | 0.33 | 0.97 |
+
+The aarch64-mingw-ucrt figures are those of the slower run, and
+arm64-darwin's are from the first alone, since the second's macOS job
+never got a runner.
 
 `test/tasks/test_ci_gate_parts.rb` holds those figures, with a few
 minutes of each job's setup, and fails when the listed gems, at 1.7
 times those figures, leave a build less room than its job has: the
-precompiled job's limit, or what the macOS job's 180 minutes leave after
-its checks' 150. A gem added past the room raises the limit. The x64
-Windows figure is that of a build whose Cargo cache hit; a run that
-changes a lockfile misses it and compiles every crate.
+precompiled job's limit, 120 minutes on Windows and 60 on Linux, or what
+the macOS job's 180 minutes leave after its checks' 110. A gem added
+past the room raises the limit.
 
 ## The Actions caches
 

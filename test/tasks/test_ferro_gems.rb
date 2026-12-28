@@ -226,6 +226,19 @@ class TestFerroGems < Minitest::Test
     assert_equal names.to_h { |name| [name, 1] }, reads
   end
 
+  # CI's figures for how much a job holds count a gem that only holds a
+  # crate for other gems' extensions apart from the others
+  # (docs/contributors/design/gate.md, "Parts of the gate"). Once a gem
+  # binds its crate's items, their Ruby takes more files.
+  def test_a_gem_only_holds_a_library_when_it_has_one_and_no_ruby_but_its_loader_and_version
+    kinds = FERRO_GEMS.to_h { |each| [each.short_name, each.library_only?] }
+
+    assert_equal [true, true], kinds.values_at("memchr", "icu_properties")
+    assert_equal [false, false, false], kinds.values_at("percent_encoding", "url", "tao")
+    refute kinds.fetch("dirs"), "ferro-dirs has two Ruby files, and holds no library for other gems"
+    refute gem(library_crates: { "ext/a" => "ext/a" }).library_only?
+  end
+
   def test_a_need_that_no_gem_has_the_name_of_is_refused
     error = assert_raises(KeyError) { gem(needs: %w[nothing]).with_needed([]) }
 

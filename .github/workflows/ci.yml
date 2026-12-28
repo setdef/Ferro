@@ -501,7 +501,7 @@ jobs:
       # test/tasks/test_ci_gate_parts.rb fails when a gem added leaves less.
       - name: Run the checks only macOS can show
         if: env.CHECKS == 'true' && runner.os == 'macOS'
-        timeout-minutes: 150
+        timeout-minutes: 110
         env:
           A: --verbose
           BASES: ${{ needs.choose_gems.outputs.bases }}
@@ -890,9 +890,10 @@ jobs:
     needs: choose_gems
     if: ${{ !cancelled() && needs.choose_gems.result == 'success' }}
     runs-on: ${{ needs.choose_gems.outputs.gems == '' && 'ubuntu-latest' || matrix.runner }}
-    # Ruby 4.1 on Windows is built from source when its cache misses, as in
-    # the gate's job.
-    timeout-minutes: ${{ matrix.runner == 'windows-11-arm' && 120 || 60 }}
+    # Room for every gem the choose_gems job lists on a runner 1.7 times
+    # slower than usual (docs/contributors/design/gate.md, "The precompiled
+    # builds"); a build on Windows takes about twice as long as on Linux.
+    timeout-minutes: ${{ startsWith(matrix.runner, 'windows') && 120 || 60 }}
     strategy:
       fail-fast: false
       matrix:

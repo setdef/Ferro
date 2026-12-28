@@ -286,6 +286,13 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
       .select { |path| File.file?(File.expand_path("../#{path}", __dir__)) }
   end
 
+  # Whether the gem only holds its crate for other gems' extensions, and
+  # binds none of its items to Ruby yet: it has a library crate, and its
+  # lib/ has only the file that loads the extension and version.rb.
+  def library_only?
+    !library_crates.empty? && Dir.glob("lib/**/*.rb", base: File.expand_path("../#{dir}", __dir__)).size == 2
+  end
+
   # The gem's directory, relative to the repository.
   def dir
     File.join("gems", short_name)

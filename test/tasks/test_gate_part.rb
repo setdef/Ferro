@@ -10,7 +10,12 @@ require_relative "../../tasks/gate_part"
 class TestGatePart < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
-  FakeGem = Data.define(:short_name)
+  # A gem whose name is a capital only holds a crate's library.
+  FakeGem = Data.define(:short_name) do
+    def library_only?
+      short_name.match?(/[A-Z]/)
+    end
+  end
 
   GEMS = %w[a b c d e].map { |name| FakeGem.new(name) }
 
@@ -19,6 +24,20 @@ class TestGatePart < Minitest::Test
 
     assert_equal [%w[c], %w[a d], %w[b e]], parts.map { |part| part.gems.map(&:short_name) }
     assert_equal [true, false, false], parts.map(&:repository?)
+  end
+
+  # The gems that only hold a library come after the others in the deal,
+  # wherever they are among the gems, so no part gets more of the longer
+  # ones than another, and adding a library moves no other kind of gem.
+  def test_the_parts_deal_the_gems_that_only_hold_a_library_last
+    names = lambda do |all|
+      gems = all.map { |name| FakeGem.new(name) }
+      %w[0/3 1/3 2/3].map { |text| GatePart.new(text, gems:).gems.map(&:short_name) }
+    end
+
+    assert_equal [%w[X c], %w[a Y d], %w[b Z e]], names.call(%w[X a Y b Z c d e])
+    assert_equal names.call(%w[X a Y b Z c d e]).map { |part| part.grep(/[a-z]/) },
+      names.call(%w[W X a Y b Z c d V e]).map { |part| part.grep(/[a-z]/) }
   end
 
   def test_no_part_is_the_whole_gate
