@@ -37,7 +37,7 @@ PATH
 PATH
   remote: gems/global_hotkey
   specs:
-    ferro-global_hotkey (0.11.5)
+    ferro-global_hotkey (0.12.0)
       ferro-bytes (= 0.1.0)
       ferro-magnus (= 0.1.0)
       ferro-rb_sys (= 0.1.0)
@@ -662,7 +662,7 @@ CHECKSUMS
   ferro-bytes (0.1.0)
   ferro-dirs (0.2.0)
   ferro-form_urlencoded (0.1.0)
-  ferro-global_hotkey (0.11.5)
+  ferro-global_hotkey (0.12.0)
   ferro-icu_collections (0.1.0)
   ferro-icu_locale_core (0.1.0)
   ferro-icu_properties (0.1.0)

@@ -126,7 +126,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_global_hotkey"
-version = "0.11.5"
+version = "0.12.0"
 dependencies = [
  "crossbeam-channel",
  "ferro_global_hotkey_core",

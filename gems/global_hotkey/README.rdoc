@@ -204,7 +204,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  git "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v0.11.5",
+  git "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v0.12.0",
     glob: "gems/{bytes,global_hotkey,magnus,rb_sys,std}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-global_hotkey"
@@ -251,15 +251,15 @@ from files, download <tt>SHA256SUMS</tt> and the gem file of
 ferro-global_hotkey, print the gem file's SHA-256, and check that it
 matches the gem file's line in <tt>SHA256SUMS</tt>:
 
-  shasum -a 256 ferro-global_hotkey-0.11.5.gem
+  shasum -a 256 ferro-global_hotkey-0.12.0.gem
 
 On Windows, in PowerShell, which prints the hash in capital letters:
 
-  Get-FileHash ferro-global_hotkey-0.11.5.gem
+  Get-FileHash ferro-global_hotkey-0.12.0.gem
 
 Then print the gems it depends on, each with its version:
 
-  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-global_hotkey-0.11.5.gem
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-global_hotkey-0.12.0.gem
 
 Download the gem file of each Ferro gem it names, at that version, into
 the same folder, and check each against the <tt>SHA256SUMS</tt> of its
@@ -267,14 +267,14 @@ release the same way. Then, in that folder and with
 <tt>RUSTUP_TOOLCHAIN</tt> set as for Bundler, run <tt>gem install</tt> on
 the file, which compiles each gem from source:
 
-  gem install ./ferro-global_hotkey-0.11.5.gem
+  gem install ./ferro-global_hotkey-0.12.0.gem
 
 On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
 includes fails while <tt>gem install</tt> builds the gem's reference, so
 the install ends with an error. "Ruby 4.0 and macOS", under
 Documentation, says how to build the reference there:
 
-  gem install --no-document ./ferro-global_hotkey-0.11.5.gem
+  gem install --no-document ./ferro-global_hotkey-0.12.0.gem
 
 Then require it:
 
