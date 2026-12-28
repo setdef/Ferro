@@ -137,7 +137,6 @@ documents list. For regex it:
   between gems.
 - Its extension doesn't mark itself Ractor-safe, since `Native` is all it
   defines.
-- It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's install
   that its build matches the library's.
 - ferro-usage_lib links a copy of regex of its own.

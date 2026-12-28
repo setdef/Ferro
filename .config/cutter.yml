@@ -1088,6 +1088,17 @@ packages:
   - {path: gems/regex/Cargo.lock, kind: Cargo.lock, name: ferro_regex}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-regex}
   - {path: gems/regex/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-regex/v', after: '",'}
+  - {path: gems/regex/README.rdoc, before: 'releases/tag/ferro-regex/v', after: ']'}
+  - {path: gems/regex/README.rdoc, before: 'Linux on x86_64, with glibc  ferro-regex-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/regex/README.rdoc, before: 'Linux on arm64, with glibc   ferro-regex-', after: '-aarch64-linux-gnu.gem'}
+  - {path: gems/regex/README.rdoc, before: 'macOS on arm64               ferro-regex-', after: '-arm64-darwin.gem'}
+  - {path: gems/regex/README.rdoc, before: 'Windows on x64               ferro-regex-', after: '-x64-mingw-ucrt.gem'}
+  - {path: gems/regex/README.rdoc, before: 'Windows on arm64             ferro-regex-', after: '-aarch64-mingw-ucrt.gem'}
+  - {path: gems/regex/README.rdoc, before: 'sha256sum ferro-regex-', after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/regex/README.rdoc, before: 'shasum -a 256 ferro-regex-', after: '-arm64-darwin.gem'}
+  - {path: gems/regex/README.rdoc, before: 'certutil -hashfile ferro-regex-', after: '-x64-mingw-ucrt.gem SHA256'}
+  - {path: gems/regex/README.rdoc, before: "runtime_dependencies' ferro-regex-", after: '-x86_64-linux-gnu.gem'}
+  - {path: gems/regex/README.rdoc, before: 'gem install --local ./ferro-regex-', after: '-x86_64-linux-gnu.gem'}
   - {path: gems/urlpattern/ext/ferro_urlpattern/needs.yml, before: 'ferro-regex: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/urlpattern', before: '      ferro-regex (= ', after: ')'}
 - prefix: ferro-icu_collections/
