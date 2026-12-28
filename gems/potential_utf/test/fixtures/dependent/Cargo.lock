@@ -63,7 +63,7 @@ dependencies = [
 
 [[package]]
 name = "dependent"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "ferro_potential_utf_dylib",
  "ferro_rb_sys_dylib",

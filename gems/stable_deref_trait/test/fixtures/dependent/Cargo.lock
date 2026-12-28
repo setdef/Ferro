@@ -69,7 +69,7 @@ dependencies = [
 
 [[package]]
 name = "dependent"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "ferro_bytes_dylib",
  "ferro_magnus_dylib",
@@ -121,7 +121,7 @@ dependencies = [
 
 [[package]]
 name = "first"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "ferro_stable_deref_trait_dylib",
  "stable_deref_trait",
@@ -291,7 +291,7 @@ checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
 
 [[package]]
 name = "second"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "ferro_stable_deref_trait_dylib",
  "stable_deref_trait",
