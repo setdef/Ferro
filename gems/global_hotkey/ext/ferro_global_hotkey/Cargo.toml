@@ -7,6 +7,7 @@ version = "0.11.5"
 edition = "2021"
 license = "Apache-2.0 OR MIT"
 publish = false
+build = "build.rs"
 
 [lib]
 crate-type = ["cdylib"]
@@ -24,8 +25,15 @@ global-hotkey = "=0.11.0"
 # handler's channel (gems/global_hotkey/docs/contributors/design.md,
 # "Builds and dependencies").
 crossbeam-channel = "0.5"
-magnus = { version = "0.9.4", features = ["rb-sys"] }
-rb-sys = "0.9.130"
+# ferro_magnus_dylib and ferro_rb_sys_dylib are the library crates of
+# ferro-magnus and ferro-rb_sys, which extconf.rb, and the Rakefile in the
+# repository, copy from those gems into ext/, with ferro-bytes's, which
+# magnus's library uses. The extension asks magnus and rb-sys for no
+# feature those libraries lack.
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
+magnus = { version = "=0.9.4", features = ["rb-sys"] }
+rb-sys = "=0.9.130"
 ferro_global_hotkey_core = { path = "../ferro_global_hotkey_core" }
 
 [features]

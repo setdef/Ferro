@@ -123,6 +123,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/dirs', before: '      ferro-bytes (= ', after: ')'}
   - {path: gems/kdl/ext/ferro_kdl/needs.yml, before: 'ferro-bytes: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/kdl', before: '      ferro-bytes (= ', after: ')'}
+  - {path: gems/global_hotkey/ext/ferro_global_hotkey/needs.yml, before: 'ferro-bytes: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/global_hotkey', before: '      ferro-bytes (= ', after: ')'}
 - prefix: ferro-dirs/
   changelog: gems/dirs/CHANGELOG.md
   version-files:
@@ -149,11 +151,12 @@ packages:
   - {path: gems/global_hotkey/ext/ferro_global_hotkey/Cargo.toml, kind: Cargo.toml}
   - {path: gems/global_hotkey/Cargo.lock, kind: Cargo.lock, name: ferro_global_hotkey}
   - {path: Gemfile.lock, kind: Gemfile.lock, name: ferro-global_hotkey}
-  - {path: gems/global_hotkey/README.rdoc, before: 'gem "ferro-global_hotkey", git: "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v', after: '",'}
+  - {path: gems/global_hotkey/README.rdoc, before: 'git "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v', after: '",'}
   - {path: gems/global_hotkey/README.rdoc, before: 'shasum -a 256 ferro-global_hotkey-', after: '.gem'}
   - {path: gems/global_hotkey/README.rdoc, before: 'Get-FileHash ferro-global_hotkey-', after: '.gem'}
-  - {path: gems/global_hotkey/README.rdoc, before: 'gem install ferro-global_hotkey-', after: '.gem'}
-  - {path: gems/global_hotkey/README.rdoc, before: 'gem install --no-document ferro-global_hotkey-', after: '.gem'}
+  - {path: gems/global_hotkey/README.rdoc, before: "runtime_dependencies' ferro-global_hotkey-", after: '.gem'}
+  - {path: gems/global_hotkey/README.rdoc, before: 'gem install ./ferro-global_hotkey-', after: '.gem'}
+  - {path: gems/global_hotkey/README.rdoc, before: 'gem install --no-document ./ferro-global_hotkey-', after: '.gem'}
 - prefix: ferro-idna/
   changelog: gems/idna/CHANGELOG.md
   version-files:
@@ -276,6 +279,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/dirs', before: '      ferro-magnus (= ', after: ')'}
   - {path: gems/kdl/ext/ferro_kdl/needs.yml, before: 'ferro-magnus: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/kdl', before: '      ferro-magnus (= ', after: ')'}
+  - {path: gems/global_hotkey/ext/ferro_global_hotkey/needs.yml, before: 'ferro-magnus: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/global_hotkey', before: '      ferro-magnus (= ', after: ')'}
 - prefix: ferro-notify_rust/
   changelog: gems/notify_rust/CHANGELOG.md
   version-files:
@@ -393,6 +398,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/dirs', before: '      ferro-rb_sys (= ', after: ')'}
   - {path: gems/kdl/ext/ferro_kdl/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/kdl', before: '      ferro-rb_sys (= ', after: ')'}
+  - {path: gems/global_hotkey/ext/ferro_global_hotkey/needs.yml, before: 'ferro-rb_sys: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/global_hotkey', before: '      ferro-rb_sys (= ', after: ')'}
 - prefix: ferro-rfd/
   changelog: gems/rfd/CHANGELOG.md
   version-files:
@@ -551,6 +558,8 @@ packages:
   - {path: Gemfile.lock, below: 'remote: gems/dirs', before: '      ferro-std (= ', after: ')'}
   - {path: gems/kdl/ext/ferro_kdl/needs.yml, before: 'ferro-std: "', after: '"'}
   - {path: Gemfile.lock, below: 'remote: gems/kdl', before: '      ferro-std (= ', after: ')'}
+  - {path: gems/global_hotkey/ext/ferro_global_hotkey/needs.yml, before: 'ferro-std: "', after: '"'}
+  - {path: Gemfile.lock, below: 'remote: gems/global_hotkey', before: '      ferro-std (= ', after: ')'}
 - prefix: ferro-tao/
   changelog: gems/tao/CHANGELOG.md
   version-files:

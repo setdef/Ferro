@@ -10,6 +10,7 @@ require "minitest/autorun"
 require "json"
 require "open3"
 require "rbconfig"
+require "yaml"
 require "tasks/desktop"
 require "tasks/class_lookups"
 require "tasks/data_members"
@@ -45,10 +46,34 @@ module HotkeySuite
   # decides.
   PLATFORM = Ferro::GlobalHotkey.const_get(:PLATFORM)
 
-  # The gem's lib directory, for child processes.
-  LIB = File.expand_path("../lib", __dir__)
+  # The gem's directory.
+  ROOT = File.expand_path("..", __dir__)
 
-  # A child runs outside Bundler: it needs only the gem's lib directory and
+  # The features of the gems the gem requires at exact versions, as
+  # <tt>ferro/std</tt> names ferro-std, in the order needs.yml lists them,
+  # which is the order the gem loads them.
+  NEEDED_FEATURES = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_global_hotkey", "needs.yml")).keys
+    .map { |name| name.sub("-", "/") }.freeze
+
+  # The gem's lib directory, and those of the gems it requires at exact
+  # versions, which it loads first, for child processes.
+  LIBS = [
+    File.join(ROOT, "lib"),
+    *NEEDED_FEATURES.map { |feature| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last) },
+  ].freeze
+
+  # The lib directory of the gem whose feature is +feature+, as
+  # <tt>ferro/std</tt>.
+  def self.lib_of(feature)
+    LIBS.fetch(NEEDED_FEATURES.index(feature) + 1)
+  end
+
+  # The folder the extension loaded from.
+  NATIVE = Ferro::Std.const_get(:DllFolders)
+    .native_folder(File.join(ROOT, "lib", "ferro", "global_hotkey"), "ferro_global_hotkey",
+      $LOAD_PATH.resolve_feature_path("ferro/global_hotkey/ferro_global_hotkey"))
+
+  # A child runs outside Bundler: it needs only the gems' lib directories and
   # Ruby's own libraries.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
     .to_h { |name| [name, nil] }.freeze
@@ -174,7 +199,7 @@ module HotkeySuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    paths = [LIB, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }
+    paths = [*LIBS, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }
     Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, *paths, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close

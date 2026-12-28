@@ -6,10 +6,13 @@
 #++
 
 require "test_helper"
+require "yaml"
 
 # The gem names the global-hotkey it binds in one place a user reads
 # (README), one a tool reads (metadata), and two Cargo reads (manifest,
-# lockfile). They must agree.
+# lockfile), and the releases of the gems it runs on where RubyGems reads
+# them (the gemspec) and where the build reads them (needs.yml). They must
+# agree.
 class TestGem < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
   SPEC = Gem::Specification.load(File.join(ROOT, "ferro-global_hotkey.gemspec"))
@@ -39,6 +42,24 @@ class TestGem < Minitest::Test
     assert_includes readme, "global-hotkey #{locked('global-hotkey')}"
     assert_includes File.read(File.join(ROOT, "lib/ferro/global_hotkey/hotkey/code.rb")),
       "keyboard-types #{locked('keyboard-types')}"
+  end
+
+  # Each needed gem's own version, in the repository beside the gem.
+  def test_the_gem_requires_the_gems_beside_it_exactly
+    needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_global_hotkey", "needs.yml"))
+
+    assert_equal(
+      {
+        "ferro-std" => Ferro::Std::VERSION,
+        "ferro-rb_sys" => Ferro::RbSys::VERSION,
+        "ferro-bytes" => Ferro::Bytes::VERSION,
+        "ferro-magnus" => Ferro::Magnus::VERSION,
+      },
+      needs
+    )
+    needs.each do |name, version|
+      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
+    end
   end
 
   def test_the_gem_takes_global_hotkeys_licenses_and_ruby_4

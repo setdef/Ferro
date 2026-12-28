@@ -33,9 +33,14 @@ mod manager;
 #[cfg(not(any(windows, target_os = "macos")))]
 mod wait_thread;
 
+// rustc links a crate only where the code names it, so naming the dylib
+// crates is what makes rustc take rb-sys, bytes, and magnus from the shared
+// libraries.
 pub(crate) use ferro_global_hotkey_core::capture;
 #[cfg(not(windows))]
 pub(crate) use ferro_global_hotkey_core::panic_of;
+use ferro_magnus_dylib as _;
+use ferro_rb_sys_dylib as _;
 use magnus::{function, prelude::*, Error, ExceptionClass, RModule, Ruby};
 
 use ferro_global_hotkey_core::error::{panicked, Failure};

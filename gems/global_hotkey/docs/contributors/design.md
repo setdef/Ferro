@@ -33,6 +33,14 @@ binary, since that library leaves Ruby's C API for the process to supply
 hooks, the other way to keep them, would put a native function and a Ruby
 test behind each.
 
+The extension runs on the shared libraries of `std`, rb-sys, and magnus,
+with bytes below magnus, so ferro-global_hotkey requires ferro-std,
+ferro-rb_sys, ferro-bytes, and ferro-magnus, and builds as each of those
+gems' design documents lists for a gem that uses it, ferro-magnus's among
+them
+([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
+"A gem that uses ferro-magnus").
+
 ## Dropping a manager
 
 The garbage collector frees a manager on whichever thread sweeps it, and
@@ -188,8 +196,8 @@ before you build" asks of a new dependency.
   `Flags` trait, which neither keyboard-types nor global-hotkey
   re-exports.
 
-The vendored magnus and the Windows build workarounds in `extconf.rb`
-are every gem's
+magnus is ferro-magnus's copy, patched for Ruby 4.1, and the Windows
+build workarounds in `extconf.rb` are every gem's
 ([`repository.md`](../../../../docs/contributors/design/repository.md),
 "Builds").
 

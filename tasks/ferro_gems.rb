@@ -1360,10 +1360,11 @@ FERRO_GEMS = [
     record_number: 25,
     crate: "ext/ferro_global_hotkey",
     extension: "lib/ferro/global_hotkey/ferro_global_hotkey",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::GlobalHotkey",
     platform_sigs: {},
     platform_probe: %(require "ferro/global_hotkey"; print Ferro::GlobalHotkey.const_get(:PLATFORM)),
+    needs: %w[std rb_sys bytes magnus],
     test_hooks: true,
     smoke: <<~RUBY),
       require "ferro/global_hotkey"

@@ -5,6 +5,13 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #++
 
+# The extension runs on the shared library of std that ferro-std puts in
+# the process, and on the ones of rb-sys, bytes, and magnus that
+# ferro-rb_sys, ferro-bytes, and ferro-magnus put there.
+require "ferro/std"
+require "ferro/rb_sys"
+require "ferro/bytes"
+require "ferro/magnus"
 require_relative "global_hotkey/version"
 require "ferro/global_hotkey/ferro_global_hotkey"
 require_relative "global_hotkey/internal/identity"
