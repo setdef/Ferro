@@ -9,10 +9,10 @@ require_relative "impact"
 # a check left out here still runs there.
 #
 # Every push runs the repository's checks, Impact::WHOLE, the tooling's
-# tests among them. Each gem whose folder the push changes gets its own
-# checks, its strict compile, its tests that leave the desktop alone, and
-# its signature, document, and Rust checks, but not the checks of the gems
-# that need it. A gem's desktop tests, its packaging check, and each of its
+# tests among them. One gem whose folder the push changes, the one with the
+# most changed files, gets its own checks, its strict compile, its tests
+# that leave the desktop alone, and its signature, document, and Rust
+# checks, but not the checks of the gems that need it. A gem's desktop tests, its packaging check, and each of its
 # option sets run only when the push changes a file of the gem that the
 # check reads and the others don't. A change to the tooling, to what every
 # gem builds with, or to what Impact can't sort gets the repository's checks
@@ -34,11 +34,14 @@ class HookChecks
     @root = root
   end
 
-  # The gems whose folders the push changes, in the gate's order: the
-  # hook compiles each, runs a Steep for each, and runs each one's tests
-  # that leave the desktop alone.
+  # The gem the hook checks, of those whose folders the push changes: the
+  # one with the most changed files, and of those the first in the gate's
+  # order, or none when the push changes no gem's folder. The hook compiles
+  # it, runs its Steep, and runs its tests that leave the desktop alone.
+  # One gem at most, so that the hook's work doesn't grow with the number
+  # of gems a push changes; CI checks the others.
   def gems
-    @impact.changed_gems
+    @gems ||= @impact.changed_gems.each_with_index.min_by { |gem, index| [-own(gem).size, index] }.then { |pair| pair ? [pair.first] : [] }
   end
 
   # The tasks of Impact::STATIC's checks the hook runs, in the gate's order.
@@ -68,11 +71,16 @@ class HookChecks
   def description
     checked = gems.empty? ? "the repository's checks" : "the checks of #{gems.map(&:short_name).join(' and ')} and the repository's"
     changed = (paths.empty? && @impact.full?) ? "since #{@impact.reason}" : "for #{paths.size} file(s) changed"
-    "#{checked}, #{changed}; CI runs every check the push can affect after it"
+    "#{checked}, #{changed}; CI #{others}runs every check the push can affect after it"
   end
 
   private def paths
     @impact.paths
+  end
+
+  private def others
+    count = @impact.changed_gems.size - gems.size
+    count.positive? ? "checks the #{count} other changed gem(s) and " : ""
   end
 
   private def tasks(checks)

@@ -86,6 +86,20 @@ class TestHookChecks < Minitest::Test
     assert_empty found.option_sets
   end
 
+  # A push that changes many gems checks one in the hook, so that the hook's
+  # work doesn't grow with them: the gem with the most changed files, and
+  # of those the first in the gate's order. CI checks the others.
+  def test_a_push_that_changes_several_gems_checks_the_one_with_the_most_changed_files
+    assert_equal [KDL], checks("gems/url/Cargo.lock", "gems/kdl/Cargo.lock", "gems/kdl/src/lib.rs").gems
+    assert_equal [URL], checks("gems/kdl/Cargo.lock", "gems/urlpattern/Cargo.lock", "gems/url/Cargo.lock").gems
+  end
+
+  def test_the_description_says_ci_checks_the_other_changed_gems
+    assert_equal "the checks of kdl and the repository's, for 3 file(s) changed; " \
+      "CI checks the 1 other changed gem(s) and runs every check the push can affect after it",
+      checks("gems/url/Cargo.lock", "gems/kdl/Cargo.lock", "gems/kdl/src/lib.rs").description
+  end
+
   # Each task runs in one of the hook's two rakes, never in both.
   def test_no_task_runs_in_both_rakes
     found = checks("gems/url/sig/url.rbs")

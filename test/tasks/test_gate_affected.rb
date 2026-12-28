@@ -229,15 +229,14 @@ class TestGateAffected < Minitest::Test
     assert_equal whole.sort, parts.flatten.sort
   end
 
-  # A push that changes several gems' checks runs Steep for each of them at
-  # once, one run for each gem, each with the same command as steep:<gem>
-  # but for the number of its workers, and no task runs one a second time.
-  def test_lint_static_runs_the_steep_runs_of_a_selection_s_gems_together
+  # A push that changes one file in each of two gems runs Steep for the
+  # first in the gate's order alone (HookChecks#gems), with the same command
+  # as steep:<gem> but for the number of its workers, and no task runs one
+  # a second time.
+  def test_lint_static_runs_the_steep_of_the_gem_the_hook_checks
     gems, together, ran = answers.fetch("static_steeps")
-    expected = gems.map { |gem| ["bundle exec steep check --group #{gem} --jobs=2", { "FERRO_STEEP_GEM" => gem }] }
 
-    assert_operator gems.size, :>, 1
-    assert_equal expected, together
+    assert_equal [["bundle exec steep check --group #{gems.first} --jobs=2", { "FERRO_STEEP_GEM" => gems.first }]], together
     assert_empty ran.grep(/\Asteep:(?!no_untyped)/)
   end
 
@@ -309,8 +308,8 @@ class TestGateAffected < Minitest::Test
     assert_empty ran.grep(/\Apackage:check/)
   end
 
-  # The hook checks the gems a push changes, and leaves the gems that need
-  # them, and their packaging, to CI.
+  # The hook checks one gem a push changes, and leaves the others, the
+  # gems that need it, and their packaging to CI.
   def test_a_selection_leaves_the_gems_that_need_a_changed_gem_to_ci
     changed, in_ci, ran = answers.fetch("needed_gem")
     tested = ran.grep(/\Atest:core:.*:beside\z/).map { |name| name.delete_prefix("test:core:").delete_suffix(":beside") }

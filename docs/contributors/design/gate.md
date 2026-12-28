@@ -262,9 +262,12 @@ a check the hook leaves out still runs there:
 - **Every push** runs the repository's checks (`Impact::WHOLE`): the
   tooling's tests, RuboCop on the changed files, the ban on `untyped`,
   RDoc coverage, REUSE, the ban on Clippy allows, and the pin check.
-- **A gem whose folder the push changes** gets its strict compile, its
-  tests that leave the desktop alone, Steep, RBS validation and parity,
-  the document checks, and Clippy and rustfmt.
+- **One gem whose folder the push changes,** the one with the most
+  changed files, and of those the first in the gate's order, gets its
+  strict compile, its tests that leave the desktop alone, Steep, RBS
+  validation and parity, the document checks, and Clippy and rustfmt.
+  CI checks every other gem the push changes, so the hook's work stays
+  the same whether a push changes one gem or twenty.
 - **A gem's desktop tests, packaging check, and option sets** run only
   when the push changes a file of the gem that the check reads and the
   gem's other checks don't: a file in its `test/desktop/`; its gemspec or
@@ -287,6 +290,15 @@ push waiting minutes: a tooling change that ran every gem's checks took
 - **A rule of `Impact` for each kind of tooling change.** A rule can
   narrow a change to the checks whose code it holds, but such a change
   still runs that check for every gem.
+- **Every gem whose folder the push changes.** A push that moved
+  memchr in about 20 gems' lockfiles compiled and tested each of them,
+  and its hook took 261 s.
+- **Every changed gem up to a limit, and none past it.** A push just past
+  the limit would learn nothing about its gems before it lands, and one
+  just under it would still take several gems' time.
+- **The first changed gem in the gate's order.** For a push that edits
+  one gem and touches others' lockfiles, it can check a gem whose only
+  change is its lockfile and leave the edited gem to CI.
 - **The tests on Ruby 4.0 beside the gate,** in a second checkout.
   They ran the tooling's tests, which every push starts, a second time on
   the same processors, and compiled every changed gem a second time, where

@@ -285,7 +285,9 @@ Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: 
 ran.clear
 Rake::Task.tasks.each(&:reenable)
 Rake::Task["gate:affected"].invoke("base")
-answers["needed_gem"] = [[needed, needs_most].map(&:short_name), Impact.between("base", gems: FERRO_GEMS).gems.map(&:short_name), ran.dup]
+# The hook checks one of a push's changed gems (HookChecks#gems).
+hooked = -> { HookChecks.new(Impact.between("base", gems: FERRO_GEMS)).gems.map(&:short_name) }
+answers["needed_gem"] = [hooked.call, Impact.between("base", gems: FERRO_GEMS).gems.map(&:short_name), ran.dup]
 # What gate:affected runs for a push that changes those two gems' gemspecs.
 Impact.define_singleton_method(:between) do |_base, gems:, **|
   Impact.new(paths: [needed, needs_most].map { |gem| "#{gem.dir}/#{gem.name}.gemspec" }, gems:)
@@ -293,7 +295,7 @@ end
 ran.clear
 Rake::Task.tasks.each(&:reenable)
 Rake::Task["gate:affected"].invoke("base")
-answers["two_gemspecs"] = [[needed, needs_most].map(&:short_name), ran.dup]
+answers["two_gemspecs"] = [hooked.call, ran.dup]
 # What gate:affected runs for a push that changes the files of the gem
 # that needs the most gems alone.
 needy = FERRO_GEMS.max_by { |gem| gem.with_needed.size }
@@ -302,8 +304,8 @@ ran.clear
 Rake::Task.tasks.each(&:reenable)
 Rake::Task["gate:affected"].invoke("base")
 answers["needy_gem"] = [needy.short_name, ran.dup]
-# What lint:static runs for a push that changes the RBS of the first
-# gem and of the last.
+# What lint:static runs for a push that changes a file of the first gem
+# and one of the last.
 pair = [FERRO_GEMS.first, FERRO_GEMS.last]
 Impact.define_singleton_method(:between) { |_base, gems:, **| Impact.new(paths: pair.map { |gem| "#{gem.dir}/x" }, gems:) }
 ran.clear
