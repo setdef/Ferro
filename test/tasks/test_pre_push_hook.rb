@@ -346,18 +346,6 @@ class TestPrePushHook < Minitest::Test
     refute_includes gate_env.keys, "WAYLAND_DISPLAY"
   end
 
-  # The tooling's tests read the repository's tags (test_changelog_links.rb),
-  # which a checkout on a build machine lacks. The hook marks its run, so
-  # that test fails there where it would otherwise skip, and names the remote
-  # the push goes to, which tasks/setup.rb fetches the tags from.
-  def test_the_hook_marks_its_run_and_names_the_remote_for_setup
-    output, status = push("refs/heads/trunk #{@first} refs/heads/trunk #{ZERO}")
-
-    assert_predicate status, :success?, output
-    assert_equal "1", gate_env["FERRO_PRE_PUSH"]
-    assert_equal "origin", gate_env["FERRO_PUSH_REMOTE"]
-  end
-
   # bin/linux-env brings ci.yml's packages where the system lacks them.
   def test_on_linux_the_gate_runs_through_bin_linux_env
     as_linux

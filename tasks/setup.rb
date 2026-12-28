@@ -40,11 +40,6 @@ require_relative "../vendor/patched_crates"
 # in vendor/"), where a clone made without --recurse-submodules lacks
 # them.
 #
-# It fetches the repository's release tags, which the tooling's
-# tests read (test/tasks/test_changelog_links.rb) and a checkout on a
-# build machine lacks. The test fails rather than skips without them under
-# the hook or CI, so a dead link cannot reach trunk unseen.
-#
 # Adapted from Tokra's tasks/setup.rb (setdef/Tokra, plans 073 and 074).
 #
 # === Example
@@ -149,11 +144,7 @@ class Setup
     exec "$hook" "$@"
   STUB
 
-  # The repository, which the tags come from where the checkout has no
-  # remote of its own, as a build machine's may not.
-  URL = "https://github.com/setdef/Ferro.git"
-
-  # How long, in seconds, the fetch of the tags may take.
+  # How long, in seconds, the checkout of the submodules may take.
   FETCH_TIMEOUT = 120
 
   USAGE = "usage: bin/setup [--gate]"
@@ -182,7 +173,6 @@ class Setup
     end
 
     locked { install_tools }
-    fetch_tags
     check_out_submodules
     install_bundle
     set_up_a_clone unless gate
@@ -333,31 +323,6 @@ class Setup
     return if shown[/^Version: (\S+)/, 1] == version
 
     mise("python", "-m", "pip", "install", "--quiet", requirement)
-  end
-
-  # The remote the push goes to, which the hook names in FERRO_PUSH_REMOTE,
-  # if the checkout has it; else origin; else the repository's URL. A
-  # name the checkout does not have is never fetched from, since it may be
-  # a URL that holds a credential, which would then be printed.
-  private def tags_source
-    remotes = probe("git", "remote").split
-    pushed = @env["FERRO_PUSH_REMOTE"].to_s
-    return pushed if remotes.include?(pushed)
-
-    remotes.include?("origin") ? "origin" : URL
-  end
-
-  # Fetches every tag, so the test of the CHANGELOGs' links has them. It
-  # says what it fetches, never asks for a password, and gives up after
-  # FETCH_TIMEOUT. A fetch that fails does not stop setup: a checkout that
-  # has the tags already goes on, and one that has none fails the test that
-  # needs them, which says so.
-  private def fetch_tags
-    source = tags_source
-    @err.puts "setup: fetching the tags from #{source} (git fetch, at most #{FETCH_TIMEOUT} s), for the tests of the CHANGELOGs' links"
-    status = @runner.stream("git", "fetch", "--quiet", "--force", "--no-write-fetch-head", source, "+refs/tags/*:refs/tags/*",
-      chdir: @root, env: { "GIT_TERMINAL_PROMPT" => "0" }, timeout: FETCH_TIMEOUT)
-    @err.puts "setup: could not fetch the tags from #{source} (status #{status}); the tests of the CHANGELOGs' links skip or fail without them" unless status.zero?
   end
 
   # Checks out the patched crates' submodules where this checkout cannot

@@ -49,7 +49,7 @@ class TestSetup < Minitest::Test
   # as it is told, with success and no output where it is told nothing. Git
   # runs for real, in the test's repository, which is where the stub is.
   class Recorder
-    attr_reader :calls, :envs, :fetches, :submodule_updates
+    attr_reader :calls, :envs, :submodule_updates
 
     def initialize(git)
       @git = git
@@ -57,20 +57,12 @@ class TestSetup < Minitest::Test
       @envs = {}
       @answers = {}
       @hooks = {}
-      @fetches = []
-      @fetch_status = 0
       @submodule_updates = []
       @submodule_status = 0
     end
 
-    # Makes every `git fetch` end with +status+. Fetches are recorded, not
-    # run: the tests make no network request.
-    def fetch_ends_with(status)
-      @fetch_status = status
-    end
-
     # Makes every `git submodule update` end with +status+. Each is
-    # recorded, not run, as a fetch is.
+    # recorded, not run: the tests make no network request.
     def submodule_update_ends_with(status)
       @submodule_status = status
     end
@@ -93,10 +85,6 @@ class TestSetup < Minitest::Test
     end
 
     def stream(*argv, chdir:, env: {}, timeout: nil)
-      if argv.first(2) == %w[git fetch]
-        @fetches << { argv:, env:, timeout: }
-        return @fetch_status
-      end
       if argv.first(3) == %w[git submodule update]
         @submodule_updates << { argv:, env:, timeout: }
         return @submodule_status
@@ -327,7 +315,7 @@ class TestSetup < Minitest::Test
     assert_equal 0, status, @err.string
     assert_equal ["mise ls --missing", "mise x -- python -m pip show reuse", "mise x -- bin/linux-env bundle check"], calls
     assert_empty @out.string
-    assert_equal ["setup: fetching the tags from #{FERRO_URL}"], @err.string.lines(chomp: true).map { |line| line[/\A.*?#{Regexp.escape(FERRO_URL)}/] }
+    assert_empty @err.string
   end
 
   # A bundle that is not complete is installed, which a changed
@@ -845,77 +833,6 @@ class TestSetup < Minitest::Test
     assert_equal 128, run_setup({}, "--gate")
     assert_includes @err.string, "git submodule update --init failed with status 128"
     refute_includes calls, "mise x -- bin/linux-env bundle install"
-  end
-
-  TAGS = "+refs/tags/*:refs/tags/*"
-  FERRO_URL = "https://github.com/setdef/Ferro.git"
-
-  def fetch_from(remote)
-    ["git", "fetch", "--quiet", "--force", "--no-write-fetch-head", remote, TAGS]
-  end
-
-  # The tooling's tests check each CHANGELOG's links against the tags
-  # (test_changelog_links.rb), and a checkout on a build machine has none.
-  def test_it_fetches_the_tags_from_origin
-    git("remote", "add", "origin", "https://example.com/mirror.git")
-
-    assert_equal 0, run_setup({}, "--gate"), @err.string
-    assert_equal [fetch_from("origin")], recorder.fetches.map { |fetch| fetch[:argv] }
-  end
-
-  def test_with_no_origin_it_fetches_the_tags_from_the_repositorys_url
-    assert_equal 0, run_setup({}, "--gate"), @err.string
-    assert_equal [fetch_from(FERRO_URL)], recorder.fetches.map { |fetch| fetch[:argv] }
-  end
-
-  def test_it_fetches_from_the_remote_the_push_goes_to
-    git("remote", "add", "origin", "https://example.com/mirror.git")
-    git("remote", "add", "upstream", "https://example.com/upstream.git")
-
-    run_setup({ "FERRO_PUSH_REMOTE" => "upstream" }, "--gate")
-
-    assert_equal [fetch_from("upstream")], recorder.fetches.map { |fetch| fetch[:argv] }
-  end
-
-  def test_a_push_remote_that_is_not_a_configured_remote_is_not_fetched_from
-    git("remote", "add", "origin", "https://example.com/mirror.git")
-
-    run_setup({ "FERRO_PUSH_REMOTE" => "https://user:secret@example.com/x.git" }, "--gate")
-
-    assert_equal [fetch_from("origin")], recorder.fetches.map { |fetch| fetch[:argv] }
-    refute_includes @err.string, "secret"
-  end
-
-  def test_it_says_on_standard_error_what_it_fetches
-    run_setup({}, "--gate")
-
-    assert_includes @err.string, "fetching the tags from #{FERRO_URL}"
-  end
-
-  def test_the_fetch_has_a_time_limit_and_never_asks_for_a_password
-    run_setup({}, "--gate")
-    fetch = recorder.fetches.first
-
-    assert_equal Setup::FETCH_TIMEOUT, fetch[:timeout]
-    assert_equal "0", fetch[:env]["GIT_TERMINAL_PROMPT"]
-  end
-
-  # A build machine may set CI=true with a checkout that has no tags, so
-  # a CI runner fetches them too.
-  def test_a_ci_runner_fetches_them_too
-    run_setup({ "CI" => "true" }, "--gate")
-
-    assert_equal [fetch_from(FERRO_URL)], recorder.fetches.map { |fetch| fetch[:argv] }
-  end
-
-  # The test that needs the tags fails where there are none, so a fetch
-  # that fails (no network) does not stop a push that has them already.
-  def test_a_fetch_that_fails_says_so_and_does_not_stop_it
-    recorder.fetch_ends_with(128)
-
-    assert_equal 0, run_setup({}, "--gate")
-    assert_includes @err.string, "could not fetch the tags"
-    assert_includes calls, "mise x -- bin/linux-env bundle install"
   end
 
   def test_the_runner_ends_a_command_that_outlasts_its_time_limit
