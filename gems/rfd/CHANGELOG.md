@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** On an object of your own class that includes `Ferro::Rfd::MessageDialogResult`, `to_s`, `debug`, and `==` with another object of that class raise `TypeError`, where they raised `NoMethodError`. rfd has no such answer, so none of them could work before either.
+- **Breaking:** On an object of your own class that includes `Ferro::Rfd::MessageDialogResult`, `to_s`, `debug`, and `==` with another object of that class raise `TypeError`, where they raised `NoMethodError`, or took what the class's `name` method answered for the name of rfd's variant.
 
 ## [0.8.0] - 2026-12-29
 
