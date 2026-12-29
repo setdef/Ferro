@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-4.0
 {rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-once_cell%2F*&label=ferro-once_cell}[https://github.com/setdef/Ferro/releases]
 {rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
 {rdoc-image:https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/once_cell/LICENSES]
-{rdoc-image:https://img.shields.io/badge/docs.rs-once_cell%201.21.4-blue}[https://docs.rs/once_cell/1.21.4/once_cell/]
+{rdoc-image:https://img.shields.io/badge/docs.rs-once__cell%201.21.4-blue}[https://docs.rs/once_cell/1.21.4/once_cell/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
 Rust's +once_cell+ for the Ferro gems: ferro-once_cell carries
