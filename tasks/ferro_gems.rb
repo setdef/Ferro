@@ -1542,6 +1542,43 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "objc2_core_graphics",
+    name: "ferro-objc2_core_graphics",
+    record_number: 72,
+    display: false,
+    built_on: %w[macos],
+    crate: "ext/ferro_objc2_core_graphics",
+    extension: "lib/ferro/objc2_core_graphics/ferro_objc2_core_graphics",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Objc2CoreGraphics",
+    platform_sigs: { "macos" => "sig/ferro/objc2_core_graphics/native_macos.rbs" },
+    platform_probe: %(print RbConfig::CONFIG["host_os"].include?("darwin") ? "macos" : "any"),
+    needs: %w[std rb_sys bytes magnus objc2 block2 libc bitflags dispatch2 objc2_core_foundation],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/objc2_core_graphics/docs/contributors/design.md, "A gem that uses
+    # ferro-objc2_core_graphics").
+    library_crates: { "ext/ferro_objc2_core_graphics_dylib" => "ext/ferro_objc2_core_graphics_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/objc2_core_graphics"
+      # The gem has an extension on macOS alone, which loads only with
+      # objc2-core-graphics's shared library beside it
+      # (gems/objc2_core_graphics/test/test_macos_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.(?:bundle|so)\\z/)
+      if RbConfig::CONFIG["host_os"].include?("darwin")
+        extension = native.find { |path| File.basename(path).start_with?("ferro_objc2_core_graphics.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name == "libferro_objc2_core_graphics_dylib.dylib" }
+        abort "no shared library of objc2-core-graphics beside \#{extension}" unless dylib
+        puts "ferro-objc2_core_graphics \#{Ferro::Objc2CoreGraphics::VERSION} loads objc2-core-graphics, \#{dylib}"
+      else
+        abort "loaded an extension where no Ferro gem uses objc2-core-graphics: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-objc2_core_graphics \#{Ferro::Objc2CoreGraphics::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     record_number: 22,

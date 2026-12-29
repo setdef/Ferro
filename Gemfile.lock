@@ -324,6 +324,22 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/objc2_core_graphics
+  specs:
+    ferro-objc2_core_graphics (0.1.0)
+      ferro-bitflags (= 0.1.0)
+      ferro-block2 (= 0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-dispatch2 (= 0.1.0)
+      ferro-libc (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-objc2 (= 0.1.0)
+      ferro-objc2_core_foundation (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/objc2_foundation
   specs:
     ferro-objc2_foundation (0.1.0)
@@ -787,6 +803,7 @@ DEPENDENCIES
   ferro-num_traits!
   ferro-objc2!
   ferro-objc2_core_foundation!
+  ferro-objc2_core_graphics!
   ferro-objc2_foundation!
   ferro-once_cell!
   ferro-percent_encoding!
@@ -857,6 +874,7 @@ CHECKSUMS
   ferro-num_traits (0.1.0)
   ferro-objc2 (0.1.0)
   ferro-objc2_core_foundation (0.1.0)
+  ferro-objc2_core_graphics (0.1.0)
   ferro-objc2_foundation (0.1.0)
   ferro-once_cell (0.1.0)
   ferro-percent_encoding (0.1.0)

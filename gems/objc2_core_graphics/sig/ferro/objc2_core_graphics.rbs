@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Zlib OR Apache-2.0 OR MIT
+
+# The top-level namespace of ferro-objc2_core_graphics.
+#
+# ferro-objc2_core_graphics adds one module to it, Ferro::Objc2CoreGraphics.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # objc2-core-graphics, the Rust crate that makes and reads the images,
+  # colors, and displays of Apple's Core Graphics, as one shared library that
+  # Ferro gems in the process can use on macOS.
+  #
+  # When each gem holds a copy of objc2-core-graphics inside it, a process
+  # holds one copy for each gem, and Rust refuses to build a program from two
+  # shared libraries that each contain it. ferro-objc2_core_graphics carries
+  # objc2-core-graphics 0.3.2 as a shared library: on macOS, `require
+  # "ferro/objc2_core_graphics"` loads it, after ferro-std, ferro-rb_sys,
+  # ferro-bytes, ferro-magnus, ferro-objc2, ferro-block2, ferro-libc,
+  # ferro-bitflags, ferro-dispatch2, and ferro-objc2_core_foundation.
+  #
+  # No Ferro gem uses objc2-core-graphics on Linux or Windows, so there
+  # `require "ferro/objc2_core_graphics"` defines this module and loads
+  # nothing else.
+  #
+  # The gem doesn't bind any item of objc2-core-graphics yet, so Ruby code
+  # can't make a Core Graphics image with it. It is to bind the whole crate.
+  module Objc2CoreGraphics
+    # The version of the gem. The version of objc2-core-graphics it carries is
+    # in the gemspec's metadata, as `objc2_core_graphics_version`.
+    VERSION: String
+  end
+end
