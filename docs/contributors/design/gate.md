@@ -920,8 +920,9 @@ Other layouts lost:
 
 ## The precompiled builds
 
-CI builds the precompiled gems of each gem whose `FerroGem` says it has
-them ([`repository.md`](repository.md), "Precompiled gems"). The macOS
+CI builds, for each platform, the precompiled gems of each gem whose
+`FerroGem` lists the platform ([`repository.md`](repository.md),
+"Precompiled gems"). The macOS
 job builds arm64-darwin's after its checks, since a run holds one macOS
 runner ("The macOS job"), and the precompiled job builds each other
 platform's in a job of its own, so no Linux or Windows part shares its 60

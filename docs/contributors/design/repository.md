@@ -451,14 +451,17 @@ CI builds agree about which precompiled gems there are. ferro-image has
 none until [#653](https://github.com/setdef/Ferro/issues/653) is
 answered. Of ferro-notify_rust's and ferro-tao's, #653 and
 [#656](https://github.com/setdef/Ferro/issues/656) hold back the Linux
-gems alone, but neither gem has any for another platform either, since a
-gem's `precompiled:` covers every platform at once.
+gems alone.
 
-CI builds the precompiled gems of each gem whose `FerroGem` says
-`precompiled: true`, and each gem in `FERRO_GEMS` says `true` or
-`false`, so whoever adds a gem states it in the gem's entry. `ci.yml`'s
-`choose_gems` job reads it from there, so the workflow files don't name
-the gems ("Changing a workflow file"). The gate, `bundle exec rake`,
+A gem's `precompiled:`, in its entry in `FERRO_GEMS`, lists the platforms
+that CI builds its precompiled gems for. Every gem states the list, empty
+for none, so whoever adds a gem states it there. It is a list, and not one
+`true` or `false` for the gem, because a license or a system library can
+hold back one platform's gem and not another's, and on a platform that a
+release has no precompiled gem for, the gem installs from source.
+`ci.yml`'s `choose_gems` job reads the lists from there, so the workflow
+files don't name the gems ("Changing a workflow file"), and each platform's
+job builds the gems whose lists have its platform. The gate, `bundle exec rake`,
 doesn't build precompiled gems, so CI's run on `trunk` builds those of
 each gem that what changed can affect, and of each gem it releases, and
 the scheduled run every gem's ([`gate.md`](gate.md), "What a trunk run
@@ -477,10 +480,12 @@ finds ferro-std's toolchain there, and it lets a Windows extension
 import the DLLs that gem carries, as ferro-rb_sys's imports `std`'s.
 `package:deliver` installs it with the gem, from the folder the gem is
 in, and the smoke script loads both. A job builds all its gems in one
-rake, so a needed gem that the run lists too builds once. A gem with
-precompiled gems needs only gems that have them, since whoever installs its
-precompiled gem needs theirs too, and `choose_gems` lists each after the
-gems it needs, in `FERRO_GEMS`'s order.
+rake, so a needed gem that the run lists too builds once. A gem with a
+precompiled gem for a platform needs only gems that have one for it, since
+whoever installs its precompiled gem needs theirs too, so
+`tasks/ferro_gems.rb` fails to load where one doesn't
+(`FerroGem.check_precompiled`). `choose_gems` lists each gem after the gems
+it needs, in `FERRO_GEMS`'s order.
 
 Two other sources for the needed gem's precompiled gem lost:
 
@@ -586,8 +591,8 @@ out](https://github.com/setdef/Cutter/blob/v3.1.0/docs/reference/release.md#when
 Where the revert of its commit conflicts, `trunk` waits for a person to
 revert it ([#730](https://github.com/setdef/Ferro/issues/730)).
 
-So adding a gem, or giving one precompiled gems, doesn't change a
-workflow file, except where the gem outgrows a job's limit, such as a
+So adding a gem, or giving one precompiled gems for a platform, doesn't
+change a workflow file, except where the gem outgrows a job's limit, such as a
 part of the gate's ([`gate.md`](gate.md), "Parts of the gate"). Raising a
 limit is a change to a workflow file like any other. Two other ways lost:
 

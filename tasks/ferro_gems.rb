@@ -20,10 +20,12 @@ require_relative "../vendor/patched_crates"
 #   never changed, and never given to another gem, even after this one is
 #   removed, since a kept record would then read as checking that gem.
 #   +nil+ for a gem outside FERRO_GEMS.
-# [precompiled] Whether CI builds the gem's precompiled gems
-#   (docs/contributors/design/repository.md, "Precompiled gems"): +true+ or
-#   +false+ for every gem in FERRO_GEMS, and +nil+ for a gem outside it. A
-#   gem that has them needs only gems that have them too.
+# [precompiled] The platforms CI builds the gem's precompiled gems for
+#   (docs/contributors/design/repository.md, "Precompiled gems"), of
+#   PRECOMPILED_PLATFORMS: an Array, empty for none, for every gem in
+#   FERRO_GEMS, and +nil+ for a gem outside it. A gem that has one for a
+#   platform needs only gems that have one for it too
+#   (FerroGem.check_precompiled).
 # [unlinted_sets] The option sets Clippy skips: those that compile no Rust
 #   of the gem's that its default build doesn't, since the gem asks about
 #   their features with <tt>cfg!(...)</tt>, whose two sides always compile,
@@ -116,6 +118,11 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # The platforms a gem builds for, as its extension names them.
   PLATFORMS = %w[linux macos windows].freeze
 
+  # The platforms Ferro builds precompiled gems for, as RubyGems names them:
+  # those the Rubies of tasks/precompiled_rubies.yml list.
+  PRECOMPILED_PLATFORMS = YAML.safe_load_file(File.join(__dir__, "precompiled_rubies.yml")).fetch("rubies")
+    .flat_map { |ruby| ruby.fetch("platforms") }.uniq.freeze
+
   # Creates the description, with the standard libraries of the gem's
   # manifest, a display it can reach, and no test hooks, no option sets, no
   # feature signatures, and no library crates unless given, built on every
@@ -145,6 +152,47 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     when /linux/ then "linux"
     when /darwin/ then "macos"
     when /mingw|mswin/ then "windows"
+    end
+  end
+
+  # Raises ArgumentError unless each of +gems+ states its precompiled
+  # platforms, names only PRECOMPILED_PLATFORMS, and needs only gems that
+  # have a precompiled gem for each platform it has one for: its precompiled
+  # gem requires theirs at exact versions, so without them it would not
+  # install with no Rust.
+  def self.check_precompiled(gems)
+    by_name = gems.to_h { |gem| [gem.short_name, gem] }
+    gems.each do |gem|
+      unless gem.precompiled
+        raise ArgumentError, "#{gem.name} states no precompiled:; give the platforms it has precompiled gems " \
+          "for, or [] for none"
+      end
+
+      unknown = gem.precompiled - PRECOMPILED_PLATFORMS
+      unless unknown.empty?
+        raise ArgumentError, "#{gem.name} names #{unknown.join(', ')} in precompiled:, and Ferro builds for " \
+          "#{PRECOMPILED_PLATFORMS.join(', ')}"
+      end
+    end
+    gems.each do |gem|
+      gem.needs.map { |short| by_name.fetch(short) }.each do |needed|
+        missing = gem.precompiled - needed.precompiled
+        next if missing.empty?
+
+        raise ArgumentError, "#{gem.name} has precompiled gems for #{missing.join(', ')}, and needs #{needed.name}, " \
+          "which has none there"
+      end
+    end
+  end
+
+  # For each of PRECOMPILED_PLATFORMS, the short names among +names+ of the
+  # gems of +gems+ that have a precompiled gem for it, in +gems+' order,
+  # which puts each after the gems it needs, separated by spaces: what
+  # CI's job of each platform builds.
+  def self.precompiled_builds(names, gems = FERRO_GEMS)
+    PRECOMPILED_PLATFORMS.to_h do |platform|
+      built = gems.select { |gem| gem.precompiled.include?(platform) && names.include?(gem.short_name) }
+      [platform, built.map(&:short_name).join(" ")]
     end
   end
 
@@ -407,7 +455,7 @@ FERRO_GEMS = [
     short_name: "std",
     name: "ferro-std",
     record_number: 0,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_std",
     extension: "lib/ferro/std/ferro_std",
@@ -430,7 +478,7 @@ FERRO_GEMS = [
     short_name: "rb_sys",
     name: "ferro-rb_sys",
     record_number: 1,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_rb_sys",
     extension: "lib/ferro/rb_sys/ferro_rb_sys",
@@ -459,7 +507,7 @@ FERRO_GEMS = [
     short_name: "bytes",
     name: "ferro-bytes",
     record_number: 2,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_bytes",
     extension: "lib/ferro/bytes/ferro_bytes",
@@ -484,7 +532,7 @@ FERRO_GEMS = [
     short_name: "magnus",
     name: "ferro-magnus",
     record_number: 3,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_magnus",
     extension: "lib/ferro/magnus/ferro_magnus",
@@ -515,7 +563,7 @@ FERRO_GEMS = [
     short_name: "percent_encoding",
     name: "ferro-percent_encoding",
     record_number: 4,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_percent_encoding",
     extension: "lib/ferro/percent_encoding/ferro_percent_encoding",
@@ -550,7 +598,7 @@ FERRO_GEMS = [
     short_name: "form_urlencoded",
     name: "ferro-form_urlencoded",
     record_number: 5,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_form_urlencoded",
     extension: "lib/ferro/form_urlencoded/ferro_form_urlencoded",
@@ -589,7 +637,7 @@ FERRO_GEMS = [
     short_name: "stable_deref_trait",
     name: "ferro-stable_deref_trait",
     record_number: 6,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_stable_deref_trait",
     extension: "lib/ferro/stable_deref_trait/ferro_stable_deref_trait",
@@ -614,7 +662,7 @@ FERRO_GEMS = [
     short_name: "writeable",
     name: "ferro-writeable",
     record_number: 7,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_writeable",
     extension: "lib/ferro/writeable/ferro_writeable",
@@ -644,7 +692,7 @@ FERRO_GEMS = [
     short_name: "zerofrom",
     name: "ferro-zerofrom",
     record_number: 8,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_zerofrom",
     extension: "lib/ferro/zerofrom/ferro_zerofrom",
@@ -669,7 +717,7 @@ FERRO_GEMS = [
     short_name: "libc",
     name: "ferro-libc",
     record_number: 36,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_libc",
     extension: "lib/ferro/libc/ferro_libc",
@@ -694,7 +742,7 @@ FERRO_GEMS = [
     short_name: "smallvec",
     name: "ferro-smallvec",
     record_number: 37,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_smallvec",
     extension: "lib/ferro/smallvec/ferro_smallvec",
@@ -719,7 +767,7 @@ FERRO_GEMS = [
     short_name: "bitflags",
     name: "ferro-bitflags",
     record_number: 40,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_bitflags",
     extension: "lib/ferro/bitflags/ferro_bitflags",
@@ -744,7 +792,7 @@ FERRO_GEMS = [
     short_name: "cfg_if",
     name: "ferro-cfg_if",
     record_number: 41,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_cfg_if",
     extension: "lib/ferro/cfg_if/ferro_cfg_if",
@@ -769,7 +817,7 @@ FERRO_GEMS = [
     short_name: "log",
     name: "ferro-log",
     record_number: 51,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_log",
     extension: "lib/ferro/log/ferro_log",
@@ -794,7 +842,7 @@ FERRO_GEMS = [
     short_name: "once_cell",
     name: "ferro-once_cell",
     record_number: 52,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_once_cell",
     extension: "lib/ferro/once_cell/ferro_once_cell",
@@ -819,7 +867,7 @@ FERRO_GEMS = [
     short_name: "crossbeam_utils",
     name: "ferro-crossbeam_utils",
     record_number: 60,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_crossbeam_utils",
     extension: "lib/ferro/crossbeam_utils/ferro_crossbeam_utils",
@@ -844,7 +892,7 @@ FERRO_GEMS = [
     short_name: "crossbeam_channel",
     name: "ferro-crossbeam_channel",
     record_number: 70,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_crossbeam_channel",
     extension: "lib/ferro/crossbeam_channel/ferro_crossbeam_channel",
@@ -869,7 +917,7 @@ FERRO_GEMS = [
     short_name: "thiserror",
     name: "ferro-thiserror",
     record_number: 90,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_thiserror",
     extension: "lib/ferro/thiserror/ferro_thiserror",
@@ -894,7 +942,7 @@ FERRO_GEMS = [
     short_name: "rustix",
     name: "ferro-rustix",
     record_number: 96,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[linux],
     crate: "ext/ferro_rustix",
@@ -927,7 +975,7 @@ FERRO_GEMS = [
     short_name: "x11rb",
     name: "ferro-x11rb",
     record_number: 107,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     built_on: %w[linux],
     crate: "ext/ferro_x11rb",
     extension: "lib/ferro/x11rb/ferro_x11rb",
@@ -959,7 +1007,7 @@ FERRO_GEMS = [
     short_name: "pin_project_lite",
     name: "ferro-pin_project_lite",
     record_number: 98,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[linux macos],
     crate: "ext/ferro_pin_project_lite",
@@ -992,7 +1040,7 @@ FERRO_GEMS = [
     short_name: "futures_core",
     name: "ferro-futures_core",
     record_number: 99,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[linux macos],
     crate: "ext/ferro_futures_core",
@@ -1025,7 +1073,7 @@ FERRO_GEMS = [
     short_name: "windows_link",
     name: "ferro-windows_link",
     record_number: 100,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[windows],
     crate: "ext/ferro_windows_link",
@@ -1058,7 +1106,7 @@ FERRO_GEMS = [
     short_name: "windows_core",
     name: "ferro-windows_core",
     record_number: 101,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[windows],
     crate: "ext/ferro_windows_core",
@@ -1091,7 +1139,7 @@ FERRO_GEMS = [
     short_name: "futures_io",
     name: "ferro-futures_io",
     record_number: 102,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[linux macos],
     crate: "ext/ferro_futures_io",
@@ -1124,7 +1172,7 @@ FERRO_GEMS = [
     short_name: "parking",
     name: "ferro-parking",
     record_number: 105,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[linux macos],
     crate: "ext/ferro_parking",
@@ -1157,7 +1205,7 @@ FERRO_GEMS = [
     short_name: "windows_version",
     name: "ferro-windows_version",
     record_number: 103,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[windows],
     crate: "ext/ferro_windows_version",
@@ -1190,7 +1238,7 @@ FERRO_GEMS = [
     short_name: "windows_sys",
     name: "ferro-windows_sys",
     record_number: 104,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[windows],
     crate: "ext/ferro_windows_sys",
@@ -1223,7 +1271,7 @@ FERRO_GEMS = [
     short_name: "windows",
     name: "ferro-windows",
     record_number: 106,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[windows],
     crate: "ext/ferro_windows",
@@ -1256,7 +1304,7 @@ FERRO_GEMS = [
     short_name: "parking_lot",
     name: "ferro-parking_lot",
     record_number: 108,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[linux windows],
     crate: "ext/ferro_parking_lot",
@@ -1289,7 +1337,7 @@ FERRO_GEMS = [
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_litemap",
     extension: "lib/ferro/litemap/ferro_litemap",
@@ -1319,7 +1367,7 @@ FERRO_GEMS = [
     short_name: "yoke",
     name: "ferro-yoke",
     record_number: 10,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_yoke",
     extension: "lib/ferro/yoke/ferro_yoke",
@@ -1347,7 +1395,7 @@ FERRO_GEMS = [
     short_name: "utf8_iter",
     name: "ferro-utf8_iter",
     record_number: 11,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_utf8_iter",
     extension: "lib/ferro/utf8_iter/ferro_utf8_iter",
@@ -1377,7 +1425,7 @@ FERRO_GEMS = [
     short_name: "unicode_ident",
     name: "ferro-unicode_ident",
     record_number: 34,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_unicode_ident",
     extension: "lib/ferro/unicode_ident/ferro_unicode_ident",
@@ -1407,7 +1455,7 @@ FERRO_GEMS = [
     short_name: "proc_macro2",
     name: "ferro-proc_macro2",
     record_number: 35,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_proc_macro2",
     extension: "lib/ferro/proc_macro2/ferro_proc_macro2",
@@ -1437,7 +1485,7 @@ FERRO_GEMS = [
     short_name: "icu_properties_data",
     name: "ferro-icu_properties_data",
     record_number: 12,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_icu_properties_data",
     extension: "lib/ferro/icu_properties_data/ferro_icu_properties_data",
@@ -1467,7 +1515,7 @@ FERRO_GEMS = [
     short_name: "zerovec",
     name: "ferro-zerovec",
     record_number: 13,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_zerovec",
     extension: "lib/ferro/zerovec/ferro_zerovec",
@@ -1495,7 +1543,7 @@ FERRO_GEMS = [
     short_name: "zerotrie",
     name: "ferro-zerotrie",
     record_number: 14,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_zerotrie",
     extension: "lib/ferro/zerotrie/ferro_zerotrie",
@@ -1524,7 +1572,7 @@ FERRO_GEMS = [
     short_name: "tinystr",
     name: "ferro-tinystr",
     record_number: 15,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_tinystr",
     extension: "lib/ferro/tinystr/ferro_tinystr",
@@ -1552,7 +1600,7 @@ FERRO_GEMS = [
     short_name: "potential_utf",
     name: "ferro-potential_utf",
     record_number: 16,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_potential_utf",
     extension: "lib/ferro/potential_utf/ferro_potential_utf",
@@ -1580,7 +1628,7 @@ FERRO_GEMS = [
     short_name: "memchr",
     name: "ferro-memchr",
     record_number: 38,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_memchr",
     extension: "lib/ferro/memchr/ferro_memchr",
@@ -1610,7 +1658,7 @@ FERRO_GEMS = [
     short_name: "either",
     name: "ferro-either",
     record_number: 39,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_either",
     extension: "lib/ferro/either/ferro_either",
@@ -1635,7 +1683,7 @@ FERRO_GEMS = [
     short_name: "num_traits",
     name: "ferro-num_traits",
     record_number: 42,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_num_traits",
     extension: "lib/ferro/num_traits/ferro_num_traits",
@@ -1660,7 +1708,7 @@ FERRO_GEMS = [
     short_name: "serde_core",
     name: "ferro-serde_core",
     record_number: 43,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_serde_core",
     extension: "lib/ferro/serde_core/ferro_serde_core",
@@ -1685,7 +1733,7 @@ FERRO_GEMS = [
     short_name: "serde",
     name: "ferro-serde",
     record_number: 73,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_serde",
     extension: "lib/ferro/serde/ferro_serde",
@@ -1710,7 +1758,7 @@ FERRO_GEMS = [
     short_name: "winnow",
     name: "ferro-winnow",
     record_number: 92,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_winnow",
     extension: "lib/ferro/winnow/ferro_winnow",
@@ -1735,7 +1783,7 @@ FERRO_GEMS = [
     short_name: "unicode_width",
     name: "ferro-unicode_width",
     record_number: 94,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_unicode_width",
     extension: "lib/ferro/unicode_width/ferro_unicode_width",
@@ -1760,7 +1808,7 @@ FERRO_GEMS = [
     short_name: "miette",
     name: "ferro-miette",
     record_number: 97,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_miette",
     extension: "lib/ferro/miette/ferro_miette",
@@ -1785,7 +1833,7 @@ FERRO_GEMS = [
     short_name: "regex",
     name: "ferro-regex",
     record_number: 17,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_regex",
     extension: "lib/ferro/regex/ferro_regex",
@@ -1813,7 +1861,7 @@ FERRO_GEMS = [
     short_name: "icu_locale_core",
     name: "ferro-icu_locale_core",
     record_number: 18,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_icu_locale_core",
     extension: "lib/ferro/icu_locale_core/ferro_icu_locale_core",
@@ -1841,7 +1889,7 @@ FERRO_GEMS = [
     short_name: "icu_collections",
     name: "ferro-icu_collections",
     record_number: 19,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_icu_collections",
     extension: "lib/ferro/icu_collections/ferro_icu_collections",
@@ -1869,7 +1917,7 @@ FERRO_GEMS = [
     short_name: "icu_provider",
     name: "ferro-icu_provider",
     record_number: 20,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_icu_provider",
     extension: "lib/ferro/icu_provider/ferro_icu_provider",
@@ -1897,7 +1945,7 @@ FERRO_GEMS = [
     short_name: "icu_properties",
     name: "ferro-icu_properties",
     record_number: 21,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_icu_properties",
     extension: "lib/ferro/icu_properties/ferro_icu_properties",
@@ -1926,7 +1974,7 @@ FERRO_GEMS = [
     short_name: "objc2",
     name: "ferro-objc2",
     record_number: 53,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[macos],
     crate: "ext/ferro_objc2",
@@ -1964,7 +2012,7 @@ FERRO_GEMS = [
     short_name: "block2",
     name: "ferro-block2",
     record_number: 54,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[macos],
     crate: "ext/ferro_block2",
@@ -2002,7 +2050,7 @@ FERRO_GEMS = [
     short_name: "dispatch2",
     name: "ferro-dispatch2",
     record_number: 61,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[macos],
     crate: "ext/ferro_dispatch2",
@@ -2040,7 +2088,7 @@ FERRO_GEMS = [
     short_name: "objc2_core_foundation",
     name: "ferro-objc2_core_foundation",
     record_number: 62,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[macos],
     crate: "ext/ferro_objc2_core_foundation",
@@ -2078,7 +2126,7 @@ FERRO_GEMS = [
     short_name: "objc2_foundation",
     name: "ferro-objc2_foundation",
     record_number: 71,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[macos],
     crate: "ext/ferro_objc2_foundation",
@@ -2116,7 +2164,7 @@ FERRO_GEMS = [
     short_name: "objc2_core_graphics",
     name: "ferro-objc2_core_graphics",
     record_number: 72,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[macos],
     crate: "ext/ferro_objc2_core_graphics",
@@ -2154,7 +2202,7 @@ FERRO_GEMS = [
     short_name: "objc2_uniform_type_identifiers",
     name: "ferro-objc2_uniform_type_identifiers",
     record_number: 91,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[macos],
     crate: "ext/ferro_objc2_uniform_type_identifiers",
@@ -2192,7 +2240,7 @@ FERRO_GEMS = [
     short_name: "objc2_app_kit",
     name: "ferro-objc2_app_kit",
     record_number: 93,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[macos],
     crate: "ext/ferro_objc2_app_kit",
@@ -2230,7 +2278,7 @@ FERRO_GEMS = [
     short_name: "core_foundation_sys",
     name: "ferro-core_foundation_sys",
     record_number: 95,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     built_on: %w[macos],
     crate: "ext/ferro_core_foundation_sys",
@@ -2268,7 +2316,7 @@ FERRO_GEMS = [
     short_name: "image",
     name: "ferro-image",
     record_number: 109,
-    precompiled: false,
+    precompiled: [],
     display: false,
     crate: "ext/ferro_image",
     extension: "lib/ferro/image/ferro_image",
@@ -2293,7 +2341,7 @@ FERRO_GEMS = [
     short_name: "arboard",
     name: "ferro-arboard",
     record_number: 22,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     crate: "ext/ferro_arboard",
     extension: "lib/ferro/arboard/ferro_arboard",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -2366,7 +2414,7 @@ FERRO_GEMS = [
     short_name: "raw_window_handle",
     name: "ferro-raw_window_handle",
     record_number: 110,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_raw_window_handle",
     extension: "lib/ferro/raw_window_handle/ferro_raw_window_handle",
@@ -2402,7 +2450,7 @@ FERRO_GEMS = [
     short_name: "dpi",
     name: "ferro-dpi",
     record_number: 111,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_dpi",
     extension: "lib/ferro/dpi/ferro_dpi",
@@ -2437,7 +2485,7 @@ FERRO_GEMS = [
     short_name: "rfd",
     name: "ferro-rfd",
     record_number: 23,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     crate: "ext/ferro_rfd",
     extension: "lib/ferro/rfd/ferro_rfd",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -2494,7 +2542,7 @@ FERRO_GEMS = [
     short_name: "notify_rust",
     name: "ferro-notify_rust",
     record_number: 24,
-    precompiled: false,
+    precompiled: [],
     crate: "ext/ferro_notify_rust",
     extension: "lib/ferro/notify_rust/ferro_notify_rust",
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -2607,7 +2655,7 @@ FERRO_GEMS = [
     short_name: "global_hotkey",
     name: "ferro-global_hotkey",
     record_number: 25,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     crate: "ext/ferro_global_hotkey",
     extension: "lib/ferro/global_hotkey/ferro_global_hotkey",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -2676,7 +2724,7 @@ FERRO_GEMS = [
     short_name: "idna",
     name: "ferro-idna",
     record_number: 26,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_idna",
     extension: "lib/ferro/idna/ferro_idna",
@@ -2705,7 +2753,7 @@ FERRO_GEMS = [
     short_name: "url",
     name: "ferro-url",
     record_number: 27,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_url",
     extension: "lib/ferro/url/ferro_url",
@@ -2755,7 +2803,7 @@ FERRO_GEMS = [
     short_name: "time",
     name: "ferro-time",
     record_number: 28,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_time",
     extension: "lib/ferro/time/ferro_time",
@@ -2821,7 +2869,7 @@ FERRO_GEMS = [
     short_name: "usage_lib",
     name: "ferro-usage_lib",
     record_number: 29,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_usage_lib",
     extension: "lib/ferro/usage_lib/ferro_usage_lib",
@@ -2938,7 +2986,7 @@ FERRO_GEMS = [
     short_name: "kdl",
     name: "ferro-kdl",
     record_number: 30,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_kdl",
     extension: "lib/ferro/kdl/ferro_kdl",
@@ -3007,7 +3055,7 @@ FERRO_GEMS = [
     short_name: "dirs",
     name: "ferro-dirs",
     record_number: 31,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_dirs",
     extension: "lib/ferro/dirs/ferro_dirs",
@@ -3041,7 +3089,7 @@ FERRO_GEMS = [
     short_name: "urlpattern",
     name: "ferro-urlpattern",
     record_number: 32,
-    precompiled: true,
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_urlpattern",
     extension: "lib/ferro/urlpattern/ferro_urlpattern",
@@ -3068,7 +3116,7 @@ FERRO_GEMS = [
     short_name: "tao",
     name: "ferro-tao",
     record_number: 33,
-    precompiled: false,
+    precompiled: [],
     crate: "ext/ferro_tao",
     extension: "lib/ferro/tao/ferro_tao",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -3084,3 +3132,4 @@ FERRO_GEMS = [
       puts "ferro-tao \#{Ferro::Tao::VERSION} loads its extension (\#{platform})"
     RUBY
 ].freeze
+FerroGem.check_precompiled(FERRO_GEMS)

@@ -64,7 +64,7 @@ jobs:
   gate:
     name: ${{ matrix.os == 'macos-latest' && format('{0}, Ruby {1}', matrix.os, matrix.ruby) || format('{0}, Ruby {1}, part {2}/{3}', matrix.os, matrix.ruby, matrix.part, matrix.parts) }}
     needs: [prepare, choose_gems]
-    runs-on: ${{ matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true' && needs.choose_gems.outputs.precompiled == '' && 'ubuntu-latest' || matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true' && fromJSON(needs.choose_gems.outputs.precompiled)['arm64-darwin'] == '' && 'ubuntu-latest' || matrix.os }}
     # The macOS job's room is its gate step's, and the precompiled build's
     # after it (docs/contributors/design/gate.md, "The precompiled builds").
     timeout-minutes: ${{ matrix.os == 'macos-latest' && 200 || 60 }}
@@ -74,7 +74,7 @@ jobs:
       CHECKS: ${{ matrix.os != 'macos-latest' || needs.choose_gems.outputs.macos == 'true' }}
       # The gems whose precompiled gems this job builds; none where the
       # matrix has no platform to build for.
-      GEMS: ${{ matrix.precompiled && needs.choose_gems.outputs.precompiled || '' }}
+      GEMS: ${{ matrix.precompiled && fromJSON(needs.choose_gems.outputs.precompiled)[matrix.precompiled] || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -721,8 +721,9 @@ jobs:
   # package job keeps; wayland, the gems whose tests run and can reach a
   # display server, for the Wayland pass; macos, whether the run calls for a
   # check only macOS can show, which chooses the macOS job's runner; gems,
-  # those whose release files the run builds; precompiled, those of them
-  # that have precompiled gems; and released, those the run releases.
+  # those whose release files the run builds; precompiled, a JSON object
+  # that lists, for each platform, those of them that have a precompiled gem
+  # for it; and released, those the run releases.
   choose_gems:
     name: Choose the gems
     needs: prepare
@@ -774,10 +775,10 @@ jobs:
 
       # A run builds the release files of each gem that what changed can
       # affect, and of each gem it releases, which prepare lists by its tag
-      # prefix, such as ferro-url/. Those with precompiled gems
-      # (FerroGem#precompiled) keep FERRO_GEMS's order, which puts each after
-      # the gems it needs (FerroGem#needs), whose precompiled gems its build
-      # installs.
+      # prefix, such as ferro-url/. Each platform's list of those with a
+      # precompiled gem for it (FerroGem.precompiled_builds) keeps
+      # FERRO_GEMS's order, which puts each after the gems it needs
+      # (FerroGem#needs), whose precompiled gems its build installs.
       - id: choose
         env:
           BUILT: ${{ steps.select.outputs.built }}
@@ -789,12 +790,12 @@ jobs:
             gem=${folder#gems/}
             case " $BUILT $released " in *" $gem "*) gems="${gems:+$gems }$gem" ;; esac
           done
-          precompiled=$(ruby -e 'require "./tasks/ferro_gems"; puts (FERRO_GEMS.select(&:precompiled).map(&:short_name) & ARGV).join(" ")' -- $gems)
+          precompiled=$(ruby -e 'require "json"; require "./tasks/ferro_gems"; puts JSON.generate(FerroGem.precompiled_builds(ARGV))' -- $gems)
           echo "gems=$gems" >> "$GITHUB_OUTPUT"
           echo "precompiled=$precompiled" >> "$GITHUB_OUTPUT"
           echo "released=$released" >> "$GITHUB_OUTPUT"
 
-  # The precompiled gems of each gem the choose_gems job lists, one per
+  # The precompiled gems of each gem the choose_gems job lists for a
   # platform, each built on its own platform, run by the Ruby mise.toml pins,
   # with an extension compiled by each Ruby tasks/precompiled_rubies.yml
   # lists for the platform, and installed with no Rust on PATH and loaded on
@@ -805,7 +806,7 @@ jobs:
   precompiled:
     name: Precompiled gems, ${{ matrix.platform }}
     needs: [prepare, choose_gems]
-    runs-on: ${{ needs.choose_gems.outputs.precompiled == '' && 'ubuntu-latest' || matrix.runner }}
+    runs-on: ${{ fromJSON(needs.choose_gems.outputs.precompiled)[matrix.platform] == '' && 'ubuntu-latest' || matrix.runner }}
     # Room for every gem the choose_gems job lists on a runner 1.7 times
     # slower than usual (docs/contributors/design/gate.md, "The precompiled
     # builds"); a build on Windows takes about twice as long as on Linux.
@@ -842,7 +843,7 @@ jobs:
             platform: aarch64-mingw-ucrt
             cargo_cache: true
     env:
-      GEMS: ${{ needs.choose_gems.outputs.precompiled }}
+      GEMS: ${{ fromJSON(needs.choose_gems.outputs.precompiled)[matrix.platform] }}
     defaults:
       run:
         shell: bash

@@ -12,6 +12,6 @@ class TestReadmePrecompiled < Minitest::Test
   def test_ci_builds_the_precompiled_gem_a_readme_offers
     offered = FERRO_GEMS.select { |gem| File.read(File.join(ROOT, gem.dir, "README.rdoc")).include?("no Rust, and no compiler") }
 
-    assert_equal FERRO_GEMS.select(&:precompiled).map(&:name), offered.map(&:name)
+    assert_equal FERRO_GEMS.reject { |gem| gem.precompiled.empty? }.map(&:name), offered.map(&:name)
   end
 end
