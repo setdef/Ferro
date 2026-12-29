@@ -5,9 +5,10 @@
 # SPDX-License-Identifier: Apache-2.0
 #++
 
-# The extension runs on the shared libraries of std, rb-sys, bytes, magnus,
-# and the crates kdl shares with other gems, which these gems put in the
-# process. A build without v1 uses neither memchr nor once_cell.
+# The extension and kdl's shared library run on the shared libraries of std,
+# rb-sys, bytes, magnus, and the crates kdl shares with other gems, which
+# these gems put in the process. A build without v1 uses neither memchr nor
+# once_cell.
 require "ferro/std"
 require "ferro/rb_sys"
 require "ferro/bytes"
@@ -21,6 +22,22 @@ require "ferro/serde"
 require "ferro/unicode_width"
 require "ferro/miette"
 require_relative "kdl/version"
+
+module Ferro
+  module Kdl
+    # Windows finds the DLL the extension imports, kdl's, only in a folder
+    # added to its DLL search, so the extension's folder goes there before
+    # Ruby loads the extension, by the means ferro-std uses for its own
+    # (gems/kdl/docs/contributors/design.md, "Where the library is found").
+    dll_folders = Ferro::Std.const_get(:DllFolders)
+    dll_folders.for_this_process.add(
+      dll_folders.native_folder(
+        File.join(File.dirname(File.expand_path(__FILE__)), "kdl"), "ferro_kdl", $LOAD_PATH.resolve_feature_path("ferro/kdl/ferro_kdl")
+      )
+    )
+  end
+end
+
 require "ferro/kdl/ferro_kdl"
 require_relative "kdl/error"
 require_relative "kdl/internal/identity"

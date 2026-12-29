@@ -16,30 +16,16 @@
 //! identifier recurses over a comment after it
 //! (`gems/kdl/docs/contributors/design.md`, "Identifiers").
 
-use crate::document::failure;
+pub use crate::native::NativeIdentifier as Identifier;
 use crate::Raise;
 use crate::{capture, digest, gvl, stack, Panic};
 use crate::{set_span, span_of};
 #[cfg(feature = "v1")]
 use ferro_kdl_core::identifier::parse_v1_text;
 use ferro_kdl_core::identifier::{from_str_text, parse_text};
+use ferro_kdl_dylib::parts::error as failure;
 use kdl::{KdlError, KdlIdentifier};
 use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
-
-/// An identifier. kdl's is `Send` and `Sync`, so a frozen one is shareable.
-#[magnus::wrap(
-    class = "Ferro::Kdl::Native::Identifier",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct Identifier(pub KdlIdentifier);
-
-/// Fails to compile if kdl's identifier stops being `Send` and `Sync`,
-/// which `frozen_shareable` relies on.
-const fn assert_send_and_sync<T: Send + Sync>() {}
-
-const _: () = assert_send_and_sync::<KdlIdentifier>();
 
 /// Raises a caught panic as the gem's base `Error`.
 fn raised<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Error> {

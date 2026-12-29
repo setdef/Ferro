@@ -566,8 +566,10 @@ class PlatformGem
   end
 
   # The paths inside the gem of the shared libraries make install put beside
-  # the extension compiled for +abi+, which the gem carries beside it there:
-  # ferro-std's extension loads Rust's standard library from its own folder
+  # the extension compiled for +abi+, and of the record of their features,
+  # which the gem carries beside it there: ferro-std's extension loads Rust's
+  # standard library from its own folder, and a gem that uses ferro-kdl's
+  # library reads the record of its features
   # (gems/std/docs/contributors/design.md).
   def beside(abi)
     @beside[abi].map { |name| "#{File.dirname(compiled(abi))}/#{name}" }
@@ -584,6 +586,10 @@ class PlatformGem
   # The names of shared libraries, which make install may put beside an
   # extension.
   SHARED_LIBRARY = /\.(so|dylib|dll)\z/
+
+  # The file name of the record of the features a gem's shared library was
+  # built with (gems/std/lib/ferro/std/internal/library_features.rb).
+  LIBRARY_FEATURES = /\Aferro_\w+_features\z/
 
   # The file name of Rust's standard library as a shared library.
   RUST_STD = /\A(lib)?std-\h+\.(so|dylib|dll)\z/
@@ -683,10 +689,11 @@ class PlatformGem
 
     folder = File.dirname(installed)
     @beside[ruby.abi] = Dir.children(folder).sort.select do |name|
-      name.match?(SHARED_LIBRARY) && name != File.basename(installed)
+      name.match?(Regexp.union(SHARED_LIBRARY, LIBRARY_FEATURES)) && name != File.basename(installed)
     end
-    provided = @beside[ruby.abi] + dependency_libraries(ruby.abi)
-    [installed, *@beside[ruby.abi].map { |name| File.join(folder, name) }].each do |file|
+    libraries = @beside[ruby.abi].grep(SHARED_LIBRARY)
+    provided = libraries + dependency_libraries(ruby.abi)
+    [installed, *libraries.map { |name| File.join(folder, name) }].each do |file|
       verify_imports(file, ruby, provided)
     end
     FileUtils.mkdir_p(File.dirname(File.join(unpacked, compiled(ruby.abi))))

@@ -1,0 +1,75 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "ferro_kdl_dylib"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+build = "build.rs"
+
+# kdl as a Rust dylib: the one copy every Ferro gem's extension links, which
+# the gem carries beside its extension, with the crates that only kdl uses,
+# the Ruby objects that hold kdl's values, and the conversions of its values
+# to and from Ruby's (gems/kdl/docs/contributors/design.md, "The crates"). A
+# dylib carries Rust's metadata, so a crate that depends on it compiles
+# against the kdl inside it and imports kdl's code from it.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package has
+# no test target: ferro_kdl_core's tests and the gem's Ruby tests check what
+# it holds.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# kdl's v1 and v1-fallback, which an installer chooses as ferro-kdl installs
+# (docs/contributors/design/cargo-features.md). A gem that uses the library
+# builds it with the features the installed ferro-kdl records
+# (gems/kdl/docs/contributors/design.md, "Cargo features"). kdl 4.7.1 uses
+# memchr and once_cell, so v1 also turns on the crates of their libraries.
+[features]
+default = []
+v1 = ["ferro_kdl_core/v1", "kdl/v1", "dep:ferro_memchr_dylib", "dep:ferro_once_cell_dylib"]
+v1-fallback = ["v1", "ferro_kdl_core/v1-fallback", "kdl/v1-fallback"]
+
+[dependencies]
+ferro_kdl_core = { path = "../ferro_kdl_core" }
+# The library crates of the gems of the crates kdl shares with other gems,
+# which extconf.rb, and the Rakefile in the repository, copy into ext/.
+# miette's library brings those of cfg-if and unicode-width, and serde's
+# brings serde_core's.
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_memchr_dylib = { path = "../ferro_memchr_dylib", optional = true }
+ferro_miette_dylib = { path = "../ferro_miette_dylib" }
+ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
+ferro_once_cell_dylib = { path = "../ferro_once_cell_dylib", optional = true }
+ferro_serde_dylib = { path = "../ferro_serde_dylib" }
+# kdl, miette, and serde as the core asks for them
+# (gems/kdl/docs/contributors/design.md, "Dependencies").
+kdl = { version = "=6.7.1", default-features = false, features = ["span", "serde"] }
+magnus = { version = "=0.9.4", features = ["rb-sys"] }
+miette = { version = "=7.6.0", default-features = false }
+# Cargo hands rb-sys's report of Ruby's library to the build script of each
+# crate that depends on rb-sys by name, so this one does, with the features
+# ferro-rb_sys's library asks for, and build.rs links Ruby's library on
+# Windows.
+rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
+serde = "=1.0.230"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

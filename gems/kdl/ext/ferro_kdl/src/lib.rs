@@ -10,6 +10,8 @@
 //! tree (`place.rs`), and
 //! `Native::Identifier` (`identifier.rs`), and `Native::FormatConfig` and
 //! `Native::FormatConfigBuilder` (`format_config.rs`), which hold no place.
+//! The Rust types behind those classes, and the conversions other gems use,
+//! are in `ferro_kdl_dylib`, kdl's shared library.
 //!
 //! These rules hold for every function:
 //!
@@ -49,23 +51,15 @@ mod std_error;
 mod value;
 
 use ferro_kdl_core::{
-    capture, digest, install_quiet_hook, loudly, quietly, seed, set_span, span, stack, Panic,
-    FEATURES,
+    capture, digest, install_quiet_hook, loudly, quietly, seed, set_span, stack, Panic, FEATURES,
 };
+use ferro_kdl_dylib::native;
+use ferro_kdl_dylib::raise::{base_error, span_of, Raise};
 // rustc takes a crate from its shared library only where the code refers to
 // the library's crate, and would otherwise build it into the extension.
 use ferro_magnus_dylib as _;
-#[cfg(feature = "v1")]
-use ferro_memchr_dylib as _;
-use ferro_miette_dylib as _;
-use ferro_num_traits_dylib as _;
-#[cfg(feature = "v1")]
-use ferro_once_cell_dylib as _;
 use ferro_rb_sys_dylib as _;
-use ferro_serde_dylib as _;
-use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby};
-
-use crate::span::Span;
+use magnus::{prelude::*, Error, Ruby};
 
 /// `Native.features`: the features of the gem's `[features]` table this
 /// extension was built with, in the table's order.
@@ -75,44 +69,6 @@ fn features() -> Vec<&'static str> {
         .filter(|(_, built)| *built)
         .map(|(name, _)| *name)
         .collect()
-}
-
-/// The span Ruby's two numbers and `shape` stand for. An inclusive range
-/// over every `usize` is refused with `RangeError` and the text miette
-/// panics with.
-pub(crate) fn span_of(
-    ruby: &Ruby,
-    first: usize,
-    second: usize,
-    shape: usize,
-) -> Result<Span, Error> {
-    Span::new(first, second, shape)
-        .ok_or_else(|| Error::new(ruby.exception_range_error(), span::INCLUSIVE_RANGE_OVERFLOW))
-}
-
-/// Raises what the core answers for a fault as the Ruby exception for it,
-/// which only the extension can make.
-pub(crate) trait Raise {
-    /// The Ruby exception.
-    fn into_error(self, ruby: &Ruby) -> Error;
-}
-
-impl Raise for Panic {
-    /// The gem's base `Error`, with this panic's message.
-    fn into_error(self, ruby: &Ruby) -> Error {
-        match base_error(ruby) {
-            Ok(class) => Error::new(class, self.message()),
-            Err(error) => error,
-        }
-    }
-}
-
-/// `Ferro::Kdl::Error`, the class a caught panic raises.
-pub(crate) fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
-    ruby.class_object()
-        .const_get::<_, RModule>("Ferro")?
-        .const_get::<_, RModule>("Kdl")?
-        .const_get("Error")
 }
 
 /// `Native.gvl_releases`: how many pieces of work have started with the
@@ -136,7 +92,7 @@ fn gvl_hold(held: bool) -> bool {
 /// `Native::TEST_HOOKS` marks such a build, so the packaging check refuses
 /// any package that has it.
 #[cfg(feature = "test-hooks")]
-fn define_test_hooks(native: RModule) -> Result<(), Error> {
+fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
     native.const_set("TEST_HOOKS", true)?;
     let hooks = native.singleton_class()?;
     hooks.define_private_method("gvl_releases", magnus::function!(gvl_releases, 0))?;
@@ -175,7 +131,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     place::define(ruby, native)?;
     borrow::define(native)?;
     error::define(native)?;
-    de::define(native)?;
+    de::define(ruby, native)?;
     diagnostic::define(native)?;
     se::define(native)?;
     std_error::define(native)?;

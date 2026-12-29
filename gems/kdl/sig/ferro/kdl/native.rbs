@@ -195,6 +195,11 @@ module Ferro
       class FormatConfigBuilder
       end
 
+      # The crate's `de::Error`, which a `De::Error` holds for another gem's
+      # Rust.
+      class DeError
+      end
+
       # The place a native value held when Ruby 4.1 copied it for another
       # Ractor, which its copy loads.
       class Snapshot
@@ -237,8 +242,9 @@ module Ferro
 
       # A `de::Error` as Ruby makes one: its message, its span as an offset
       # and a length, its diagnostic as its input and its six fields, its
-      # `Debug` text, and what miette's `Diagnostic` answers for it.
-      type de_error_parts = [String, [Integer, Integer]?, [String, diagnostic_parts]?, String, diagnostic_answers]
+      # `Debug` text, what miette's `Diagnostic` answers for it, and the
+      # crate's value.
+      type de_error_parts = [String, [Integer, Integer]?, [String, diagnostic_parts]?, String, diagnostic_answers, DeError]
 
       def self.de_from_str: (String text) -> (Hash[String, De::value] | de_error_parts)
       # A value of the type `nodes` describes, as `[true, value]`, or

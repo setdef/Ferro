@@ -98,16 +98,11 @@ name = "ferro_kdl"
 version = "0.7.0"
 dependencies = [
  "ferro_kdl_core",
+ "ferro_kdl_dylib",
  "ferro_magnus_dylib",
- "ferro_memchr_dylib",
- "ferro_miette_dylib",
- "ferro_num_traits_dylib",
- "ferro_once_cell_dylib",
  "ferro_rb_sys_dylib",
- "ferro_serde_dylib",
  "kdl 6.7.1",
  "magnus",
- "miette 7.6.0",
  "rb-sys",
  "serde",
 ]
@@ -118,6 +113,24 @@ version = "0.0.0"
 dependencies = [
  "kdl 6.7.1",
  "miette 7.6.0",
+ "serde",
+]
+
+[[package]]
+name = "ferro_kdl_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_kdl_core",
+ "ferro_magnus_dylib",
+ "ferro_memchr_dylib",
+ "ferro_miette_dylib",
+ "ferro_num_traits_dylib",
+ "ferro_once_cell_dylib",
+ "ferro_serde_dylib",
+ "kdl 6.7.1",
+ "magnus",
+ "miette 7.6.0",
+ "rb-sys",
  "serde",
 ]
 

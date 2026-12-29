@@ -25,50 +25,10 @@
 //! reader answered keeps the value it read, and a print that runs without
 //! the GVL, which holds the tree's `Arc` too, never sees a change.
 
-use crate::base_error;
-use crate::Raise;
-use ferro_kdl_core::place::lent_message;
-pub use ferro_kdl_core::place::{Fault, Held, Loan, Reach, Spot};
-use kdl::{KdlDocument, KdlEntry, KdlNode};
+pub use crate::native::NativeSnapshot as Snapshot;
+pub use ferro_kdl_dylib::place::{HeldExt, Holder, Loan, Reach, Spot};
+pub use ferro_kdl_dylib::raise::lost;
 use magnus::{method, prelude::*, typed_data::Obj, Error, RModule, Ruby, TypedData, Value};
-
-/// The error for a place its tree does not have. The gem makes every path
-/// from a tree that does not change, so no call raises it.
-pub fn lost(ruby: &Ruby) -> Error {
-    match base_error(ruby) {
-        Ok(class) => Error::new(class, "ferro-kdl found no value at a place in its tree"),
-        Err(error) => error,
-    }
-}
-
-/// A native class that holds a place: `Native::Document`, `Native::Node`,
-/// or `Native::Entry`.
-pub trait Holder: TypedData + Default + Sized {
-    /// The class's full name.
-    const CLASS: &'static str;
-
-    /// The place the object holds.
-    fn held(&self) -> &Held;
-
-    /// An object that holds `spot`.
-    fn holding(spot: Spot) -> Self;
-}
-
-/// `Ferro::Kdl::Native::Snapshot`: the place a native object held when
-/// Ruby 4.1 copied it for another Ractor. Nothing changes a tree that two
-/// places hold (`Held::change`), so it is frozen and shareable, and Ruby
-/// hands it to the receiver as it is. It names the class it was taken from,
-/// which the copy must have.
-#[magnus::wrap(
-    class = "Ferro::Kdl::Native::Snapshot",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct Snapshot {
-    class: &'static str,
-    spot: Spot,
-}
 
 /// `initialize_copy`, which `dup` and `clone` run on the object Ruby
 /// allocated for a copy, and which Ruby 4.0 runs for another Ractor's copy
@@ -169,95 +129,3 @@ macro_rules! define_copies {
 }
 
 pub(crate) use define_copies;
-
-/// The calls on `Held` that answer a fault as the Ruby exception for it.
-pub trait HeldExt {
-    /// The place, as it is now: a clone of the `Arc` and the path. A change
-    /// never alters the tree a clone points to, so a reader, or a print
-    /// that runs without the GVL, keeps reading the value it started with.
-    fn spot(&self, ruby: &Ruby) -> Result<Spot, Error>;
-
-    /// Runs `change` on the document this object holds.
-    fn change_document<R: Send>(
-        &self,
-        ruby: &Ruby,
-        reach: Reach,
-        loan: Loan,
-        change: impl FnOnce(&mut KdlDocument) -> R + Send,
-    ) -> Result<R, Error>;
-
-    /// Runs `change` on the node this object holds.
-    fn change_node<R: Send>(
-        &self,
-        ruby: &Ruby,
-        reach: Reach,
-        loan: Loan,
-        change: impl FnOnce(&mut KdlNode) -> R + Send,
-    ) -> Result<R, Error>;
-
-    /// Runs `change` on the entry this object holds.
-    fn change_entry<R: Send>(
-        &self,
-        ruby: &Ruby,
-        loan: Loan,
-        change: impl FnOnce(&mut KdlEntry) -> R + Send,
-    ) -> Result<R, Error>;
-}
-
-impl HeldExt for Held {
-    /// The place, as it is now: a clone of the `Arc` and the path. A change
-    /// never alters the tree a clone points to, so a reader, or a print
-    /// that runs without the GVL, keeps reading the value it started with.
-    fn spot(&self, ruby: &Ruby) -> Result<Spot, Error> {
-        self.place().map_err(|fault| fault.into_error(ruby))
-    }
-
-    /// Runs `change` on the document this object holds.
-    fn change_document<R: Send>(
-        &self,
-        ruby: &Ruby,
-        reach: Reach,
-        loan: Loan,
-        change: impl FnOnce(&mut KdlDocument) -> R + Send,
-    ) -> Result<R, Error> {
-        self.document_changed(reach, loan, change)
-            .map_err(|fault| fault.into_error(ruby))
-    }
-
-    /// Runs `change` on the node this object holds.
-    fn change_node<R: Send>(
-        &self,
-        ruby: &Ruby,
-        reach: Reach,
-        loan: Loan,
-        change: impl FnOnce(&mut KdlNode) -> R + Send,
-    ) -> Result<R, Error> {
-        self.node_changed(reach, loan, change)
-            .map_err(|fault| fault.into_error(ruby))
-    }
-
-    /// Runs `change` on the entry this object holds.
-    fn change_entry<R: Send>(
-        &self,
-        ruby: &Ruby,
-        loan: Loan,
-        change: impl FnOnce(&mut KdlEntry) -> R + Send,
-    ) -> Result<R, Error> {
-        self.entry_changed(loan, change)
-            .map_err(|fault| fault.into_error(ruby))
-    }
-}
-
-impl Raise for Fault {
-    /// The Ruby exception for this fault.
-    fn into_error(self, ruby: &Ruby) -> Error {
-        match self {
-            Self::Panic(panic) => panic.into_error(ruby),
-            Self::Lost => lost(ruby),
-            Self::Uninitialized => {
-                Error::new(ruby.exception_type_error(), "uninitialized ferro-kdl value")
-            }
-            Self::Lent(method) => Error::new(ruby.exception_runtime_error(), lent_message(&method)),
-        }
-    }
-}

@@ -12,53 +12,22 @@
 //! after an identifier (`gems/kdl/docs/contributors/design.md`,
 //! "Identifiers").
 
-use crate::document::{self, failure, Document};
+use crate::document::{self, Document};
 use crate::identifier::Identifier;
+pub use crate::native::NativeEntry as Entry;
 use crate::node::{self, Node};
-use crate::node_key::key_of;
-use crate::place::HeldExt;
-use crate::place::{define_copies, lost, Held, Holder, Loan, Spot};
+use crate::place::{define_copies, lost, HeldExt, Holder, Loan, Spot};
 use crate::stack::{self, Root, Tree};
 use crate::Raise;
-use crate::{capture, digest, gvl, value, Panic};
+use crate::{capture, digest, gvl, Panic};
 use crate::{set_span, span_of};
 #[cfg(feature = "v1")]
 use ferro_kdl_core::entry::parse_v1_text;
 use ferro_kdl_core::entry::{from_str_text, parse_text};
 pub use ferro_kdl_core::entry::{ARGUMENT_OUT_OF_RANGE, NO_SUCH_PROPERTY};
-use kdl::{KdlEntry, KdlEntryFormat, KdlError, KdlValue};
+use ferro_kdl_dylib::parts::{self, entry_format_of as format_of, error as failure, key_of};
+use kdl::{KdlEntry, KdlError, KdlValue};
 use magnus::{function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Value};
-
-/// An entry at its place in a tree: an entry of the node at the spot, or
-/// the entry the tree holds. A change copies a tree that anything else
-/// holds before it changes it, and kdl's entry is `Send` and `Sync`, so a
-/// frozen one is shareable.
-#[magnus::wrap(
-    class = "Ferro::Kdl::Native::Entry",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-#[derive(Default)]
-pub struct Entry(Held);
-
-impl Holder for Entry {
-    const CLASS: &'static str = "Ferro::Kdl::Native::Entry";
-
-    fn held(&self) -> &Held {
-        &self.0
-    }
-
-    fn holding(spot: Spot) -> Self {
-        Self(Held::new(spot))
-    }
-}
-
-/// Fails to compile if kdl's entry stops being `Send` and `Sync`, which
-/// `frozen_shareable` relies on.
-const fn assert_send_and_sync<T: Send + Sync>() {}
-
-const _: () = assert_send_and_sync::<KdlEntry>();
 
 /// kdl's entry at `spot`.
 fn at<'a>(ruby: &Ruby, spot: &'a Spot) -> Result<&'a KdlEntry, Error> {
@@ -126,7 +95,7 @@ fn ty(ruby: &Ruby, entry: &Entry) -> Result<Option<Identifier>, Error> {
 /// `value` (`src/entry.rs:70`), as `[tag, field]`.
 fn entry_value(ruby: &Ruby, entry: &Entry) -> Result<Value, Error> {
     let spot = entry.0.spot(ruby)?;
-    Ok(value::parts(ruby, at(ruby, &spot)?.value()))
+    Ok(parts::value(ruby, at(ruby, &spot)?.value()))
 }
 
 /// `span` (`src/entry.rs:90`), as the offset and the length miette's
@@ -138,49 +107,7 @@ fn span(ruby: &Ruby, entry: &Entry) -> Result<(usize, usize), Error> {
 /// `format` (`src/entry.rs:116`), as its eight text fields in the order the
 /// crate declares them, and `autoformat_keep`.
 fn format(ruby: &Ruby, entry: &Entry) -> Result<Option<(Vec<String>, bool)>, Error> {
-    read(ruby, entry, |kdl| {
-        kdl.format().map(|format| {
-            let fields = vec![
-                format.value_repr.clone(),
-                format.leading.clone(),
-                format.trailing.clone(),
-                format.after_ty.clone(),
-                format.before_ty_name.clone(),
-                format.after_ty_name.clone(),
-                format.after_key.clone(),
-                format.after_eq.clone(),
-            ];
-            (fields, format.autoformat_keep)
-        })
-    })
-}
-
-/// The `KdlEntryFormat` with these eight text fields, in the order the
-/// crate declares them, and `autoformat_keep`, or `ArgumentError` for
-/// another number of texts.
-fn format_of(
-    ruby: &Ruby,
-    fields: Vec<String>,
-    autoformat_keep: bool,
-) -> Result<KdlEntryFormat, Error> {
-    let [value_repr, leading, trailing, after_ty, before_ty_name, after_ty_name, after_key, after_eq] =
-        <[String; 8]>::try_from(fields).map_err(|fields| {
-            Error::new(
-                ruby.exception_arg_error(),
-                format!("an entry's format has 8 texts, not {}", fields.len()),
-            )
-        })?;
-    Ok(KdlEntryFormat {
-        value_repr,
-        leading,
-        trailing,
-        after_ty,
-        before_ty_name,
-        after_ty_name,
-        after_key,
-        after_eq,
-        autoformat_keep,
-    })
+    read(ruby, entry, |kdl| kdl.format().map(parts::entry_format))
 }
 
 /// `KdlEntryFormat`'s derived `Debug` (`src/entry.rs:478`), of the format
@@ -244,7 +171,7 @@ fn set_name(ruby: &Ruby, entry: Obj<Entry>, name: Option<&Identifier>) -> Result
 
 /// `set_value` (`src/entry.rs:80`), of the value `[tag, field]` stands for.
 fn set_value(ruby: &Ruby, entry: Obj<Entry>, parts: (usize, Value)) -> Result<(), Error> {
-    let value: KdlValue = value::value_of(parts)?;
+    let value: KdlValue = parts::value_of(parts)?;
     changed(ruby, entry, |kdl| kdl.set_value(value))
 }
 
@@ -329,7 +256,7 @@ fn return_name(ruby: &Ruby, entry: Obj<Entry>, name: &Identifier) -> Result<(), 
 
 /// Stores the value `value_mut`'s block answered (`src/entry.rs:75`).
 fn return_value(ruby: &Ruby, entry: Obj<Entry>, parts: (usize, Value)) -> Result<(), Error> {
-    let value = value::value_of(parts)?;
+    let value = parts::value_of(parts)?;
     returned(ruby, entry, |kdl| *kdl.value_mut() = value)
 }
 
@@ -371,7 +298,7 @@ fn placed(spot: &Spot, entries: &[KdlEntry], found: Option<&KdlEntry>) -> Option
 
 /// `KdlNode::entries` (`src/node.rs:118`): each entry at its place.
 fn entries(ruby: &Ruby, node: &Node) -> Result<RArray, Error> {
-    let spot = node.spot(ruby)?;
+    let spot = node.0.spot(ruby)?;
     let kdl = node::at(ruby, &spot)?;
     let count = raised(ruby, capture(|| kdl.entries().len()))?;
     Ok(ruby.ary_from_iter((0..count).map(|index| Entry::holding(spot.entry_at(index)))))
@@ -381,7 +308,7 @@ fn entries(ruby: &Ruby, node: &Node) -> Result<RArray, Error> {
 /// `key`, `[tag, field]` as `NodeKey` reads it, at its place.
 fn entry(ruby: &Ruby, node: &Node, key: (usize, Value)) -> Result<Option<Entry>, Error> {
     let key = key_of(key)?;
-    let spot = node.spot(ruby)?;
+    let spot = node.0.spot(ruby)?;
     let kdl = node::at(ruby, &spot)?;
     let found = guarded(ruby, || kdl.entry(key))?;
     Ok(placed(&spot, kdl.entries(), found))
@@ -397,7 +324,7 @@ fn owned(entry: &KdlEntry) -> Entry {
 /// The node's entries as `entries_mut` lends them (`src/node.rs:124`): a
 /// copy of each, in a tree of its own.
 fn entries_owned(ruby: &Ruby, node: &Node) -> Result<RArray, Error> {
-    let spot = node.spot(ruby)?;
+    let spot = node.0.spot(ruby)?;
     let kdl = node::at(ruby, &spot)?;
     let copies = guarded(ruby, || kdl.entries().iter().map(owned).collect::<Vec<_>>())?;
     Ok(ruby.ary_from_iter(copies))
@@ -407,7 +334,7 @@ fn entries_owned(ruby: &Ruby, node: &Node) -> Result<RArray, Error> {
 /// the crate's `EntryIterMut` yields (`:495-502`), as a copy in a tree of
 /// its own, or `None` past the last.
 fn entry_owned_at(ruby: &Ruby, node: &Node, index: usize) -> Result<Option<Entry>, Error> {
-    let spot = node.spot(ruby)?;
+    let spot = node.0.spot(ruby)?;
     let kdl = node::at(ruby, &spot)?;
     guarded(ruby, || kdl.entries().get(index).map(owned))
 }
@@ -416,7 +343,7 @@ fn entry_owned_at(ruby: &Ruby, node: &Node, index: usize) -> Result<Option<Entry
 /// crate's `entry` finds, as a copy in a tree of its own.
 fn entry_owned(ruby: &Ruby, node: &Node, key: (usize, Value)) -> Result<Option<Entry>, Error> {
     let key = key_of(key)?;
-    let spot = node.spot(ruby)?;
+    let spot = node.0.spot(ruby)?;
     let kdl = node::at(ruby, &spot)?;
     guarded(ruby, || kdl.entry(key).map(owned))
 }
@@ -425,29 +352,29 @@ fn entry_owned(ruby: &Ruby, node: &Node, key: (usize, Value)) -> Result<Option<E
 /// as `[tag, field]`.
 fn get(ruby: &Ruby, node: &Node, key: (usize, Value)) -> Result<Option<Value>, Error> {
     let key = key_of(key)?;
-    let spot = node.spot(ruby)?;
+    let spot = node.0.spot(ruby)?;
     let kdl = node::at(ruby, &spot)?;
     let found = guarded(ruby, || kdl.get(key))?;
-    Ok(found.map(|found| value::parts(ruby, found)))
+    Ok(found.map(|found| parts::value(ruby, found)))
 }
 
 /// The values of `values` as `[tag, field]` pairs.
 fn all_parts<'a>(ruby: &Ruby, values: impl Iterator<Item = &'a KdlValue>) -> RArray {
-    ruby.ary_from_iter(values.map(|found| value::parts(ruby, found)))
+    ruby.ary_from_iter(values.map(|found| parts::value(ruby, found)))
 }
 
 /// `KdlDocument::get_arg` (`src/document.rs:109`), as `[tag, field]`.
 fn get_arg(ruby: &Ruby, document: &Document, name: String) -> Result<Option<Value>, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = document::at(ruby, &spot)?;
     let found = guarded(ruby, move || kdl.get_arg(&name))?;
-    Ok(found.map(|found| value::parts(ruby, found)))
+    Ok(found.map(|found| parts::value(ruby, found)))
 }
 
 /// What `KdlDocument::iter_args` yields (`src/document.rs:137`), each as
 /// `[tag, field]`.
 fn iter_args(ruby: &Ruby, document: &Document, name: String) -> Result<RArray, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = document::at(ruby, &spot)?;
     let found = guarded(ruby, move || kdl.iter_args(&name).collect::<Vec<_>>())?;
     Ok(all_parts(ruby, found.into_iter()))
@@ -456,7 +383,7 @@ fn iter_args(ruby: &Ruby, document: &Document, name: String) -> Result<RArray, E
 /// What `KdlDocument::iter_dash_args` yields (`src/document.rs:176`), each
 /// as `[tag, field]`.
 fn iter_dash_args(ruby: &Ruby, document: &Document, name: String) -> Result<RArray, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = document::at(ruby, &spot)?;
     let found = guarded(ruby, move || kdl.iter_dash_args(&name).collect::<Vec<_>>())?;
     Ok(all_parts(ruby, found.into_iter()))

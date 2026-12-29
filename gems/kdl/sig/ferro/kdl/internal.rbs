@@ -504,6 +504,10 @@ module Ferro
         @debug: String?
         @diagnosis: Diagnosis?
 
+        # The crate's value, which another gem's Rust takes, or `nil` for an
+        # error made with `new`.
+        private attr_reader native: Native::DeError?
+
         # An instance of the receiver, a subclass included, for the
         # `de::Error` the native layer describes.
         private def self.described: (Native::de_error_parts description) -> Error

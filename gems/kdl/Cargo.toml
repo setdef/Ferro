@@ -6,7 +6,7 @@
 # versions this repository tests (docs/contributors/design/repository.md).
 
 [workspace]
-members = ["ext/ferro_kdl", "ext/ferro_kdl_core"]
+members = ["ext/ferro_kdl", "ext/ferro_kdl_core", "ext/ferro_kdl_dylib"]
 # vendor/ holds ferro-magnus's patched magnus, which extconf.rb copies
 # there. The library crates it copies into ext/ from the gems of the crates
 # this one uses are checked in those gems, so they are no members here.

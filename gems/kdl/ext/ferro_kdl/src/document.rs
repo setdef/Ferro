@@ -21,65 +21,22 @@
 //! a change makes the tree the object's own first (`place.rs`).
 
 use crate::format_config::Config;
+pub use crate::native::NativeDocument as Document;
 use crate::node::{self, Node};
-use crate::place::HeldExt;
-use crate::place::{define_copies, lost, Held, Holder, Loan, Reach, Spot};
+use crate::place::{define_copies, lost, HeldExt, Holder, Loan, Reach, Spot};
 use crate::print::{self, Refused};
 use crate::stack::{self, Root, Tree};
 use crate::Raise;
-use crate::{capture, digest, gvl, value, Panic};
+use crate::{capture, digest, gvl, Panic};
 use crate::{set_span, span_of};
 use ferro_kdl_core::document::{from_str_text, parse_text, parse_v2_text};
 #[cfg(feature = "v1")]
 use ferro_kdl_core::document::{parse_v1_text, v1_to_v2_text, v2_to_v1_text};
-use kdl::{KdlDiagnostic, KdlDocument, KdlDocumentFormat, KdlError};
+use ferro_kdl_dylib::parts::{self, error as failure};
+use kdl::{KdlDocument, KdlDocumentFormat, KdlError};
 use magnus::{
     function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, TryConvert, Value,
 };
-
-/// A document: one that was parsed, or the children of a node, at its
-/// place in the tree it came from (`place.rs`). A change copies a tree that
-/// anything else holds before it changes it, and kdl's document is `Send`
-/// and `Sync`, so a frozen one is shareable
-/// (`gems/kdl/docs/contributors/design.md`, "Ractors"). The tree's `Arc`
-/// lets work without the GVL keep the document it reads, whatever Ruby does
-/// with the object meanwhile, and whichever of them drops it last takes it
-/// apart without recursion (`Tree`).
-#[magnus::wrap(
-    class = "Ferro::Kdl::Native::Document",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-#[derive(Default)]
-pub struct Document(Held);
-
-impl Holder for Document {
-    const CLASS: &'static str = "Ferro::Kdl::Native::Document";
-
-    fn held(&self) -> &Held {
-        &self.0
-    }
-
-    fn holding(spot: Spot) -> Self {
-        Self(Held::new(spot))
-    }
-}
-
-/// Fails to compile if kdl's document stops being `Send` and `Sync`, which
-/// `frozen_shareable` and the extension's Ractor-safe mark rely on.
-const fn assert_send_and_sync<T: Send + Sync>() {}
-
-const _: () = assert_send_and_sync::<KdlDocument>();
-
-const _: () = assert_send_and_sync::<KdlError>();
-
-impl Document {
-    /// The document's place, as it is now.
-    pub(crate) fn spot(&self, ruby: &Ruby) -> Result<Spot, Error> {
-        self.0.spot(ruby)
-    }
-}
 
 /// kdl's document at `spot`.
 pub fn at<'a>(ruby: &Ruby, spot: &'a Spot) -> Result<&'a KdlDocument, Error> {
@@ -162,39 +119,6 @@ fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
     parse_with(ruby, text, from_str_text)
 }
 
-/// `[input, diagnostics]` for the error kdl returned.
-pub fn failure(ruby: &Ruby, error: &KdlError) -> Value {
-    let diagnostics = ruby.ary_from_iter(error.diagnostics.iter().map(|d| diagnostic(ruby, d)));
-    ruby.ary_new_from_values(&[
-        ruby.str_new(&error.input).as_value(),
-        diagnostics.as_value(),
-    ])
-    .as_value()
-}
-
-/// One diagnostic as its six fields, the span as an offset and a length.
-pub fn diagnostic(ruby: &Ruby, diagnostic: &KdlDiagnostic) -> Value {
-    let text = |field: &Option<String>| -> Value {
-        field.as_deref().map_or_else(
-            || ruby.qnil().as_value(),
-            |text| ruby.str_new(text).as_value(),
-        )
-    };
-    // miette's `Severity` is not re-exported by kdl, so it is read by its
-    // `Debug` text, which for a fieldless enum is the variant's name
-    // (miette 7.6.0 `src/protocol.rs:186-198`).
-    let severity = ruby.to_symbol(format!("{:?}", diagnostic.severity));
-    ruby.ary_new_from_values(&[
-        text(&diagnostic.message),
-        text(&diagnostic.label),
-        text(&diagnostic.help),
-        severity.as_value(),
-        ruby.into_value(diagnostic.span.offset()),
-        ruby.into_value(diagnostic.span.len()),
-    ])
-    .as_value()
-}
-
 /// Raises a caught panic as the gem's base `Error`.
 fn raised<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Error> {
     outcome.map_err(|panic| panic.into_error(ruby))
@@ -208,7 +132,7 @@ fn printed<T: Send>(
     document: &Document,
     print: fn(&KdlDocument) -> T,
 ) -> Result<T, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let depth = spot.depth();
     let outcome = gvl::released(ruby, move || {
         stack::over(depth, || {
@@ -242,7 +166,7 @@ fn is_empty(ruby: &Ruby, document: &Document) -> Result<bool, Error> {
 /// `KdlDocument`'s `Debug` (`src/document.rs:23`), on a large stack when
 /// the tree is deep.
 fn debug(ruby: &Ruby, document: &Document) -> Result<String, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = at(ruby, &spot)?;
     raised(ruby, stack::over(spot.depth(), || format!("{kdl:?}")))
 }
@@ -250,7 +174,7 @@ fn debug(ruby: &Ruby, document: &Document) -> Result<String, Error> {
 /// `KdlDocument`'s `PartialEq` (`src/document.rs:31-37`), which leaves the
 /// span out, on a large stack when either tree is deep.
 fn eq(ruby: &Ruby, left: &Document, right: &Document) -> Result<bool, Error> {
-    let (left, right) = (left.spot(ruby)?, right.spot(ruby)?);
+    let (left, right) = (left.0.spot(ruby)?, right.0.spot(ruby)?);
     let depth = left.depth().max(right.depth());
     let (left, right) = (at(ruby, &left)?, at(ruby, &right)?);
     raised(ruby, stack::over(depth, || left == right))
@@ -261,7 +185,7 @@ fn eq(ruby: &Ruby, left: &Document, right: &Document) -> Result<bool, Error> {
 /// number has 62 bits, so a Ruby Integer holds it without a Bignum. It runs
 /// on a large stack when the tree is deep.
 fn hash(ruby: &Ruby, document: &Document) -> Result<i64, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = at(ruby, &spot)?;
     raised(ruby, stack::over(spot.depth(), || digest(kdl)))
 }
@@ -269,7 +193,7 @@ fn hash(ruby: &Ruby, document: &Document) -> Result<i64, Error> {
 /// `span` (`src/document.rs:69`), as the offset and the length miette's
 /// `SourceSpan` holds.
 fn span(ruby: &Ruby, document: &Document) -> Result<(usize, usize), Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = at(ruby, &spot)?;
     raised(
         ruby,
@@ -282,7 +206,7 @@ fn span(ruby: &Ruby, document: &Document) -> Result<(usize, usize), Error> {
 
 /// `nodes` (`src/document.rs:187`): each node at its place in the tree.
 fn nodes(ruby: &Ruby, document: &Document) -> Result<RArray, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = at(ruby, &spot)?;
     let count = raised(ruby, capture(|| kdl.nodes().len()))?;
     Ok(ruby.ary_from_iter((0..count).map(|index| Node::holding(spot.child(index)))))
@@ -291,7 +215,7 @@ fn nodes(ruby: &Ruby, document: &Document) -> Result<RArray, Error> {
 /// `get` (`src/document.rs:80`): the node the crate finds, at its place in
 /// the tree, found by address among the document's nodes.
 fn get(ruby: &Ruby, document: &Document, name: String) -> Result<Option<Node>, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = at(ruby, &spot)?;
     let found = raised(
         ruby,
@@ -307,15 +231,9 @@ fn get(ruby: &Ruby, document: &Document, name: String) -> Result<Option<Node>, E
 
 /// `format` (`src/document.rs:197`), as its two fields.
 fn format(ruby: &Ruby, document: &Document) -> Result<Option<(String, String)>, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = at(ruby, &spot)?;
-    raised(
-        ruby,
-        capture(|| {
-            kdl.format()
-                .map(|format| (format.leading.clone(), format.trailing.clone()))
-        }),
-    )
+    raised(ruby, capture(|| kdl.format().map(parts::document_format)))
 }
 
 /// `KdlDocumentFormat`'s derived `Debug` (`src/document.rs:564`), of the
@@ -438,7 +356,7 @@ fn returned<R: Send>(
 /// crate's `get` finds, as a copy in a tree of its own, made on a large
 /// stack when the tree is deep.
 fn get_owned(ruby: &Ruby, document: &Document, name: String) -> Result<Option<Node>, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = at(ruby, &spot)?;
     let found = raised(
         ruby,
@@ -450,7 +368,7 @@ fn get_owned(ruby: &Ruby, document: &Document, name: String) -> Result<Option<No
 /// The document's nodes as `nodes_mut` lends them (`src/document.rs:192`):
 /// a copy of each, in a tree of its own.
 fn nodes_owned(ruby: &Ruby, document: &Document) -> Result<RArray, Error> {
-    let spot = document.spot(ruby)?;
+    let spot = document.0.spot(ruby)?;
     let kdl = at(ruby, &spot)?;
     let copies = raised(ruby, stack::over(spot.depth(), || kdl.nodes().to_vec()))?;
     Ok(ruby.ary_from_iter(copies.into_iter().map(node::owned)))
@@ -496,7 +414,7 @@ fn return_arg(
     name: String,
     value: (usize, Value),
 ) -> Result<(), Error> {
-    let value = value::value_of(value)?;
+    let value = parts::value_of(value)?;
     returned(ruby, document, Reach::Flat, move |kdl| {
         if let Some(place) = kdl.get_arg_mut(&name) {
             *place = value;

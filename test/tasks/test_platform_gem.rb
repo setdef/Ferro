@@ -283,6 +283,17 @@ class TestPlatformGem < Minitest::Test
     end
   end
 
+  # A gem that uses another's shared library reads the features it was built
+  # with beside the extension, so each Ruby's build keeps its record there.
+  def test_the_gem_carries_the_record_of_its_library_s_features_beside_each_extension
+    extension_with("ferro_core_dylib.dll", "ferro_core_features")
+    imports = ListedImports.new(%w[x64-ucrt-ruby410.dll ferro_core_dylib.dll])
+    package = Gem::Package.new(platform_gem(platform: "x64-mingw-ucrt", host_os: "mingw32", imports:, rust_doc:)
+      .build(File.join(@root, "pkg")))
+
+    assert_equal "ferro_core_features", read_file(package, "lib/fixture/4.1.0+5/ferro_core_features")
+  end
+
   # A Windows extension may import the DLLs the gem carries beside it, and
   # those DLLs are held to what Windows and Ruby provide, as the extension
   # is.

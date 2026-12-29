@@ -2542,6 +2542,10 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/kdl"; print "any"),
     needs: %w[std rb_sys bytes magnus memchr cfg_if once_cell num_traits serde_core serde unicode_width miette],
+    # A gem that uses kdl's library holds it, and ferro_kdl_core, which its
+    # native objects use, at the paths they have here
+    # (gems/kdl/docs/contributors/design.md, "A gem that uses ferro-kdl").
+    library_crates: { "ext/ferro_kdl_core" => "ext/ferro_kdl_core", "ext/ferro_kdl_dylib" => "ext/ferro_kdl_dylib" },
     test_hooks: true,
     # kdl's v1, which reads KDL version 1.0.0 through kdl 4.7.1, and its
     # v1-fallback, which makes every parse fall back to it and implies v1
@@ -2564,6 +2568,13 @@ FERRO_GEMS = [
       set = ENV.fetch("FERRO_OPTIONS", "")[/(?<=kdl:)[^,]+/]
       features = { nil => [], "v1" => %w[v1], "v1-fallback" => %w[v1 v1-fallback] }.fetch(set)
       abort "built with \#{Ferro::Kdl::FEATURES}, not \#{features}" unless Ferro::Kdl::FEATURES == features
+      # An installed gem's build records its features beside the extension,
+      # where a gem that uses kdl's library reads them; the fast check's
+      # unpacked gem has had no build.
+      if (installed = Gem.loaded_specs["ferro-kdl"])
+        recorded = Ferro::Std.const_get(:LibraryFeatures).installed("ferro-kdl", installed.full_gem_path).names
+        abort "recorded \#{recorded}, not \#{features}" unless recorded == features
+      end
       # The package is built without the hooks the repository's tests
       # read; a build with them defines Native::TEST_HOOKS.
       abort "the package has test hooks" if Ferro::Kdl.const_get(:Native).const_defined?(:TEST_HOOKS)

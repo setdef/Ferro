@@ -9,9 +9,10 @@ license = "Apache-2.0"
 publish = false
 build = "build.rs"
 
-# The extension Ruby loads. It links the shared libraries of magnus,
-# rb-sys, and Rust's standard library, which ferro-magnus, ferro-rb_sys,
-# and ferro-std carry (gems/kdl/docs/contributors/design.md, "The crates").
+# The extension Ruby loads. It links kdl's shared library, ferro_kdl_dylib,
+# which the gem carries beside it, and the shared libraries of magnus,
+# rb-sys, and Rust's standard library, which ferro-magnus, ferro-rb_sys, and
+# ferro-std carry (gems/kdl/docs/contributors/design.md, "The crates").
 [lib]
 crate-type = ["cdylib"]
 # A test binary of it would link magnus's library, which leaves Ruby's C API
@@ -36,16 +37,18 @@ test-hooks = []
 # writes for a kept format. `v1-fallback` makes every `parse` fall back to
 # KDL 1, and implies `v1`, as kdl's does (kdl 6.7.1 `Cargo.toml:53`), so
 # the gem's own `v1` is on in a build with it, and its code for `v1`
-# builds. kdl 4.7.1 uses memchr and once_cell, so `v1` also turns on the
-# crates of their libraries.
+# builds.
 default = []
-v1 = ["kdl/v1", "ferro_kdl_core/v1", "dep:ferro_memchr_dylib", "dep:ferro_once_cell_dylib"]
-v1-fallback = ["v1", "kdl/v1-fallback", "ferro_kdl_core/v1-fallback"]
+v1 = ["kdl/v1", "ferro_kdl_core/v1", "ferro_kdl_dylib/v1"]
+v1-fallback = ["v1", "kdl/v1-fallback", "ferro_kdl_core/v1-fallback", "ferro_kdl_dylib/v1-fallback"]
 
 [dependencies]
 # The native layer's Rust that calls nothing in Ruby, whose tests are Rust
 # tests (gems/kdl/docs/contributors/design.md, "The crates").
 ferro_kdl_core = { path = "../ferro_kdl_core" }
+# kdl's shared library, with the Ruby objects that hold kdl's values and the
+# conversions of its values to and from Ruby's.
+ferro_kdl_dylib = { path = "../ferro_kdl_dylib" }
 # kdl's default features are span and serde. The gem builds both in, on
 # the dependency line so that no install option can leave them out. Its
 # `v1` and `v1-fallback` come from [features] above
@@ -57,30 +60,10 @@ kdl = { version = "=6.7.1", default-features = false, features = ["span", "serde
 # and rb-sys from them.
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
-# The library crates of the gems of kdl's other shared crates, copied in the
-# same way, from which rustc takes miette, num-traits, and serde. miette's
-# library brings those of cfg-if and unicode-width, and serde's brings
-# serde_core's (gems/kdl/docs/contributors/design.md, "The crates").
-ferro_memchr_dylib = { path = "../ferro_memchr_dylib", optional = true }
-ferro_miette_dylib = { path = "../ferro_miette_dylib" }
-ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
-ferro_once_cell_dylib = { path = "../ferro_once_cell_dylib", optional = true }
-ferro_serde_dylib = { path = "../ferro_serde_dylib" }
 magnus = { version = "=0.9.4", features = ["rb-sys"] }
-# Builds the types kdl's error structs hold, `SourceSpan` and `Severity`,
-# which kdl does not re-export, so `KdlError`'s and `KdlDiagnostic`'s
-# derived `Debug` can print a value rebuilt from Ruby's fields
-# (gems/kdl/docs/contributors/design.md, "Dependencies"). It is the version and the
-# features kdl locks, so Cargo.lock gains no crate.
-miette = { version = "=7.6.0", default-features = false }
 rb-sys = "=0.9.130"
-# The Deserialize and Visitor traits, so that the gem's own tree of Ruby's
-# data can take what kdl::de::from_str hands a self-describing visitor,
-# and the Serialize trait, so that kdl::se can write such a tree
-# (gems/kdl/docs/contributors/design.md,
-# "Dependencies"). kdl does not re-export serde. It is the version Cargo
-# locks for kdl's serde, so the lockfile gains no crate beyond the
-# feature's.
+# The constructors of serde's `de::Error` and `ser::Error`, which kdl's
+# errors implement (gems/kdl/docs/contributors/design.md, "Dependencies").
 serde = "=1.0.230"
 
 # Each crate states its lints itself instead of inheriting them with

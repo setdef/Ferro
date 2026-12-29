@@ -110,8 +110,8 @@ offsets that +byteslice+ reads.
 
 ferro-kdl needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
 precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
-compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and
-installs with the precompiled gems of the twelve gems it runs on, for the
+compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), each
+with the kdl crate's shared library beside it, and installs with the precompiled gems of the twelve gems it runs on, for the
 same system. This is what each way of installing needs:
 
   Install          Ruby                              Systems                                              Also needs
@@ -163,7 +163,8 @@ code reaches Ruby; and the crates that kdl shares with other gems' crates,
 such as miette and serde. Two of them, ferro-memchr and ferro-once_cell,
 carry crates that only a build with +v1+ uses ("Read KDL version 1"), and
 every install brings them, since a gem has one list of dependencies for
-all its builds.
+all its builds. ferro-kdl carries the kdl crate the same way, so that
+another Ferro gem can use it and take the documents you parse.
 
 Running ferro-kdl needs no system library.
 
@@ -251,7 +252,8 @@ Bundler checks out the tag and compiles each gem's Rust extension with
 each gem's <tt>Cargo.lock</tt>. It builds the other twelve gems before
 ferro-kdl, whose build then checks for the rustc ferro-std builds with,
 and compiles against the copies of the crates that their gems carry. The
-+tag+ is the release to install. The repository holds several gems, and
+build puts the shared library of kdl in the gem's folder, beside the
+extension. The +tag+ is the release to install. The repository holds several gems, and
 Bundler looks for a gemspec no more than one folder down, so +glob+ gives
 the path to each gemspec.
 
@@ -399,6 +401,11 @@ setting on, one app can receive another's build, since the cache does not
 tell builds apart. And a precompiled gem carries the defaults, without
 +v1+; to compile one with it, add <tt>force_ruby_platform: true</tt> to the
 gem's line in your Gemfile.
+
+The choice is your app's, not one gem's: another Ferro gem whose Rust uses
+the kdl crate runs on the build you chose. Such a gem has to be compiled for
+it, so after you change the choice, install that gem again from source.
+Until then, requiring it raises +LoadError+, which gives both builds.
 
 A KDL 1 parse costs memory in proportion to the square of the document's
 nesting depth: about 0.5 KB times the depth squared, so 1,000 levels take

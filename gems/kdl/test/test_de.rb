@@ -321,6 +321,17 @@ class TestDeError < Minitest::Test
       error.debug
   end
 
+  # Marshal copies the exception whole. The crate's error it holds for
+  # another gem's Rust keeps its message alone (test_sharing.rb).
+  def test_a_marshal_copy_of_an_error_keeps_every_field
+    error = assert_raises(De::Error) { De.from_str("port 80.") }
+    copy = Marshal.load(Marshal.dump(error))
+
+    assert_equal [error.message, error.span, error.debug], [copy.message, copy.span, copy.debug]
+    assert_equal error.diagnostic.to_h, copy.diagnostic.to_h
+    assert_equal [error.source_code, error.severity], [copy.source_code, copy.severity]
+  end
+
   # serde's provided constructors take only text and numbers, and build the
   # error through `custom` (serde_core 1.0.230 src/de/mod.rs:245-296). The
   # text is what serde formats.

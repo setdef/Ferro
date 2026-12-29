@@ -28,7 +28,7 @@ module Ferro
 
         nodes, classes = Model.compile(type, reading: true)
         read, result = Native.de_from_str_typed(nodes, classes, text)
-        return result if read
+        return _ = result if read
 
         raise Error.__send__(:described, result)
       end
@@ -74,12 +74,13 @@ module Ferro
         end
 
         def self.described(description)
-          message, span, diagnostic, debug, answers = description
+          message, span, diagnostic, debug, answers, native = description
           new(message).tap do |error|
             error.instance_variable_set(:@span, span && Snapshot.span(span))
             error.instance_variable_set(:@diagnostic, diagnostic && Arguments.diagnostic(-diagnostic[0], diagnostic[1]))
             error.instance_variable_set(:@debug, debug)
             error.instance_variable_set(:@diagnosis, Diagnosis.read(answers))
+            error.instance_variable_set(:@native, native)
           end
         end
         private_class_method :described
@@ -128,6 +129,8 @@ module Ferro
         def diagnostic_source
           diagnosis.diagnostic_source
         end
+
+        private attr_reader :native # :nodoc:
 
         private def std_answers
           Native.de_error_std(message)

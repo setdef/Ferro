@@ -31,16 +31,29 @@ crate's public API.
 
 ## The crates
 
-`ext/ferro_kdl` is the extension Ruby loads, a `cdylib`, and it holds the
-Rust that handles Ruby values. `ext/ferro_kdl_core` holds the Rust that
-calls nothing in Ruby: catching a panic, the trees and the places in them,
-the large stack, the refusals of inputs kdl panics on, and the trees that
-stand for Ruby's data in `de` and `se`. A file of one name in both crates
-holds the two halves of one part, and this document names a file without
-its crate.
+`ext/ferro_kdl_dylib` is a Rust `dylib` that depends on kdl from crates.io,
+re-exports it, and holds what another gem's Rust needs to use it as this gem
+does: the native objects behind Ruby's values, the conversions of kdl's
+values to and from Ruby's, the exceptions for its errors, and the call that
+runs kdl without the GVL. `ext/ferro_kdl` is the extension Ruby loads, a
+`cdylib`, for the reasons ferro-rb_sys's design document gives for the same
+pair
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
+"Two crates"). `ext/ferro_kdl_core` holds the Rust that calls nothing in
+Ruby: catching a panic, the trees and the places in them, the large stack,
+the refusals of inputs kdl panics on, and the trees that stand for Ruby's
+data in `de` and `se`. The library links the core, and rustc has the
+extension take it from there. A file of one name in two crates holds the
+halves of one part, and this document names a file without its crate.
 
-The extension runs on the shared libraries of `std`, rb-sys, and magnus,
-with bytes below magnus, and builds as each of those gems' design
+The native objects are in the library, not the extension, so that a process
+holds one type record for each, and every Ferro gem's extension that uses the
+library takes the objects this gem makes
+([ADR 010](../../../../docs/contributors/adr/010.md)). Their methods stay in
+the extension.
+
+The extension and the library run on the shared libraries of `std`, rb-sys,
+and magnus, with bytes below magnus, and build as each of those gems' design
 documents lists for a gem that uses it, ferro-magnus's among them
 ([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
 "A gem that uses ferro-magnus"). kdl takes miette, with cfg-if and
@@ -48,21 +61,104 @@ unicode-width below it, num-traits, and serde, with serde_core below it,
 from the libraries of their gems, and in a build with `v1` memchr and
 once_cell too. `needs.yml` lists the gems of every build, since a gemspec
 has one list of dependencies, so an install without `v1` brings
-ferro-memchr and ferro-once_cell too, and its extension uses neither.
+ferro-memchr and ferro-once_cell too, and its library uses neither.
 
-kdl is compiled into the extension, with the crates that only it uses:
-winnow 0.7, and in a build with `v1` kdl 4.7.1, miette 5, nom 7,
-minimal-lexical, and thiserror 1. Other gems' programs contain other
-releases of winnow, nom, and thiserror, which Cargo's version rules treat as
-other crates. tao depends on thiserror 1 for Android alone, a system
-Ferro has no gems for, so no gem holds that crate
-(`cargo tree --target` for each system CI tests).
+rustc links the crates that only kdl uses into the library: winnow 0.7, and
+in a build with `v1` kdl 4.7.1, miette 5, nom 7, minimal-lexical, and
+thiserror 1. Other gems' programs contain other releases of winnow, nom, and
+thiserror, which Cargo's version rules treat as other crates. tao depends on
+thiserror 1 for Android alone, a system Ferro has no gems for, so no gem
+holds that crate (`cargo tree --target` for each system CI tests).
 
-An extension that links magnus's shared library can't build a Rust test
-binary, since that library leaves Ruby's C API for the process to supply
-(#554). The core has no magnus, so its unit tests, those that drive kdl's
-panics among them, stay Rust tests. Test hooks, the other way to keep them,
-would have put a native function and a Ruby test behind each.
+An extension or library that links magnus's shared library can't build a
+Rust test binary, since that library leaves Ruby's C API for the process to
+supply (#554). The core has no magnus, so its unit tests, those that drive
+kdl's panics among them, stay Rust tests. Test hooks, the other way to keep
+them, would have put a native function and a Ruby test behind each.
+
+The hooks the gem does have, which count and hold the calls made without the
+GVL, are in the extension, around its calls into the library. A feature of
+the library that turned them on would change the names of its symbols, and an
+extension built as another gem's is wouldn't find them.
+
+## Where the library is found
+
+- Linux: the library's soname is its file name, which `build.rs` gives it,
+  and the extension carries a run-time search path of `$ORIGIN`.
+- macOS: the library's install name is `@rpath/libferro_kdl_dylib.dylib`,
+  and the extension carries an rpath of `@loader_path`.
+- Windows: `lib/ferro/kdl.rb` adds the extension's folder to the DLL search,
+  with ferro-std's `DllFolders`, before it requires the extension.
+
+Beside a library it wasn't built against, the extension imports names the
+library lacks, and Ruby raises `LoadError` as it requires the gem, on every
+system: on macOS because `build.rs` links the extension with
+`-bind_at_load`.
+
+## Values in another gem
+
+Every class whose values Ruby holds is written in Ruby. A `KdlDocument`,
+`KdlNode`, `KdlEntry`, `KdlIdentifier`, `FormatConfig`, or
+`FormatConfigBuilder` holds a native object in an instance variable, and the
+others, such as a `KdlValue` or a `KdlError`, hold plain Ruby values, so
+magnus has no type record for any of them. The library holds their
+conversions, as ferro-global_hotkey's does
+([`gems/global_hotkey/docs/contributors/design.md`](../../../global_hotkey/docs/contributors/design.md),
+"Plain Ruby objects", has the ways that lost): `RubyValue` (`values.rs`)
+gives each of kdl's types `from_ruby` and `into_ruby`, which carry every
+field across. The extension builds and reads the parts of each value with the
+functions `values.rs` calls (`parts.rs`), so the gem's tests are tests of the
+conversions too.
+
+- **A document, node, or entry crosses as a copy,** since Rust owns what it
+  takes, and a Ruby reader's object is a place in a tree that others share
+  ("Readers"). kdl's `Drop` recurses once for each level, which a Ruby
+  thread's stack can't hold for a deep document, so a gem that keeps one
+  holds it in the core's `Tree`, as this gem does. A gem that only reads one
+  calls `values::read`, which lends it where it is, without the GVL and on
+  the large stack, and copies and drops nothing.
+- **A `De::Error` holds the crate's `de::Error`,** in a private native
+  object, since kdl gives no way to build one with a span and a label
+  (`src/de.rs:213-283`), and an error rebuilt from Ruby's fields would lose
+  both. Marshal copies that object as the error's message, so that
+  `Marshal.dump` takes a `De::Error` as it takes any exception. The copy
+  keeps every field in Ruby, and crosses to Rust with its message alone.
+- **A `FormatConfig` crosses as `Fields`,** which owns the text that kdl's
+  `FormatConfig<'a>` borrows ("Formatting configuration").
+- **kdl's iterators don't cross.** `EntryIter<'a>` and the others borrow the
+  node they read, so no Rust function can answer or keep one apart from it.
+
+Any other call that another gem makes into kdl goes through `gvl::deep`, which
+releases the GVL, runs kdl on the large stack ("Stack overflow"), and raises a panic
+as `Ferro::Kdl::Error`. kdl's errors raise with `Raise::into_error`, as the
+exceptions this gem raises for them.
+
+## A gem that uses ferro-kdl
+
+Another gem's Rust uses this library when its build matches the library's.
+`test/fixtures/dependent` stands for such an extension, and
+`test/test_sharing.rb` builds it and loads it with ferro-kdl and without it.
+Such a gem uses every gem `needs.yml` lists, and does for each what its
+design document lists. For kdl it:
+
+- holds `ferro_kdl_dylib` at `ext/ferro_kdl_dylib` and `ferro_kdl_core` at
+  `ext/ferro_kdl_core`, the paths they have here, since Cargo hashes a path
+  into the names of their symbols, both copied from the ferro-kdl it requires
+  with ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- depends on `ferro_kdl_dylib` and refers to it in its code;
+- takes, makes, and raises kdl's values and errors, and calls kdl, as
+  "Values in another gem" says;
+- asks kdl for no feature the library lacks;
+- locks kdl and every crate below it, kdl 4.7.1 among them, at the versions
+  this gem's `Cargo.lock` locks;
+- builds with this gem's release profile, gives every crate
+  `-C prefer-dynamic`, and uses ferro-std's toolchain;
+- builds with the features the installed ferro-kdl was built with, and
+  records them ("Cargo features");
+- requires ferro-kdl at its exact version, and requires `ferro/kdl` before
+  its extension; and
+- checks its record against `Ferro::Kdl::FEATURES` before it requires its
+  extension.
 
 ## How the halves divide the work
 
@@ -513,8 +609,8 @@ finite value at each step.
 
 ## Dependencies
 
-The extension depends on miette and serde directly, at the versions
-`Cargo.lock` locks for kdl, with kdl's features for each.
+The core and the library depend on miette, and all three crates on serde, at
+the versions `Cargo.lock` locks for kdl, with kdl's features for each.
 
 - miette, because kdl's error structs hold miette's `SourceSpan` and
   `Severity`, and only miette builds them, which the native layer needs
@@ -522,10 +618,8 @@ The extension depends on miette and serde directly, at the versions
   answers. It adds nothing to `Cargo.lock`, since kdl already locks it.
 - serde, for `Deserialize`, `Visitor`, and `Serialize`, which `Data`
   implements. kdl does not re-export it. Turning on kdl's `serde` feature
-  adds serde, serde_core, serde_derive, and syn to `Cargo.lock`; the
-  extension compiles only the first two, since serde_core lists
-  serde_derive under `cfg(any())`, which is never true, and Cargo locks
-  such a dependency without building it.
+  adds serde and serde_core to `Cargo.lock`, and ferro-serde's library asks
+  serde for `derive`, which adds serde_derive and syn.
 
 Declaring `v1` adds kdl 4.7.1 and its dependencies (miette 5,
 miette-derive, thiserror, thiserror-impl, and once_cell) to
@@ -550,3 +644,30 @@ gated on. By `cargo-features.md`'s sorting:
   the gem's `v1` is what compiles `parse_v1` and its siblings: forwarding
   only to kdl's would leave kdl with `parse_v1` and the gem without it.
   kdl is pure computation, so the option sets run on every system.
+
+The library is built with the installer's choice, so a process's one kdl has
+it. A gem that uses the library builds with the same choice, from the record
+that `extconf.rb` keeps with ferro-std's `LibraryFeatures`, and raises
+`LoadError` once ferro-kdl has been installed with another
+([`gems/std/docs/contributors/design.md`](../../../std/docs/contributors/design.md),
+"The features a library was built with"). So with `v1-fallback` that gem's
+Rust falls back to KDL 1 too, as every crate of a Rust program does once one
+asks kdl for the feature. A precompiled gem holds the default build, so
+whoever installs ferro-kdl with `v1` installs each gem that uses its library
+from source.
+
+Other ways to serve the three builds lost:
+
+- **One library with `v1` for every build,** and only the Ruby methods left
+  out of the default. `v1` changes what the default build does: `autoformat`
+  of an entry with a kept format calls `ensure_v2` only with it
+  (`src/entry.rs:184-185`).
+- **A library for each choice,** under file names of their own. A gem built
+  for one choice, beside a ferro-kdl of another, would put two copies of kdl
+  and of its type records in a process, and each gem would refuse the other's
+  documents.
+- **kdl patched so that `v1` and the fallback are choices at run time.** No
+  names would differ, but the gem would bind a kdl that isn't the release,
+  and every default build would hold kdl 4.7.1 as well.
+- **Neither feature,** the rule for a crate that gems share. Whoever installs
+  the gem with `v1` today would lose it.

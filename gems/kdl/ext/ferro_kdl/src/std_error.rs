@@ -15,10 +15,10 @@
 //! (`gems/kdl/docs/contributors/design.md`,
 //! "How the halves divide the work").
 
-use crate::error::{self, Fields};
 use crate::Raise;
 use crate::{base_error, capture, Panic};
 use ferro_kdl_core::std_error::Answers;
+use ferro_kdl_dylib::parts::{diagnostic_of, error_of, Fields};
 use kdl::{de, se};
 use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
 use std::error::Error as StdError;
@@ -32,12 +32,12 @@ fn answers(ruby: &Ruby, error: &dyn StdError) -> Result<Value, Error> {
 /// The answers for the `KdlError` the text and the diagnostics' fields
 /// stand for.
 fn kdl_error(ruby: &Ruby, input: String, diagnostics: Vec<Fields>) -> Result<Value, Error> {
-    answers(ruby, &error::kdl_error(ruby, input, diagnostics)?)
+    answers(ruby, &error_of(ruby, input, diagnostics)?)
 }
 
 /// The answers for the `KdlDiagnostic` the fields stand for.
 fn kdl_diagnostic(ruby: &Ruby, fields: Fields) -> Result<Value, Error> {
-    answers(ruby, &error::diagnostic(ruby, fields)?)
+    answers(ruby, &diagnostic_of(ruby, fields)?)
 }
 
 /// The answers for serde's `custom` error in kdl's `de::Error`.

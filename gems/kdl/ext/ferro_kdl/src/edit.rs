@@ -17,27 +17,17 @@
 use crate::entry::{Entry, ARGUMENT_OUT_OF_RANGE};
 use crate::identifier::Identifier;
 use crate::node::{self, Node};
-use crate::node_key::key_of;
-use crate::place::HeldExt;
-use crate::place::{Holder, Loan, Reach, Spot};
+use crate::place::{HeldExt, Holder, Loan, Reach, Spot};
 use crate::stack::{Root, Tree};
 use crate::Raise;
-use crate::{capture, loudly, quietly, value, Panic};
+use crate::{capture, loudly, quietly, Panic};
 use ferro_kdl_core::edit::{insert_refusal, remove_refusal, Refusal, NOT_A_TOTAL_ORDER};
+use ferro_kdl_dylib::parts::{self, key_of};
 use kdl::{KdlEntry, KdlNode};
 use magnus::rb_sys::{protect, AsRawValue};
 use magnus::{function, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Value};
 use std::cell::RefCell;
 use std::cmp::Ordering;
-
-impl Raise for Refusal {
-    fn into_error(self, ruby: &Ruby) -> Error {
-        match self {
-            Self::Argument(text) => Error::new(ruby.exception_arg_error(), text),
-            Self::Index(text) => Error::new(ruby.exception_index_error(), text),
-        }
-    }
-}
 
 /// A copy of the entry a native `Entry` holds.
 fn entry_copy(ruby: &Ruby, entry: &Entry) -> Result<KdlEntry, Error> {
@@ -74,14 +64,14 @@ fn refusable<R: Send>(
 /// `KdlEntry`'s `From<T: Into<KdlValue>>` (`src/entry.rs:450-457`): an
 /// argument holding the value `[tag, field]` stands for.
 fn entry_new(ruby: &Ruby, parts: (usize, Value)) -> Result<Entry, Error> {
-    let value = value::value_of(parts)?;
+    let value = parts::value_of(parts)?;
     capture(|| owned(KdlEntry::from(value))).map_err(|panic| panic.into_error(ruby))
 }
 
 /// `KdlEntry`'s `From<(K, V)>` (`src/entry.rs:459-467`): a property named
 /// `key` holding the value `[tag, field]` stands for.
 fn entry_new_prop(ruby: &Ruby, key: &Identifier, parts: (usize, Value)) -> Result<Entry, Error> {
-    let value = value::value_of(parts)?;
+    let value = parts::value_of(parts)?;
     capture(|| owned(KdlEntry::from((key.0.clone(), value))))
         .map_err(|panic| panic.into_error(ruby))
 }
@@ -134,7 +124,7 @@ fn index_set(
     index: usize,
     parts: (usize, Value),
 ) -> Result<(), Error> {
-    let value = value::value_of(parts)?;
+    let value = parts::value_of(parts)?;
     refusable(ruby, node, |kdl| {
         if kdl.get(index).is_none() {
             return Err(Refusal::Index(ARGUMENT_OUT_OF_RANGE.to_owned()));
@@ -147,7 +137,7 @@ fn index_set(
 /// `IndexMut<&str>` (`src/node.rs:803-810`): stores the value in the
 /// property `key`, which the crate adds when the node has none.
 fn key_set(ruby: &Ruby, node: Obj<Node>, key: String, parts: (usize, Value)) -> Result<(), Error> {
-    let value = value::value_of(parts)?;
+    let value = parts::value_of(parts)?;
     changed(ruby, node, Loan::Refused, move |kdl| {
         kdl[key.as_str()] = value;
     })
@@ -196,7 +186,7 @@ fn ordering_of(ruby: &Ruby, answer: Value, left: Value, right: Value) -> Result<
 /// stands for wherever the sort has moved it, and the spans the entries
 /// had, to put back.
 fn marked(ruby: &Ruby, node: &Node) -> Result<(KdlNode, Vec<(usize, usize)>), Error> {
-    let spot = node.spot(ruby)?;
+    let spot = node.0.spot(ruby)?;
     let kdl = node::at(ruby, &spot)?;
     capture(|| {
         let spans = kdl

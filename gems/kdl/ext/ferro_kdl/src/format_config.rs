@@ -22,38 +22,12 @@
 //! `usize::MAX` in a build that checks overflow, and wraps to zero in one
 //! that does not, so `refusal` finds the input first.
 
+pub use crate::native::{NativeFormatConfig as Config, NativeFormatConfigBuilder as Builder};
 use crate::Raise;
 use crate::{capture, Panic};
-pub use ferro_kdl_core::format_config::Fields;
+use ferro_kdl_core::format_config::Fields;
 use kdl::{FormatConfig, FormatConfigBuilder};
 use magnus::{function, prelude::*, Error, RModule, Ruby};
-
-/// A `FormatConfig`: kdl's value, owned. kdl's is `Send` and `Sync`, so a
-/// frozen one is shareable.
-#[magnus::wrap(
-    class = "Ferro::Kdl::Native::FormatConfig",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct Config(pub Fields);
-
-/// A `FormatConfigBuilder`: the fields its `FormatConfig` holds.
-#[magnus::wrap(
-    class = "Ferro::Kdl::Native::FormatConfigBuilder",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct Builder(Fields);
-
-/// Fails to compile if kdl's config or builder stops being `Send` and
-/// `Sync`, which `frozen_shareable` relies on.
-const fn assert_send_and_sync<T: Send + Sync>() {}
-
-const _: () = assert_send_and_sync::<FormatConfig<'static>>();
-
-const _: () = assert_send_and_sync::<FormatConfigBuilder<'static>>();
 
 /// Raises a caught panic as the gem's base `Error`.
 fn raised<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Error> {

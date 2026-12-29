@@ -15,46 +15,9 @@
 use crate::Raise;
 use crate::{capture, digest};
 use ferro_kdl_core::value::order;
+use ferro_kdl_dylib::parts::value_of;
 use kdl::KdlValue;
-use magnus::{function, prelude::*, Error, RModule, Ruby, TryConvert, Value};
-
-/// A variant of `KdlValue`, as Ruby names it by position.
-const STRING: usize = 0;
-
-const INTEGER: usize = 1;
-
-const FLOAT: usize = 2;
-
-const BOOL: usize = 3;
-
-const NULL: usize = 4;
-
-/// The value `pair` stands for, `[tag, field]`, or the error magnus raises
-/// for a field that is not what its variant holds.
-pub fn value_of((tag, field): (usize, Value)) -> Result<KdlValue, Error> {
-    Ok(match tag {
-        STRING => KdlValue::String(String::try_convert(field)?),
-        INTEGER => KdlValue::Integer(i128::try_convert(field)?),
-        FLOAT => KdlValue::Float(f64::try_convert(field)?),
-        BOOL => KdlValue::Bool(bool::try_convert(field)?),
-        _ => KdlValue::Null,
-    })
-}
-
-/// `value` as Ruby reads a `KdlValue` from the native layer: `[tag, field]`,
-/// with the field a new String, an Integer, a Float, `true` or `false`, or
-/// `nil` for `Null`.
-pub fn parts(ruby: &Ruby, value: &KdlValue) -> Value {
-    let (tag, field) = match value {
-        KdlValue::String(text) => (STRING, ruby.str_new(text).as_value()),
-        KdlValue::Integer(integer) => (INTEGER, ruby.into_value(*integer)),
-        KdlValue::Float(float) => (FLOAT, ruby.into_value(*float)),
-        KdlValue::Bool(boolean) => (BOOL, ruby.into_value(*boolean)),
-        KdlValue::Null => (NULL, ruby.qnil().as_value()),
-    };
-    ruby.ary_new_from_values(&[ruby.into_value(tag), field])
-        .as_value()
-}
+use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
 
 /// Runs a call into kdl, raising a caught panic as the gem's base `Error`.
 fn guarded<T>(ruby: &Ruby, call: impl FnOnce() -> T) -> Result<T, Error> {

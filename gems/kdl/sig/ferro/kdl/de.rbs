@@ -352,6 +352,14 @@ module Ferro
       # KdlDiagnostic: `code`, `severity`, `help`, `url`, `source_code`,
       # `labels`, `related`, and `diagnostic_source`.
       #
+      # ### In another gem
+      #
+      # A Ferro gem whose Rust uses kdl takes an Error as the crate's
+      # `de::Error`, with every field. The crate has no public way to build
+      # one from a span and a label, so two errors cross with their message
+      # alone, as serde's `custom` makes one: an Error made with `new`, and
+      # a copy that `Marshal.load` made. In Ruby the copy keeps every field.
+      #
       # ### What serde received
       #
       # serde's `Unexpected` enum says what a `Deserialize` type received,

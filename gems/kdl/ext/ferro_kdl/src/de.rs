@@ -15,18 +15,21 @@
 //! recursion, and takes the tree apart without recursion as it goes
 //! (`gems/kdl/docs/contributors/design.md`, "Deserializing").
 
-use crate::error::{self, Fields};
 use crate::seed::{self, Described};
 use crate::Raise;
-use crate::{capture, diagnostic, document, gvl, stack, Panic};
+use crate::{capture, gvl, stack, Panic};
 use ferro_kdl_core::de::{
     dismantle, duplicate_field, invalid_length, missing_field, refused, unknown_field,
     unknown_variant, Data, Failure, Parsed,
 };
+use ferro_kdl_dylib::native::NativeDeError;
+use ferro_kdl_dylib::parts::{de_error as described, error_of, Fields};
 use kdl::de;
-use kdl::KdlDiagnostic;
 use magnus::rb_sys::{protect, AsRawId, AsRawValue, FromRawValue};
-use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Symbol, TryConvert, Value};
+use magnus::{
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Symbol,
+    TryConvert, Value,
+};
 use serde::de::Unexpected;
 use std::sync::Arc;
 use std::vec;
@@ -166,49 +169,6 @@ fn build(ruby: &Ruby, parsed: Parsed, classes: RArray) -> Result<Value, Error> {
     }
 }
 
-/// What Ruby makes a `De::Error` from: its `Display` text, its `span` as
-/// `[offset, length]` or `nil`, its `diagnostic` as the input and the six
-/// fields `document.rs` sends for one, or `nil`, its derived `Debug` text
-/// (`src/de.rs:213-283`), and what miette's `Diagnostic` answers for it
-/// (`:287-313`), as `diagnostic.rs` gives it.
-fn described(ruby: &Ruby, error: &de::Error) -> Result<Value, Error> {
-    let (message, span, diagnostic, debug) = capture(|| {
-        (
-            error.to_string(),
-            error.span(),
-            error.diagnostic(),
-            format!("{error:?}"),
-        )
-    })
-    .map_err(|panic| panic.into_error(ruby))?;
-    let span = span.map_or_else(
-        || ruby.qnil().as_value(),
-        |span| {
-            ruby.ary_new_from_values(&[ruby.into_value(span.offset()), ruby.into_value(span.len())])
-                .as_value()
-        },
-    );
-    let diagnostic = diagnostic.map_or_else(
-        || ruby.qnil().as_value(),
-        |diagnostic: KdlDiagnostic| {
-            ruby.ary_new_from_values(&[
-                ruby.str_new(&diagnostic.input).as_value(),
-                document::diagnostic(ruby, &diagnostic),
-            ])
-            .as_value()
-        },
-    );
-    Ok(ruby
-        .ary_new_from_values(&[
-            ruby.str_new(&message).as_value(),
-            span,
-            diagnostic,
-            ruby.str_new(&debug).as_value(),
-            diagnostic::answers(ruby, error)?,
-        ])
-        .as_value())
-}
-
 /// `de::from_str` (`src/de.rs:395`), deserializing any value: the Hash a
 /// document becomes, or the error as `described` gives it.
 fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
@@ -219,7 +179,7 @@ fn from_str(ruby: &Ruby, text: String) -> Result<Value, Error> {
     .map_err(|panic| panic.into_error(ruby))?;
     match outcome {
         Ok(parsed) => build(ruby, parsed, ruby.ary_new()),
-        Err(Failure::Crate(error)) => described(ruby, &error),
+        Err(Failure::Crate(error)) => described(ruby, error),
         Err(Failure::Deep(text)) => Err(Error::new(ruby.exception_arg_error(), text)),
     }
 }
@@ -246,7 +206,7 @@ fn from_str_typed(
     .map_err(|panic| panic.into_error(ruby))?;
     let (read, value) = match outcome {
         Ok(parsed) => (true, build(ruby, parsed, classes)?),
-        Err(Failure::Crate(error)) => (false, described(ruby, &error)?),
+        Err(Failure::Crate(error)) => (false, described(ruby, error)?),
         Err(Failure::Deep(text)) => return Err(Error::new(ruby.exception_arg_error(), text)),
     };
     Ok(ruby
@@ -257,10 +217,10 @@ fn from_str_typed(
 /// `From<KdlError> for de::Error` (`src/de.rs:321-334`), from the fields of
 /// the `KdlError` Ruby holds.
 fn error_from(ruby: &Ruby, input: String, diagnostics: Vec<Fields>) -> Result<Value, Error> {
-    let error = error::kdl_error(ruby, input, diagnostics)?;
+    let error = error_of(ruby, input, diagnostics)?;
     let converted =
         capture(|| de::Error::from(error)).map_err(|panic: Panic| panic.into_error(ruby))?;
-    described(ruby, &converted)
+    described(ruby, converted)
 }
 
 /// serde's `de::Error::custom` for kdl's error (`src/de.rs:315-319`), which
@@ -268,14 +228,14 @@ fn error_from(ruby: &Ruby, input: String, diagnostics: Vec<Fields>) -> Result<Va
 fn error_custom(ruby: &Ruby, message: String) -> Result<Value, Error> {
     let error = capture(|| <de::Error as serde::de::Error>::custom(message))
         .map_err(|panic| panic.into_error(ruby))?;
-    described(ruby, &error)
+    described(ruby, error)
 }
 
 /// Makes one of serde's constructors' errors as `described` gives it, with
 /// any panic captured.
 fn constructed(ruby: &Ruby, build: impl FnOnce() -> de::Error) -> Result<Value, Error> {
     let error = capture(build).map_err(|panic| panic.into_error(ruby))?;
-    described(ruby, &error)
+    described(ruby, error)
 }
 
 fn error_missing_field(ruby: &Ruby, field: String) -> Result<Value, Error> {
@@ -415,7 +375,41 @@ fn error_invalid_value(
     })
 }
 
-pub fn define(native: RModule) -> Result<(), Error> {
+/// `Native::DeError#_dump_data`, which `Marshal.dump` calls for the
+/// `De::Error` that holds one: the error's message. kdl gives no way to
+/// build an error from its other fields (`src/de.rs:213-283`), which the
+/// `De::Error` keeps for Ruby.
+fn dump_error(native: &NativeDeError) -> Option<String> {
+    native.0.get().map(ToString::to_string)
+}
+
+/// `Native::DeError#_load_data`, which `Marshal.load` calls on the object it
+/// allocated: serde's `custom` error of the message, as `De::Error.new`
+/// stands for.
+fn load_error(
+    ruby: &Ruby,
+    native: Obj<NativeDeError>,
+    message: Option<String>,
+) -> Result<(), Error> {
+    native.check_frozen()?;
+    if let Some(message) = message {
+        let error = capture(|| <de::Error as serde::de::Error>::custom(message))
+            .map_err(|panic| panic.into_error(ruby))?;
+        // An object that holds an error already keeps it.
+        let _ = native.0.set(error);
+    }
+    Ok(())
+}
+
+/// Defines `Native::DeError` and the functions on `Native`.
+pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
+    let class = native.define_class("DeError", ruby.class_object())?;
+    class.define_alloc_func::<NativeDeError>();
+    class.define_private_method("_dump_data", method!(dump_error, 0))?;
+    class.define_private_method("_load_data", method!(load_error, 1))?;
+    // Resolve magnus's lazy class lookup now, on the main Ractor, so no
+    // Ractor races for it (gems/kdl/docs/contributors/design.md, "Ractors").
+    let _ = <NativeDeError as magnus::TypedData>::class(ruby);
     native.define_singleton_method("de_from_str", function!(from_str, 1))?;
     native.define_singleton_method("de_from_str_typed", function!(from_str_typed, 3))?;
     native.define_singleton_method("de_error_from", function!(error_from, 2))?;

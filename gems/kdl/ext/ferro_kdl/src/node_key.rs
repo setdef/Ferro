@@ -8,19 +8,9 @@
 //! and `Index` is 1 and holds an Integer.
 
 use crate::capture;
-use crate::identifier::Identifier;
 use crate::Raise;
-use kdl::NodeKey;
-use magnus::{function, prelude::*, Error, RModule, Ruby, TryConvert, Value};
-
-/// The key `(tag, field)` stands for.
-pub fn key_of((tag, field): (usize, Value)) -> Result<NodeKey, Error> {
-    Ok(if tag == 0 {
-        NodeKey::Key(<&Identifier>::try_convert(field)?.0.clone())
-    } else {
-        NodeKey::Index(usize::try_convert(field)?)
-    })
-}
+use ferro_kdl_dylib::parts::key_of;
+use magnus::{function, prelude::*, Error, RModule, Ruby, Value};
 
 /// `integer`, converted to Rust's `usize`: the Integer itself, or the
 /// `RangeError` magnus raises for a negative one or one outside `usize`.
