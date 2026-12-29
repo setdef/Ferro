@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "ferro_dpi"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+# The Rust that calls nothing in Ruby is ferro_dpi_core, which holds the
+# Rust tests; the gem's Ruby tests load the extension as built.
+test = false
+doctest = false
+
+[dependencies]
+# ferro_dpi_dylib is dpi's shared library, and ferro_dpi_core the Rust it
+# links that calls nothing in Ruby. ferro_magnus_dylib and ferro_rb_sys_dylib
+# are the library crates of ferro-magnus and ferro-rb_sys, which extconf.rb,
+# and the Rakefile in the repository, copy from those gems into ext/, with
+# ferro-bytes's, which magnus's library uses. The extension asks magnus and
+# rb-sys for no feature those libraries lack.
+dpi = "=0.1.2"
+ferro_dpi_core = { path = "../ferro_dpi_core" }
+ferro_dpi_dylib = { path = "../ferro_dpi_dylib" }
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
+magnus = { version = "=0.9.4", features = ["rb-sys"] }
+rb-sys = "=0.9.130"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

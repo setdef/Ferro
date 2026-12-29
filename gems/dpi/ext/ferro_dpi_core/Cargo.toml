@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "ferro_dpi_core"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+# The library's Rust that calls nothing in Ruby. The library links it, and
+# its unit tests build a test binary of their own, which links dpi and no
+# Ruby (gems/dpi/docs/contributors/design.md, "Three crates").
+[lib]
+doctest = false
+
+[dependencies]
+dpi = "=0.1.2"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

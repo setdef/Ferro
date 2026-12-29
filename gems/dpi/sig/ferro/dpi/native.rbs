@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+module Ferro
+  module Dpi
+    # The platform the extension was built for, `:linux`, `:macos`, or
+    # `:windows`.
+    PLATFORM: Symbol
+
+    module Native
+      def self.dpi_validate_scale_factor: (Float | Integer scale_factor) -> bool
+      def self.dpi_from_f64: (Dpi::pixel to, Float | Integer value) -> Dpi::number
+      def self.dpi_cast: (Symbol kind, Array[Float] fields, Dpi::pixel to) -> Array[Dpi::number]
+      def self.dpi_convert: (Symbol kind, Array[Float] fields, Dpi::pixel to, Float | Integer scale_factor) -> Array[Dpi::number]
+      def self.dpi_debug: (Symbol kind, Array[Dpi::number] fields, bool integral) -> String
+      def self.dpi_size_clamp: (Size | PhysicalSize | LogicalSize input, Size | PhysicalSize | LogicalSize min, Size | PhysicalSize | LogicalSize max, Float | Integer scale_factor) -> Size::Physical
+    end
+  end
+end

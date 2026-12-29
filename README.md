@@ -91,6 +91,9 @@ install the gem, what it runs on, and how to use it.
   carries rb-sys as one shared library, which every Ferro gem a Ruby
   process loads can use. It doesn't bind any of the crate's items to
   Ruby yet.
+- [ferro-dpi](gems/dpi/README.rdoc) binds [dpi](https://docs.rs/dpi):
+  positions, sizes, and distances on screen in physical or logical pixels,
+  and the conversions between them at a screen's scale factor.
 - [ferro-raw_window_handle](gems/raw_window_handle/README.rdoc) binds
   [raw-window-handle](https://docs.rs/raw-window-handle): a class for each
   kind of window that Rust's windowing and graphics crates pass each other,

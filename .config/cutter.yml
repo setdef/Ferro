@@ -43,6 +43,8 @@ packages:
   changelog: gems/rb_sys/CHANGELOG.md
 - prefix: ferro-raw_window_handle/
   changelog: gems/raw_window_handle/CHANGELOG.md
+- prefix: ferro-dpi/
+  changelog: gems/dpi/CHANGELOG.md
 - prefix: ferro-rfd/
   changelog: gems/rfd/CHANGELOG.md
 - prefix: ferro-smallvec/

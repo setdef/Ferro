@@ -1,0 +1,21 @@
+<!--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# Changelog
+
+All notable changes to ferro-dpi are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the gem
+follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for its
+own API. Releases are tagged `ferro-dpi/vX.Y.Z`.
+
+## [Unreleased]
+
+### Added
+
+- `Ferro::Dpi`, which binds dpi 0.1.2: the structs `LogicalUnit`, `PhysicalUnit`, `LogicalPosition`, `PhysicalPosition`, `LogicalSize`, `PhysicalSize`, `LogicalInsets`, and `PhysicalInsets`, the enums `PixelUnit`, `Position`, `Size`, and `Insets`, the `Pixel` conversions, and `validate_scale_factor`. A scale factor or a clamp that dpi would panic on raises `ArgumentError` with dpi's text. Every value is frozen and shareable between Ractors.
+- dpi as one shared library that the gem carries beside its extension. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of dpi, and takes and makes the gem's values as the crate's own types, with their pixel types. ferro-dpi loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus.
+- Installing the gem from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
+
+[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/dpi

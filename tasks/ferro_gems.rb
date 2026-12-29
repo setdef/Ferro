@@ -2296,6 +2296,40 @@ FERRO_GEMS = [
       puts "ferro-raw_window_handle \#{Ferro::RawWindowHandle::VERSION} loads raw-window-handle, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "dpi",
+    name: "ferro-dpi",
+    record_number: 111,
+    display: false,
+    crate: "ext/ferro_dpi",
+    extension: "lib/ferro/dpi/ferro_dpi",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Dpi",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/dpi"; print Ferro::Dpi.const_get(:PLATFORM)),
+    needs: %w[std rb_sys bytes magnus],
+    # The library links ferro_dpi_core, whose symbols' names Cargo hashes
+    # with the crate's path in a workspace, so a gem that uses the library
+    # holds both crates at the paths they have here
+    # (gems/dpi/docs/contributors/design.md, "A gem that uses ferro-dpi").
+    library_crates: {
+      "ext/ferro_dpi_dylib" => "ext/ferro_dpi_dylib",
+      "ext/ferro_dpi_core" => "ext/ferro_dpi_core",
+    },
+    smoke: <<~RUBY),
+      require "ferro/dpi"
+      # The extension loads only with dpi's shared library beside it
+      # (gems/dpi/test/test_linking.rb), so the package carries the library
+      # there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_dpi.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_dpi_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of dpi beside \#{extension}" unless dylib
+      size = Ferro::Dpi::LogicalSize.new(400.0, 300.0).to_physical(:u32, 2.0)
+      text = "PhysicalSize { width: 800, height: 600 }"
+      abort "dpi did not convert the size: \#{size.debug}" unless size.debug == text
+      puts "ferro-dpi \#{Ferro::Dpi::VERSION} loads dpi, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "rfd",
     name: "ferro-rfd",
     record_number: 23,
