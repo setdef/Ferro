@@ -92,7 +92,7 @@ class TestSubclass < Minitest::Test
       g::GlobalHotKeyEvent.set_event_handler { |event| first << event.id }
       Class.new(g::GlobalHotKeyEvent).set_event_handler { |event| second << event.id }
       ids = (1..20).to_a
-      ids.each { |id| native.__send__(:handler_forward, id, :Pressed) }
+      ids.each { |id| native.__send__(:handler_forward, g::GlobalHotKeyEvent.new(id, g::HotKeyState::Pressed)) }
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
       got = []
       while got.size + second.size < ids.size && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline

@@ -478,7 +478,6 @@ module Ferro
     type native_field = [:text, String] | [:hotkey, parts] | [:os, Integer?, String] | [:parse, String, String]
     type native_error = [:error, String, String, native_field?]
     type native_result[T] = [:ok, T] | native_error
-    type native_event = [Integer, :Pressed | :Released]
     type native_value = String | parts | [Integer?, String] | [String, String] | SystemCallError | IOError | Hotkey::HotKey | Hotkey::HotKeyParseError
 
     # The value in `result`, a native `[:ok, value]`, or the
@@ -503,8 +502,6 @@ module Ferro
     # literal of another type would not compile; an Integer outside the range
     # raises `RangeError`.
     private def self.u32: (Object value) -> Integer
-    # The event a native `[id, state]` pair describes.
-    private def self.event: (native_event pair) -> GlobalHotKeyEvent
   end
 
   #--

@@ -374,7 +374,9 @@ An impl, field, parameter, or variant with another crate's type is bound
 where another gem binds that crate, because a Rust caller finds it there.
 A gem that uses the other gem's library takes its wrapped value, since the
 one type record is in that library ([ADR 010](../adr/010.md)), as
-ferro-urlpattern takes ferro-url's `Url`. A gem with a copy of the crate of
+ferro-urlpattern takes ferro-url's `Url`. It takes a value Ruby holds as a
+plain object by the conversions in that library
+([`repository.md`](repository.md), "Which crates, in which gem"). A gem with a copy of the crate of
 its own works through the other gem's public Ruby interface, recognizing
 its value by class name, since magnus refuses a wrapped object another
 extension made, so the two gems' native layers don't depend on each other.

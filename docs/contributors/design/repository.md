@@ -71,6 +71,13 @@ makes as the crate's values, and the gem takes the objects they make
 "Wrapped types"). magnus's library runs on the libraries of `std`,
 rb-sys, and bytes, so theirs can't hold a type magnus wraps.
 
+A crate's value that Ruby holds as a plain object, such as a `Data` value,
+has no type record. The library of its gem holds the conversions both ways
+instead, and the gem's extension uses them too, so another gem's author
+writes none
+([`gems/global_hotkey/docs/contributors/design.md`](../../../gems/global_hotkey/docs/contributors/design.md),
+"Plain Ruby objects").
+
 Between gems that each hold their own copy of a crate, two technical
 limits constrain what can be split between them.
 

@@ -27,7 +27,7 @@ module Ferro
       end
 
       def debug
-        Native.state_debug(@name)
+        Native.state_debug(self)
       end
 
       def to_i

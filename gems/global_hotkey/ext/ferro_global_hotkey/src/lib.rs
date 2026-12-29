@@ -6,8 +6,9 @@
 //!
 //! Ruby owns the public API (`lib/ferro/global_hotkey`). The functions here
 //! live on `Ferro::GlobalHotkey::Native`, a private module, beside
-//! `Native::Manager`, which owns global-hotkey's manager. A hotkey crosses
-//! as its three public fields (`hotkey.rs`), and a call that can fail
+//! `Native::Manager`, which owns global-hotkey's manager. A value such as a
+//! `HotKey` crosses by the conversions in `ferro_global_hotkey_dylib`, which
+//! other gems' extensions use too, and a call that can fail
 //! returns `[:ok, value]` or `[:error, path, message, field]` for the Ruby
 //! side to raise (`error.rs`). `ferro_global_hotkey_dylib` holds
 //! global-hotkey, the manager's wrapped type, and the waits. The test hooks exist only in a build with the
@@ -31,44 +32,13 @@ mod manager;
 #[cfg(all(feature = "test-hooks", target_os = "macos"))]
 mod probe;
 
-use ferro_global_hotkey_core::capture;
 use ferro_global_hotkey_dylib::NativeManager;
 // rustc links a crate only where the code names it, so naming the dylib
 // crates is what makes rustc take global-hotkey, rb-sys, bytes, and magnus
 // from the shared libraries.
 use ferro_magnus_dylib as _;
 use ferro_rb_sys_dylib as _;
-use magnus::{function, prelude::*, Error, ExceptionClass, RModule, Ruby};
-
-use ferro_global_hotkey_core::error::{panicked, Failure};
-
-/// Runs `operation` under `catch_unwind`, raising
-/// `Ferro::GlobalHotkey::Error` for a panic, as `guarded` fails, for a
-/// function that answers its value itself.
-pub(crate) fn shielded<T>(
-    ruby: &Ruby,
-    operation: impl FnOnce() -> Result<T, Error>,
-) -> Result<T, Error> {
-    capture(operation).unwrap_or_else(|panic| Err(raised(ruby, &panicked(&panic))))
-}
-
-/// The exception for `failure`, a panic's: the base
-/// `Ferro::GlobalHotkey::Error` with its message, or the error that looking
-/// the class up raised.
-fn raised(ruby: &Ruby, failure: &Failure) -> Error {
-    match base_error(ruby) {
-        Ok(class) => Error::new(class, failure.message.clone()),
-        Err(error) => error,
-    }
-}
-
-/// `Ferro::GlobalHotkey::Error`.
-fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
-    ruby.class_object()
-        .const_get::<_, RModule>("Ferro")?
-        .const_get::<_, RModule>("GlobalHotkey")?
-        .const_get("Error")
-}
+use magnus::{function, prelude::*, Error, Ruby};
 
 /// The platform global-hotkey's `platform_impl` was built for
 /// (`src/platform_impl/mod.rs:5-33`). On a target with none of its three
@@ -180,7 +150,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("hotkey_debug", function!(hotkey::hotkey_debug, 1))?;
     native.define_singleton_method("flag_debug", function!(hotkey::flag_debug, 2))?;
     native.define_singleton_method("state_debug", function!(events::state_debug, 1))?;
-    native.define_singleton_method("event_debug", function!(events::event_debug, 2))?;
+    native.define_singleton_method("event_debug", function!(events::event_debug, 1))?;
     native.define_singleton_method("receiver_debug", function!(events::receiver_debug, 0))?;
     native.define_singleton_method(
         "receiver_iter_debug",
@@ -206,7 +176,7 @@ fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
     let hooks = native.singleton_class()?;
     hooks.define_private_method(
         "handler_forward",
-        function!(events::hooks::handler_forward, 2),
+        function!(events::hooks::handler_forward, 1),
     )?;
     hooks.define_private_method(
         "handler_panic_on",

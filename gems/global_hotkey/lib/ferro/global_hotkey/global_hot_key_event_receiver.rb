@@ -258,24 +258,24 @@ module Ferro
       end
 
       def try_recv
-        GlobalHotkey.__send__(:event, GlobalHotkey.__send__(:settle, Native.receiver_try_recv))
+        GlobalHotkey.__send__(:settle, Native.receiver_try_recv)
       end
 
       def recv
-        GlobalHotkey.__send__(:event, GlobalHotkey.__send__(:settle, Native.receiver_recv(nil)))
+        GlobalHotkey.__send__(:settle, Native.receiver_recv(nil))
       end
 
       def recv_timeout(timeout)
         raise TypeError, "can't convert #{timeout.nil? ? 'nil' : timeout.class} into Float" unless timeout.is_a?(Numeric)
 
-        GlobalHotkey.__send__(:event, GlobalHotkey.__send__(:settle, Native.receiver_recv(timeout)))
+        GlobalHotkey.__send__(:settle, Native.receiver_recv(timeout))
       end
 
       def recv_deadline(deadline)
         raise TypeError, "can't convert #{deadline.nil? ? 'nil' : deadline.class} into Float" unless deadline.is_a?(Numeric)
 
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        GlobalHotkey.__send__(:event, GlobalHotkey.__send__(:settle, Native.receiver_recv_deadline(remaining)))
+        GlobalHotkey.__send__(:settle, Native.receiver_recv_deadline(remaining))
       end
 
       def iter

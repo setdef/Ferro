@@ -99,12 +99,6 @@ module Ferro
       [mods.bits, key.to_s, hotkey.repeat, hotkey.id]
     end
     private_class_method :parts
-
-    def self.event(pair) # :nodoc:
-      id, state = pair
-      GlobalHotKeyEvent.new(id:, state: HotKeyState.const_get(state, false))
-    end
-    private_class_method :event
   end
 
   #--

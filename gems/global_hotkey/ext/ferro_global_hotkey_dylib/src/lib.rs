@@ -3,7 +3,7 @@
 
 //! global-hotkey as a Rust shared library, the one copy that every Ferro
 //! gem's extension in a process uses, with the Ruby object that holds its
-//! manager (`gems/global_hotkey/docs/contributors/design.md`).
+//! manager and the conversions of its values to and from Ruby's (`gems/global_hotkey/docs/contributors/design.md`).
 //!
 //! rustc links global-hotkey into this library and exports its public
 //! symbols. A crate that depends on this one, and on global-hotkey, finds
@@ -19,9 +19,12 @@ pub use global_hotkey;
 
 #[cfg(target_os = "macos")]
 pub mod carbon;
+pub mod error;
 pub mod gvl;
 pub mod manager;
+pub mod values;
 #[cfg(not(any(windows, target_os = "macos")))]
 mod wait_thread;
 
 pub use manager::NativeManager;
+pub use values::RubyValue;

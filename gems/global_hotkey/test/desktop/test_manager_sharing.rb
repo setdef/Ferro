@@ -18,25 +18,32 @@ class TestManagerSharing < Minitest::Test
     require_x_server if PLATFORM == :linux
   end
 
-  # The hotkey the extension registers is one the manager holds, so the gem
+  # The hotkey one side registers is one the manager holds, so the other
   # can't register it again, and can unregister it.
-  def test_the_extension_registers_with_a_manager_ferro_global_hotkey_made
-    (id, refused, unregistered), = in_child(<<~RUBY)
+  private def shared_by(manager, register)
+    in_child(<<~RUBY).first
       require #{DependentExtension.path.dump}
       G = Ferro::GlobalHotkey
-      manager = G::GlobalHotKeyManager.new
+      manager = #{manager}
       hotkey = G::Hotkey::HotKey.from_str("ctrl+alt+shift+super+F18")
-      id = FerroGlobalHotkeyDependent.register(manager.instance_variable_get(:@manager), hotkey.to_s)
+      #{register}
       refused = begin
         manager.register(hotkey)
       rescue G::Error::AlreadyRegistered => e
         e.class.name
       end
-      [id == hotkey.id, refused, manager.unregister(hotkey).inspect]
+      [manager.class.name, refused, manager.unregister(hotkey).inspect]
     RUBY
+  end
 
-    assert id
-    assert_equal "Ferro::GlobalHotkey::Error::AlreadyRegistered", refused
-    assert_equal "nil", unregistered
+  EXPECTED = ["Ferro::GlobalHotkey::GlobalHotKeyManager", "Ferro::GlobalHotkey::Error::AlreadyRegistered", "nil"].freeze
+
+  def test_the_extension_registers_with_a_manager_ferro_global_hotkey_made
+    assert_equal EXPECTED,
+      shared_by("G::GlobalHotKeyManager.new", "FerroGlobalHotkeyDependent.register(manager, hotkey)")
+  end
+
+  def test_ferro_global_hotkey_registers_with_a_manager_the_extension_made
+    assert_equal EXPECTED, shared_by("FerroGlobalHotkeyDependent.manager", "manager.register(hotkey)")
   end
 end

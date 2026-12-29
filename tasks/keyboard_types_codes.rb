@@ -183,7 +183,7 @@ class KeyboardTypesCodes
             end
 
             def debug
-              Native.code_debug(@name.to_s)
+              Native.code_debug(self)
             end
 
             def to_i

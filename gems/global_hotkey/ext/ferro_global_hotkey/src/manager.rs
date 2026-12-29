@@ -8,11 +8,10 @@
 use ferro_global_hotkey_core::error::{classify, Failure};
 use ferro_global_hotkey_dylib::global_hotkey::hotkey::HotKey;
 use ferro_global_hotkey_dylib::global_hotkey::{Error as CrateError, GlobalHotKeyManager};
-use ferro_global_hotkey_dylib::NativeManager;
-use magnus::{Error, RArray, Ruby};
+use ferro_global_hotkey_dylib::{NativeManager, RubyValue};
+use magnus::{Error, RArray, Ruby, Value};
 
 use crate::error::settle;
-use crate::hotkey::{hotkey, Parts};
 
 /// `GlobalHotKeyManager::new` (`src/lib.rs:141-144`).
 pub fn manager_new(ruby: &Ruby) -> Result<RArray, Error> {
@@ -23,25 +22,25 @@ pub fn manager_new(ruby: &Ruby) -> Result<RArray, Error> {
 pub fn manager_register(
     ruby: &Ruby,
     manager: &NativeManager,
-    parts: Parts,
+    hotkey: Value,
 ) -> Result<RArray, Error> {
-    one(ruby, manager, parts, GlobalHotKeyManager::register)
+    one(ruby, manager, hotkey, GlobalHotKeyManager::register)
 }
 
 /// `GlobalHotKeyManager::unregister` (`src/lib.rs:150-152`).
 pub fn manager_unregister(
     ruby: &Ruby,
     manager: &NativeManager,
-    parts: Parts,
+    hotkey: Value,
 ) -> Result<RArray, Error> {
-    one(ruby, manager, parts, GlobalHotKeyManager::unregister)
+    one(ruby, manager, hotkey, GlobalHotKeyManager::unregister)
 }
 
 /// `GlobalHotKeyManager::register_all` (`src/lib.rs:154-157`).
 pub fn manager_register_all(
     ruby: &Ruby,
     manager: &NativeManager,
-    list: Vec<Parts>,
+    list: RArray,
 ) -> Result<RArray, Error> {
     several(ruby, manager, list, GlobalHotKeyManager::register_all)
 }
@@ -50,32 +49,36 @@ pub fn manager_register_all(
 pub fn manager_unregister_all(
     ruby: &Ruby,
     manager: &NativeManager,
-    list: Vec<Parts>,
+    list: RArray,
 ) -> Result<RArray, Error> {
     several(ruby, manager, list, GlobalHotKeyManager::unregister_all)
 }
 
-/// The answer of `method` for the hotkey `parts` describes.
+/// The answer of `method` for `hotkey`.
 fn one(
     ruby: &Ruby,
     manager: &NativeManager,
-    parts: Parts,
+    hotkey: Value,
     method: fn(&GlobalHotKeyManager, HotKey) -> Result<(), CrateError>,
 ) -> Result<RArray, Error> {
+    let hotkey = HotKey::from_ruby(hotkey)?;
     call(ruby, manager, move |inner| {
-        method(inner, hotkey(parts)?).map_err(|error| classify(&error))
+        method(inner, hotkey).map_err(|error| classify(&error))
     })
 }
 
-/// The answer of `method` for the hotkeys `list` describes.
+/// The answer of `method` for the hotkeys in `list`.
 fn several(
     ruby: &Ruby,
     manager: &NativeManager,
-    list: Vec<Parts>,
+    list: RArray,
     method: fn(&GlobalHotKeyManager, &[HotKey]) -> Result<(), CrateError>,
 ) -> Result<RArray, Error> {
+    let hotkeys: Vec<HotKey> = list
+        .into_iter()
+        .map(HotKey::from_ruby)
+        .collect::<Result<_, _>>()?;
     call(ruby, manager, move |inner| {
-        let hotkeys: Vec<HotKey> = list.into_iter().map(hotkey).collect::<Result<_, _>>()?;
         method(inner, &hotkeys).map_err(|error| classify(&error))
     })
 }

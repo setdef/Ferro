@@ -5,14 +5,14 @@ module Ferro
   module GlobalHotkey
     module Native
       def self.manager_new: () -> native_result[Manager]
-      def self.manager_register: (Manager manager, parts hotkey) -> native_result[nil]
-      def self.manager_unregister: (Manager manager, parts hotkey) -> native_result[nil]
-      def self.manager_register_all: (Manager manager, Array[parts] hotkeys) -> native_result[nil]
-      def self.manager_unregister_all: (Manager manager, Array[parts] hotkeys) -> native_result[nil]
-      def self.hotkey_new: (Integer? bits, String key, bool repeat) -> native_result[parts]
-      def self.hotkey_parse: (String text) -> native_result[parts]
-      def self.hotkey_matches: (parts hotkey, Integer bits, String key) -> native_result[bool]
-      def self.hotkey_into_string: (parts hotkey) -> native_result[String]
+      def self.manager_register: (Manager manager, Hotkey::HotKey hotkey) -> native_result[nil]
+      def self.manager_unregister: (Manager manager, Hotkey::HotKey hotkey) -> native_result[nil]
+      def self.manager_register_all: (Manager manager, Array[Hotkey::HotKey] hotkeys) -> native_result[nil]
+      def self.manager_unregister_all: (Manager manager, Array[Hotkey::HotKey] hotkeys) -> native_result[nil]
+      def self.hotkey_new: (Hotkey::Modifiers? mods, Hotkey::Code key, bool repeat) -> Hotkey::HotKey
+      def self.hotkey_parse: (String text) -> native_result[Hotkey::HotKey]
+      def self.hotkey_matches: (Hotkey::HotKey hotkey, Hotkey::Modifiers modifiers, Hotkey::Code key) -> bool
+      def self.hotkey_into_string: (Hotkey::HotKey hotkey) -> String
       def self.cmd_or_ctrl: () -> Integer
       def self.code_from_str: (String name) -> native_result[Integer]
       def self.code_count: () -> Integer
@@ -20,9 +20,9 @@ module Ferro
       def self.u32: (Integer value) -> Integer
       def self.modifiers_debug: (Integer bits) -> String
       def self.modifiers_from_name: (String name) -> Integer?
-      def self.receiver_try_recv: () -> native_result[native_event]
-      def self.receiver_recv: (Numeric? seconds) -> native_result[native_event]
-      def self.receiver_recv_deadline: (Numeric remaining) -> native_result[native_event]
+      def self.receiver_try_recv: () -> native_result[GlobalHotKeyEvent]
+      def self.receiver_recv: (Numeric? seconds) -> native_result[GlobalHotKeyEvent]
+      def self.receiver_recv_deadline: (Numeric remaining) -> native_result[GlobalHotKeyEvent]
       def self.receive_error_text: (String path) -> String?
       def self.recv_error_into: (String target) -> String?
       def self.receiver_len: () -> Integer
@@ -30,13 +30,13 @@ module Ferro
       def self.receiver_is_full: () -> bool
       def self.receiver_capacity: () -> Integer?
       def self.set_event_handler: (bool forward) -> bool
-      def self.handler_recv: () -> native_result[native_event]
+      def self.handler_recv: () -> native_result[GlobalHotKeyEvent]
       def self.handler_close: () -> nil
-      def self.code_debug: (String name) -> String
-      def self.hotkey_debug: (parts hotkey) -> String
+      def self.code_debug: (Hotkey::Code code) -> String
+      def self.hotkey_debug: (Hotkey::HotKey hotkey) -> String
       def self.flag_debug: (String name, Integer bits) -> String
-      def self.state_debug: (Symbol name) -> String
-      def self.event_debug: (Integer id, Symbol state) -> String
+      def self.state_debug: (HotKeyState state) -> String
+      def self.event_debug: (GlobalHotKeyEvent event) -> String
       def self.receiver_debug: () -> String
       def self.receiver_iter_debug: (Symbol kind) -> String
       def self.error_debug: (String path, native_value? field) -> String

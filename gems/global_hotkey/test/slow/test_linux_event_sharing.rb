@@ -48,10 +48,10 @@ class TestLinuxEventSharing < Minitest::Test
       press
       receiver = G::GlobalHotKeyEvent.receiver
       wait_for { receiver.len == 2 }
-      [HOTKEY.id, D.next_id, receiver.recv_timeout(10).id]
+      [HOTKEY.id, D.next_event.debug, receiver.recv_timeout(10).debug]
     RUBY
 
-    assert_equal [id, id], [theirs, ours]
+    assert_equal %w[Pressed Released].map { |state| "GlobalHotKeyEvent { id: #{id}, state: #{state} }" }, [theirs, ours]
   end
 
   # A handler the extension sets first gets the events, and neither the

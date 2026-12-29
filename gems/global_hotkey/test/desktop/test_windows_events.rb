@@ -224,7 +224,7 @@ class TestWindowsEvents < Minitest::Test
   def test_a_rust_handler_that_panics_on_a_release_aborts_the_process
     error = assert_raises(RuntimeError) do
       in_child(POSTED + <<~RUBY)
-        G.const_get(:Native).__send__(:handler_panic_on, :Released)
+        G.const_get(:Native).__send__(:handler_panic_on, G::HotKeyState::Released)
         press
         wait_for(G::GlobalHotKeyEvent.receiver, 2)
         "survived"
@@ -239,7 +239,7 @@ class TestWindowsEvents < Minitest::Test
   def test_a_rust_handler_that_panics_on_a_press_aborts_the_process
     error = assert_raises(RuntimeError) do
       in_child(POSTED + <<~RUBY)
-        G.const_get(:Native).__send__(:handler_panic_on, :Pressed)
+        G.const_get(:Native).__send__(:handler_panic_on, G::HotKeyState::Pressed)
         press
         wait_for(G::GlobalHotKeyEvent.receiver, 1)
         "survived"

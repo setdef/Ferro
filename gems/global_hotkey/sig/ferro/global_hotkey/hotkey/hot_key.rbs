@@ -349,6 +349,8 @@ module Ferro
         #     Hotkey::HotKey.id(record) # => 589860
         #     Hotkey::HotKey.id(record) == record.id # => true
         def self.id: (HotKey hotkey) -> Integer
+        # `hotkey`, which the native layer made, as an instance of the receiver.
+        private def self.of: (HotKey hotkey) -> HotKey
         # The hotkey a native `[bits, key name, repeat, id]` describes.
         private def self.from_parts: (parts parts) -> HotKey
         # What `new` does with the arguments it got. `new` passes them all on,

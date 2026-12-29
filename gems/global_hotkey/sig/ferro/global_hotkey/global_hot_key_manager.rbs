@@ -334,7 +334,7 @@ module Ferro
       #     manager.unregister_all([record, pause]) # => nil
       def unregister_all: (Array[Hotkey::HotKey] hotkeys) -> nil
 
-      private def list: (Object hotkeys) -> Array[parts]
+      private def list: (Object hotkeys) -> Array[Hotkey::HotKey]
     end
 
     #--

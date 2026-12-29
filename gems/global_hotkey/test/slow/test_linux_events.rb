@@ -108,7 +108,7 @@ class TestLinuxEvents < Minitest::Test
       outcome = WhileRaising.run { Thread.current.wakeup; native.receiver_recv(nil) }
       presser.join
       MANAGER.unregister(HOTKEY)
-      [HOTKEY.id, outcome]
+      [HOTKEY.id, [outcome.first, *described([outcome.last])]]
     RUBY
 
     assert_equal ["ok", [id, "Pressed"]], outcome

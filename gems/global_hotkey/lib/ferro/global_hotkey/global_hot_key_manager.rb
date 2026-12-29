@@ -25,11 +25,11 @@ module Ferro
       end
 
       def register(hotkey)
-        GlobalHotkey.__send__(:settle, Native.manager_register(@manager, GlobalHotkey.__send__(:parts, hotkey)))
+        GlobalHotkey.__send__(:settle, Native.manager_register(@manager, hotkey))
       end
 
       def unregister(hotkey)
-        GlobalHotkey.__send__(:settle, Native.manager_unregister(@manager, GlobalHotkey.__send__(:parts, hotkey)))
+        GlobalHotkey.__send__(:settle, Native.manager_unregister(@manager, hotkey))
       end
 
       def register_all(hotkeys)
@@ -44,7 +44,7 @@ module Ferro
         array = Array.try_convert(hotkeys)
         raise TypeError, "no implicit conversion of #{hotkeys.class} into Array" unless array
 
-        array.map { |hotkey| GlobalHotkey.__send__(:parts, hotkey) }
+        array
       end
     end
 

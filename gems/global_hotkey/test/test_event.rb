@@ -197,10 +197,6 @@ class TestEvent < Minitest::Test
     assert Ractor.shareable?(Ractor.make_shareable(event))
   end
 
-  def test_the_native_pair_becomes_an_event
-    assert_equal Event.new(id: 5, state: State::Released), GlobalHotkey.__send__(:event, [5, :Released])
-  end
-
   # The handler thread on every platform, with no key press: the native
   # handler_forward hook hands an event to the very handler
   # set_event_handler installs, as global-hotkey would (src/lib.rs:126-132),
@@ -212,8 +208,8 @@ class TestEvent < Minitest::Test
       native = g.const_get(:Native)
       queue = Thread::Queue.new
       g::GlobalHotKeyEvent.set_event_handler { |event| queue << event }
-      native.__send__(:handler_forward, 9, :Pressed)
-      native.__send__(:handler_forward, 9, :Released)
+      native.__send__(:handler_forward, g::GlobalHotKeyEvent.new(9, g::HotKeyState::Pressed))
+      native.__send__(:handler_forward, g::GlobalHotKeyEvent.new(9, g::HotKeyState::Released))
       events = Array.new(2) { queue.pop(timeout: 10) }
       [events.compact.map(&:debug), native.__send__(:handler_pending)]
     RUBY
@@ -231,9 +227,9 @@ class TestEvent < Minitest::Test
       native = g.const_get(:Native)
       g::GlobalHotKeyEvent.set_event_handler { |_| raise "handler failed" }
       thread = g::GlobalHotKeyEvent.instance_variable_get(:@handler_thread)
-      native.__send__(:handler_forward, 1, :Pressed)
+      native.__send__(:handler_forward, g::GlobalHotKeyEvent.new(1, g::HotKeyState::Pressed))
       thread.join(10) rescue nil
-      3.times { native.__send__(:handler_forward, 1, :Released) }
+      3.times { native.__send__(:handler_forward, g::GlobalHotKeyEvent.new(1, g::HotKeyState::Released)) }
       [thread.status.inspect, native.__send__(:handler_pending)]
     RUBY
 
@@ -250,7 +246,7 @@ class TestEvent < Minitest::Test
       native = Ferro::GlobalHotkey.const_get(:Native)
       Ferro::GlobalHotkey::GlobalHotKeyEvent.set_event_handler { |_| raise StopIteration, "handler stopped" }
       thread = Ferro::GlobalHotkey::GlobalHotKeyEvent.instance_variable_get(:@handler_thread)
-      native.__send__(:handler_forward, 1, :Pressed)
+      native.__send__(:handler_forward, Ferro::GlobalHotkey::GlobalHotKeyEvent.new(1, Ferro::GlobalHotkey::HotKeyState::Pressed))
       thread.join(10) rescue nil
       raised = begin
         thread.value

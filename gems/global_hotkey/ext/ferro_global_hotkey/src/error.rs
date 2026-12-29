@@ -18,7 +18,7 @@ use ferro_global_hotkey_dylib::global_hotkey::hotkey::HotKeyParseError;
 use magnus::{Error, IntoValue, RArray, RString, Ruby, TryConvert, Value};
 
 use crate::hotkey::{hotkey, Parts};
-use crate::shielded;
+use ferro_global_hotkey_dylib::error::shielded;
 
 /// `[:ok, value]`.
 pub fn ok(ruby: &Ruby, value: impl IntoValue) -> RArray {
@@ -177,7 +177,7 @@ pub fn error_std(ruby: &Ruby, path: RString, value: Option<Value>) -> Result<RAr
         let (description, source, cause) = std_answers(&*rebuilt);
         if let Some(held) = source.or(cause) {
             return Err(Error::new(
-                crate::base_error(ruby)?,
+                ferro_global_hotkey_dylib::error::base_error(ruby)?,
                 format!("global-hotkey's {path} answered an error the gem has no Ruby value for: {held}"),
             ));
         }

@@ -56,8 +56,7 @@ module Ferro
             raise TypeError, "wrong argument type #{key.class} (expected #{Code})" unless key.is_a?(Code)
             raise TypeError, "wrong argument type #{repeat.class} (expected true or false)" unless [true, false].include?(repeat)
 
-            bits, _, repeat, id = GlobalHotkey.__send__(:settle, Native.hotkey_new(mods&.bits, key.to_s, repeat ? true : false))
-            literal(Modifiers.from_bits_retain(bits), key, repeat, id)
+            of(Native.hotkey_new(mods, key, repeat ? true : false))
           end
           private :construct
 
@@ -68,12 +67,19 @@ module Ferro
           end
 
           def from_str(string)
-            from_parts(GlobalHotkey.__send__(:settle, Native.hotkey_parse(string)))
+            of(GlobalHotkey.__send__(:settle, Native.hotkey_parse(string)))
           end
 
           def try_from(value)
             from_str(value)
           end
+
+          def of(hotkey) # :nodoc:
+            # The native layer answers a HotKey, and a class method that
+            # makes a value answers an instance of its receiver.
+            literal(hotkey.mods, hotkey.key, hotkey.repeat, hotkey.id)
+          end
+          private :of
 
           def literal(mods, key, repeat, id) # :nodoc:
             raise TypeError, "wrong argument type #{mods.class} (expected #{Modifiers})" unless mods.is_a?(Modifiers)
@@ -121,19 +127,15 @@ module Ferro
         end
 
         def matches(modifiers, key)
-          raise TypeError, "wrong argument type #{modifiers.class} (expected #{Modifiers})" unless modifiers.is_a?(Modifiers)
-          raise TypeError, "wrong argument type #{key.class} (expected #{Code})" unless key.is_a?(Code)
-
-          GlobalHotkey.__send__(:settle,
-            Native.hotkey_matches(GlobalHotkey.__send__(:parts, self), modifiers.bits, key.to_s))
+          Native.hotkey_matches(self, modifiers, key)
         end
 
         def into_string
-          GlobalHotkey.__send__(:settle, Native.hotkey_into_string(GlobalHotkey.__send__(:parts, self)))
+          Native.hotkey_into_string(self)
         end
 
         def debug
-          Native.hotkey_debug(GlobalHotkey.__send__(:parts, self))
+          Native.hotkey_debug(self)
         end
 
         def to_s

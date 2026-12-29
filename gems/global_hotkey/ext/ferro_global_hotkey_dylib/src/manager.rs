@@ -20,11 +20,14 @@ use ferro_global_hotkey_core::owned::exhume;
 use ferro_global_hotkey_core::owned::Owned;
 #[cfg(not(windows))]
 use ferro_global_hotkey_core::{error::panicked, panic_of};
-use ferro_magnus_dylib::magnus::{self, Error, Ruby};
+use ferro_magnus_dylib::magnus::{
+    self, prelude::*, typed_data::Obj, Error, RClass, RObject, Ruby, TryConvert, Value,
+};
 use global_hotkey::GlobalHotKeyManager;
 
 #[cfg(target_os = "macos")]
 use crate::carbon;
+use crate::values::{check, gem};
 #[cfg(not(any(windows, target_os = "macos")))]
 use crate::wait_thread;
 
@@ -79,7 +82,38 @@ pub struct NativeManager {
     inner: Owned<Platform>,
 }
 
+/// Where a `GlobalHotKeyManager` keeps the manager it holds
+/// (`lib/ferro/global_hotkey/global_hot_key_manager.rb`).
+const HELD: &str = "@manager";
+
+/// `Ferro::GlobalHotkey::GlobalHotKeyManager`.
+fn manager_class(ruby: &Ruby) -> Result<RClass, Error> {
+    gem(ruby)?.const_get("GlobalHotKeyManager")
+}
+
 impl NativeManager {
+    /// The manager that `manager`, a Ruby `GlobalHotKeyManager`, holds.
+    ///
+    /// # Errors
+    ///
+    /// `TypeError` for an object of another class.
+    pub fn held_by(manager: Value) -> Result<Obj<Self>, Error> {
+        let ruby = Ruby::get_with(manager);
+        check(&ruby, manager, manager_class(&ruby)?)?;
+        RObject::try_convert(manager)?.ivar_get(HELD)
+    }
+
+    /// A Ruby `GlobalHotKeyManager` that holds this manager.
+    ///
+    /// # Errors
+    ///
+    /// An exception raised as Ruby makes the object.
+    pub fn into_ruby(self, ruby: &Ruby) -> Result<Value, Error> {
+        let manager = RObject::try_convert(manager_class(ruby)?.obj_alloc()?)?;
+        manager.ivar_set(HELD, ruby.obj_wrap(self))?;
+        Ok(manager.as_value())
+    }
+
     /// `GlobalHotKeyManager::new` (`src/lib.rs:141-144`), under
     /// `catch_unwind`. On Linux it starts a thread and on Windows it makes
     /// a window, and it waits for nothing.

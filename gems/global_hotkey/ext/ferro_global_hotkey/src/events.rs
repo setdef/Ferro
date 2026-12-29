@@ -22,11 +22,12 @@ use ferro_global_hotkey_core::events::{
 use ferro_global_hotkey_core::gvl::Received;
 use ferro_global_hotkey_core::{capture, guarded, panic_of};
 use ferro_global_hotkey_dylib::global_hotkey::{GlobalHotKeyEvent, HotKeyState};
-use magnus::{Error, RArray, RString, Ruby, Symbol};
+use magnus::{Error, RArray, RString, Ruby, Symbol, Value};
 
 use crate::error::settle;
-use crate::shielded;
+use ferro_global_hotkey_dylib::error::shielded;
 use ferro_global_hotkey_dylib::gvl;
+use ferro_global_hotkey_dylib::RubyValue;
 
 /// The channel the forwarding handler sends to, and the Ruby handler
 /// thread reads.
@@ -37,13 +38,13 @@ static HANDLER: LazyLock<(Sender<GlobalHotKeyEvent>, Receiver<GlobalHotKeyEvent>
 /// events are dropped instead of kept where nobody reads them.
 static HANDLER_OPEN: AtomicBool = AtomicBool::new(true);
 
-/// An event as Ruby builds it: its id and its state's variant name.
-type Event = (u32, Symbol);
-
-/// `found` as Ruby builds it, read under `catch_unwind`.
-fn event(ruby: &Ruby, found: GlobalHotKeyEvent) -> Result<Event, Failure> {
-    let (id, state) = guarded(|| Ok((found.id(), format!("{:?}", found.state()))))?;
-    Ok((id, ruby.to_symbol(state)))
+/// `[:ok, event]` or `[:error, ...]` for `received`.
+fn answered(ruby: &Ruby, received: Result<GlobalHotKeyEvent, Failure>) -> Result<RArray, Error> {
+    let event = match received {
+        Ok(found) => Ok(found.into_ruby(ruby)?),
+        Err(failure) => Err(failure),
+    };
+    Ok(settle(ruby, event))
 }
 
 /// global-hotkey's channel (`src/lib.rs:108-110`), which global-hotkey
@@ -70,7 +71,7 @@ pub fn recv_error_into(ruby: &Ruby, target: RString) -> Result<Option<String>, E
 
 /// crossbeam's `Receiver::try_recv` (crossbeam-channel 0.5.17
 /// `src/channel.rs:765`) on global-hotkey's channel.
-pub fn receiver_try_recv(ruby: &Ruby) -> RArray {
+pub fn receiver_try_recv(ruby: &Ruby) -> Result<RArray, Error> {
     let received = guarded(|| match GlobalHotKeyEvent::receiver().try_recv() {
         Ok(found) => Ok(found),
         Err(TryRecvError::Empty) => {
@@ -81,7 +82,7 @@ pub fn receiver_try_recv(ruby: &Ruby) -> RArray {
             &TryRecvError::Disconnected,
         )),
     });
-    settle(ruby, received.and_then(|found| event(ruby, found)))
+    answered(ruby, received)
 }
 
 /// The deadline for a timeout of `seconds`, `None` for one too long for an
@@ -100,7 +101,7 @@ fn waited(
     ruby: &Ruby,
     outcome: std::thread::Result<Received<GlobalHotKeyEvent>>,
     timed: bool,
-) -> RArray {
+) -> Result<RArray, Error> {
     let received = outcome
         .map_err(|payload| panicked(&panic_of(&payload)))
         .and_then(|received| {
@@ -117,7 +118,7 @@ fn waited(
                 Received::Disconnected => Err(receive_failure("RecvError", &RecvError)),
             })
         });
-    settle(ruby, received.and_then(|found| event(ruby, found)))
+    answered(ruby, received)
 }
 
 /// crossbeam's `recv` (`src/channel.rs:818`), or `recv_timeout`
@@ -128,7 +129,7 @@ pub fn receiver_recv(ruby: &Ruby, seconds: Option<f64>) -> Result<RArray, Error>
         None => None,
     };
     let outcome = gvl::recv(ruby, channel(ruby)?, deadline)?;
-    Ok(waited(ruby, outcome, seconds.is_some()))
+    waited(ruby, outcome, seconds.is_some())
 }
 
 /// crossbeam's `recv_deadline` (`src/channel.rs:932`) for a deadline
@@ -137,7 +138,7 @@ pub fn receiver_recv_deadline(ruby: &Ruby, remaining: f64) -> Result<RArray, Err
     let deadline = instant_after(Instant::now(), remaining)
         .map_err(|reason| Error::new(ruby.exception_range_error(), reason))?;
     let outcome = gvl::recv(ruby, channel(ruby)?, Some(deadline))?;
-    Ok(waited(ruby, outcome, true))
+    waited(ruby, outcome, true)
 }
 
 /// crossbeam's `len` (`src/channel.rs:1025`).
@@ -187,7 +188,7 @@ pub fn set_event_handler(ruby: &Ruby, forward: bool) -> Result<bool, Error> {
 pub fn handler_recv(ruby: &Ruby) -> Result<RArray, Error> {
     let handler = shielded(ruby, || Ok(&HANDLER.1))?;
     let outcome = gvl::recv(ruby, handler, None)?;
-    Ok(waited(ruby, outcome, false))
+    waited(ruby, outcome, false)
 }
 
 /// Stops forwarding, and drops what was forwarded, once the Ruby handler
@@ -211,33 +212,18 @@ fn forward_event(found: GlobalHotKeyEvent) {
     }
 }
 
-/// The `HotKeyState` named `name` (`src/lib.rs:63-71`); `TypeError` for
-/// any other name.
-fn state(ruby: &Ruby, name: Symbol) -> Result<HotKeyState, Error> {
-    match &*name.name()? {
-        "Pressed" => Ok(HotKeyState::Pressed),
-        "Released" => Ok(HotKeyState::Released),
-        other => Err(Error::new(
-            ruby.exception_type_error(),
-            format!("no HotKeyState named {other}"),
-        )),
-    }
-}
-
-/// The `Debug` global-hotkey derives for the `HotKeyState` named `name`
+/// The `Debug` global-hotkey derives for a `HotKeyState`
 /// (`src/lib.rs:63`): the variant's name.
-pub fn state_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
-    let state = state(ruby, name)?;
+pub fn state_debug(ruby: &Ruby, state: Value) -> Result<String, Error> {
+    let state = HotKeyState::from_ruby(state)?;
     shielded(ruby, || Ok(format!("{state:?}")))
 }
 
-/// The `Debug` global-hotkey derives for the event literal
-/// `GlobalHotKeyEvent { id, state }` (`src/lib.rs:74-81`).
-pub fn event_debug(ruby: &Ruby, id: u32, name: Symbol) -> Result<String, Error> {
-    let state = state(ruby, name)?;
-    shielded(ruby, || {
-        Ok(format!("{:?}", GlobalHotKeyEvent { id, state }))
-    })
+/// The `Debug` global-hotkey derives for a `GlobalHotKeyEvent`
+/// (`src/lib.rs:74-81`).
+pub fn event_debug(ruby: &Ruby, event: Value) -> Result<String, Error> {
+    let event = GlobalHotKeyEvent::from_ruby(event)?;
+    shielded(ruby, || Ok(format!("{event:?}")))
 }
 
 /// crossbeam's `Debug` for the receiver (`src/channel.rs:1189-1193`).
@@ -265,26 +251,26 @@ pub fn receiver_iter_debug(ruby: &Ruby, kind: Symbol) -> Result<String, Error> {
 /// Test hooks, built only with the `test-hooks` feature (`Cargo.toml`).
 #[cfg(feature = "test-hooks")]
 pub mod hooks {
-    use ferro_global_hotkey_dylib::global_hotkey::GlobalHotKeyEvent;
-    use magnus::{Error, Ruby, Symbol};
+    use ferro_global_hotkey_dylib::global_hotkey::{GlobalHotKeyEvent, HotKeyState};
+    use ferro_global_hotkey_dylib::RubyValue;
+    use magnus::{Error, Value};
 
-    /// Hands the event `{ id, state }` to the handler `set_event_handler`
+    /// Hands `event` to the handler `set_event_handler`
     /// installs, as global-hotkey does when a key is pressed
     /// (`src/lib.rs:126-132`), so a test drives the handler thread with no
     /// key press.
-    pub fn handler_forward(ruby: &Ruby, id: u32, name: Symbol) -> Result<(), Error> {
-        let state = super::state(ruby, name)?;
-        super::forward_event(GlobalHotKeyEvent { id, state });
+    pub fn handler_forward(event: Value) -> Result<(), Error> {
+        super::forward_event(GlobalHotKeyEvent::from_ruby(event)?);
         Ok(())
     }
 
     /// Installs, as global-hotkey's handler, a Rust closure that panics for
-    /// each event in state `name`, as a Rust caller's handler can
+    /// each event in `state`, as a Rust caller's handler can
     /// (`src/lib.rs:112-124`). It runs no `catch_unwind`, which the
     /// forwarding handler does, so a test sees what the crate does with a
     /// handler that panics.
-    pub fn handler_panic_on(ruby: &Ruby, name: Symbol) -> Result<(), Error> {
-        let panicking = super::state(ruby, name)?;
+    pub fn handler_panic_on(state: Value) -> Result<(), Error> {
+        let panicking = HotKeyState::from_ruby(state)?;
         GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
             assert!(
                 event.state != panicking,

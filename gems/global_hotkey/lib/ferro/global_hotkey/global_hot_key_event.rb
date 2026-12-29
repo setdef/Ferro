@@ -41,7 +41,7 @@ module Ferro
       end
 
       def debug
-        Native.event_debug(id, state.debug.to_sym)
+        Native.event_debug(self)
       end
 
       private def check_fields
@@ -106,7 +106,7 @@ module Ferro
             # Kernel#loop would rescue a StopIteration the handler raises
             # and end the thread silently, with nothing reported.
             while true
-              handler.call(GlobalHotkey.__send__(:event, GlobalHotkey.__send__(:settle, Native.handler_recv)))
+              handler.call(GlobalHotkey.__send__(:settle, Native.handler_recv))
             end
           ensure
             Native.handler_close
