@@ -1023,6 +1023,38 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "futures_io",
+    name: "ferro-futures_io",
+    record_number: 102,
+    display: false,
+    built_on: %w[linux macos],
+    crate: "ext/ferro_futures_io",
+    extension: "lib/ferro/futures_io/ferro_futures_io",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::FuturesIo",
+    platform_sigs: { "linux" => "sig/ferro/futures_io/native_unix.rbs", "macos" => "sig/ferro/futures_io/native_unix.rbs" },
+    platform_probe: %(print case RbConfig::CONFIG["host_os"] when /linux/ then "linux" when /darwin/ then "macos" else "any" end),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_futures_io_dylib" => "ext/ferro_futures_io_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/futures_io"
+      # The gem has an extension on Linux and macOS alone, which carries
+      # futures-io's shared library beside it
+      # (gems/futures_io/test/test_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.(?:bundle|so)\\z/)
+      if RbConfig::CONFIG["host_os"].match?(/linux|darwin/)
+        extension = native.find { |path| File.basename(path).start_with?("ferro_futures_io.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\Alibferro_futures_io_dylib\\.(?:so|dylib)\\z/) }
+        abort "no shared library of futures-io beside \#{extension}" unless dylib
+        puts "ferro-futures_io \#{Ferro::FuturesIo::VERSION} loads, with futures-io's \#{dylib} beside it"
+      else
+        abort "loaded an extension where no Ferro gem uses futures-io: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-futures_io \#{Ferro::FuturesIo::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,

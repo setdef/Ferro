@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-futures_io.
+#
+# ferro-futures_io adds one module to it, Ferro::FuturesIo.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # futures-io, the Rust crate of the traits of asynchronous input and output,
+  # such as `AsyncRead`, as one shared library that Ferro gems build against
+  # on Linux and macOS.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain futures-io. ferro-futures_io carries
+  # futures-io 0.3.34 as a shared library.
+  #
+  # No Ferro gem uses futures-io on Windows, so there
+  # `require "ferro/futures_io"` defines this module and loads nothing else.
+  #
+  # The gem doesn't bind any item of futures-io yet, so you can't read or
+  # write with it from Ruby. It is to bind the whole crate.
+  module FuturesIo
+    # The version of the gem. The version of futures-io it carries is in the
+    # gemspec's metadata, as `futures_io_version`.
+    VERSION: String
+  end
+end

@@ -131,6 +131,16 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/futures_io
+  specs:
+    ferro-futures_io (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/global_hotkey
   specs:
     ferro-global_hotkey (0.12.0)
@@ -947,6 +957,7 @@ DEPENDENCIES
   ferro-either!
   ferro-form_urlencoded!
   ferro-futures_core!
+  ferro-futures_io!
   ferro-global_hotkey!
   ferro-icu_collections!
   ferro-icu_locale_core!
@@ -1031,6 +1042,7 @@ CHECKSUMS
   ferro-either (0.1.0)
   ferro-form_urlencoded (0.1.0)
   ferro-futures_core (0.1.0)
+  ferro-futures_io (0.1.0)
   ferro-global_hotkey (0.12.0)
   ferro-icu_collections (0.1.0)
   ferro-icu_locale_core (0.1.0)
