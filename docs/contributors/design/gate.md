@@ -759,7 +759,10 @@ step's limit:
 | The other checks of each gem that only holds a library | 0.25 | 1.0 |
 | The other checks of each other gem, or the repository's | 2.5 | 4.5 |
 
-They come from the times in the jobs' logs:
+Each job prints, at the end of its checks, how long each took (`took 88.9
+s: test:url`, `CheckTimes`), so new figures can be read from a run's logs.
+The run measured here is from before that, and its figures come from the
+logs' timestamps:
 
 - **The tooling's tests** took 184 s on Linux and 1,050 s on Windows on the
   slower Ruby, the parts' shards added up.
