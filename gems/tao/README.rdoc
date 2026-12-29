@@ -83,14 +83,15 @@ macOS the script shows in the Dock while it runs.
   GTK 3 and D-Bus         to use                   on Linux, their libraries, below
   GTK 3 and D-Bus         to install from source   on Linux, their development packages, below
 
-On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Get
-Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is
-<tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
-macOS, and LLVM's libclang on Windows. RubyInstaller's Ruby is a MinGW
-build, so on Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt>
-toolchain, which "Installation" installs. On Windows on x64, ferro-tao and
-the gems it runs on build for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target, so
-"Installation" installs that target's standard library too, and
+On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with
+its MSYS2 DevKit. Get Rust and Cargo from {rustup}[https://rustup.rs/].
+libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
+command-line tools on macOS, and LLVM's libclang on Windows.
+RubyInstaller's Ruby is a MinGW build, so on Windows Rust needs its
+<tt>x86_64-pc-windows-gnu</tt> toolchain, which "Installation" installs.
+On Windows on x64, ferro-tao and the gems it runs on build for Rust's
+<tt>x86_64-pc-windows-gnullvm</tt> target, so "Installation" installs that
+target's standard library too, and
 {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang, which links
 them. On Debian and Ubuntu, the development packages of GTK 3
 and D-Bus are <tt>libgtk-3-dev</tt> and <tt>libdbus-1-dev</tt>.
@@ -204,7 +205,12 @@ Or in PowerShell, on x64:
 
   bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=x86_64-pc-windows-gnu"
   bundle install
+
+libclang from LLVM 23 refuses the name of the gnullvm target, which the
+build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
+headers for the GNU target.
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.
@@ -225,6 +231,15 @@ Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 Then require it:
 
   require "ferro/tao"
+
+=== Upgrading
+
+Read CHANGELOG.md for what changed, then run
+<tt>bundle update ferro-tao</tt>, with the name of each other Ferro gem in
+your Gemfile after it, since they move together. If you install from source,
+install the rustc that the release's Compatibility section lists first. The
+gem's version follows its Ruby API, not the crate's version. Before 1.0.0, a
+minor release can break the API, and the CHANGELOG says how.
 
 == Documentation
 
