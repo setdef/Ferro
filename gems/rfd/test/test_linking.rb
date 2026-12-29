@@ -31,6 +31,19 @@ class TestLinking < Minitest::Test
     assert_match(/(?:lib)?ferro_raw_window_handle_dylib\.(?:so|dylib|dll)/, binary)
   end
 
+  # A build for the desktop portal calls code that log's and
+  # percent-encoding's libraries hold, and on Linux ferro-std's toolchain
+  # links the extension with LLD, which records them, where GNU ld left them
+  # out (gems/std/docs/contributors/design.md, "The linker on Linux"). The
+  # GTK backends import nothing from either.
+  if RfdSuite::PORTAL
+    def test_the_extension_records_the_libraries_of_log_and_percent_encoding
+      recorded = File.binread(extension).scan(/libferro_(\w+)_dylib\.so/).flatten
+
+      assert_empty %w[log percent_encoding] - recorded
+    end
+  end
+
   private def extension
     $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_rfd.") }
   end

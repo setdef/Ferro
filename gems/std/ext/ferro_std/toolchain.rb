@@ -7,13 +7,16 @@
 
 require "open3"
 require "rbconfig"
+require "shellwords"
+require "tmpdir"
 
 # The Rust toolchain extconf.rb builds ferro-std with, and what it checks
 # before Cargo runs: the one rustc release every Ferro gem builds with
 # (docs/contributors/adr/008.md), whose shared library of std the gem
 # carries, and on Windows x64, Rust's gnullvm target and the clang that
-# links for it (gems/std/docs/contributors/design.md). Each fact about the
-# machine comes in as a value, so a test gives it any machine's.
+# links for it, and on Linux, the LLD that links the extension
+# (gems/std/docs/contributors/design.md). Each fact about the machine comes
+# in as a value, so a test gives it any machine's.
 class FerroStdToolchain
   # Raised when this machine can't build the gem; the message says what
   # to install.
@@ -48,23 +51,50 @@ class FerroStdToolchain
   # [target_libdir] The folder of the standard library for the target the
   #   build compiles for, as <tt>rustc --print target-libdir</tt> prints it,
   #   or +nil+ where rustc has none for it.
-  def initialize(rustc_version:, windows_x64:, clang:, target_libdir:)
+  # [linux] Whether the Ruby is a Linux one.
+  # [lld_on_path] Whether an <tt>ld.lld</tt> is on PATH.
+  # [cc_links] Answers whether the C compiler rustc links with links a
+  #   shared library with the arguments it is given.
+  def initialize(rustc_version:, windows_x64:, clang:, target_libdir:, linux: false, lld_on_path: false,
+    cc_links: -> (_flags) { true }
+  )
     @rustc_version = rustc_version
     @windows_x64 = windows_x64
     @clang = clang
     @target_libdir = target_libdir
+    @linux = linux
+    @lld_on_path = lld_on_path
+    @cc_links = cc_links
   end
 
-  # The toolchain of this machine, asking +rustc+ (the rustc Cargo runs)
-  # and searching +path+.
-  def self.of(rustc: ENV.fetch("RUSTC", "rustc"), windows_x64: windows_x64?, path: ENV.fetch("PATH", ""))
+  # The toolchain of this machine, asking +rustc+ (the rustc Cargo runs),
+  # searching +path+, and trying +cc+ (the C compiler rb_sys names as the
+  # linker).
+  def self.of(rustc: ENV.fetch("RUSTC", "rustc"), windows_x64: windows_x64?, path: ENV.fetch("PATH", ""),
+    host_os: RbConfig::CONFIG["host_os"], cc: RbConfig::MAKEFILE_CONFIG["CC"]
+  )
     target = windows_x64 ? ["--target", WINDOWS_X64] : []
     libdir = ask(rustc, "--print", "target-libdir", *target)
     libdir = nil unless libdir && File.directory?(libdir)
     clang = "#{CLANG}#{'.exe' if windows_x64}"
-    found = path.split(File::PATH_SEPARATOR).any? { |dir| File.file?(File.join(dir, clang)) }
-    new(rustc_version: ask(rustc, "-V"), windows_x64:, clang: found, target_libdir: libdir)
+    new(rustc_version: ask(rustc, "-V"), windows_x64:, clang: on_path?(clang, path), target_libdir: libdir,
+      linux: host_os.include?("linux"), lld_on_path: on_path?("ld.lld", path), cc_links: -> (flags) { links?(cc, flags) })
   end
+
+  # Whether a folder of +path+ holds +program+.
+  def self.on_path?(program, path)
+    path.split(File::PATH_SEPARATOR).any? { |dir| File.file?(File.join(dir, program)) }
+  end
+  private_class_method :on_path?
+
+  # Whether +cc+, a command line, links an empty shared library with +flags+.
+  def self.links?(cc, flags)
+    Dir.mktmpdir("ferro-std-link") do |dir|
+      output = File.join(dir, "empty.so")
+      !ask(*cc.shellsplit, *flags, "-shared", "-nostdlib", "-o", output, "-x", "c", File::NULL, err: File::NULL).nil?
+    end
+  end
+  private_class_method :links?
 
   # Whether the Ruby running this is a Windows x64 one: RubyInstaller's and
   # Outfit's build of Ruby 4.1 both name their platform x64-mingw-ucrt.
@@ -73,8 +103,8 @@ class FerroStdToolchain
   end
 
   # What a command prints, stripped, or +nil+ where it fails or is absent.
-  def self.ask(*command)
-    output, status = Open3.capture2(*command)
+  def self.ask(*command, **)
+    output, status = Open3.capture2(*command, **)
     output.strip if status.success?
   rescue SystemCallError
     nil
@@ -88,13 +118,15 @@ class FerroStdToolchain
   end
 
   # The arguments rustc links the extension with, after rb_sys's own:
-  # std as a shared library, and on Windows x64, CLANG as the linker. The
-  # last <tt>-C linker</tt> rustc is given is the one it runs, so CLANG
-  # takes the place of the GCC rb_sys names, which can't link for
-  # WINDOWS_X64, and takes the GCC arguments rb_sys gives with it.
+  # std as a shared library, on Windows x64, CLANG as the linker, and on
+  # Linux, LLD where there is one, so that the extension records each shared
+  # library it imports from. The last <tt>-C linker</tt> rustc is given is
+  # the one it runs, so CLANG takes the place of the GCC rb_sys names, which
+  # can't link for WINDOWS_X64, and takes the GCC arguments rb_sys gives
+  # with it.
   def rustc_args
     linker = @windows_x64 ? ["-C", "linker=#{CLANG}"] : []
-    ["-C", "prefer-dynamic", *linker]
+    ["-C", "prefer-dynamic", *linker, *lld_flags.flat_map { |flag| ["-C", "link-arg=#{flag}"] }]
   end
 
   # The path of std's shared library, which the gem carries beside the
@@ -124,6 +156,28 @@ class FerroStdToolchain
     raise Refused, "ferro-std links with #{CLANG} on Windows x64, and none is on PATH. Install llvm-mingw " \
       "#{LLVM_MINGW} (https://github.com/mstorsjo/llvm-mingw/releases/tag/#{LLVM_MINGW}), its ucrt-x86_64 " \
       "build, and put its bin folder on PATH. Or install the precompiled gem, which needs neither."
+  end
+
+  # The C compiler's arguments that have it link with LLD: the toolchain's
+  # own, or else the one on PATH. None off Linux, where the machine has
+  # neither, or where the compiler can't use it, as GCC before 9 can't.
+  private def lld_flags
+    return [] unless @linux
+
+    folder = gcc_ld
+    return [] unless folder || @lld_on_path
+
+    flags = ["-fuse-ld=lld", *("-B#{folder}" if folder)]
+    @cc_links.call(flags) ? flags : []
+  end
+
+  # The folder of the toolchain's <tt>ld.lld</tt>, beside the target's
+  # libraries, or +nil+ where it has none, as a distribution's may not.
+  private def gcc_ld
+    return unless @target_libdir
+
+    folder = File.join(File.dirname(@target_libdir), "bin", "gcc-ld")
+    folder if File.file?(File.join(folder, "ld.lld"))
   end
 
   private def check_std!

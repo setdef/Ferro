@@ -10,8 +10,8 @@ require "test_helper"
 # What extconf.rb builds with and refuses to build with, given each
 # machine's toolchain as values: every Ferro gem builds with one rustc,
 # whose shared library of std the gem carries, and on Windows x64 for
-# Rust's gnullvm target, with llvm-mingw's clang
-# (gems/std/docs/contributors/design.md).
+# Rust's gnullvm target, with llvm-mingw's clang, and on Linux with LLD
+# where there is one (gems/std/docs/contributors/design.md).
 class TestToolchain < Minitest::Test
   include StdSuite
 
@@ -26,8 +26,21 @@ class TestToolchain < Minitest::Test
     end
   end
 
-  private def toolchain(target_libdir, rustc_version: PINNED, windows_x64: false, clang: false)
-    FerroStdToolchain.new(rustc_version:, windows_x64:, clang:, target_libdir:)
+  private def toolchain(target_libdir, rustc_version: PINNED, windows_x64: false, clang: false, **linking)
+    FerroStdToolchain.new(rustc_version:, windows_x64:, clang:, target_libdir:, **linking)
+  end
+
+  # A toolchain's folder for one target, with its libraries' folder and,
+  # where +gcc_ld+, its ld.lld, for the length of the block, which takes the
+  # paths of the libraries' folder and ld.lld's.
+  private def rustlib(gcc_ld:)
+    Dir.mktmpdir("ferro-std-rustlib") do |dir|
+      libdir = File.join(dir, "lib")
+      folder = File.join(dir, "bin", "gcc-ld")
+      FileUtils.mkdir_p([libdir, folder])
+      File.write(File.join(folder, "ld.lld"), "") if gcc_ld
+      yield libdir, folder
+    end
   end
 
   def test_the_pinned_rustc_builds_for_its_host_on_linux_and_macos
@@ -42,6 +55,46 @@ class TestToolchain < Minitest::Test
 
   def test_rustc_links_std_as_a_shared_library
     assert_equal %w[-C prefer-dynamic], toolchain(nil).rustc_args
+  end
+
+  def test_on_linux_rustc_links_with_the_toolchains_lld
+    rustlib(gcc_ld: true) do |libdir, folder|
+      [false, true].each do |lld_on_path|
+        assert_equal ["-C", "prefer-dynamic", "-C", "link-arg=-fuse-ld=lld", "-C", "link-arg=-B#{folder}"],
+          toolchain(libdir, linux: true, lld_on_path:).rustc_args
+      end
+    end
+  end
+
+  def test_on_linux_a_toolchain_without_lld_links_with_the_one_on_path
+    rustlib(gcc_ld: false) do |libdir, _|
+      assert_equal %w[-C prefer-dynamic -C link-arg=-fuse-ld=lld], toolchain(libdir, linux: true, lld_on_path: true).rustc_args
+    end
+  end
+
+  def test_on_linux_without_lld_rustc_keeps_its_linker
+    rustlib(gcc_ld: false) do |libdir, _|
+      assert_equal %w[-C prefer-dynamic], toolchain(libdir, linux: true).rustc_args
+    end
+  end
+
+  def test_a_compiler_that_cannot_use_lld_keeps_its_linker
+    rustlib(gcc_ld: true) do |libdir, folder|
+      tried = nil
+      cc_links = lambda do |flags|
+        tried = flags
+        false
+      end
+
+      assert_equal %w[-C prefer-dynamic], toolchain(libdir, linux: true, cc_links:).rustc_args
+      assert_equal ["-fuse-ld=lld", "-B#{folder}"], tried
+    end
+  end
+
+  def test_off_linux_rustc_keeps_its_linker
+    rustlib(gcc_ld: true) do |libdir, _|
+      assert_equal %w[-C prefer-dynamic], toolchain(libdir, lld_on_path: true).rustc_args
+    end
   end
 
   def test_another_rustc_is_refused_with_both_versions

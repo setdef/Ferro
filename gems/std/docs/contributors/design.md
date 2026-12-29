@@ -37,12 +37,64 @@ the one every other gem's rustc links against.
 `extra_rustc_args`, which rb_sys puts after `cargo rustc --`
 (`cargo_builder.rb:68-88`), so the flag reaches the extension's crate,
 which depends on no other crate, and the extension imports `std` from its
-shared library. Every other argument is rb_sys's, as for every other gem.
+shared library. The rest of rustc's arguments are rb_sys's, but for the
+linker on Windows x64 ("Windows x64") and on Linux ("The linker on
+Linux").
 
 A Rust `dylib` crate between the extension and `std` would do nothing
 the flag doesn't: rustc links a `dylib` with `std` as a shared library
 whatever the flags, so the `dylib` would be a second library to carry
 and load, holding nothing.
+
+## The linker on Linux
+
+On Linux the extension has to record each shared library that it imports
+a symbol from (#470). rustc puts the shared libraries of the crates a gem
+uses ahead of the gem's crate on the linker's command line, and GNU ld,
+told `--as-needed`, records a library only for a symbol that something
+before it needs. So it leaves out a library that only the crate calls,
+and the extension finds that library's symbols only because Ruby opens
+every extension with `RTLD_GLOBAL`, which it doesn't where `Ruby::Box`
+is on (Ruby's `dln.c`, `dln_open`). LLD records a library wherever it
+stands.
+
+Which linker would run otherwise depends on the Ruby, since rb_sys gives
+rustc the C compiler that Ruby was built with as its linker. On x86_64,
+with rustc 1.100.1, the Ruby 4.1.0 whose compiler is `gcc` got GNU ld,
+and the Ruby 4.0.10 whose compiler is `cc` got the LLD that rustc uses by
+default. So `FerroStdToolchain#rustc_args` asks for LLD itself, for every
+extension that builds with it: the toolchain's own `ld.lld`, in the
+`gcc-ld` folder beside the target's libraries, or else an `ld.lld` on
+`PATH`. rustup's toolchains for x86_64 and arm64 Linux have the folder.
+
+Where there is neither, the arguments leave the linker alone, so the
+install goes on with the C compiler's linker, and its extension may lack
+a record. They do the same where the C compiler can't link with LLD, as
+GCC before 9 can't, which the toolchain finds by linking an empty library
+first. A distribution's rustc may come without LLD: Fedora 46's spec
+builds rustc 1.100.1 with `--disable-lld` and doesn't require the `lld`
+package (read in the spec; no build was run there). The arguments reach
+the extension alone, so a shared library whose `build.rs` asks for LLD,
+as ferro-rb_sys's does for a Ruby newer than 4.0 and ferro-usage_lib's
+does, needs it all the same.
+
+Other ways lost:
+
+- **Asking for LLD on every Linux.** An install with a rustc without LLD
+  would stop where it succeeds with GNU ld, with `collect2: fatal error:
+  cannot find 'ld'`.
+- **Refusing such a toolchain in `check!`, naming `lld`.** It stops the
+  same installs, with a clearer message.
+- **A `build.rs` in each extension that needs LLD.** Each would be a copy
+  of the same code, and a gem that came to need it would show that only
+  where its tests list the library.
+- **Naming the libraries again at the end of GNU ld's line.** The link
+  failed with `-l` flags, and each gem and option set would keep a list
+  of its own.
+- **A reference in the gem's code to each symbol its crate imports,** so
+  that something ahead of the library needs it. It is code that does
+  nothing, with dependencies the gem doesn't otherwise have, and it goes
+  stale when the crate's calls change.
 
 ## How the extension reaches Ruby
 
