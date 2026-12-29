@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+# The top-level namespace of ferro-objc2_foundation.
+#
+# ferro-objc2_foundation adds one module to it, Ferro::Objc2Foundation.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # objc2-foundation, the Rust crate that makes and calls the classes of
+  # Apple's Foundation, such as NSString and NSURL, as one shared library that
+  # Ferro gems in the process can use on macOS.
+  #
+  # When each gem holds a copy of objc2-foundation inside it, a process holds
+  # one copy for each gem, and Rust refuses to build a program from two shared
+  # libraries that each contain it. ferro-objc2_foundation carries
+  # objc2-foundation 0.3.2 as a shared library: on macOS, `require
+  # "ferro/objc2_foundation"` loads it, after ferro-std, ferro-rb_sys,
+  # ferro-bytes, ferro-magnus, ferro-objc2, ferro-block2, ferro-libc,
+  # ferro-bitflags, ferro-dispatch2, and ferro-objc2_core_foundation.
+  #
+  # No Ferro gem uses objc2-foundation on Linux or Windows, so there `require
+  # "ferro/objc2_foundation"` defines this module and loads nothing else.
+  #
+  # The gem doesn't bind any item of objc2-foundation yet, so Ruby code can't
+  # make a Foundation object with it. It is to bind the whole crate.
+  module Objc2Foundation
+    # The version of the gem. The version of objc2-foundation it carries is in
+    # the gemspec's metadata, as `objc2_foundation_version`.
+    VERSION: String
+  end
+end

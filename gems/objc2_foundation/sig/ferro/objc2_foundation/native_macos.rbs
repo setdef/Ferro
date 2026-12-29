@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Objc2Foundation
+    # What the extension defines, on macOS alone: nothing yet, since the gem
+    # doesn't bind any item of objc2-foundation yet.
+    module Native
+    end
+  end
+end

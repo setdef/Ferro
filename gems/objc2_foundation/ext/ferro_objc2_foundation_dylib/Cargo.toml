@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "ferro_objc2_foundation_dylib"
+edition = "2021"
+license = "MIT"
+publish = false
+build = "build.rs"
+
+# objc2-foundation as a Rust dylib: the one copy every Ferro gem's extension
+# links, which the gem carries beside its extension
+# (gems/objc2_foundation/docs/contributors/design.md). A dylib carries Rust's
+# metadata, so a crate that depends on it compiles against the
+# objc2-foundation inside it and imports objc2-foundation's code from it.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package
+# has no test target: the gem's Ruby tests check the library as built.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# objc2-foundation with its default features, which cover all of Foundation:
+# together, the features the crates in Ferro's gems ask of it. Cargo hashes a
+# crate's features into the names of its symbols, so a gem that uses this
+# library builds objc2-foundation with these
+# (gems/objc2_foundation/docs/contributors/design.md, "objc2-foundation's
+# features"). The ferro_*_dylib crates are the library crates of ferro-objc2,
+# ferro-block2, ferro-libc, ferro-bitflags, ferro-dispatch2, and
+# ferro-objc2_core_foundation, which extconf.rb, and the Rakefile in the
+# repository, copy from those gems into ext/.
+[dependencies]
+ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
+ferro_block2_dylib = { path = "../ferro_block2_dylib" }
+ferro_dispatch2_dylib = { path = "../ferro_dispatch2_dylib" }
+ferro_libc_dylib = { path = "../ferro_libc_dylib" }
+ferro_objc2_dylib = { path = "../ferro_objc2_dylib" }
+ferro_objc2_core_foundation_dylib = { path = "../ferro_objc2_core_foundation_dylib" }
+objc2-foundation = "=0.3.2"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

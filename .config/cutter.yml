@@ -13,6 +13,8 @@ packages:
   changelog: gems/dispatch2/CHANGELOG.md
 - prefix: ferro-objc2_core_foundation/
   changelog: gems/objc2_core_foundation/CHANGELOG.md
+- prefix: ferro-objc2_foundation/
+  changelog: gems/objc2_foundation/CHANGELOG.md
 - prefix: ferro-bytes/
   changelog: gems/bytes/CHANGELOG.md
 - prefix: ferro-dirs/

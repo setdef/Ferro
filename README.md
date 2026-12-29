@@ -182,6 +182,12 @@ install the gem, what it runs on, and how to use it.
   carries objc2-core-foundation as a shared library, which Ferro gems can
   use, and on Linux and Windows it installs with nothing to compile. You
   can't make a Core Foundation object from Ruby with it yet.
+- [ferro-objc2_foundation](gems/objc2_foundation/README.rdoc) binds
+  [objc2-foundation](https://docs.rs/objc2-foundation), Rust's interface
+  to Apple's Foundation, which Ferro gems use on macOS: it carries
+  objc2-foundation as a shared library, which Ferro gems can use, and on
+  Linux and Windows it installs with nothing to compile. You can't make a
+  Foundation object from Ruby with it yet.
 - [ferro-libc](gems/libc/README.rdoc) binds
   [libc](https://docs.rs/libc), Rust's declarations of each system's C
   library: it carries libc as a shared library, which Ferro gems build
