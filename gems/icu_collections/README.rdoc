@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-4.0
 {rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-icu_collections%2F*&label=ferro-icu_collections}[https://github.com/setdef/Ferro/releases]
 {rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
 {rdoc-image:https://img.shields.io/badge/license-Unicode--3.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/icu_collections/LICENSES]
-{rdoc-image:https://img.shields.io/badge/docs.rs-icu_collections%202.4.0-blue}[https://docs.rs/icu_collections/2.4.0/icu_collections/]
+{rdoc-image:https://img.shields.io/badge/docs.rs-icu__collections%202.4.0-blue}[https://docs.rs/icu_collections/2.4.0/icu_collections/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
 Rust's +icu_collections+ for the Ferro gems: ferro-icu_collections carries

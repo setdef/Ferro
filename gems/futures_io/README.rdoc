@@ -84,13 +84,14 @@ the same system. This is what each way of installing needs:
   From source      4.0 or newer                  Linux and macOS                                     rustc 1.100.1, libclang
   From source      4.0 or newer                  Windows                                             what the gems it requires need,
                                                                                                      and nothing for itself
-  Precompiled gem  4.0 and 4.1                   Linux on x86_64 or arm64 with glibc 2.28 or newer;macOS on arm64  the precompiled gems it requires
+  Precompiled gem  4.0 and 4.1                   Linux on x86_64 or arm64 with glibc 2.28 or newer;  the precompiled gems it requires
+                                                 macOS on arm64
   Precompiled gem  4.0 and 4.1                   Windows on x64 or arm64                             the precompiled gems it requires
 
-On Linux and macOS, an install stops with an error for any rustc but 1.100.1,
-before it builds anything: every Ferro gem is built with that one
-release, since a Rust library built by one release of rustc can't be
-used by code another release built.
+On Linux and macOS, an install from source stops with an error for any
+rustc but 1.100.1, before it builds anything: every Ferro gem is built
+with that one release, since a Rust library built by one release of
+rustc can't be used by code another release built.
 
 libclang is <tt>libclang-dev</tt> on Debian and Ubuntu and comes with Xcode's
 command-line tools on macOS.

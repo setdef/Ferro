@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-4.0
 {rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-potential_utf%2F*&label=ferro-potential_utf}[https://github.com/setdef/Ferro/releases]
 {rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
 {rdoc-image:https://img.shields.io/badge/license-Unicode--3.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/potential_utf/LICENSES]
-{rdoc-image:https://img.shields.io/badge/docs.rs-potential_utf%200.1.6-blue}[https://docs.rs/potential_utf/0.1.6/potential_utf/]
+{rdoc-image:https://img.shields.io/badge/docs.rs-potential__utf%200.1.6-blue}[https://docs.rs/potential_utf/0.1.6/potential_utf/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
 Rust's +potential_utf+ for the Ferro gems: ferro-potential_utf carries

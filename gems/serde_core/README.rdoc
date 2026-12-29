@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-4.0
 {rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-serde_core%2F*&label=ferro-serde_core}[https://github.com/setdef/Ferro/releases]
 {rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
 {rdoc-image:https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/serde_core/LICENSES]
-{rdoc-image:https://img.shields.io/badge/docs.rs-serde_core%201.0.230-blue}[https://docs.rs/serde_core/1.0.230/serde_core/]
+{rdoc-image:https://img.shields.io/badge/docs.rs-serde__core%201.0.230-blue}[https://docs.rs/serde_core/1.0.230/serde_core/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
 Rust's +serde_core+ for the Ferro gems: ferro-serde_core carries

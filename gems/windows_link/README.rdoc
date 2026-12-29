@@ -98,10 +98,10 @@ same system. This is what each way of installing needs:
   Precompiled gem  4.0 and 4.1                   Linux on x86_64 or arm64 with glibc 2.28 or newer   the precompiled gems it requires
   Precompiled gem  4.0 and 4.1                   macOS on arm64                                      the precompiled gems it requires
 
-On Windows, an install stops with an error for any rustc but 1.100.1, before
-it builds anything: every Ferro gem is built with that one release, since a
-Rust library built by one release of rustc can't be used by code another
-release built. libclang is LLVM's. Use
+On Windows, an install from source stops with an error for any rustc but
+1.100.1, before it builds anything: every Ferro gem is built with that
+one release, since a Rust library built by one release of rustc can't be
+used by code another release built. libclang is LLVM's. Use
 {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a MinGW
 build, so Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain.
 ferro-windows_link builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt>
