@@ -330,6 +330,11 @@ install the gem, what it runs on, and how to use it.
   and the Windows Runtime, which Ferro gems use on Windows: it carries it as a
   shared library, which Ferro gems build against. You can't use it from Ruby
   yet.
+- [ferro-x11rb](gems/x11rb/README.rdoc) binds
+  [x11rb](https://docs.rs/x11rb/0.13.2), Rust's bindings to the X11
+  protocol, which Ferro gems use on Linux: it carries x11rb 0.13.2, which
+  isn't the latest release, as a shared library, which Ferro gems build
+  against. You can't use it from Ruby yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

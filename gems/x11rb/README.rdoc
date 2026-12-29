@@ -1,0 +1,382 @@
+--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+++
+
+= ferro-x11rb
+
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-x11rb%2F*&label=ferro-x11rb}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/x11rb/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs.rs-x11rb%200.13.2-blue}[https://docs.rs/x11rb/0.13.2/x11rb/]
+{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
+
+Rust's +x11rb+ for the Ferro gems: ferro-x11rb carries x11rb 0.13.2, the
+{Rust}[https://www.rust-lang.org/] crate of bindings to the X11 protocol, as
+one shared library, and on Linux loads it into your Ruby process when you
+require it. You can't call any of it from Ruby yet: it binds none of the
+crate's items. 0.13.2 isn't the latest release of x11rb: it is the newest
+that the crates which use x11rb in Ferro's gems can build with.
+
+Gems of the {Ferro project}[https://github.com/setdef/Ferro] run Rust
+crates inside Ruby. On Linux, crates below some of them talk to an X server
+through {x11rb}[https://github.com/psychon/x11rb], among them
+{arboard}[https://docs.rs/arboard] and
+{global-hotkey}[https://docs.rs/global-hotkey]. The Rust compiler, rustc,
+refuses to build a program from two shared libraries that each contain the
+same crate, so this gem holds the one copy of x11rb for Ferro gems to
+share.
+
+It is for Ferro gems, and for the apps that install them: a Ferro gem
+whose extension uses x11rb as a shared library needs ferro-x11rb
+loaded first.
+
+No Ferro gem uses x11rb on macOS or Windows. RubyGems installs a gem's
+dependencies on every system, so ferro-x11rb installs and loads there too,
+with nothing to compile, and <tt>require "ferro/x11rb"</tt> defines the
+Ferro::X11rb module and loads nothing else.
+
+ferro-x11rb requires six gems that carry what its extension uses the same
+way, and on Linux loads all of them first:
+{ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std], with
+Rust's standard library;
+{ferro-rb_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/rb_sys],
+with rb-sys, the bindings to Ruby's C API;
+{ferro-bytes}[https://github.com/setdef/Ferro/tree/trunk/gems/bytes],
+with bytes, which magnus uses;
+{ferro-magnus}[https://github.com/setdef/Ferro/tree/trunk/gems/magnus],
+with magnus, through which its extension reaches Ruby;
+{ferro-bitflags}[https://github.com/setdef/Ferro/tree/trunk/gems/bitflags],
+with bitflags; and
+{ferro-rustix}[https://github.com/setdef/Ferro/tree/trunk/gems/rustix],
+with rustix, through which x11rb calls Linux.
+
+== Load it
+
+This script loads the gem and asks RubyGems which x11rb it carries:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/x11rb"
+
+  Gem.loaded_specs.fetch("ferro-x11rb").metadata.fetch("x11rb_version")
+  # => "0.13.2"
+
+--
+SPDX-SnippetEnd
+++
+
+On Linux, once <tt>require "ferro/x11rb"</tt> returns, the shared
+libraries of rustix, bitflags, magnus, bytes, rb-sys, and Rust's standard
+library are in the
+process, and so is that of x11rb.
+
+== Compatibility
+
+ferro-x11rb needs Ruby 4.0 or newer, on Linux, macOS, and Windows, and
+installs from source. Only Linux has
+something to compile. This is what an install needs:
+
+  Ruby          Systems            Also needs
+  ------------  -----------------  -----------------------------------------
+  4.0 or newer  Linux              rustc 1.100.1, libclang
+  4.0 or newer  macOS and Windows  what the gems it requires need, and
+                                   nothing for itself
+
+On Linux, an install stops with an error for any rustc but 1.100.1,
+before it builds anything: every Ferro gem is built with that one
+release, since a Rust library built by one release of rustc can't be
+used by code another release built.
+
+libclang is <tt>libclang-dev</tt> on Debian and Ubuntu.
+
+On macOS and Windows, an install compiles nothing of ferro-x11rb, but it compiles
+the gems it requires. ferro-magnus's
+{README}[https://github.com/setdef/Ferro/blob/trunk/gems/magnus/README.rdoc]
+says, under Compatibility, what they need on each system.
+
+== Installation
+
+ferro-x11rb is not on RubyGems.org, so <tt>gem install
+ferro-x11rb</tt> does not find it. Install it from source with Bundler.
+
+=== From source, with Bundler
+
+Bundler installs ferro-x11rb from its release tag on GitHub, and the
+gems it requires from the same tag, which holds the releases of them that
+release was made with.
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
+
+  rustup toolchain install 1.100.1
+
+On Windows, install the toolchain that ferro-magnus's
+{README}[https://github.com/setdef/Ferro/blob/trunk/gems/magnus/README.rdoc]
+lists instead, for the gems ferro-x11rb requires.
+
+Add this to your Gemfile:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  git "https://github.com/setdef/Ferro", tag: "ferro-x11rb/v0.1.0",
+    glob: "gems/{bitflags,bytes,magnus,rb_sys,rustix,std,x11rb}/*.gemspec", submodules: true do
+    gem "ferro-bitflags"
+    gem "ferro-bytes"
+    gem "ferro-magnus"
+    gem "ferro-rb_sys"
+    gem "ferro-rustix"
+    gem "ferro-std"
+    gem "ferro-x11rb"
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
+
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+
+Or in PowerShell:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks out the tag and compiles each gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in
+each gem's <tt>Cargo.lock</tt>. It builds the gems ferro-x11rb requires
+before ferro-x11rb. On Linux, ferro-x11rb's build then checks for the
+rustc ferro-std builds with, compiles against the copies of rb-sys, bytes,
+magnus, bitflags, and rustix that those gems carry, so the libraries can link, and puts
+the shared library of x11rb in the gem's folder, beside the
+extension. The +tag+ is the release to install. The repository holds
+several gems, and Bundler looks for a gemspec no more than one folder
+down, so +glob+ gives the path to each gemspec.
+
+Keep the gems in one +git+ block. Given two of them on +gem+ lines of
+their own, with the same repository and tag, Bundler 4.1.2 compiles the
+extension of only one, and the other raises +LoadError+ when it loads.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules, which hold the magnus that ferro-magnus's build changes and
+compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
+line needs <tt>submodules: true</tt>.
+
+== Usage
+
+=== Load it before an extension that uses it
+
+On Linux, loading ferro-x11rb puts the shared library of
+x11rb in the process. An extension that rustc 1.100.1 linked with that
+library, for the same target, then loads, and runs on ferro-x11rb's copy
+of x11rb:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/x11rb"
+  require "my_extension" # its Rust uses x11rb as a shared library
+
+--
+SPDX-SnippetEnd
+++
+
+An extension that imports code from the library, such as the text of a
++ConnectionError+, can't load without it, and Ruby raises +LoadError+, whose message
+gives the file name of the library, <tt>libferro_x11rb_dylib.so</tt>. An
+extension that uses only the crate's generic and inline code imports
+nothing from the library and loads without it.
+
+The same two lines work on macOS and Windows, where the extension is built
+without x11rb, so a gem that needs ferro-x11rb on Linux lists it
+in its gemspec and requires it with no check of the system.
+
+=== Upgrading
+
+A release of x11rb, rustix, bitflags, magnus, bytes, rb-sys, or Rust brings a
+release of ferro-x11rb, and of every Ferro gem that uses it, since each
+requires the others at exact versions. Read CHANGELOG.md for what
+changed, then change the +tag+ in your Gemfile, install the rustc that
+release's Compatibility section lists, and run <tt>bundle install</tt>.
+The gem's version follows its Ruby API, not the version of x11rb.
+Before 1.0.0, a minor release can break the API; the CHANGELOG marks each
+such change *Breaking*.
+
+== Cargo features
+
+There is nothing to choose at install. The library is built with x11rb's
++xkb+ feature, the one the crates in Ferro's gems ask for; x11rb has no
+default features. A choice at one gem's install would change the names of
+the symbols that every gem built on this library imports. The library leaves
+out the other X extensions' features, such as +randr+ and +xfixes+,
++all-extensions+, +cursor+, +image+, +resource_manager+, and
++request-parsing+, +dl-libxcb+ and +allow-unsafe-code+, which make x11rb
+call libxcb, and +extra-traits+.
+
+== Documentation
+
+The reference ships with the gem, written as doc comments on the RBS
+signatures in the gem's +sig+ folder, with this README as its first
+page.
+
+- Ferro::X11rb, the overview, says which x11rb the gem carries.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- The
+  {documentation of x11rb}[https://docs.rs/x11rb/0.13.2/x11rb/]
+  for 0.13.2 describes the crate.
+
+=== Read the reference
+
+==== In a terminal with ri
+
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation in a terminal:
+
+  ruby -S ri Ferro::X11rb
+
+Run +ri+ as <tt>ruby -S ri</tt> in every shell: it starts the +ri+ of
+the Ruby on your +PATH+, where a bare +ri+ in PowerShell is an alias of
+<tt>Remove-Item</tt>.
+
+Bundler doesn't build the pages +ri+ reads; "Build the pages for ri and
+HTML" says how to build them.
+
+==== In your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s.
+
+==== As HTML
+
+"Build the pages for ri and HTML" builds the HTML into
+<tt>ferro-x11rb-doc</tt> in your home folder; open its +index.html+
+afterward.
+
+==== Build the pages for ri and HTML
+
+Run each command in bash or in PowerShell, in your app's folder. They
+ask Bundler for the gem's folder, change to it, and build there; when
+the gem is not installed, they end with an error and build nothing. For
++ri+:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-x11rb --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+For HTML:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-x11rb --main README.rdoc --op "$HOME/ferro-x11rb-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+=== Ruby 4.0 and macOS
+
+Building the pages needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
+later, the tool that reads the doc comments, which Ruby 4.1 includes.
+Ruby 4.0.10 includes RDoc 7.0.4, which cannot build the pages from the
+gem's signature files. On Ruby 4.0, run this once before the commands
+in "Build the pages for ri and HTML", in bash, zsh, or PowerShell:
+
+  gem install rdoc -v ">= 8.1"
+
+It installs RDoc 8.1 or later, and the +rbs+ gem that RDoc needs, which
+compiles an extension, so it needs a C compiler. Without it, the
+commands end with "RDoc had a problem" and an error message, and +ri+
+answers "Nothing known about" the gem's classes. If you ran the +ri+
+command before this, delete the folder it printed after "Generating RI
+format into", which holds pages it half built, and run it again: with
+them in place, +ri+ raises +TypeError+.
+
+On macOS, run +rdoc+ as <tt>ruby -S rdoc</tt>, which runs the RDoc of
+the Ruby on your +PATH+. macOS has an older +rdoc+ in <tt>/usr/bin</tt>,
+RDoc 6.1, which reads the signature files as plain text: it builds a
+reference with every class the gem's Ruby code defines, and none of the
+documentation.
+
+== Reporting problems
+
+Post a bug to {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug]
+on the setdef forum, and a question to
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-x11rb and its version, and include your operating system, the
+output of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you ran, what
+you expected, and everything it printed.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],
+and not on the forum.
+
+== Contributing
+
+ferro-x11rb lives in the {Ferro repository}[https://github.com/setdef/Ferro],
+with a gem for each of several Rust crates. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+covers setup, tests, and sending a change.
+
+== License
+
+ferro-x11rb's code is under the MIT license or the Apache License 2.0,
+at your option, as x11rb's is. Its +LICENSES+ folder holds
+both texts, with the texts of the licenses of its other files: this
+README and the CHANGELOG are CC-BY-4.0, the code examples in this README
+are MIT-0, so you can paste them with no notice, and the lockfile is
+CC0-1.0.
+
+When you install from source on Linux, Cargo downloads the crates the
+extension is built from, each under its license, and the build links
+x11rb into the shared library the gem carries.
+
+== How ferro-x11rb is made
+
+I use four words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
+
+ferro-x11rb is rushed: AI agents built its code, tests, and
+documentation, this README included, with little or no feedback from me,
+under the rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+tests that load the extension with and without the shared library of
+x11rb, load another extension against it, and load the gem as
+macOS and Windows do, RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a
+check that installs the packaged gem outside the repository. The
+Certified Shovelware badge links to Justin Searls's definition of the
+term: software that works, that an AI coding agent wrote for the most
+part, and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].

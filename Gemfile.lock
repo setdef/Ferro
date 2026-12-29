@@ -815,6 +815,18 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/x11rb
+  specs:
+    ferro-x11rb (0.1.0)
+      ferro-bitflags (= 0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-rustix (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/yoke
   specs:
     ferro-yoke (0.1.0)
@@ -1056,6 +1068,7 @@ DEPENDENCIES
   ferro-windows_version!
   ferro-winnow!
   ferro-writeable!
+  ferro-x11rb!
   ferro-yoke!
   ferro-zerofrom!
   ferro-zerotrie!
@@ -1145,6 +1158,7 @@ CHECKSUMS
   ferro-windows_version (0.1.0)
   ferro-winnow (0.1.0)
   ferro-writeable (0.1.0)
+  ferro-x11rb (0.1.0)
   ferro-yoke (0.1.0)
   ferro-zerofrom (0.1.0)
   ferro-zerotrie (0.1.0)

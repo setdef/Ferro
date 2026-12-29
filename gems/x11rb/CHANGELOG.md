@@ -1,0 +1,20 @@
+<!--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# Changelog
+
+All notable changes to ferro-x11rb are recorded here. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+gem follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for
+its own API. Releases are tagged `ferro-x11rb/vX.Y.Z`.
+
+## [Unreleased]
+
+### Added
+
+- `require "ferro/x11rb"`, which on Linux loads x11rb 0.13.2, Rust's bindings to the X11 protocol, which arboard and global-hotkey use, as one shared library that the gem carries beside its extension, built with x11rb's `xkb` feature. 0.13.2 isn't the latest release of x11rb; it is the newest that arboard and global-hotkey can build with. ferro-x11rb loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-bitflags, and ferro-rustix. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of x11rb once ferro-x11rb is loaded. On macOS and Windows, where no Ferro gem uses x11rb, it defines the `Ferro::X11rb` module and loads nothing else. The gem doesn't bind any item of x11rb yet.
+- Installing from source on Linux needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On macOS and Windows the gem has nothing to compile, and needs what the gems it requires need.
+
+[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/x11rb

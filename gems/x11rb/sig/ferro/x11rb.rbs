@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-x11rb.
+#
+# ferro-x11rb adds one module to it, Ferro::X11rb.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # x11rb, the Rust crate of bindings to the X11 protocol, as one shared
+  # library that Ferro gems build against on Linux.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain x11rb. ferro-x11rb carries x11rb 0.13.2 as a
+  # shared library: on Linux, `require "ferro/x11rb"` loads it, after
+  # ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-bitflags, and
+  # ferro-rustix.
+  #
+  # 0.13.2 isn't the latest release of x11rb. It is the newest that the crates
+  # which use x11rb in Ferro's gems can build with, and the gem stays below
+  # 1.0.0 until it binds the latest.
+  #
+  # No Ferro gem uses x11rb on macOS or Windows, so there
+  # `require "ferro/x11rb"` defines this module and loads nothing else.
+  #
+  # The gem doesn't bind any item of x11rb yet, so you can't talk to an X
+  # server from Ruby with it. It is to bind the whole crate.
+  module X11rb
+    # The version of the gem. The version of x11rb it carries is in the
+    # gemspec's metadata, as `x11rb_version`.
+    VERSION: String
+  end
+end

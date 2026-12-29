@@ -895,6 +895,37 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "x11rb",
+    name: "ferro-x11rb",
+    record_number: 107,
+    built_on: %w[linux],
+    crate: "ext/ferro_x11rb",
+    extension: "lib/ferro/x11rb/ferro_x11rb",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::X11rb",
+    platform_sigs: { "linux" => "sig/ferro/x11rb/native_linux.rbs" },
+    platform_probe: %(print RbConfig::CONFIG["host_os"].include?("linux") ? "linux" : "any"),
+    needs: %w[std rb_sys bytes magnus bitflags rustix],
+    library_crates: { "ext/ferro_x11rb_dylib" => "ext/ferro_x11rb_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/x11rb"
+      # The gem has an extension on Linux alone, which carries
+      # x11rb's shared library beside it
+      # (gems/x11rb/test/test_linux_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.(?:bundle|so)\\z/)
+      if RbConfig::CONFIG["host_os"].match?(/linux/)
+        extension = native.find { |path| File.basename(path).start_with?("ferro_x11rb.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\Alibferro_x11rb_dylib\\.(?:so|dylib)\\z/) }
+        abort "no shared library of x11rb beside \#{extension}" unless dylib
+        puts "ferro-x11rb \#{Ferro::X11rb::VERSION} loads, with x11rb's \#{dylib} beside it"
+      else
+        abort "loaded an extension where no Ferro gem uses x11rb: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-x11rb \#{Ferro::X11rb::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "pin_project_lite",
     name: "ferro-pin_project_lite",
     record_number: 98,

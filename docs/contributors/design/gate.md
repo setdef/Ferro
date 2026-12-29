@@ -898,14 +898,16 @@ The gate's tests run on an X11 display on Linux, and each Linux part then
 runs tests again on a Wayland compositor. The pass takes the gems whose
 tests the run runs and that can reach a display server
 (`FerroGem#display`): ferro-arboard, ferro-global_hotkey,
-ferro-notify_rust, ferro-rfd, and ferro-tao.
+ferro-notify_rust, ferro-rfd, ferro-tao, and ferro-x11rb.
 
 For any other gem, the pass would repeat the gate's result. What the pass
 changes for a test is `DISPLAY`, `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`, and
 ferro-arboard's build. A search of the source of every crate each gem
 locks, and of the gems' own code and tests, found `DISPLAY` and
-`WAYLAND_DISPLAY` read only in those five gems and the crates they lock,
-or by the C libraries that ferro-tao links, GTK and GDK. Of the gems left
+`WAYLAND_DISPLAY` read only in those six gems and the crates they lock,
+or by the C libraries that ferro-tao links, GTK and GDK. ferro-x11rb is
+among them for x11rb-protocol, which reads `DISPLAY` when x11rb connects
+with no display named. Of the gems left
 out, only ferro-dirs reads `XDG_RUNTIME_DIR`, and its tests set or unset
 that variable themselves (`gems/dirs/test/test_xdg.rb`).
 
