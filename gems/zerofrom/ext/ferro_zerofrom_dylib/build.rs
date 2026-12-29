@@ -11,6 +11,10 @@
 /// The library's name, as the loader knows it once the gem carries it.
 const NAME: &str = "ferro_zerofrom_dylib";
 
+// The script doesn't use syn. The library's build asks for its features
+// (Cargo.toml), and Cargo warns of a build dependency that no code names.
+use syn as _;
+
 fn main() {
     println!("cargo:rerun-if-env-changed=CARGO_CFG_TARGET_OS");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {

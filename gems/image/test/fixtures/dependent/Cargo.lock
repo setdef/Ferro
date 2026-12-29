@@ -439,6 +439,7 @@ dependencies = [
 name = "ferro_thiserror_dylib"
 version = "0.0.0"
 dependencies = [
+ "syn 3.0.10",
  "thiserror",
 ]
 

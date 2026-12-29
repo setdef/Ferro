@@ -298,6 +298,33 @@ them requires at its exact version. Adding one there takes a release of that
 gem and of every gem that requires it: a released gem requires the release
 before, which lacks the file.
 
+### Features of a build script's crates
+
+Cargo builds a crate once for all the build scripts and macros of a build,
+with every feature any of them asks for, and hashes those features into the
+names of the symbols of each crate above it. So a gem whose own macros ask
+for one more feature below a library it uses imports names that the library
+doesn't export, and fails as it loads. tao's macros for GTK and futures ask
+syn 3 for `full`, and syn 3 is below ICU's derives, so url's library and
+every library below it had other names in tao's build.
+
+Every library over syn 3 therefore has the features of syn 3 that any Ferro
+gem's build asks for: the lowest library of each chain, which reaches syn 3
+through no other Ferro library, asks for them as a build dependency, as
+ferro-zerofrom's, ferro-serde's, and ferro-thiserror's do. The libraries
+above them get the features through them. A gem whose build asks syn 3 for
+another feature adds it to each of those. The test of `tasks/library_builds.rb` fails when any gem, with any
+option set, gives a crate below a library other features than the library's
+own gem does. ferro-rb_sys's library does the same for the crates below
+rb-sys, libc and memchr
+([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
+"Crates that only a build uses").
+
+Another way lost: ferro-rb_sys's library asking for syn 3's features. Every
+gem would then compile syn 3, and most gems have no macro that uses it, where
+a source install already compiles much
+([#652](https://github.com/setdef/Ferro/issues/652)).
+
 ### Exact crate versions
 
 Each gem's `Cargo.toml` requires the crate it binds as `=x.y.z`. Cargo

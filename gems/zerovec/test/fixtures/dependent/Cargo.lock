@@ -110,6 +110,7 @@ dependencies = [
 name = "ferro_zerofrom_dylib"
 version = "0.0.0"
 dependencies = [
+ "syn 3.0.10",
  "zerofrom",
 ]
 

@@ -106,7 +106,7 @@ class TestGateAffected < Minitest::Test
   def test_the_tooling_s_shards_run_the_test_command_after_one_fetch
     shards = answers.fetch("tooling_shards")
 
-    assert_equal %w[test:cargo_metadata test:gate_answers], shards.fetch("prerequisites")
+    assert_equal %w[test:cargo_metadata test:gate_answers test:library_builds], shards.fetch("prerequisites")
     assert_equal 1, shards.fetch("commands").size
     command = shards.fetch("commands").first.join(" ")
     assert command.start_with?(shards.fetch("ruby")), command
@@ -117,7 +117,7 @@ class TestGateAffected < Minitest::Test
   # What the tooling's tests read is saved before they start, however rake
   # starts them (tasks/cargo_metadata.rb, tasks/gate_answers.rb).
   def test_rake_saves_what_the_tooling_s_tests_read_before_they_start
-    assert_equal %w[test:cargo_metadata test:gate_answers], answers.fetch("tooling_prerequisites")
+    assert_equal %w[test:cargo_metadata test:gate_answers test:library_builds], answers.fetch("tooling_prerequisites")
     root, file = answers.fetch("saved_answers")
 
     assert File.identical?(root, ROOT), root

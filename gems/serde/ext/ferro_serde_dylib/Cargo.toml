@@ -34,6 +34,15 @@ doctest = false
 ferro_serde_core_dylib = { path = "../ferro_serde_core_dylib" }
 serde = { version = "=1.0.230", features = ["derive"] }
 
+# syn 3 as the builds of every gem that uses this library need it: Cargo
+# builds it once for all the build scripts and macros of a build, with every
+# feature any of them asks for, and hashes its features into the names of
+# this library's symbols
+# (docs/contributors/design/repository.md, "Features of a build script's
+# crates").
+[build-dependencies]
+syn = { version = "=3.0.10", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
+
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.
 [lints.clippy]

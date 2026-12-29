@@ -6,6 +6,7 @@ require_relative "cargo_metadata"
 require_relative "desktop"
 require_relative "fixture_builds"
 require_relative "gate_answers"
+require_relative "library_builds"
 require_relative "test_command"
 require_relative "test_shard"
 
@@ -65,7 +66,7 @@ namespace :test do
     t.warning = true
   end
   # What rake saves before the tooling's tests start, for them to read.
-  tooling_reads = %w[test:cargo_metadata test:gate_answers]
+  tooling_reads = %w[test:cargo_metadata test:gate_answers test:library_builds]
   task tooling: tooling_reads
   # The tooling's tests that ask about a gem's crates read what Cargo
   # answered before they started (tasks/cargo_metadata.rb). The packaging
@@ -74,6 +75,12 @@ namespace :test do
   # only this machine's.
   task cargo_metadata: "package:fetch" do
     CargoMetadata.save(FERRO_GEMS.map(&:dir), File.expand_path("../tmp/cargo-metadata", __dir__))
+  end
+  # What each gem's build gives the crates below the libraries it uses, which
+  # takes a cargo tree of every build (tasks/library_builds.rb). The trees are
+  # of every system, so this needs every crate fetched too.
+  task library_builds: "package:fetch" do
+    LibraryBuilds.save(FERRO_GEMS, File.expand_path("../tmp/library-builds.json", __dir__))
   end
   # What tooling tests read of the Rakefile, which takes too long to
   # answer within a test's limit (tasks/gate_answers.rb).

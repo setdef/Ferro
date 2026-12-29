@@ -223,12 +223,14 @@ version = "0.0.0"
 dependencies = [
  "ferro_serde_core_dylib",
  "serde",
+ "syn 3.0.10",
 ]
 
 [[package]]
 name = "ferro_thiserror_dylib"
 version = "0.0.0"
 dependencies = [
+ "syn 3.0.10",
  "thiserror",
 ]
 

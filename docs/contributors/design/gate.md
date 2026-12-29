@@ -454,7 +454,9 @@ A test that needs the real gems' registry crates, as `TestSharedTarget`
 does, needs the shared home, so it asks Cargo nothing while it runs.
 `test:cargo_metadata`, which rake runs before it starts the tooling's
 tests, asks `cargo metadata` about every gem and saves the answers, and a
-test reads them (`tasks/cargo_metadata.rb`). Rake can wait for the lock as
+test reads them (`tasks/cargo_metadata.rb`). `test:library_builds` asks
+`cargo tree` about every gem's builds the same way
+(`tasks/library_builds.rb`). Rake can wait for the lock as
 long as other builds hold it, since no test's time is running then. A test
 file run alone asks Cargo itself. Other ways lost:
 
