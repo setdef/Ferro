@@ -75,7 +75,7 @@ namespace :test do
   task cargo_metadata: "package:fetch" do
     CargoMetadata.save(FERRO_GEMS.map(&:dir), File.expand_path("../tmp/cargo-metadata", __dir__))
   end
-  # What TestGateAffected reads of the Rakefile, which takes too long to
+  # What tooling tests read of the Rakefile, which takes too long to
   # answer within a test's limit (tasks/gate_answers.rb).
   task :gate_answers do
     root = File.expand_path("..", __dir__)

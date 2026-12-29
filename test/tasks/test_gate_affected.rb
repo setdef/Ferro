@@ -23,7 +23,7 @@ class TestGateAffected < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   def self.answers
-    @answers ||= GateAnswers.of(ROOT)
+    @answers ||= GateAnswers.of(ROOT, GateAnswers::GATE)
   end
 
   private def answers
