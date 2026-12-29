@@ -91,13 +91,33 @@ macOS, under Usage).
 [Windows] Toasts, through the Windows Runtime. Toasts come from PowerShell
           unless you give an app's ID (see Windows).
 
-Every install compiles the extension, and the Ferro gems it runs on, from
-source, with rustc 1.100.1 and what "Install" lists for the system. On
-Linux, the extension contains {rav1e}[https://github.com/xiph/rav1e], an
-AV1 encoder, which comes under the Alliance for Open Media Patent License
-1.0 as well as BSD-2-Clause. The patent license asks whoever distributes a
-build of rav1e to license their own patents that AV1 needs on its terms, and
-Ferro doesn't distribute a build of it.
+The releases of ferro-notify_rust have precompiled gems for macOS on arm64
+and for Windows on x64 and arm64, which install with no Rust, and no compiler.
+Each holds the default build for Ruby 4.0 and for Ruby 4.1, compiled with
+Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and installs with the
+precompiled gems of the gems it runs on, for the same system. Anywhere else,
+and for any other build ("Choosing notify-rust's features"), an install
+compiles the extension, and the gems it runs on, from source, with rustc
+1.100.1 and what "Install from source" lists for the system.
+
+RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, and to no Ruby
+from 4.2.0 on. On a Ruby in that range whose ABI the gem has no extension
+for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's master,
+<tt>require "ferro/notify_rust"</tt> raises +LoadError+, which says to
+install from source.
+
+*Warning:* on Windows, use the precompiled gem's Ruby 4.1 extension only on
+Outfit's build. Another Ruby 4.1 of the same ABI, <tt>4.1.0</tt>, such as
+one compiled with GCC from Ruby's source, loads it without an error, and the
+extension then reads wrong String and Array lengths. Install from source
+there.
+
+There is no precompiled ferro-notify_rust for Linux. There the extension
+contains {rav1e}[https://github.com/xiph/rav1e], an AV1 encoder, which comes
+under the Alliance for Open Media Patent License 1.0 as well as BSD-2-Clause.
+The patent license asks whoever distributes a build of rav1e to license their
+own patents that AV1 needs on its terms, and Ferro doesn't distribute a build
+of it.
 
 ferro-notify_rust runs on thirty-six other Ferro gems, and requires each at
 one exact version. Each carries one Rust crate, the one in its name, as a
@@ -129,7 +149,48 @@ Two limits to know:
 
 == Install
 
-Installing compiles Rust, so the machine you install on needs:
+Install the gem. On Linux, first follow "Install from source":
+
+  gem install ferro-notify_rust
+
+On Ruby 4.0, add <tt>--no-document</tt>; "When the reference fails to
+build" says why:
+
+  gem install --no-document ferro-notify_rust
+
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it:
+
+  bundle add ferro-notify_rust
+
+To check that the install loads, print the gem's version. With Bundler,
+run this in your app's folder:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e "require 'ferro/notify_rust'; puts Ferro::NotifyRust::VERSION"
+
+--
+SPDX-SnippetEnd
+++
+
+For a gem installed with <tt>gem install</tt>, leave out
+<tt>-rbundler/setup</tt>.
+
+At run time, Linux needs a D-Bus session bus and a notification server
+on it, which every desktop runs; without them, +show+ raises
+Ferro::NotifyRust::Error::Zbus, or Error::Dbus when the gem sends
+through dbus-rs (see Choosing notify-rust's features). macOS and Windows
+need nothing more.
+
+=== Install from source
+
+Follow these steps on Linux, on a Ruby that no precompiled gem is for, or for
+a build other than the default one. The machine you install on needs:
 
 * rustc 1.100.1, with {Cargo}[https://doc.rust-lang.org/cargo/]. An install
   stops with an error for any other rustc, before it builds anything: every
@@ -164,47 +225,23 @@ Or in PowerShell, on x64:
 
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
 
-Then install the gem:
+Then have Bundler compile the gems of your app in place of taking
+precompiled ones, and install:
 
-  gem install ferro-notify_rust
+  bundle config set --local force_ruby_platform true
+  bundle install
 
-On Ruby 4.0, add <tt>--no-document</tt>; "When the reference fails to
-build" says why:
+The setting covers every gem of the app, the ones from other projects too.
+Leave it out where no precompiled gem is for your system or your Ruby.
 
-  gem install --no-document ferro-notify_rust
+Without Bundler, <tt>--platform=ruby</tt> does the same for one install (on
+Ruby 4.0, with <tt>--no-document</tt> too):
 
-In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
-installs it:
-
-  bundle add ferro-notify_rust
-
-To check that the install loads, print the gem's version. With Bundler,
-run this in your app's folder:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  ruby -rbundler/setup -e "require 'ferro/notify_rust'; puts Ferro::NotifyRust::VERSION"
-
---
-SPDX-SnippetEnd
-++
-
-For a gem installed with <tt>gem install</tt>, leave out
-<tt>-rbundler/setup</tt>.
+  gem install --platform=ruby ferro-notify_rust
 
 The build runs <tt>cargo --locked</tt>, so it compiles exactly the
 dependency versions in the gem's Cargo.lock, which the Ferro gems it runs on
 are built with too.
-
-At run time, Linux needs a D-Bus session bus and a notification server
-on it, which every desktop runs; without them, +show+ raises
-Ferro::NotifyRust::Error::Zbus, or Error::Dbus when the gem sends
-through dbus-rs (see Choosing notify-rust's features). macOS and Windows
-need nothing more.
 
 === Choosing notify-rust's features
 
@@ -229,9 +266,14 @@ default feature, +z+, which is on until you leave it out:
   uses; leaving it out builds dbus-rs alone.
   Needs: +d+ or +d_vendored+ with it.
 
+A precompiled gem has the default build and ignores the choice, so to
+install another, set up an install from source first ("Install from
+source").
+
 Pass Cargo's flags after <tt>--</tt>. To turn on a feature, give its name
 to <tt>--features</tt>. With <tt>gem install</tt>, this turns on
-+preview-macos-un+:
++preview-macos-un+. The first command installs the default build and the gems
+it runs on, and the second builds ferro-notify_rust again:
 
 --
 SPDX-SnippetBegin
@@ -239,13 +281,18 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-notify_rust -- --features=preview-macos-un
+  gem install --platform=ruby ferro-notify_rust
+  gem install --platform=ruby ferro-notify_rust -- --features=preview-macos-un
 
 --
 SPDX-SnippetEnd
 ++
 
-With Bundler, this does the same:
+*Warning:* don't leave out the first command. RubyGems passes the flags to every
+gem a command installs, so without it they also reach ferro-time, which has
+no such feature, and the install stops with Cargo's error.
+
+With Bundler, whose setting is for one gem, this does the same:
 
 --
 SPDX-SnippetBegin
@@ -268,7 +315,8 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-notify_rust -- --no-default-features --features=d
+  gem install --platform=ruby ferro-notify_rust
+  gem install --platform=ruby ferro-notify_rust -- --no-default-features --features=d
 
 --
 SPDX-SnippetEnd

@@ -446,8 +446,9 @@ that platform, and a new gem has them from its first release. A gem that
 lacks one on some platform says so in its README, with the reason and
 what a source install takes there. A gem's README, CHANGELOG, and what
 CI builds agree about which precompiled gems there are. ferro-image has
-none until [#653](https://github.com/setdef/Ferro/issues/653) is
-answered, and #653 holds back ferro-notify_rust's Linux gems.
+none until its library leaves out rav1e
+([#607](https://github.com/setdef/Ferro/issues/607)), which
+ferro-notify_rust's Linux gems wait for too.
 [#656](https://github.com/setdef/Ferro/issues/656) has the requirements for
 ferro-tao's.
 

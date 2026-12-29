@@ -2756,7 +2756,7 @@ FERRO_GEMS = [
     short_name: "notify_rust",
     name: "ferro-notify_rust",
     record_number: 24,
-    precompiled: [],
+    precompiled: %w[arm64-darwin x64-mingw-ucrt aarch64-mingw-ucrt],
     crate: "ext/ferro_notify_rust",
     extension: "lib/ferro/notify_rust/ferro_notify_rust",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
