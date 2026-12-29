@@ -23,6 +23,16 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/cfg_if
+  specs:
+    ferro-cfg_if (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/dirs
   specs:
     ferro-dirs (0.2.0)
@@ -625,6 +635,7 @@ DEPENDENCIES
   ferro-arboard!
   ferro-bitflags!
   ferro-bytes!
+  ferro-cfg_if!
   ferro-dirs!
   ferro-either!
   ferro-form_urlencoded!
@@ -683,6 +694,7 @@ CHECKSUMS
   ferro-arboard (0.8.4)
   ferro-bitflags (0.1.0)
   ferro-bytes (0.1.0)
+  ferro-cfg_if (0.1.0)
   ferro-dirs (0.2.0)
   ferro-either (0.1.0)
   ferro-form_urlencoded (0.1.0)

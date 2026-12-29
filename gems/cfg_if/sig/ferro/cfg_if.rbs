@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-cfg_if.
+#
+# ferro-cfg_if adds one module to it, Ferro::CfgIf. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # cfg-if, the Rust crate whose `cfg_if!` macro chooses code by the target
+  # and features a crate is built for, as one shared library that Ferro gems
+  # build against.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain cfg-if. Ferro's gems whose crates use cfg-if
+  # take it from ferro-cfg_if, which carries cfg-if 1.0.5 as a shared library:
+  # `require "ferro/cfg_if"` loads the gem, after ferro-std, ferro-rb_sys,
+  # ferro-bytes, and ferro-magnus.
+  #
+  # The crate's one item is the macro, which rustc expands as it compiles, so
+  # Ruby code has nothing of cfg-if's to call.
+  module CfgIf
+    # The version of the gem. The version of cfg-if it carries is in the
+    # gemspec's metadata, as `cfg_if_version`.
+    VERSION: String
+  end
+end

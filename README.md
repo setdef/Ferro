@@ -178,6 +178,11 @@ install the gem, what it runs on, and how to use it.
   [bitflags](https://docs.rs/bitflags), which generates types whose values are
   sets of named bits: it carries bitflags as a shared library, which Ferro
   gems can use. You can't make a flags type from Ruby with it yet.
+- [ferro-cfg_if](gems/cfg_if/README.rdoc) binds
+  [cfg-if](https://docs.rs/cfg-if), Rust's macro for choosing code by the
+  target and features: it carries cfg-if as a shared library, which Ferro
+  gems build against. Its one item is a macro, so there is nothing to call
+  from Ruby.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

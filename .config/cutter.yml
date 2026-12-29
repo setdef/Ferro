@@ -85,6 +85,8 @@ packages:
   changelog: gems/either/CHANGELOG.md
 - prefix: ferro-bitflags/
   changelog: gems/bitflags/CHANGELOG.md
+- prefix: ferro-cfg_if/
+  changelog: gems/cfg_if/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the

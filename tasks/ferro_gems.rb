@@ -708,6 +708,30 @@ FERRO_GEMS = [
       puts "ferro-bitflags \#{Ferro::Bitflags::VERSION} loads, with bitflags's \#{dylib} beside it"
     RUBY
   FerroGem.new(
+    short_name: "cfg_if",
+    name: "ferro-cfg_if",
+    record_number: 41,
+    display: false,
+    crate: "ext/ferro_cfg_if",
+    extension: "lib/ferro/cfg_if/ferro_cfg_if",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::CfgIf",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/cfg_if"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_cfg_if_dylib" => "ext/ferro_cfg_if_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/cfg_if"
+      # A gem that uses cfg-if's shared library records it on macOS
+      # (gems/cfg_if/docs/contributors/design.md, "Where the library is
+      # found"), so the package carries it beside the extension.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_cfg_if.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_cfg_if_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of cfg-if beside \#{extension}" unless dylib
+      puts "ferro-cfg_if \#{Ferro::CfgIf::VERSION} loads, with cfg-if's \#{dylib} beside it"
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,
