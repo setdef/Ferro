@@ -587,9 +587,6 @@ A fixture's crate states version 0.0.0. Cutter finds the manifests in a
 gem's folder that state the gem's last version, so a fixture that stated
 the same one would move with the gem.
 
-A gem that isn't ready to release has an empty Unreleased section, as
-ferro-tao has until its parts make a release a user can build on.
-
 ### Changing a workflow file
 
 Land a change to a file under `.github/workflows/` while no release is
@@ -630,10 +627,7 @@ that requires it from installing.
 says how to set a gem up, and how to push a version by hand.
 
 A gem that RubyGems.org lacks is set up there only after every Ferro gem
-it requires, which its `needs.yml` lists, and before any gem that is
-there already comes out requiring it. Until then, the CHANGELOG entries
-by which a gem that is there comes to require it wait ([Cutter's
-guide](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/stop-a-release.md#if-you-dont-want-a-change-to-go-out-yet)).
+it requires, which its `needs.yml` lists.
 
 A version that goes up before a gem it requires doesn't install:
 RubyGems.org saves the dependency with no gem, and its index leaves the
