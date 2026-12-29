@@ -1,0 +1,84 @@
+# The libraries of the system that a Linux precompiled gem's extensions link
+# (tasks/system_libraries.rb), each by the name the loader looks it up by,
+# with the license its source states. Check a library's license at its
+# source, and give that file, when you add it.
+libc.so.6:
+  name: glibc
+  license: LGPL-2.1-or-later
+  source: https://sourceware.org/git/?p=glibc.git;a=blob;f=csu/libc-start.c
+libm.so.6:
+  name: glibc
+  license: LGPL-2.1-or-later
+  source: https://sourceware.org/git/?p=glibc.git;a=blob;f=csu/libc-start.c
+libdl.so.2:
+  name: glibc
+  license: LGPL-2.1-or-later
+  source: https://sourceware.org/git/?p=glibc.git;a=blob;f=csu/libc-start.c
+libpthread.so.0:
+  name: glibc
+  license: LGPL-2.1-or-later
+  source: https://sourceware.org/git/?p=glibc.git;a=blob;f=csu/libc-start.c
+librt.so.1:
+  name: glibc
+  license: LGPL-2.1-or-later
+  source: https://sourceware.org/git/?p=glibc.git;a=blob;f=csu/libc-start.c
+ld-linux-x86-64.so.2:
+  name: glibc
+  license: LGPL-2.1-or-later
+  source: https://sourceware.org/git/?p=glibc.git;a=blob;f=csu/libc-start.c
+ld-linux-aarch64.so.1:
+  name: glibc
+  license: LGPL-2.1-or-later
+  source: https://sourceware.org/git/?p=glibc.git;a=blob;f=csu/libc-start.c
+libgcc_s.so.1:
+  name: libgcc
+  license: GPL-3.0-or-later WITH GCC-exception-3.1
+  source: https://gcc.gnu.org/git/?p=gcc.git;a=blob;f=libgcc/unwind-dw2.c
+libgtk-3.so.0:
+  name: GTK 3
+  license: LGPL-2.0-or-later
+  source: https://gitlab.gnome.org/GNOME/gtk/-/blob/gtk-3-24/gtk/gtkwidget.c
+libgdk-3.so.0:
+  name: GDK 3
+  license: LGPL-2.0-or-later
+  source: https://gitlab.gnome.org/GNOME/gtk/-/blob/gtk-3-24/gdk/gdk.c
+libglib-2.0.so.0:
+  name: GLib
+  license: LGPL-2.1-or-later
+  source: https://gitlab.gnome.org/GNOME/glib/-/blob/main/glib/gmain.c
+libgobject-2.0.so.0:
+  name: GObject
+  license: LGPL-2.1-or-later
+  source: https://gitlab.gnome.org/GNOME/glib/-/blob/main/gobject/gobject.c
+libgio-2.0.so.0:
+  name: GIO
+  license: LGPL-2.1-or-later
+  source: https://gitlab.gnome.org/GNOME/glib/-/blob/main/gio/gapplication.c
+libpango-1.0.so.0:
+  name: Pango
+  license: LGPL-2.0-or-later
+  source: https://gitlab.gnome.org/GNOME/pango/-/blob/main/pango/pango-layout.c
+libpangocairo-1.0.so.0:
+  name: Pango
+  license: LGPL-2.0-or-later
+  source: https://gitlab.gnome.org/GNOME/pango/-/blob/main/pango/pango-layout.c
+libgdk_pixbuf-2.0.so.0:
+  name: GdkPixbuf
+  license: LGPL-2.0-or-later
+  source: https://gitlab.gnome.org/GNOME/gdk-pixbuf/-/blob/master/gdk-pixbuf/gdk-pixbuf.c
+libatk-1.0.so.0:
+  name: ATK
+  license: LGPL-2.0-or-later
+  source: https://gitlab.gnome.org/GNOME/atk/-/blob/master/atk/atkobject.c
+libcairo.so.2:
+  name: cairo
+  license: LGPL-2.1-only OR MPL-1.1
+  source: https://gitlab.freedesktop.org/cairo/cairo/-/blob/master/COPYING
+libcairo-gobject.so.2:
+  name: cairo-gobject
+  license: LGPL-2.1-only OR MPL-1.1
+  source: https://gitlab.freedesktop.org/cairo/cairo/-/blob/master/util/cairo-gobject/cairo-gobject-structs.c
+libdbus-1.so.3:
+  name: libdbus
+  license: AFL-2.1 OR GPL-2.0-or-later
+  source: https://gitlab.freedesktop.org/dbus/dbus/-/blob/main/dbus/dbus-connection.c

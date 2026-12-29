@@ -449,8 +449,6 @@ CI builds agree about which precompiled gems there are. ferro-image has
 none until its library leaves out rav1e
 ([#607](https://github.com/setdef/Ferro/issues/607)), which
 ferro-notify_rust's Linux gems wait for too.
-[#656](https://github.com/setdef/Ferro/issues/656) has the requirements for
-ferro-tao's.
 
 A gem's `precompiled:`, in its entry in `FERRO_GEMS`, lists the platforms
 that CI builds its precompiled gems for. Every gem states the list, empty
@@ -512,6 +510,27 @@ it: its minimum macOS is Rust's default for the target, 11.0 on arm64,
 whatever macOS the machine runs, and only `MACOSX_DEPLOYMENT_TARGET`
 changes it. So arm64-darwin is built on `macos-latest` with the gate,
 not on an older image.
+
+#### Libraries of the system
+
+ferro-tao's Linux extension links the system's GTK 3, D-Bus, and the
+libraries below them, as a source install does, and its precompiled gem
+contains none of them. A gem whose `FerroGem` says `system_libraries` lists
+each library that its Linux extensions link in `LICENSE-DEPENDENCIES.md`,
+with its license, and quotes each version of the LGPL among those licenses
+(`tasks/system_libraries.rb`), so whoever distributes the gem passes on what
+the LGPL asks
+([#656](https://github.com/setdef/Ferro/issues/656)). Only ferro-tao says
+so.
+
+`tasks/system_libraries.yml` gives each library's name and license, each
+checked at the library's source, and a library that the list lacks fails the
+build, so a release can't go out with a library that nobody has checked. The
+LGPL's texts come from the RPM packages of those libraries in the build's
+container. Copies of the texts in the repository lost, since `reuse lint`
+fails on a text in `LICENSES/` that no file is under, and a download at build time lost,
+since a release would then depend on a second server. A build of such a gem
+on a system without RPM fails.
 
 ### The public API and the native layer
 

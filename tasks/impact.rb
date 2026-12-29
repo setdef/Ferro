@@ -168,6 +168,8 @@ class Impact
     "tasks/ruby_objects_on_heap.rb" => %w[test lint:rust package:check],
     "tasks/rust.rake" => %w[test lint:rust package:check],
     "tasks/steep_output.rb" => %w[steep lint:rbs],
+    "tasks/system_libraries.rb" => [],
+    "tasks/system_libraries.yml" => [],
     "tasks/termination.rb" => %w[test],
     "tasks/test.rake" => %w[test],
     "tasks/test_command.rb" => %w[test],
@@ -208,6 +210,8 @@ class Impact
     tasks/platform_gem.rb
     tasks/precompiled.rake
     tasks/precompiled_rubies.rb
+    tasks/system_libraries.rb
+    tasks/system_libraries.yml
     tasks/windows_imports.rb
   ].freeze
 

@@ -26,6 +26,10 @@ require_relative "../vendor/patched_crates"
 #   FERRO_GEMS, and +nil+ for a gem outside it. A gem that has one for a
 #   platform needs only gems that have one for it too
 #   (FerroGem.check_precompiled).
+# [system_libraries] Whether the gem's precompiled gems for Linux list the
+#   system's libraries that their extensions link in LICENSE-DEPENDENCIES.md,
+#   as ferro-tao's do, whose extension links GTK 3 (SystemLibraries); false
+#   by default.
 # [unlinted_sets] The option sets Clippy skips: those that compile no Rust
 #   of the gem's that its default build doesn't, since the gem asks about
 #   their features with <tt>cfg!(...)</tt>, whose two sides always compile,
@@ -107,7 +111,8 @@ require_relative "../vendor/patched_crates"
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
   :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :option_platforms, :feature_sigs,
-  :needs, :library_crates, :record_number, :display, :built_on, :precompiled, :unlinted_sets)
+  :needs, :library_crates, :record_number, :display, :built_on, :precompiled, :unlinted_sets,
+  :system_libraries)
   # The Cargo feature that gates a gem's test hooks.
   TEST_HOOKS = "test-hooks"
 
@@ -129,7 +134,7 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # platform.
   def initialize(short_name:, rbs_libraries: FerroGem.manifest_libraries(short_name), test_hooks: false,
     option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [], library_crates: {}, record_number: nil,
-    display: true, built_on: PLATFORMS, precompiled: nil, unlinted_sets: [], **fields
+    display: true, built_on: PLATFORMS, precompiled: nil, unlinted_sets: [], system_libraries: false, **fields
   )
     super
   end
@@ -3154,7 +3159,8 @@ FERRO_GEMS = [
     short_name: "tao",
     name: "ferro-tao",
     record_number: 33,
-    precompiled: %w[arm64-darwin x64-mingw-ucrt aarch64-mingw-ucrt],
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
+    system_libraries: true,
     crate: "ext/ferro_tao",
     extension: "lib/ferro/tao/ferro_tao",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],

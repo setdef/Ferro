@@ -12,6 +12,7 @@ require_relative "ferro_gems"
 require_relative "../vendor/patched_crates"
 require_relative "package_check"
 require_relative "precompiled_rubies"
+require_relative "system_libraries"
 require_relative "windows_imports"
 
 # Builds a gem's precompiled gem, for the platform it runs on and the Rubies
@@ -192,10 +193,13 @@ class PlatformGem
   #   them installed, as RubyGems installs a gem's dependencies before it
   #   compiles the gem, and the extension may import the shared libraries
   #   they carry (#verify_imports). None by default.
+  # [system_libraries] What writes the section of NOTICES for the libraries of
+  #   the system that a Linux extension links (SystemLibraries), or +nil+ for
+  #   a gem whose notices don't list them.
   def initialize(source:, extension:, platform: Gem::Platform.local, host_os: RbConfig::CONFIG["host_os"],
     rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, cargo_target: nil, out: $stdout,
     system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32"), imports: WindowsImports, rust_doc: nil,
-    dependencies: []
+    dependencies: [], system_libraries: nil
   )
     abis = rubies.map(&:abi)
     raise Failure, "two Rubies to build with have ABI #{abis.find { |abi| abis.count(abi) > 1 }}" if abis.uniq.size < abis.size
@@ -213,6 +217,7 @@ class PlatformGem
     @imports = imports
     @rust_doc = rust_doc
     @dependencies = dependencies
+    @system_libraries = system_libraries
     @beside = Hash.new { |hash, abi| hash[abi] = [] }
   end
 
@@ -559,6 +564,8 @@ class PlatformGem
       "LICENSE",
       "LICENSE.txt",
       "LICENSE.md",
+      # The Unlicense's text is in a file of its own name.
+      ("UNLICENSE" if license == "Unlicense"),
 ].compact
     path = candidates.map { |name| File.expand_path(name, dir) }.find { |file| File.file?(file) }
     raise Failure, "#{package['name']} #{package['version']} has no license file for #{license} in #{dir}" unless path
@@ -812,12 +819,29 @@ class PlatformGem
     manifest = File.join(unpacked, File.dirname(source_spec.extensions.first), "Cargo.toml")
     licenses, text = File.file?(manifest) ? add_crate_notices(unpacked, manifest, shipped) : [[], nil]
     rust = add_rust_notices(unpacked, shipped + licenses.map { |file| File.basename(file, ".txt") })
-    return licenses if text.nil? && rust.empty?
+    return licenses if text.nil? && rust.empty? && !system_libraries?
 
     text ||= +"# Third-party notices\n"
     text << rust_notices_section unless rust.empty?
+    text << system_libraries_section(unpacked)
     File.write(File.join(unpacked, NOTICES), text)
     licenses + rust + [NOTICES]
+  end
+
+  private def system_libraries?
+    !@system_libraries.nil? && platform.os == "linux"
+  end
+
+  # The section of NOTICES for the libraries of the system that the compiled
+  # extensions of +unpacked+ and the libraries beside them link, or "" where
+  # the gem lists none.
+  private def system_libraries_section(unpacked)
+    return "" unless system_libraries?
+
+    carried = abis.flat_map { |abi| @beside[abi] + dependency_libraries(abi) }
+    @system_libraries.section(extension_files.map { |path| File.join(unpacked, path) }, carried)
+  rescue SystemLibraries::Failure => e
+    raise Failure, e.message
   end
 
   # Writes the license texts the crates the extension at +manifest+ links

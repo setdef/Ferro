@@ -80,7 +80,8 @@ macOS the script shows in the Dock while it runs.
   Ruby                    to use                   4.0 or newer, on Linux, macOS, or Windows
   rustc, Cargo            to install from source   1.100.1
   libclang                to install from source   a package or tool for each system, below
-  GTK 3 and D-Bus         to install               on Linux, their development packages, below
+  GTK 3 and D-Bus         to use                   on Linux, their libraries, below
+  GTK 3 and D-Bus         to install from source   on Linux, their development packages, below
 
 On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Get
 Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is
@@ -91,16 +92,29 @@ toolchain, which "Installation" installs. On Windows on x64, ferro-tao and
 the gems it runs on build for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target, so
 "Installation" installs that target's standard library too, and
 {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang, which links
-them. On Debian and Ubuntu, the GTK 3
-and D-Bus packages are <tt>libgtk-3-dev</tt> and <tt>libdbus-1-dev</tt>.
+them. On Debian and Ubuntu, the development packages of GTK 3
+and D-Bus are <tt>libgtk-3-dev</tt> and <tt>libdbus-1-dev</tt>.
 
-The releases of ferro-tao have precompiled gems for macOS on arm64 and for
-Windows on x64 and arm64, which install with no Rust, and no compiler. Each
-holds an extension for Ruby 4.0 and one for Ruby 4.1, compiled with
-Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and installs with the
-precompiled gems of the fifty-two gems that ferro-tao requires, for the same
-system. Anywhere else, every install compiles the extension, with what this
-section and its table list for the system.
+On Linux, ferro-tao links the system's GTK 3 and D-Bus libraries, and
+contains neither. Install them before the gem, on Debian and Ubuntu with:
+
+  sudo apt install libgtk-3-0 libdbus-1-3
+
+and on Fedora with:
+
+  sudo dnf install gtk3 dbus-libs
+
+Where one is missing, <tt>require "ferro/tao"</tt> raises +LoadError+, which
+names the library.
+
+The releases of ferro-tao have precompiled gems for Linux on x86_64 and
+arm64 with glibc 2.28 or newer, for macOS on arm64, and for Windows on x64
+and arm64, which install with no Rust, and no compiler. Each holds an
+extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of
+Ruby 4.1.0 (outfit-rb/builds 1.0.0), and installs with the precompiled gems
+of the fifty-two gems that ferro-tao requires, for the same system. Anywhere
+else, every install compiles the extension, with what this section and its
+table list for the system.
 
 RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, and to no Ruby
 from 4.2.0 on. On a Ruby in that range whose ABI the gem has no extension
@@ -112,8 +126,8 @@ one compiled with GCC from Ruby's source, loads it without an error, and
 the extension then reads wrong String and Array lengths. Install from source
 there.
 
-Ferro builds no precompiled ferro-tao for Linux, so an install there
-compiles the extension from source.
+On Linux with musl, as on Alpine, no precompiled gem applies. Install from
+source.
 
 An install from source stops with an error for any rustc but 1.100.1, before
 it builds anything: every Ferro gem is built with that one release, since a
@@ -137,6 +151,9 @@ collection, with or without any gem loaded. Ruby bug
 4.1 has the fix.
 
 == Installation
+
+On Linux, install the GTK 3 and D-Bus libraries first, as "Compatibility"
+shows. Then:
 
   gem install ferro-tao
 
@@ -357,8 +374,11 @@ cover the folder:
 [CC0-1.0]
   The lockfile.
 
-When you install the gem, Cargo downloads the crates the extension is
-built from, each under its license.
+When you install the gem from source, Cargo downloads the crates the
+extension is built from, each under its license. A precompiled gem has a
+<tt>LICENSE-DEPENDENCIES.md</tt>, which lists those crates with their
+licenses, and on Linux the system's libraries that the extension links, with
+theirs.
 
 == How ferro-tao is made
 
