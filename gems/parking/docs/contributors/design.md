@@ -116,14 +116,6 @@ library crate's path
 "Wrapped types"), so a gem holds the crate at the path it has here, and
 wrapping a type in the library leaves that path as it is.
 
-## Precompiled gems
-
-The gem has none. ferro-notify_rust and ferro-tao,
-whose programs use parking, ship none either; a gem that does and
-comes to require this one needs them first
-([`repository.md`](../../../../docs/contributors/design/repository.md),
-"Precompiled gems").
-
 ## What it doesn't do
 
 - It doesn't bind any item of parking yet, so `Ferro::Parking::Native`

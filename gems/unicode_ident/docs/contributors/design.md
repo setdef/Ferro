@@ -105,6 +105,5 @@ wrapping a type in the library leaves that path as it is.
 - It doesn't offer a Cargo feature, since unicode-ident has none.
 - Its extension doesn't mark itself Ractor-safe, since it defines no
   methods.
-- It has no precompiled gem; it installs from source.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
