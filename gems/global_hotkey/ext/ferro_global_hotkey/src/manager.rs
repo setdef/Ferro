@@ -5,25 +5,18 @@
 //! `src/lib.rs:135-163`), on the wrapped manager that
 //! `ferro_global_hotkey_dylib` holds.
 
-use ferro_global_hotkey_core::error::{classify, Failure};
 use ferro_global_hotkey_dylib::global_hotkey::hotkey::HotKey;
 use ferro_global_hotkey_dylib::global_hotkey::{Error as CrateError, GlobalHotKeyManager};
 use ferro_global_hotkey_dylib::{NativeManager, RubyValue};
-use magnus::{Error, RArray, Ruby, Value};
-
-use crate::error::settle;
+use magnus::{typed_data::Obj, Error, RArray, Ruby, Value};
 
 /// `GlobalHotKeyManager::new` (`src/lib.rs:141-144`).
-pub fn manager_new(ruby: &Ruby) -> Result<RArray, Error> {
-    Ok(settle(ruby, NativeManager::new(ruby)?))
+pub fn manager_new(ruby: &Ruby) -> Result<Obj<NativeManager>, Error> {
+    Ok(ruby.obj_wrap(NativeManager::new(ruby)?))
 }
 
 /// `GlobalHotKeyManager::register` (`src/lib.rs:146-148`).
-pub fn manager_register(
-    ruby: &Ruby,
-    manager: &NativeManager,
-    hotkey: Value,
-) -> Result<RArray, Error> {
+pub fn manager_register(ruby: &Ruby, manager: &NativeManager, hotkey: Value) -> Result<(), Error> {
     one(ruby, manager, hotkey, GlobalHotKeyManager::register)
 }
 
@@ -32,7 +25,7 @@ pub fn manager_unregister(
     ruby: &Ruby,
     manager: &NativeManager,
     hotkey: Value,
-) -> Result<RArray, Error> {
+) -> Result<(), Error> {
     one(ruby, manager, hotkey, GlobalHotKeyManager::unregister)
 }
 
@@ -41,7 +34,7 @@ pub fn manager_register_all(
     ruby: &Ruby,
     manager: &NativeManager,
     list: RArray,
-) -> Result<RArray, Error> {
+) -> Result<(), Error> {
     several(ruby, manager, list, GlobalHotKeyManager::register_all)
 }
 
@@ -50,50 +43,45 @@ pub fn manager_unregister_all(
     ruby: &Ruby,
     manager: &NativeManager,
     list: RArray,
-) -> Result<RArray, Error> {
+) -> Result<(), Error> {
     several(ruby, manager, list, GlobalHotKeyManager::unregister_all)
 }
 
-/// The answer of `method` for `hotkey`.
+/// Calls `method` with `hotkey`.
 fn one(
     ruby: &Ruby,
     manager: &NativeManager,
     hotkey: Value,
     method: fn(&GlobalHotKeyManager, HotKey) -> Result<(), CrateError>,
-) -> Result<RArray, Error> {
+) -> Result<(), Error> {
     let hotkey = HotKey::from_ruby(hotkey)?;
-    call(ruby, manager, move |inner| {
-        method(inner, hotkey).map_err(|error| classify(&error))
-    })
+    call(ruby, manager, move |inner| method(inner, hotkey))
 }
 
-/// The answer of `method` for the hotkeys in `list`.
+/// Calls `method` with the hotkeys in `list`.
 fn several(
     ruby: &Ruby,
     manager: &NativeManager,
     list: RArray,
     method: fn(&GlobalHotKeyManager, &[HotKey]) -> Result<(), CrateError>,
-) -> Result<RArray, Error> {
+) -> Result<(), Error> {
     let hotkeys: Vec<HotKey> = list
         .into_iter()
         .map(HotKey::from_ruby)
         .collect::<Result<_, _>>()?;
-    call(ruby, manager, move |inner| {
-        method(inner, &hotkeys).map_err(|error| classify(&error))
-    })
+    call(ruby, manager, move |inner| method(inner, &hotkeys))
 }
 
-/// `[:ok, nil]` or `[:error, ...]` for `operation` on `manager`.
+/// Runs `operation` on `manager`.
 fn call(
     ruby: &Ruby,
     manager: &NativeManager,
-    operation: impl FnOnce(&GlobalHotKeyManager) -> Result<(), Failure> + Send + 'static,
-) -> Result<RArray, Error> {
-    let done = manager.with(ruby, move |inner| {
+    operation: impl FnOnce(&GlobalHotKeyManager) -> Result<(), CrateError> + Send + 'static,
+) -> Result<(), Error> {
+    manager.with(ruby, move |inner| {
         // Inside Carbon's lock, which `with` holds around the operation.
         #[cfg(all(feature = "test-hooks", target_os = "macos"))]
         let _entry = crate::probe::enter();
         operation(inner)
-    })?;
-    Ok(settle(ruby, done))
+    })
 }

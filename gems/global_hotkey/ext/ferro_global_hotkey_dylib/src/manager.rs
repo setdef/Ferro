@@ -10,9 +10,7 @@
 //! manager where it may drop
 //! (`gems/global_hotkey/docs/contributors/design.md`, "Dropping a manager").
 
-#[cfg(not(any(windows, target_os = "macos")))]
-use ferro_global_hotkey_core::capture;
-use ferro_global_hotkey_core::error::{classify, Failure};
+use ferro_global_hotkey_core::error::Failure;
 use ferro_global_hotkey_core::guarded;
 use ferro_global_hotkey_core::manager::{Platform, BINDING};
 #[cfg(not(target_os = "macos"))]
@@ -23,10 +21,11 @@ use ferro_global_hotkey_core::{error::panicked, panic_of};
 use ferro_magnus_dylib::magnus::{
     self, prelude::*, typed_data::Obj, Error, RClass, RObject, Ruby, TryConvert, Value,
 };
-use global_hotkey::GlobalHotKeyManager;
+use global_hotkey::{Error as CrateError, GlobalHotKeyManager};
 
 #[cfg(target_os = "macos")]
 use crate::carbon;
+use crate::error::raised;
 use crate::values::{check, gem};
 #[cfg(not(any(windows, target_os = "macos")))]
 use crate::wait_thread;
@@ -86,6 +85,11 @@ pub struct NativeManager {
 /// (`lib/ferro/global_hotkey/global_hot_key_manager.rb`).
 const HELD: &str = "@manager";
 
+/// The failure of a call on a manager that has dropped its crate's.
+fn dropped() -> Failure {
+    Failure::new("Error", "the manager was dropped")
+}
+
 /// `Ferro::GlobalHotkey::GlobalHotKeyManager`.
 fn manager_class(ruby: &Ruby) -> Result<RClass, Error> {
     gem(ruby)?.const_get("GlobalHotKeyManager")
@@ -120,13 +124,11 @@ impl NativeManager {
     ///
     /// # Errors
     ///
-    /// The exception an interrupt raised, which only macOS's wait for
-    /// Carbon's lock lets in; inside it, the crate's error, or the base
-    /// `Error` for a panic.
+    /// The crate's error, or the base `Error` for a panic.
     #[cfg(not(target_os = "macos"))]
-    pub fn new(_ruby: &Ruby) -> Result<Result<Self, Failure>, Error> {
+    pub fn new(ruby: &Ruby) -> Result<Self, Error> {
         exhume();
-        Ok(Self::make())
+        Self::make().map_err(|failure| raised(ruby, failure))
     }
 
     /// `GlobalHotKeyManager::new` (`src/lib.rs:141-144`), under
@@ -135,12 +137,13 @@ impl NativeManager {
     ///
     /// # Errors
     ///
-    /// The exception an interrupt raised; inside it, the crate's error, or
-    /// the base `Error` for a panic.
+    /// The crate's error, the base `Error` for a panic, or the exception an
+    /// interrupt raised.
     #[cfg(target_os = "macos")]
-    pub fn new(ruby: &Ruby) -> Result<Result<Self, Failure>, Error> {
-        let made = carbon::run(ruby, Self::make)?;
-        Ok(made.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload)))))
+    pub fn new(ruby: &Ruby) -> Result<Self, Error> {
+        carbon::run(ruby, Self::make)?
+            .unwrap_or_else(|payload| Err(panicked(&panic_of(&payload))))
+            .map_err(|failure| raised(ruby, failure))
     }
 
     /// global-hotkey's manager, made under `catch_unwind`.
@@ -150,7 +153,7 @@ impl NativeManager {
                 .map(|manager| Self {
                     inner: Owned::new(Platform::new(manager), BINDING),
                 })
-                .map_err(|error| classify(&error))
+                .map_err(Failure::from)
         })
     }
 
@@ -163,23 +166,23 @@ impl NativeManager {
     ///
     /// # Errors
     ///
-    /// The exception an interrupt raised, and the thread goes on with the
-    /// call; inside it, `operation`'s failure, or the base `Error` for its
-    /// panic.
+    /// `operation`'s error, the base `Error` for its panic, or the exception
+    /// an interrupt raised, and then the thread goes on with the call.
     #[cfg(not(any(windows, target_os = "macos")))]
     pub fn with<T: Send + 'static>(
         &self,
         ruby: &Ruby,
-        operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, Failure> + Send + 'static,
-    ) -> Result<Result<T, Failure>, Error> {
+        operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, CrateError> + Send + 'static,
+    ) -> Result<T, Error> {
         exhume();
         let Some(manager) = self.inner.get().and_then(Platform::share) else {
-            return Ok(Err(Failure::new("Error", "the manager was dropped")));
+            return Err(raised(ruby, dropped()));
         };
-        let done = wait_thread::run(ruby, move || {
-            capture(|| operation(&manager)).unwrap_or_else(|panic| Err(panicked(&panic)))
-        })?;
-        Ok(done.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload)))))
+        wait_thread::run(ruby, move || {
+            guarded(|| operation(&manager).map_err(Failure::from))
+        })?
+        .unwrap_or_else(|payload| Err(panicked(&panic_of(&payload))))
+        .map_err(|failure| raised(ruby, failure))
     }
 
     /// Runs `operation` on global-hotkey's manager, under `catch_unwind`,
@@ -190,16 +193,17 @@ impl NativeManager {
     ///
     /// # Errors
     ///
-    /// The exception an interrupt raised around the wait or the call; inside
-    /// it, `operation`'s failure, or the base `Error` for its panic.
+    /// `operation`'s error, the base `Error` for its panic, or the exception
+    /// an interrupt raised around the wait or the call.
     #[cfg(target_os = "macos")]
     pub fn with<T: Send + 'static>(
         &self,
         ruby: &Ruby,
-        operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, Failure> + Send + 'static,
-    ) -> Result<Result<T, Failure>, Error> {
-        let done = carbon::run(ruby, || self.run(operation))?;
-        Ok(done.unwrap_or_else(|payload| Err(panicked(&panic_of(&payload)))))
+        operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, CrateError> + Send + 'static,
+    ) -> Result<T, Error> {
+        carbon::run(ruby, || self.run(operation))?
+            .unwrap_or_else(|payload| Err(panicked(&panic_of(&payload))))
+            .map_err(|failure| raised(ruby, failure))
     }
 
     /// Runs `operation` on global-hotkey's manager, under `catch_unwind`.
@@ -209,29 +213,28 @@ impl NativeManager {
     ///
     /// # Errors
     ///
-    /// Inside an `Ok`, `operation`'s failure, or the base `Error` for its
-    /// panic.
+    /// `operation`'s error, or the base `Error` for its panic.
     #[cfg(windows)]
     pub fn with<T: Send + 'static>(
         &self,
-        _ruby: &Ruby,
-        operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, Failure> + Send + 'static,
-    ) -> Result<Result<T, Failure>, Error> {
+        ruby: &Ruby,
+        operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, CrateError> + Send + 'static,
+    ) -> Result<T, Error> {
         exhume();
-        Ok(self.run(operation))
+        self.run(operation).map_err(|failure| raised(ruby, failure))
     }
 
     /// `operation`'s result on the calling thread, under `catch_unwind`.
     #[cfg(any(windows, target_os = "macos"))]
     fn run<T>(
         &self,
-        operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, Failure>,
+        operation: impl FnOnce(&GlobalHotKeyManager) -> Result<T, CrateError>,
     ) -> Result<T, Failure> {
         let manager = self
             .inner
             .get()
             .and_then(Platform::get)
-            .ok_or_else(|| Failure::new("Error", "the manager was dropped"))?;
-        guarded(|| operation(manager))
+            .ok_or_else(dropped)?;
+        guarded(|| operation(manager).map_err(Failure::from))
     }
 }

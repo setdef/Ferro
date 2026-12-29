@@ -8,9 +8,10 @@
 //! live on `Ferro::GlobalHotkey::Native`, a private module, beside
 //! `Native::Manager`, which owns global-hotkey's manager. A value such as a
 //! `HotKey` crosses by the conversions in `ferro_global_hotkey_dylib`, which
-//! other gems' extensions use too, and a call that can fail
-//! returns `[:ok, value]` or `[:error, path, message, field]` for the Ruby
-//! side to raise (`error.rs`). `ferro_global_hotkey_dylib` holds
+//! other gems' extensions use too, and a crate's error is raised as the
+//! exception those make of it. A read of the channel answers `[:ok, event]`
+//! or `[:error, exception]` instead, for the Ruby side to raise
+//! (`events.rs`). `ferro_global_hotkey_dylib` holds
 //! global-hotkey, the manager's wrapped type, and the waits. The test hooks exist only in a build with the
 //! `test-hooks` feature, which the repository's own compiles turn on
 //! (`Cargo.toml`).
@@ -156,9 +157,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         "receiver_iter_debug",
         function!(events::receiver_iter_debug, 1),
     )?;
-    native.define_singleton_method("error_debug", function!(error::error_debug, 2))?;
-    native.define_singleton_method("error_display", function!(error::error_display, 2))?;
-    native.define_singleton_method("error_std", function!(error::error_std, 2))?;
+    native.define_singleton_method("error_debug", function!(error::error_debug, 1))?;
+    native.define_singleton_method("error_display", function!(error::error_display, 1))?;
+    native.define_singleton_method("error_std", function!(error::error_std, 1))?;
+    native.define_singleton_method("fieldless_debug", function!(error::fieldless_debug, 1))?;
+    native.define_singleton_method("fieldless_std", function!(error::fieldless_std, 1))?;
 
     #[cfg(feature = "test-hooks")]
     define_test_hooks(native)?;

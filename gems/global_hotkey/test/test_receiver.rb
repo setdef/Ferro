@@ -112,11 +112,11 @@ class TestReceiver < Minitest::Test
       end
       during = ran_during
       helper.kill
-      [during, outcome.first(2)]
+      [during, [outcome.first, outcome.last.class.name]]
     RUBY
 
     assert ran_during, "no other thread ran while the wait waited"
-    assert_equal ["error", "GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout"], outcome
+    assert_equal ["error", "Ferro::GlobalHotkey::GlobalHotKeyEventReceiver::RecvTimeoutError::Timeout"], outcome
   end
 
   # An interrupt that raises nothing (Thread#wakeup) restarts the wait

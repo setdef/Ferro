@@ -73,10 +73,11 @@ it holds the manager's
 ([ADR 010](../../../../docs/contributors/adr/010.md)). The library holds
 their conversions instead: `RubyValue` (`values.rs`) gives each of the
 crate's types `from_ruby` and `into_ruby`, which carry every field across.
-This gem's extension takes and answers those values by the same
-conversions, so its tests are the conversions' tests too, and
-`test/test_sharing.rb` passes each type both ways through another
-extension.
+The crate's two error types cross the same way (`error.rs`), as exceptions
+of the classes the gem raises, each by the field its variant holds. This
+gem's extension takes and answers all of them by the same conversions, so
+its tests are the conversions' tests too, and `test/test_sharing.rb` passes
+each type both ways through another extension.
 
 `RubyValue` is a trait of the library's, and not magnus's `TryConvert` and
 `IntoValue`, for two reasons. Rust lets a crate implement another crate's
@@ -91,7 +92,9 @@ one by its class's `new`, so the checks in Ruby hold for a value that any
 extension made. It looks each class up by its constants every time, since a
 class kept in a static would be found first by whichever Ractor asks first
 ([`translation.md`](../../../../docs/contributors/design/translation.md),
-"Ractors").
+"Ractors"). An `Error::OsError` crosses by two private methods of its class
+instead. Its `io::Error` is a `SystemCallError` on Unix and an `IOError`
+elsewhere, and in Ruby the tests can pass any system in.
 
 Other ways lost:
 
@@ -136,7 +139,8 @@ what its design document lists. For global-hotkey it:
   ferro-rb_sys's `FerroRbSysLibraryCrate`;
 - depends on `ferro_global_hotkey_dylib` and refers to it in its code;
 - takes and makes the crate's values as Ruby objects with `RubyValue`'s
-  `from_ruby` and `into_ruby`;
+  `from_ruby` and `into_ruby`, and raises an error of the crate's with
+  `error::raised`;
 - takes the manager a Ruby `GlobalHotKeyManager` holds with
   `NativeManager::held_by`, and gives Ruby one with
   `NativeManager::into_ruby`;

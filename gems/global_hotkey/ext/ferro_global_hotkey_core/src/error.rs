@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! The failures the native layer hands Ruby, built from the crates' errors
-//! with nothing of Ruby's.
-//!
-//! The message is always the source crate's own `Display` text, and the
-//! field is the value a tuple variant carries, tagged by its kind.
+//! The failures the gem raises, built from the crates' errors with nothing
+//! of Ruby's.
 
 use std::io;
 use std::str::FromStr;
@@ -13,50 +10,43 @@ use std::str::FromStr;
 use crossbeam_channel::{RecvError, RecvTimeoutError, TryRecvError};
 use global_hotkey::hotkey::{Code, HotKeyParseError};
 
-use crate::hotkey::{parts, Parts};
 use crate::Panic;
 
 /// What an `io::Error` carries into Ruby: its OS error code, if it has
 /// one, and its text.
 pub type OsError = (Option<i32>, String);
 
-/// What a `hotkey::HotKeyParseError` carries into Ruby: the path of its
-/// variant's class under `Ferro::GlobalHotkey`, and the `String` the
-/// variant holds.
-pub type ParseParts = (String, String);
-
-/// The value a tuple variant carries (`Error::FailedToRegister(String)`),
-/// as it crosses into Ruby.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Field {
-    /// A unit variant, or no variant of the crate's.
-    None,
-    /// A `String`.
-    Text(String),
-    /// A `HotKey`, by its parts.
-    HotKey(Parts),
-    /// An `io::Error`.
-    Os(OsError),
-    /// A `hotkey::HotKeyParseError`, by its class path and its `String`.
-    Parse(ParseParts),
-}
-
-/// Where a failure goes in Ruby: the class path under
-/// `Ferro::GlobalHotkey`, the message, and the field its variant carries.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Failure {
-    pub path: String,
-    pub message: String,
-    pub field: Field,
+/// What the gem raises an exception for.
+#[derive(Debug)]
+pub enum Failure {
+    /// One of global-hotkey's errors.
+    Error(global_hotkey::Error),
+    /// The error of a hotkey's text.
+    Parse(HotKeyParseError),
+    /// An error with no field: the path of its class under
+    /// `Ferro::GlobalHotkey`, and its message, the crate's `Display` text.
+    Fieldless { path: String, message: String },
 }
 
 impl Failure {
+    /// An error with no field, of the class at `path`.
     pub fn new(path: impl Into<String>, message: impl Into<String>) -> Self {
-        Self {
+        Self::Fieldless {
             path: path.into(),
             message: message.into(),
-            field: Field::None,
         }
+    }
+}
+
+impl From<global_hotkey::Error> for Failure {
+    fn from(error: global_hotkey::Error) -> Self {
+        Self::Error(error)
+    }
+}
+
+impl From<HotKeyParseError> for Failure {
+    fn from(error: HotKeyParseError) -> Self {
+        Self::Parse(error)
     }
 }
 
@@ -66,71 +56,15 @@ pub fn panicked(panic: &Panic) -> Failure {
     Failure::new("Error", format!("global-hotkey panicked: {}", panic.0))
 }
 
-/// Where one of global-hotkey's errors goes (`src/error.rs:9-25`), with
-/// the field its variant carries. A variant a later global-hotkey adds
-/// goes to the base class, since the enum is `#[non_exhaustive]`.
+/// What `error` carries into Ruby.
 #[must_use]
-pub fn classify(error: &global_hotkey::Error) -> Failure {
-    use global_hotkey::Error as E;
-    let text = |text: &String| Field::Text(text.clone());
-    let (variant, field) = match error {
-        E::OsError(io) => ("OsError", Field::Os((io.raw_os_error(), io.to_string()))),
-        E::HotKeyParseError(found) => ("HotKeyParseError", Field::Parse(parse_parts(found))),
-        E::FailedToRegister(found) => ("FailedToRegister", text(found)),
-        E::FailedToUnRegister(hotkey) => ("FailedToUnRegister", Field::HotKey(parts(hotkey))),
-        E::AlreadyRegistered(hotkey) => ("AlreadyRegistered", Field::HotKey(parts(hotkey))),
-        E::FailedToWatchMediaKeyEvent => ("FailedToWatchMediaKeyEvent", Field::None),
-        _ => ("", Field::None),
-    };
-    Failure {
-        path: if variant.is_empty() {
-            "Error".to_owned()
-        } else {
-            format!("Error::{variant}")
-        },
-        message: error.to_string(),
-        field,
-    }
-}
-
-/// The class path and the `String` of one of `hotkey::HotKeyParseError`'s
-/// variants (`src/hotkey.rs:38-46`).
-#[must_use]
-pub fn parse_parts(error: &HotKeyParseError) -> ParseParts {
-    let (variant, text) = match error {
-        HotKeyParseError::UnsupportedKey(text) => ("UnsupportedKey", text),
-        HotKeyParseError::EmptyToken(text) => ("EmptyToken", text),
-        HotKeyParseError::InvalidFormat(text) => ("InvalidFormat", text),
-    };
-    (format!("Hotkey::HotKeyParseError::{variant}"), text.clone())
-}
-
-/// The `hotkey::HotKeyParseError` whose parts `parse_parts` gave, or
-/// `None` for a path that names none of its variants.
-#[must_use]
-pub fn parse_error((path, text): ParseParts) -> Option<HotKeyParseError> {
-    Some(match path.as_str() {
-        "Hotkey::HotKeyParseError::UnsupportedKey" => HotKeyParseError::UnsupportedKey(text),
-        "Hotkey::HotKeyParseError::EmptyToken" => HotKeyParseError::EmptyToken(text),
-        "Hotkey::HotKeyParseError::InvalidFormat" => HotKeyParseError::InvalidFormat(text),
-        _ => return None,
-    })
-}
-
-/// Where one of `hotkey::HotKeyParseError`'s variants goes
-/// (`src/hotkey.rs:38-46`), with the `String` each carries.
-#[must_use]
-pub fn classify_parse(error: &HotKeyParseError) -> Failure {
-    let (path, text) = parse_parts(error);
-    Failure {
-        path,
-        message: error.to_string(),
-        field: Field::Text(text),
-    }
+pub fn os_error(error: &io::Error) -> OsError {
+    (error.raw_os_error(), error.to_string())
 }
 
 /// The `io::Error` an `OsError` carries, rebuilt from its code, or, for
 /// one without a code, from its text.
+#[must_use]
 pub fn io_error((code, text): OsError) -> io::Error {
     code.map_or_else(|| io::Error::other(text), io::Error::from_raw_os_error)
 }
@@ -170,12 +104,17 @@ pub fn base_error(path: &str) -> Option<Rebuilt> {
     })
 }
 
-/// The value of a fieldless error type at `path`: keyboard-types'
-/// `UnrecognizedCodeError`, which global-hotkey does not re-export, so it
-/// comes from a failed `Code::from_str`, and crossbeam's receive errors.
+/// The value of the error at `path` that has no field:
+///
+/// global-hotkey's unit variant, keyboard-types' `UnrecognizedCodeError`,
+/// which global-hotkey does not re-export, so it comes from a failed
+/// `Code::from_str`, and crossbeam's receive errors.
 #[must_use]
 pub fn unit_error(path: &str) -> Option<Rebuilt> {
     Some(match path {
+        "Error::FailedToWatchMediaKeyEvent" => {
+            Box::new(global_hotkey::Error::FailedToWatchMediaKeyEvent)
+        }
         "Hotkey::UnrecognizedCodeError" => Box::new(Code::from_str("").err()?),
         "GlobalHotKeyEventReceiver::RecvError" => Box::new(RecvError),
         "GlobalHotKeyEventReceiver::TryRecvError::Empty" => Box::new(TryRecvError::Empty),
@@ -192,7 +131,7 @@ pub fn unit_error(path: &str) -> Option<Rebuilt> {
     })
 }
 
-/// The `Debug` text of a fieldless error type at `path`.
+/// The `Debug` text of the error at `path` that has no field.
 #[must_use]
 pub fn unit_debug(path: &str) -> Option<String> {
     unit_error(path).map(|error| format!("{error:?}"))
@@ -206,24 +145,10 @@ pub fn unit_debug(path: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        base_error, classify, classify_parse, io_error, panicked, parse_error, parse_parts,
-        std_answers, unit_debug, unit_error, Failure, Field,
-    };
+    use super::{base_error, io_error, os_error, panicked, std_answers, unit_debug, unit_error};
     use crate::Panic;
     use global_hotkey::hotkey::{Code, HotKey, HotKeyParseError, Modifiers};
     use global_hotkey::Error;
-
-    fn failure(path: &str, message: &str) -> Failure {
-        Failure::new(path, message)
-    }
-
-    fn carrying(path: &str, message: &str, text: &str) -> Failure {
-        Failure {
-            field: Field::Text(text.to_owned()),
-            ..failure(path, message)
-        }
-    }
 
     /// thiserror derives only `source` for global-hotkey's two error types,
     /// so each variant answers std's `description` text and, since no
@@ -313,102 +238,60 @@ mod tests {
         assert_eq!(cause, source);
     }
 
+    /// global-hotkey's `Display` text for each variant, which is the Ruby
+    /// exception's message. `HotKeyParseError`'s is the parse error's
+    /// (`src/error.rs:15-16`).
     #[test]
-    fn each_variant_goes_to_its_class_with_global_hotkeys_text_and_field() {
+    fn each_variant_has_global_hotkeys_display_text() {
+        let hotkey = HotKey::new(Some(Modifiers::SHIFT), Code::KeyD);
         let os = std::io::Error::from_raw_os_error(1);
         let os_text = os.to_string();
-        let expected = Failure {
-            field: Field::Os((Some(1), os_text.clone())),
-            ..failure("Error::OsError", &os_text)
-        };
-        assert_eq!(classify(&Error::OsError(os)), expected);
-        let coded = classify(&Error::OsError(std::io::Error::other("no code")));
-        assert_eq!(coded.field, Field::Os((None, "no code".to_owned())));
-        // 0.11.0's variant holds the parse error, and its message is the
-        // parse error's (src/error.rs:15-16).
-        assert_eq!(
-            classify(&Error::HotKeyParseError(HotKeyParseError::EmptyToken(
-                "a++b".to_owned()
-            ))),
-            Failure {
-                field: Field::Parse((
-                    "Hotkey::HotKeyParseError::EmptyToken".to_owned(),
-                    "a++b".to_owned()
-                )),
-                ..failure(
-                    "Error::HotKeyParseError",
-                    "Found empty token while parsing hotkey: a++b"
-                )
-            }
-        );
-        assert_eq!(
-            classify(&Error::FailedToRegister(
-                "Unknown scancode for F24".to_owned()
-            )),
-            carrying(
-                "Error::FailedToRegister",
-                "Unable to register hotkey: Unknown scancode for F24",
-                "Unknown scancode for F24"
-            )
-        );
-        assert_eq!(
-            classify(&Error::FailedToWatchMediaKeyEvent),
-            failure(
-                "Error::FailedToWatchMediaKeyEvent",
-                "Failed to watch media key event"
-            )
-        );
+        let debug = "HotKey { mods: Modifiers(SHIFT), key: KeyD, repeat: false, id: 33554454 }";
+        for (error, text) in [
+            (Error::OsError(os), os_text),
+            (
+                Error::HotKeyParseError(HotKeyParseError::EmptyToken("a++b".to_owned())),
+                "Found empty token while parsing hotkey: a++b".to_owned(),
+            ),
+            (
+                Error::FailedToRegister("Unknown scancode for F24".to_owned()),
+                "Unable to register hotkey: Unknown scancode for F24".to_owned(),
+            ),
+            (
+                Error::FailedToUnRegister(hotkey),
+                format!("Failed to unregister hotkey: {debug}"),
+            ),
+            (
+                Error::AlreadyRegistered(hotkey),
+                format!("HotKey already registered: {debug}"),
+            ),
+            (
+                Error::FailedToWatchMediaKeyEvent,
+                "Failed to watch media key event".to_owned(),
+            ),
+        ] {
+            assert_eq!(error.to_string(), text);
+        }
     }
 
     #[test]
-    fn the_variants_with_a_hotkey_carry_it_and_its_debug_text() {
-        let hotkey = HotKey::new(Some(Modifiers::SHIFT), Code::KeyD);
-        let unregister = classify(&Error::FailedToUnRegister(hotkey));
-        assert_eq!(unregister.path, "Error::FailedToUnRegister");
-        assert_eq!(
-            unregister.message,
-            "Failed to unregister hotkey: HotKey { mods: Modifiers(SHIFT), key: KeyD, repeat: false, id: 33554454 }"
-        );
-        assert_eq!(
-            unregister.field,
-            Field::HotKey((0x200, "KeyD".to_owned(), false, 33_554_454))
-        );
-
-        let already = classify(&Error::AlreadyRegistered(hotkey));
-        assert_eq!(already.path, "Error::AlreadyRegistered");
-        assert_eq!(
-            already.message,
-            "HotKey already registered: HotKey { mods: Modifiers(SHIFT), key: KeyD, repeat: false, id: 33554454 }"
-        );
-        assert_eq!(already.field, unregister.field);
-    }
-
-    #[test]
-    fn each_parse_error_goes_to_its_class_with_global_hotkeys_text_and_field() {
-        assert_eq!(
-            classify_parse(&HotKeyParseError::UnsupportedKey("Nope".to_owned())),
-            carrying(
-                "Hotkey::HotKeyParseError::UnsupportedKey",
+    fn each_parse_error_has_global_hotkeys_display_text() {
+        for (error, text) in [
+            (
+                HotKeyParseError::UnsupportedKey("Nope".to_owned()),
                 "Couldn't recognize \"Nope\" as a valid key for hotkey, if you feel like it should be, please report this to https://github.com/tauri-apps/muda",
-                "Nope"
-            )
-        );
-        assert_eq!(
-            classify_parse(&HotKeyParseError::EmptyToken("a++b".to_owned())),
-            carrying(
-                "Hotkey::HotKeyParseError::EmptyToken",
+            ),
+            (
+                HotKeyParseError::EmptyToken("a++b".to_owned()),
                 "Found empty token while parsing hotkey: a++b",
-                "a++b"
-            )
-        );
-        assert_eq!(
-            classify_parse(&HotKeyParseError::InvalidFormat("a+b+c".to_owned())),
-            carrying(
-                "Hotkey::HotKeyParseError::InvalidFormat",
+            ),
+            (
+                HotKeyParseError::InvalidFormat("a+b+c".to_owned()),
                 "Invalid hotkey format: \"a+b+c\", an hotkey should have the modifiers first and only one main key, for example: \"Shift + Alt + K\"",
-                "a+b+c"
-            )
-        );
+            ),
+        ] {
+            assert_eq!(error.to_string(), text);
+        }
     }
 
     /// An `io::Error` rebuilt from its code is the one the crate made
@@ -417,7 +300,7 @@ mod tests {
     #[test]
     fn an_os_error_rebuilds_from_its_code_or_its_text() {
         let original = std::io::Error::from_raw_os_error(13);
-        let rebuilt = io_error((original.raw_os_error(), original.to_string()));
+        let rebuilt = io_error(os_error(&original));
         assert_eq!(format!("{rebuilt:?}"), format!("{original:?}"));
         assert_eq!(rebuilt.to_string(), original.to_string());
         let other = io_error((None, "no code".to_owned()));
@@ -430,6 +313,10 @@ mod tests {
     #[test]
     fn the_fieldless_error_types_have_their_crates_debug_text() {
         let texts = [
+            (
+                "Error::FailedToWatchMediaKeyEvent",
+                "FailedToWatchMediaKeyEvent",
+            ),
             ("Hotkey::UnrecognizedCodeError", "UnrecognizedCodeError"),
             ("GlobalHotKeyEventReceiver::RecvError", "RecvError"),
             ("GlobalHotKeyEventReceiver::TryRecvError::Empty", "Empty"),
@@ -476,27 +363,12 @@ mod tests {
         );
     }
 
-    /// Each parse error's parts rebuild the same variant, and a path that
-    /// names no variant rebuilds none.
-    #[test]
-    fn a_parse_errors_parts_rebuild_it() {
-        let errors = [
-            HotKeyParseError::UnsupportedKey("Nope".to_owned()),
-            HotKeyParseError::EmptyToken("a++b".to_owned()),
-            HotKeyParseError::InvalidFormat("a+b+c".to_owned()),
-        ];
-        for error in errors {
-            let rebuilt = parse_error(parse_parts(&error)).expect("a variant's path");
-            assert_eq!(format!("{rebuilt:?}"), format!("{error:?}"));
-        }
-        assert!(parse_error(("Hotkey::HotKeyParseError".to_owned(), String::new())).is_none());
-    }
-
     #[test]
     fn a_panic_reads_as_global_hotkeys() {
+        let failure = panicked(&Panic("boom".to_owned()));
         assert_eq!(
-            panicked(&Panic("boom".to_owned())),
-            failure("Error", "global-hotkey panicked: boom")
+            format!("{failure:?}"),
+            "Fieldless { path: \"Error\", message: \"global-hotkey panicked: boom\" }"
         );
     }
 }

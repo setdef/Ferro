@@ -56,26 +56,13 @@ module Ferro
   module GlobalHotkey
     private_constant :PLATFORM, :Native
 
-    def self.settle(result, platform = PLATFORM) # :nodoc:
+    def self.settle(result) # :nodoc:
+      # A read of the channel answers its exception rather than raising it,
+      # so that a test can read what a wait came to while Ruby is raising
+      # another.
       case result
-      in [:ok, value]
-        value
-      in [:error, String => path, String => message, field]
-        error_class = path.split("::").reduce(self) { |namespace, name| namespace.const_get(name, false) }
-        # A variant with a field builds the crate's message from it, as
-        # Rust does, so only a fieldless failure takes +message+.
-        case field
-        in nil then raise error_class, message
-        in [:text, String => text] then raise error_class.new(text)
-        in [:hotkey, parts] then raise error_class.new(Hotkey::HotKey.__send__(:from_parts, parts))
-        in [:parse, String => parse_path, String => text]
-          parse_class = parse_path.split("::").reduce(self) { |namespace, name| namespace.const_get(name, false) }
-          raise error_class.new(parse_class.new(text))
-        in [:os, code, String => text]
-          error = error_class.new(io_error(code, text, platform))
-          error.__send__(:raw_os_error=, code)
-          raise error
-        end
+      in [:ok, value] then value
+      in [:error, exception] then raise exception
       end
     end
     private_class_method :settle
@@ -87,18 +74,6 @@ module Ferro
       IOError.new(text)
     end
     private_class_method :io_error
-
-    def self.parts(hotkey) # :nodoc:
-      raise TypeError, "wrong argument type #{hotkey.class} (expected #{Hotkey::HotKey})" unless hotkey.is_a?(Hotkey::HotKey)
-
-      mods = hotkey.mods
-      key = hotkey.key
-      raise TypeError, "wrong argument type #{mods.class} (expected #{Hotkey::Modifiers})" unless mods.is_a?(Hotkey::Modifiers)
-      raise TypeError, "wrong argument type #{key.class} (expected #{Hotkey::Code})" unless key.is_a?(Hotkey::Code)
-
-      [mods.bits, key.to_s, hotkey.repeat, hotkey.id]
-    end
-    private_class_method :parts
   end
 
   #--

@@ -10,7 +10,7 @@ module Ferro
     module TupleVariant # :nodoc:
       def initialize(field)
         @field = check(field)
-        super(Native.error_display(GlobalHotkey.__send__(:variant_path, self), native_field))
+        super(Native.error_display(self))
       end
 
       def deconstruct
@@ -22,11 +22,11 @@ module Ferro
       end
 
       def debug
-        Native.error_debug(GlobalHotkey.__send__(:variant_path, self), native_field)
+        Native.error_debug(self)
       end
 
       private def std_answers
-        Native.error_std(GlobalHotkey.__send__(:variant_path, self), native_field)
+        Native.error_std(self)
       end
 
       private def check(field)
@@ -34,10 +34,6 @@ module Ferro
         raise TypeError, "no implicit conversion of #{field.class} into String" unless text
 
         -text
-      end
-
-      private def native_field
-        @field
       end
     end
 

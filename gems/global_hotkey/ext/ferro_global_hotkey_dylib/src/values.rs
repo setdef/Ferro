@@ -8,15 +8,17 @@
 //! `Modifiers` are objects of classes ferro-global_hotkey writes in Ruby, so
 //! magnus knows no type record for them, and each crosses field by field.
 //! This gem's extension and every other gem's use these conversions and
-//! write none (`gems/global_hotkey/docs/contributors/design.md`, "Plain Ruby
+//! write none, with the ones for its errors in `error.rs` (`gems/global_hotkey/docs/contributors/design.md`, "Plain Ruby
 //! objects").
 //!
 //! They call only the public methods of those classes, so a value made here
 //! passed the checks a value made in Ruby passes.
 
+use std::fmt::Display;
+
 use ferro_global_hotkey_core::guarded;
 use ferro_global_hotkey_core::hotkey::code;
-use ferro_magnus_dylib::magnus::{prelude::*, Error, RClass, RModule, Ruby, Value};
+use ferro_magnus_dylib::magnus::{value::ReprValue, Error, Module, RClass, RModule, Ruby, Value};
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
 
@@ -58,7 +60,7 @@ fn hotkey_class(ruby: &Ruby, name: &str) -> Result<RClass, Error> {
 }
 
 /// Raises `TypeError` unless `value` is an instance of `class`.
-pub(crate) fn check(ruby: &Ruby, value: Value, class: RClass) -> Result<(), Error> {
+pub(crate) fn check(ruby: &Ruby, value: Value, class: impl Module + Display) -> Result<(), Error> {
     if value.is_kind_of(class) {
         return Ok(());
     }
@@ -75,11 +77,11 @@ impl RubyValue for Modifiers {
         let ruby = Ruby::get_with(value);
         check(&ruby, value, hotkey_class(&ruby, "Modifiers")?)?;
         let bits = value.funcall("bits", ())?;
-        guarded(|| Ok(Self::from_bits_retain(bits))).map_err(|failure| raised(&ruby, &failure))
+        guarded(|| Ok(Self::from_bits_retain(bits))).map_err(|failure| raised(&ruby, failure))
     }
 
     fn into_ruby(self, ruby: &Ruby) -> Result<Value, Error> {
-        let bits = guarded(|| Ok(self.bits())).map_err(|failure| raised(ruby, &failure))?;
+        let bits = guarded(|| Ok(self.bits())).map_err(|failure| raised(ruby, failure))?;
         hotkey_class(ruby, "Modifiers")?.funcall("from_bits_retain", (bits,))
     }
 }
@@ -91,11 +93,11 @@ impl RubyValue for Code {
         let ruby = Ruby::get_with(value);
         check(&ruby, value, hotkey_class(&ruby, "Code")?)?;
         let name: String = value.funcall("to_s", ())?;
-        guarded(|| code(&name)).map_err(|failure| raised(&ruby, &failure))
+        guarded(|| code(&name)).map_err(|failure| raised(&ruby, failure))
     }
 
     fn into_ruby(self, ruby: &Ruby) -> Result<Value, Error> {
-        let name = guarded(|| Ok(self.to_string())).map_err(|failure| raised(ruby, &failure))?;
+        let name = guarded(|| Ok(self.to_string())).map_err(|failure| raised(ruby, failure))?;
         hotkey_class(ruby, "Code")?.funcall("from_str", (name,))
     }
 }
@@ -131,7 +133,11 @@ impl RubyValue for HotKey {
 impl RubyValue for HotKeyState {
     fn from_ruby(value: Value) -> Result<Self, Error> {
         let ruby = Ruby::get_with(value);
-        check(&ruby, value, gem(&ruby)?.const_get("HotKeyState")?)?;
+        check(
+            &ruby,
+            value,
+            gem(&ruby)?.const_get::<_, RClass>("HotKeyState")?,
+        )?;
         let index: u32 = value.funcall("to_i", ())?;
         [Self::Pressed, Self::Released]
             .into_iter()
@@ -159,7 +165,11 @@ impl RubyValue for HotKeyState {
 impl RubyValue for GlobalHotKeyEvent {
     fn from_ruby(value: Value) -> Result<Self, Error> {
         let ruby = Ruby::get_with(value);
-        check(&ruby, value, gem(&ruby)?.const_get("GlobalHotKeyEvent")?)?;
+        check(
+            &ruby,
+            value,
+            gem(&ruby)?.const_get::<_, RClass>("GlobalHotKeyEvent")?,
+        )?;
         Ok(Self {
             id: value.funcall("id", ())?,
             state: HotKeyState::from_ruby(value.funcall("state", ())?)?,

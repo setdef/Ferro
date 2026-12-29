@@ -28,7 +28,7 @@ module Ferro
       end
 
       private def std_answers
-        Native.error_std(GlobalHotkey.__send__(:variant_path, self), nil)
+        Native.fieldless_std(GlobalHotkey.__send__(:variant_path, self))
       end
 
       class << self
@@ -40,6 +40,17 @@ module Ferro
       class OsError < Error
         include TupleVariant
 
+        class << self
+          def from_io_parts(code, text, platform = PLATFORM) # :nodoc:
+            # The library calls this for the crate's OsError. On Windows the
+            # field is an IOError, which keeps no code, so the error does.
+            error = new(GlobalHotkey.__send__(:io_error, code, text, platform))
+            error.__send__(:raw_os_error=, code)
+            error
+          end
+          private :from_io_parts
+        end
+
         private attr_writer :raw_os_error # :nodoc:
 
         private def check(io_error)
@@ -50,7 +61,7 @@ module Ferro
           raise TypeError, "wrong argument type #{io_error.class} (expected SystemCallError or IOError)"
         end
 
-        private def native_field
+        private def io_parts
           io_error = @field
           if io_error.is_a?(SystemCallError)
             [@raw_os_error || io_error.errno, io_error.message]
@@ -71,12 +82,6 @@ module Ferro
             return parse_error unless parse_error.instance_of?(Hotkey::HotKeyParseError)
           end
           raise TypeError, "wrong argument type #{parse_error.class} (expected a subclass of #{Hotkey::HotKeyParseError})"
-        end
-
-        private def native_field
-          parse_error = @field
-          text, = (_ = parse_error).deconstruct
-          [GlobalHotkey.__send__(:variant_path, parse_error), text]
         end
       end
 
@@ -102,7 +107,7 @@ module Ferro
         end
 
         def debug
-          Native.error_debug(GlobalHotkey.__send__(:variant_path, self), nil)
+          Native.fieldless_debug(GlobalHotkey.__send__(:variant_path, self))
         end
       end
     end

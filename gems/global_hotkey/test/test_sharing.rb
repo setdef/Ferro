@@ -138,6 +138,57 @@ class TestSharing < Minitest::Test
     assert crossed
   end
 
+  # An exception's field is all the crate's error has, and its class builds
+  # the same message from it.
+  def test_every_error_crosses_with_its_field_and_comes_back
+    errors, parse_errors = with_dependent(PRELUDE + <<~RUBY)
+      hotkey = H::HotKey.new(H::Modifiers::ALT, H::Code::KeyR, true, 7)
+      parse_errors = H::HotKeyParseError.constants.map { |name| H::HotKeyParseError.const_get(name).new("a++b") }
+      errors = [
+        G::Error::OsError.new(Errno::EACCES.new), G::Error::OsError.new(IOError.new("custom")),
+        *parse_errors.map { |error| G::Error::HotKeyParseError.new(error) },
+        G::Error::FailedToRegister.new("F24"), G::Error::FailedToUnRegister.new(hotkey),
+        G::Error::AlreadyRegistered.new(hotkey), G::Error::FailedToWatchMediaKeyEvent.new,
+      ]
+      [
+        errors.size == 9 && crosses?(errors, :cross_error),
+        parse_errors.size == 3 && crosses?(parse_errors, :cross_parse_error),
+      ]
+    RUBY
+
+    assert errors, "an Error changed as it crossed"
+    assert parse_errors, "a HotKeyParseError changed as it crossed"
+  end
+
+  # An error of the crate's that another extension raises is the exception
+  # ferro-global_hotkey raises for it.
+  def test_the_extension_raises_the_crates_error_as_the_gems_exception
+    raised = with_dependent(<<~RUBY)
+      begin
+        FerroGlobalHotkeyDependent.written("Alt+")
+      rescue Ferro::GlobalHotkey::Hotkey::HotKeyParseError::EmptyToken => e
+        e.to_a
+      end
+    RUBY
+
+    assert_equal ["Alt+"], raised
+  end
+
+  # The classes the variants share stand for no error of the crate's.
+  def test_an_error_that_is_no_variant_is_refused
+    messages = with_dependent(PRELUDE + <<~RUBY)
+      { cross_error: G::Error.new("x"), cross_parse_error: H::HotKeyParseError.new("x") }.map do |method, error|
+        D.public_send(method, error)
+      rescue TypeError => e
+        e.message
+      end
+    RUBY
+
+    expected = %w[Error Hotkey::HotKeyParseError]
+      .map { |name| "Ferro::GlobalHotkey::#{name} is no variant of global-hotkey's errors" }
+    assert_equal expected, messages
+  end
+
   # An instance of a subclass stands for the crate's value its class does.
   def test_an_instance_of_a_subclass_crosses_as_its_class_does
     texts = with_dependent(PRELUDE + <<~RUBY)

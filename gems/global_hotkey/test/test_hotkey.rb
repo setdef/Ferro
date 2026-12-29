@@ -338,16 +338,6 @@ class TestHotKey < Minitest::Test
     refute repeating.with(repeat: false).repeat
   end
 
-  def test_the_parts_round_trip_with_repeat
-    repeating = HotKey.new_with_repeat(Mods::ALT | Mods::SHIFT, Code::F19, true)
-    parts = GlobalHotkey.__send__(:parts, repeating)
-
-    assert_equal [repeating.mods.bits, "F19", true, repeating.id], parts
-    rebuilt = HotKey.__send__(:from_parts, parts)
-    assert rebuilt.repeat
-    assert_equal repeating.debug, rebuilt.debug
-  end
-
   def test_a_hotkey_parsed_from_text_does_not_repeat
     refute HotKey.from_str("shift+KeyR").repeat
   end

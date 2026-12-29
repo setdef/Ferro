@@ -211,7 +211,10 @@ module Ferro
         private def check: (Object io_error) -> (SystemCallError | IOError)
         # The `io::Error` as the native layer rebuilds it: its OS
         # error code, if it has one, and its text.
-        private def native_field: () -> [Integer?, String]
+        private def io_parts: () -> [Integer?, String]
+        # The error for an `io::Error` with that code and text, from
+        # `platform`, which the native layer calls.
+        private def self.from_io_parts: (Integer? code, String text, ?(:macos | :linux | :windows) platform) -> OsError
       end
 
       # A hotkey did not parse. The field is the parse error, one of the
@@ -240,9 +243,6 @@ module Ferro
         # Keeps `parse_error`, which must be one of Hotkey::HotKeyParseError's
         # variants: the class itself stands for no Rust value.
         private def check: (Object parse_error) -> Hotkey::HotKeyParseError
-        # The parse error as the native layer rebuilds it: the path of its
-        # class and its String.
-        private def native_field: () -> [String, String]
       end
 
       # The system would not register the hotkey. The field is the reason, a

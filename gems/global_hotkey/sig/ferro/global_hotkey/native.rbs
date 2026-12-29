@@ -4,25 +4,25 @@
 module Ferro
   module GlobalHotkey
     module Native
-      def self.manager_new: () -> native_result[Manager]
-      def self.manager_register: (Manager manager, Hotkey::HotKey hotkey) -> native_result[nil]
-      def self.manager_unregister: (Manager manager, Hotkey::HotKey hotkey) -> native_result[nil]
-      def self.manager_register_all: (Manager manager, Array[Hotkey::HotKey] hotkeys) -> native_result[nil]
-      def self.manager_unregister_all: (Manager manager, Array[Hotkey::HotKey] hotkeys) -> native_result[nil]
+      def self.manager_new: () -> Manager
+      def self.manager_register: (Manager manager, Hotkey::HotKey hotkey) -> nil
+      def self.manager_unregister: (Manager manager, Hotkey::HotKey hotkey) -> nil
+      def self.manager_register_all: (Manager manager, Array[Hotkey::HotKey] hotkeys) -> nil
+      def self.manager_unregister_all: (Manager manager, Array[Hotkey::HotKey] hotkeys) -> nil
       def self.hotkey_new: (Hotkey::Modifiers? mods, Hotkey::Code key, bool repeat) -> Hotkey::HotKey
-      def self.hotkey_parse: (String text) -> native_result[Hotkey::HotKey]
+      def self.hotkey_parse: (String text) -> Hotkey::HotKey
       def self.hotkey_matches: (Hotkey::HotKey hotkey, Hotkey::Modifiers modifiers, Hotkey::Code key) -> bool
       def self.hotkey_into_string: (Hotkey::HotKey hotkey) -> String
       def self.cmd_or_ctrl: () -> Integer
-      def self.code_from_str: (String name) -> native_result[Integer]
+      def self.code_from_str: (String name) -> Integer
       def self.code_count: () -> Integer
       def self.modifier_flags: () -> Array[[String, Integer]]
       def self.u32: (Integer value) -> Integer
       def self.modifiers_debug: (Integer bits) -> String
       def self.modifiers_from_name: (String name) -> Integer?
-      def self.receiver_try_recv: () -> native_result[GlobalHotKeyEvent]
-      def self.receiver_recv: (Numeric? seconds) -> native_result[GlobalHotKeyEvent]
-      def self.receiver_recv_deadline: (Numeric remaining) -> native_result[GlobalHotKeyEvent]
+      def self.receiver_try_recv: () -> channel_result
+      def self.receiver_recv: (Numeric? seconds) -> channel_result
+      def self.receiver_recv_deadline: (Numeric remaining) -> channel_result
       def self.receive_error_text: (String path) -> String?
       def self.recv_error_into: (String target) -> String?
       def self.receiver_len: () -> Integer
@@ -30,7 +30,7 @@ module Ferro
       def self.receiver_is_full: () -> bool
       def self.receiver_capacity: () -> Integer?
       def self.set_event_handler: (bool forward) -> bool
-      def self.handler_recv: () -> native_result[GlobalHotKeyEvent]
+      def self.handler_recv: () -> channel_result
       def self.handler_close: () -> nil
       def self.code_debug: (Hotkey::Code code) -> String
       def self.hotkey_debug: (Hotkey::HotKey hotkey) -> String
@@ -39,15 +39,20 @@ module Ferro
       def self.event_debug: (GlobalHotKeyEvent event) -> String
       def self.receiver_debug: () -> String
       def self.receiver_iter_debug: (Symbol kind) -> String
-      def self.error_debug: (String path, native_value? field) -> String
-      def self.error_display: (String path, native_value field) -> String
-      # What std's `Error` answers for the error class at `path`, rebuilt from
-      # `field`: its `description`, and `nil` for its `source` and `cause`,
-      # which no variant of global-hotkey's errors holds, nor does an error
-      # type of crossbeam-channel or keyboard-types that its API hands out.
-      # A class that stands for no variant, such as `Error`, answers as any
-      # variant does.
-      def self.error_std: (String path, native_value? field) -> [String, nil, nil]
+      # `error` is an instance of a class that includes TupleVariant in these
+      # three.
+      def self.error_debug: (Exception error) -> String
+      def self.error_display: (Exception error) -> String
+      # What std's `Error` answers for `error`: its `description`, and `nil`
+      # for its `source` and `cause`, which no variant of global-hotkey's
+      # errors holds, nor does an error type of crossbeam-channel or
+      # keyboard-types that its API hands out.
+      def self.error_std: (Exception error) -> [String, nil, nil]
+      def self.fieldless_debug: (String path) -> String
+      # What std's `Error` answers for the error class at `path`, as error_std
+      # does. A class that stands for no variant, such as `Error`, answers as
+      # any variant does.
+      def self.fieldless_std: (String path) -> [String, nil, nil]
 
       class Manager
       end

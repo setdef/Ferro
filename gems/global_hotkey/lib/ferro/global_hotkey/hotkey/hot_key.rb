@@ -67,7 +67,7 @@ module Ferro
           end
 
           def from_str(string)
-            of(GlobalHotkey.__send__(:settle, Native.hotkey_parse(string)))
+            of(Native.hotkey_parse(string))
           end
 
           def try_from(value)
@@ -93,12 +93,6 @@ module Ferro
             hotkey
           end
           private :literal
-
-          def from_parts(parts) # :nodoc:
-            bits, key, repeat, id = parts
-            new(mods: Modifiers.from_bits_retain(bits), key: Code.from_str(key), repeat:, id:)
-          end
-          private :from_parts
         end
 
         def with(**changes)

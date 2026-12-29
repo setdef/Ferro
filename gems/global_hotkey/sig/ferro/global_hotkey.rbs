@@ -474,29 +474,16 @@ module Ferro
     # answers `"0.11.0"`.
     VERSION: String
 
-    type parts = [Integer, String, bool, Integer]
-    type native_field = [:text, String] | [:hotkey, parts] | [:os, Integer?, String] | [:parse, String, String]
-    type native_error = [:error, String, String, native_field?]
-    type native_result[T] = [:ok, T] | native_error
-    type native_value = String | parts | [Integer?, String] | [String, String] | SystemCallError | IOError | Hotkey::HotKey | Hotkey::HotKeyParseError
+    type channel_result = [:ok, GlobalHotKeyEvent] | [:error, Exception]
 
-    # The value in `result`, a native `[:ok, value]`, or the
-    # exception a native `[:error, path, message, field]` describes,
-    # raised. `path` is a class path under this module, and `field` the value
-    # its variant carries: `nil`, `[:text, string]`,
-    # `[:hotkey, parts]`, `[:os, code, text]` for an
-    # `OsError`'s `io::Error`, or `[:parse, path, text]`
-    # for an Error::HotKeyParseError's parse error.
-    private def self.settle: [T] (native_result[T] result, ?(:macos | :linux | :windows) platform) -> T
+    # The event in `result`, what a native read of the channel came to, or
+    # its exception, raised.
+    private def self.settle: (channel_result result) -> GlobalHotKeyEvent
     # The Ruby value of an `io::Error`: on Unix, the `Errno` class
     # of its OS error code (a plain `SystemCallError` for a code Ruby has no
     # `Errno` class for); otherwise, and for an error without a code,
     # `IOError` with Rust's text.
     private def self.io_error: (Integer? code, String text, ?(:macos | :linux | :windows) platform) -> (SystemCallError | IOError)
-    # The parts of `hotkey` the native layer rebuilds the Rust value from: its
-    # modifiers' bits, its key's name, its `repeat`, and its id. Anything but a
-    # Hotkey::HotKey raises `TypeError` as Ruby words a wrong argument type.
-    private def self.parts: (Object hotkey) -> parts
     # `value` as a `u32`: an Integer from 0 to 4294967295. A Float or
     # anything else that is not an Integer raises `TypeError`, as a Rust
     # literal of another type would not compile; an Integer outside the range

@@ -7,8 +7,9 @@
 
 require "test_helper"
 
-# The exception classes, and how the native layer's failures become them.
-# The Rust tests pin each message and Debug text global-hotkey builds.
+# The exception classes, which the library makes of the crate's errors and
+# reads them back from (test/test_sharing.rb). The Rust tests pin each
+# message and Debug text global-hotkey builds.
 class TestErrors < Minitest::Test
   include HotkeySuite
 
@@ -34,10 +35,11 @@ class TestErrors < Minitest::Test
     Parse::InvalidFormat => "InvalidFormat",
   }.freeze
 
-  # +platform+ is the system the error came from, which the tests pass in
-  # so each runs on every system, as CONTRIBUTING.md's "Quality gates" asks.
-  private def settle(result, platform = PLATFORM)
-    GlobalHotkey.__send__(:settle, result, platform)
+  # The error of an io::Error with +code+ and +text+ from +platform+, which
+  # the tests pass in so each runs on every system, as CONTRIBUTING.md's
+  # "Quality gates" asks.
+  private def os_error(code, text, platform = PLATFORM)
+    Error::OsError.__send__(:from_io_parts, code, text, platform)
   end
 
   private def shift_d
@@ -50,24 +52,22 @@ class TestErrors < Minitest::Test
     assert_operator Error, :<, StandardError
   end
 
-  def test_a_failure_raises_the_class_at_its_path_with_its_message
-    error = assert_raises(Error::FailedToRegister) do
-      settle([:error, "Error::FailedToRegister", "Unable to register hotkey: x", [:text, "x"]])
-    end
-    assert_equal "Unable to register hotkey: x", error.message
-    assert_equal ["x"], error.to_a
-    assert_raises(Error) { settle([:error, "Error", "global-hotkey panicked: boom", nil]) }
-    assert_equal 7, settle([:ok, 7])
+  # A read of the channel answers its exception, which the public method
+  # raises.
+  def test_a_read_of_the_channel_answers_an_event_or_raises
+    event = GlobalHotkey::GlobalHotKeyEvent.new(7, GlobalHotkey::HotKeyState::Pressed)
+
+    assert_same event, GlobalHotkey.__send__(:settle, [:ok, event])
+    error = assert_raises(Error) { GlobalHotkey.__send__(:settle, [:error, Error.new("boom")]) }
+    assert_equal "boom", error.message
   end
 
   # A tuple variant's field is positional, as Rust leaves it
   # (docs/contributors/design/translation.md): deconstruct and to_a, so
   # an array pattern reads as Rust's does, and no reader the crate does
   # not name.
-  def test_a_failure_with_a_hotkey_carries_it_by_position
-    error = assert_raises(Error::AlreadyRegistered) do
-      settle([:error, "Error::AlreadyRegistered", "HotKey already registered", [:hotkey, [0x200, "KeyD", false, shift_d.id]]])
-    end
+  def test_an_error_with_a_hotkey_carries_it_by_position
+    error = Error::AlreadyRegistered.new(shift_d)
 
     assert_equal [shift_d], error.deconstruct
     assert_equal [shift_d], error.to_a
@@ -138,19 +138,6 @@ class TestErrors < Minitest::Test
 
   # 0.11.0's HotKeyParseError holds the parse error (src/error.rs:15-16),
   # and its Display is the parse error's.
-  def test_a_failure_with_a_parse_error_carries_it_by_position
-    message = "Found empty token while parsing hotkey: a++b"
-    error = assert_raises(Error::HotKeyParseError) do
-      settle([:error, "Error::HotKeyParseError", message, [:parse, "Hotkey::HotKeyParseError::EmptyToken", "a++b"]])
-    end
-
-    parse_error, = error.to_a
-    assert_instance_of Parse::EmptyToken, parse_error
-    assert_equal ["a++b"], parse_error.to_a
-    assert_equal message, error.message
-    assert_equal 'HotKeyParseError(EmptyToken("a++b"))', error.debug
-  end
-
   def test_a_parse_error_variant_wraps_a_parse_error
     unsupported = Parse::UnsupportedKey.new("Nope")
     error = Error::HotKeyParseError.new(unsupported)
@@ -172,9 +159,7 @@ class TestErrors < Minitest::Test
   # the code Rust appends to it, which is the same everywhere.
   def test_an_os_error_carries_its_io_error_on_unix
     %i[linux macos].each do |platform|
-      error = assert_raises(Error::OsError) do
-        settle([:error, "Error::OsError", "Permission denied (os error 13)", [:os, 13, "Permission denied (os error 13)"]], platform)
-      end
+      error = os_error(13, "Permission denied (os error 13)", platform)
 
       io_error, = error.to_a
       assert_instance_of Errno::EACCES, io_error, platform
@@ -224,13 +209,10 @@ class TestErrors < Minitest::Test
     end
   end
 
-  # On Windows the field is an IOError, which keeps no code; settle hands
-  # the code to the error, so debug shows the crate's Os error. Deleting
-  # that hand-off fails here.
-  def test_settle_keeps_a_windows_os_errors_code_for_debug
-    error = assert_raises(Error::OsError) do
-      settle([:error, "Error::OsError", "Access is denied. (os error 5)", [:os, 5, "Access is denied. (os error 5)"]], :windows)
-    end
+  # On Windows the field is an IOError, which keeps no code; the error
+  # keeps it, so debug shows the crate's Os error.
+  def test_a_windows_os_error_keeps_its_code_for_debug
+    error = os_error(5, "Access is denied. (os error 5)", :windows)
 
     assert_instance_of IOError, error.to_a.first
     assert_match(/\(os error 5\)\z/, error.message)
@@ -241,9 +223,7 @@ class TestErrors < Minitest::Test
   # IOError, which keeps no code; debug still shows the error the crate
   # made, from the code the native layer gave.
   def test_an_os_error_without_an_errno_debugs_from_the_crates_code
-    error = assert_raises(Error::OsError) do
-      settle([:error, "Error::OsError", "custom", [:os, nil, "custom"]])
-    end
+    error = os_error(nil, "custom")
 
     io_error, = error.to_a
     assert_instance_of IOError, io_error

@@ -38,7 +38,7 @@ pub fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
 }
 
 /// Runs `operation` under `catch_unwind`, turning a panic into the base
-/// `Error`, for a function that answers `[:ok, value]` or `[:error, ...]`.
+/// `Error`.
 ///
 /// # Errors
 ///
@@ -97,14 +97,18 @@ mod tests {
 
     #[test]
     fn guarded_turns_a_panic_into_the_base_error() {
-        assert_eq!(guarded(|| Ok(7)), Ok(7));
-        assert_eq!(
-            guarded::<()>(|| Err(Failure::new("Error::FailedToRegister", "no"))),
-            Err(Failure::new("Error::FailedToRegister", "no"))
-        );
-        assert_eq!(
+        assert!(matches!(guarded(|| Ok(7)), Ok(7)));
+        let texts = [
+            guarded::<()>(|| Err(Failure::new("Error::Named", "no"))),
             guarded::<()>(|| panic!("boom")),
-            Err(Failure::new("Error", "global-hotkey panicked: boom"))
+        ]
+        .map(|result| format!("{result:?}"));
+        assert_eq!(
+            texts,
+            [
+                "Err(Fieldless { path: \"Error::Named\", message: \"no\" })",
+                "Err(Fieldless { path: \"Error\", message: \"global-hotkey panicked: boom\" })",
+            ]
         );
     }
 }

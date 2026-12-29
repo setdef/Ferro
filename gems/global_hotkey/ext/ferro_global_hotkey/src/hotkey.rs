@@ -10,15 +10,14 @@
 
 use std::str::FromStr;
 
-use ferro_global_hotkey_core::error::classify_parse;
+use ferro_global_hotkey_core::error::Failure;
 use ferro_global_hotkey_core::guarded;
-pub use ferro_global_hotkey_core::hotkey::{cmd_or_ctrl, code_count, hotkey, Parts};
+pub use ferro_global_hotkey_core::hotkey::{cmd_or_ctrl, code_count};
 use ferro_global_hotkey_core::hotkey::{code, flag_table, flag_text, modifiers_text};
 use ferro_global_hotkey_dylib::global_hotkey::hotkey::{Code, HotKey, Modifiers};
-use magnus::{Error, RArray, RString, Ruby, Value};
+use magnus::{Error, RString, Ruby, Value};
 
-use crate::error::settle;
-use ferro_global_hotkey_dylib::error::shielded;
+use ferro_global_hotkey_dylib::error::{raised, shielded};
 use ferro_global_hotkey_dylib::RubyValue;
 
 /// `HotKey::new_with_repeat(mods, key, repeat)` (`src/hotkey.rs:118-134`),
@@ -35,15 +34,12 @@ pub fn hotkey_new(
 }
 
 /// `HotKey::from_str` (`src/hotkey.rs:181-185`), which both `TryFrom`
-/// impls share: the hotkey, or the `HotKeyParseError` it returned.
-pub fn hotkey_parse(ruby: &Ruby, text: RString) -> Result<RArray, Error> {
+/// impls share.
+pub fn hotkey_parse(ruby: &Ruby, text: RString) -> Result<Value, Error> {
     let text = text.to_string()?;
-    let parsed = guarded(|| HotKey::from_str(&text).map_err(|error| classify_parse(&error)));
-    let hotkey = match parsed {
-        Ok(found) => Ok(found.into_ruby(ruby)?),
-        Err(failure) => Err(failure),
-    };
-    Ok(settle(ruby, hotkey))
+    guarded(|| HotKey::from_str(&text).map_err(Failure::from))
+        .map_err(|failure| raised(ruby, failure))?
+        .into_ruby(ruby)
 }
 
 /// `HotKey::matches(modifiers, key)` (`src/hotkey.rs:140-147`).
@@ -68,8 +64,9 @@ pub fn hotkey_into_string(ruby: &Ruby, hotkey: Value) -> Result<String, Error> {
 
 /// The discriminant of the `Code` named `name`, by keyboard-types'
 /// `FromStr`, which is its place in keyboard-types' `Ord`.
-pub fn code_from_str(ruby: &Ruby, name: String) -> RArray {
-    settle(ruby, guarded(move || Ok(code(&name)? as u32)))
+pub fn code_from_str(ruby: &Ruby, name: RString) -> Result<u32, Error> {
+    let name = name.to_string()?;
+    guarded(|| Ok(code(&name)? as u32)).map_err(|failure| raised(ruby, failure))
 }
 
 /// Every named flag of `Modifiers`, in declaration order, with its bits:

@@ -15,10 +15,6 @@ module Ferro
           else raise TypeError, "wrong argument type #{hotkey.class} (expected #{Hotkey::HotKey})"
           end
         end
-
-        private def native_field
-          GlobalHotkey.__send__(:parts, @field)
-        end
       end
       private_constant :HotKeyField
     end

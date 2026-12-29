@@ -127,7 +127,7 @@ module Ferro
         end
 
         private def std_answers
-          Native.error_std(GlobalHotkey.__send__(:variant_path, self), nil)
+          Native.fieldless_std(GlobalHotkey.__send__(:variant_path, self))
         end
 
         class << self
@@ -158,7 +158,7 @@ module Ferro
           end
 
           def debug
-            Native.error_debug(GlobalHotkey.__send__(:variant_path, self), nil)
+            Native.fieldless_debug(GlobalHotkey.__send__(:variant_path, self))
           end
         end
 
@@ -168,7 +168,7 @@ module Ferro
           end
 
           def debug
-            Native.error_debug(GlobalHotkey.__send__(:variant_path, self), nil)
+            Native.fieldless_debug(GlobalHotkey.__send__(:variant_path, self))
           end
         end
       end
@@ -184,7 +184,7 @@ module Ferro
         end
 
         private def std_answers
-          Native.error_std(GlobalHotkey.__send__(:variant_path, self), nil)
+          Native.fieldless_std(GlobalHotkey.__send__(:variant_path, self))
         end
 
         def initialize(message = nil)
@@ -196,7 +196,7 @@ module Ferro
         end
 
         def debug
-          Native.error_debug(GlobalHotkey.__send__(:variant_path, self), nil)
+          Native.fieldless_debug(GlobalHotkey.__send__(:variant_path, self))
         end
       end
 
@@ -211,7 +211,7 @@ module Ferro
         end
 
         private def std_answers
-          Native.error_std(GlobalHotkey.__send__(:variant_path, self), nil)
+          Native.fieldless_std(GlobalHotkey.__send__(:variant_path, self))
         end
 
         class << self
@@ -242,7 +242,7 @@ module Ferro
           end
 
           def debug
-            Native.error_debug(GlobalHotkey.__send__(:variant_path, self), nil)
+            Native.fieldless_debug(GlobalHotkey.__send__(:variant_path, self))
           end
         end
 
@@ -252,7 +252,7 @@ module Ferro
           end
 
           def debug
-            Native.error_debug(GlobalHotkey.__send__(:variant_path, self), nil)
+            Native.fieldless_debug(GlobalHotkey.__send__(:variant_path, self))
           end
         end
       end

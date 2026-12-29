@@ -17,7 +17,7 @@ module Ferro
 
     class GlobalHotKeyManager
       def initialize
-        @manager = GlobalHotkey.__send__(:settle, Native.manager_new)
+        @manager = Native.manager_new
       end
 
       def initialize_copy(_original) # :nodoc:
@@ -25,19 +25,19 @@ module Ferro
       end
 
       def register(hotkey)
-        GlobalHotkey.__send__(:settle, Native.manager_register(@manager, hotkey))
+        Native.manager_register(@manager, hotkey)
       end
 
       def unregister(hotkey)
-        GlobalHotkey.__send__(:settle, Native.manager_unregister(@manager, hotkey))
+        Native.manager_unregister(@manager, hotkey)
       end
 
       def register_all(hotkeys)
-        GlobalHotkey.__send__(:settle, Native.manager_register_all(@manager, list(hotkeys)))
+        Native.manager_register_all(@manager, list(hotkeys))
       end
 
       def unregister_all(hotkeys)
-        GlobalHotkey.__send__(:settle, Native.manager_unregister_all(@manager, list(hotkeys)))
+        Native.manager_unregister_all(@manager, list(hotkeys))
       end
 
       private def list(hotkeys)

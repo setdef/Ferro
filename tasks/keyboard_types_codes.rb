@@ -221,7 +221,7 @@ class KeyboardTypesCodes
             end
 
             def self.from_str(string)
-              ALL.fetch(GlobalHotkey.__send__(:settle, Native.code_from_str(string)))
+              ALL.fetch(Native.code_from_str(string))
             end
 
             def self.default

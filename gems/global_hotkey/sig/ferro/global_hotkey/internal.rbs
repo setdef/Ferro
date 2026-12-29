@@ -112,9 +112,6 @@ module Ferro
       # field is another type checks for that instead. What converts to a
       # String implicitly is that String, frozen.
       private def check: (Object field) -> field
-      # The field as the native layer rebuilds it.
-      private def native_field: () -> native_value
-
       # What std's `Error` answers for the error, rebuilt from its field.
       private def std_answers: () -> [String, nil, nil]
     end
@@ -196,14 +193,12 @@ module Ferro
       #++
 
       # What the two variants that hold a Hotkey::HotKey share: they keep only
-      # a Hotkey::HotKey, and hand the native layer its parts.
+      # a Hotkey::HotKey.
       module HotKeyField : TupleVariant
         @field: TupleVariant::field
 
         # Keeps `hotkey`, which must be a Hotkey::HotKey.
         private def check: (Object hotkey) -> Hotkey::HotKey
-        # The hotkey as the native layer rebuilds it: its parts.
-        private def native_field: () -> parts
       end
 
       #--

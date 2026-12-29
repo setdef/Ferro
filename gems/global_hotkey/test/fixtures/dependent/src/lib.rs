@@ -16,38 +16,34 @@ use std::sync::Arc;
 // crates is what makes rustc take rb-sys, bytes, and magnus from the
 // shared libraries.
 use ferro_bytes_dylib as _;
-use ferro_global_hotkey_dylib::ferro_global_hotkey_core::error::classify;
+use ferro_global_hotkey_dylib::error::raised;
 use ferro_global_hotkey_dylib::{NativeManager, RubyValue};
 use ferro_magnus_dylib as _;
 use ferro_rb_sys_dylib as _;
-use global_hotkey::hotkey::{Code, HotKey, Modifiers};
-use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
-use magnus::{function, prelude::*, Error, Ruby, Value};
+use global_hotkey::hotkey::{Code, HotKey, HotKeyParseError, Modifiers};
+use global_hotkey::{Error, GlobalHotKeyEvent, HotKeyState};
+use magnus::{function, prelude::*, Error as RubyError, Ruby, Value};
 
 /// The id of the last event `handle`'s handler got.
 static HANDLED: AtomicU32 = AtomicU32::new(0);
 
-fn argument_error(ruby: &Ruby, reason: impl ToString) -> Error {
-    Error::new(ruby.exception_arg_error(), reason.to_string())
-}
-
 /// The hotkey `text` describes, as global-hotkey writes it.
-fn written(ruby: &Ruby, text: String) -> Result<String, Error> {
+fn written(ruby: &Ruby, text: String) -> Result<String, RubyError> {
     text.parse()
         .map(HotKey::into_string)
-        .map_err(|error| argument_error(ruby, error))
+        .map_err(|error: HotKeyParseError| raised(ruby, error))
 }
 
 /// What global-hotkey writes for the value a Ruby object stands for, and
 /// the Ruby object this extension makes for that value.
-fn cross<T: RubyValue + Debug>(ruby: &Ruby, value: Value) -> Result<(String, Value), Error> {
+fn cross<T: RubyValue + Debug>(ruby: &Ruby, value: Value) -> Result<(String, Value), RubyError> {
     let crossed = T::from_ruby(value)?;
     Ok((format!("{crossed:?}"), crossed.into_ruby(ruby)?))
 }
 
 /// A `HotKey` this extension made, whose id and `repeat` are not the ones
 /// global-hotkey's constructor would give it.
-fn hotkey(ruby: &Ruby) -> Result<Value, Error> {
+fn hotkey(ruby: &Ruby) -> Result<Value, RubyError> {
     HotKey {
         mods: Modifiers::SHIFT | Modifiers::from_bits_retain(1 << 20),
         key: Code::KeyD,
@@ -59,24 +55,18 @@ fn hotkey(ruby: &Ruby) -> Result<Value, Error> {
 
 /// Registers `hotkey` with `manager`, a `GlobalHotKeyManager` that
 /// ferro-global_hotkey made.
-fn register(ruby: &Ruby, manager: Value, hotkey: Value) -> Result<(), Error> {
+fn register(ruby: &Ruby, manager: Value, hotkey: Value) -> Result<(), RubyError> {
     let hotkey = HotKey::from_ruby(hotkey)?;
-    NativeManager::held_by(manager)?
-        .with(ruby, move |inner| {
-            inner.register(hotkey).map_err(|error| classify(&error))
-        })?
-        .map_err(|failure| argument_error(ruby, failure.message))
+    NativeManager::held_by(manager)?.with(ruby, move |inner| inner.register(hotkey))
 }
 
 /// A `GlobalHotKeyManager` this extension made.
-fn manager(ruby: &Ruby) -> Result<Value, Error> {
-    NativeManager::new(ruby)?
-        .map_err(|failure| argument_error(ruby, failure.message))?
-        .into_ruby(ruby)
+fn manager(ruby: &Ruby) -> Result<Value, RubyError> {
+    NativeManager::new(ruby)?.into_ruby(ruby)
 }
 
 /// The next event in the process's channel, or `nil`.
-fn next_event(ruby: &Ruby) -> Result<Option<Value>, Error> {
+fn next_event(ruby: &Ruby) -> Result<Option<Value>, RubyError> {
     GlobalHotKeyEvent::receiver()
         .try_recv()
         .ok()
@@ -103,7 +93,7 @@ fn handled() -> u32 {
 }
 
 #[magnus::init]
-fn init(ruby: &Ruby) -> Result<(), Error> {
+fn init(ruby: &Ruby) -> Result<(), RubyError> {
     let module = ruby.define_module("FerroGlobalHotkeyDependent")?;
     module.define_singleton_method("written", function!(written, 1))?;
     module.define_singleton_method("register", function!(register, 2))?;
@@ -117,5 +107,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.define_singleton_method("cross_event", function!(cross::<GlobalHotKeyEvent>, 1))?;
     module.define_singleton_method("handle", function!(handle, 0))?;
     module.define_singleton_method("handled", function!(handled, 0))?;
+    module.define_singleton_method("cross_error", function!(cross::<Error>, 1))?;
+    module.define_singleton_method("cross_parse_error", function!(cross::<HotKeyParseError>, 1))?;
     Ok(())
 }

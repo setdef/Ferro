@@ -21,7 +21,7 @@ class TestCode < Minitest::Test
   # there are as many as keyboard-types has.
   def test_the_constants_are_keyboard_types_variants_in_order
     native = GlobalHotkey.const_get(:Native)
-    places = codes.sort.map { |code| GlobalHotkey.__send__(:settle, native.code_from_str(code.to_s)) }
+    places = codes.sort.map { |code| native.code_from_str(code.to_s) }
 
     assert_equal native.code_count, codes.size
     assert_equal Array.new(native.code_count) { |place| place }, places

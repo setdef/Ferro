@@ -22,10 +22,9 @@ use ferro_global_hotkey_core::events::{
 use ferro_global_hotkey_core::gvl::Received;
 use ferro_global_hotkey_core::{capture, guarded, panic_of};
 use ferro_global_hotkey_dylib::global_hotkey::{GlobalHotKeyEvent, HotKeyState};
-use magnus::{Error, RArray, RString, Ruby, Symbol, Value};
+use magnus::{prelude::*, Error, RArray, RString, Ruby, Symbol, Value};
 
-use crate::error::settle;
-use ferro_global_hotkey_dylib::error::shielded;
+use ferro_global_hotkey_dylib::error::{exception, shielded};
 use ferro_global_hotkey_dylib::gvl;
 use ferro_global_hotkey_dylib::RubyValue;
 
@@ -38,13 +37,13 @@ static HANDLER: LazyLock<(Sender<GlobalHotKeyEvent>, Receiver<GlobalHotKeyEvent>
 /// events are dropped instead of kept where nobody reads them.
 static HANDLER_OPEN: AtomicBool = AtomicBool::new(true);
 
-/// `[:ok, event]` or `[:error, ...]` for `received`.
+/// `[:ok, event]`, or `[:error, exception]` for the Ruby side to raise.
 fn answered(ruby: &Ruby, received: Result<GlobalHotKeyEvent, Failure>) -> Result<RArray, Error> {
-    let event = match received {
-        Ok(found) => Ok(found.into_ruby(ruby)?),
-        Err(failure) => Err(failure),
+    let (tag, value) = match received {
+        Ok(found) => ("ok", found.into_ruby(ruby)?),
+        Err(failure) => ("error", exception(ruby, failure)?.as_value()),
     };
-    Ok(settle(ruby, event))
+    Ok(ruby.ary_new_from_values(&[ruby.to_symbol(tag).as_value(), value]))
 }
 
 /// global-hotkey's channel (`src/lib.rs:108-110`), which global-hotkey
