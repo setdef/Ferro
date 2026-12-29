@@ -11,53 +11,24 @@
 //! on `Ferro::Rfd::Native`, a private module, and `Native::Future` wraps
 //! rfd's futures for the Ruby `Ferro::Rfd::Future`.
 //!
-//! `ferro_rfd_core` holds what calls nothing in Ruby.
-//!
-//! Three rules hold for every function:
-//!
-//! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
-//!   into rfd runs under `catch_unwind` and raises `Ferro::Rfd::Error`
-//!   instead (`gems/rfd/docs/contributors/design.md`, "Panics and errors").
-//! - A call that shows a dialog runs with the GVL released (`gvl.rs`).
-//! - Running out of memory raises `NoMemoryError`, as Ruby's own copies do:
-//!   every copy between a Ruby String or Array and Rust goes through
-//!   `memory.rs` (`gems/rfd/docs/contributors/design.md`, "Running out of
-//!   memory").
+//! rfd is in `ferro_rfd_dylib`, the shared library this extension links, with
+//! the calls that show its dialogs and the future they answer, so another
+//! gem's extension has them too. `ferro_rfd_core` holds what calls nothing in
+//! Ruby. The library's rules for panics, the GVL, and memory hold here
+//! (`gems/rfd/docs/contributors/design.md`, "The crates").
 
 mod dialogs;
 mod file_handle;
 mod future;
-mod gvl;
-mod handles;
-mod memory;
 
-use std::path::PathBuf;
-
-use ferro_rfd_core::{capture, panic_text, platform, Panic};
+use ferro_rfd_core::platform;
+use ferro_rfd_dylib::{handles, memory};
 // rustc links a crate only where the code names it, so naming the library
-// crates is what makes rustc take each of their crates from those shared
+// crates is what makes rustc take magnus and rb-sys from those shared
 // libraries.
-use ferro_log_dylib as _;
 use ferro_magnus_dylib as _;
 use ferro_rb_sys_dylib as _;
-use magnus::{function, prelude::*, Error, ExceptionClass, RArray, RModule, RString, Ruby, Value};
-#[cfg(target_os = "macos")]
-use {
-    ferro_bitflags_dylib as _, ferro_block2_dylib as _, ferro_dispatch2_dylib as _,
-    ferro_libc_dylib as _, ferro_objc2_app_kit_dylib as _, ferro_objc2_core_foundation_dylib as _,
-    ferro_objc2_core_graphics_dylib as _, ferro_objc2_dylib as _,
-    ferro_objc2_foundation_dylib as _, ferro_objc2_uniform_type_identifiers_dylib as _,
-};
-#[cfg(target_os = "linux")]
-use {
-    ferro_bitflags_dylib as _, ferro_cfg_if_dylib as _, ferro_futures_core_dylib as _,
-    ferro_futures_io_dylib as _, ferro_libc_dylib as _, ferro_memchr_dylib as _,
-    ferro_percent_encoding_dylib as _, ferro_pin_project_lite_dylib as _, ferro_rustix_dylib as _,
-    ferro_smallvec_dylib as _,
-};
-#[cfg(windows)]
-use {ferro_windows_link_dylib as _, ferro_windows_sys_dylib as _};
+use magnus::{function, prelude::*, Error, RArray, RString, Ruby, Value};
 
 /// The Ruby `Ferro::Rfd::Native::NoClone`, which a Ruby `MessageDialog`
 /// holds, and so an `AsyncMessageDialog` through the one it holds, because
@@ -73,55 +44,6 @@ struct NoClone;
 /// A new `NoClone`.
 const fn no_clone() -> NoClone {
     NoClone
-}
-
-/// `Ferro::Rfd::Error`, the class for rfd's panics.
-pub(crate) fn error_class(ruby: &Ruby) -> Result<ExceptionClass, Error> {
-    ruby.class_object()
-        .const_get::<_, RModule>("Ferro")?
-        .const_get::<_, RModule>("Rfd")?
-        .const_get("Error")
-}
-
-/// A `Ferro::Rfd::Error` with `message`, or the error looking up the
-/// class raised.
-pub(crate) fn rfd_error(ruby: &Ruby, message: impl Into<String>) -> Error {
-    match error_class(ruby) {
-        Ok(class) => Error::new(class, message.into()),
-        Err(lookup) => lookup,
-    }
-}
-
-/// The exception for a panic of rfd's: `ThreadError` with rfd's text for
-/// one of rfd's panics for a dialog started on a thread macOS cannot show
-/// it from (`platform::thread_panic`), as the error rule in
-/// `docs/contributors/design/translation.md` has a caught panic known by
-/// its whole message raise what its refusal raises, and
-/// `Ferro::Rfd::Error`, "rfd panicked: ..." for any other.
-pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
-    if platform::thread_panic(&panic.0) {
-        Error::new(ruby.exception_thread_error(), panic.0.clone())
-    } else {
-        rfd_error(ruby, panic_text(panic))
-    }
-}
-
-/// The value of `outcome`, or the exception for the panic it caught
-/// (`panic_error`).
-pub(crate) fn settle<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Error> {
-    outcome.map_err(|panic| panic_error(ruby, &panic))
-}
-
-/// A new String of `value`'s `Debug` text, which rfd's `Debug` writes under
-/// `catch_unwind`, as every call into rfd runs, and Ruby grows
-/// (`memory::debug_str`).
-pub(crate) fn debug_text(ruby: &Ruby, value: &impl std::fmt::Debug) -> Result<RString, Error> {
-    settle(ruby, capture(|| memory::debug_str(ruby, value)))?
-}
-
-/// A new String of `value`'s `Display` text, as `debug_text` makes one.
-pub(crate) fn display_text(ruby: &Ruby, value: &impl std::fmt::Display) -> Result<RString, Error> {
-    settle(ruby, capture(|| memory::display_str(ruby, value)))?
 }
 
 /// `Native.binary_copy`: a new binary String with the bytes of `bytes`,
@@ -140,21 +62,6 @@ fn binary_copy(ruby: &Ruby, bytes: RString) -> Result<RString, Error> {
     memory::binary_copy(ruby, bytes)
 }
 
-/// A path from Ruby, byte for byte, as Unix allows. Ruby passes it through
-/// `File.path`, which has refused a NUL byte already.
-#[cfg(unix)]
-pub(crate) fn path_from_ruby(ruby: &Ruby, path: Value) -> Result<PathBuf, Error> {
-    use std::os::unix::ffi::OsStringExt;
-    let bytes = memory::owned_bytes(ruby, RString::try_convert(path)?)?;
-    Ok(PathBuf::from(std::ffi::OsString::from_vec(bytes)))
-}
-
-/// A path from Ruby, which Windows takes as UTF-8.
-#[cfg(not(unix))]
-pub(crate) fn path_from_ruby(ruby: &Ruby, path: Value) -> Result<PathBuf, Error> {
-    memory::owned_text(ruby, RString::try_convert(path)?).map(PathBuf::from)
-}
-
 /// `Native.check_path`: refuses a path `path_from_ruby` cannot convert,
 /// with the error the dialog would raise when it replays the path, and
 /// copies nothing: on Windows, magnus's `EncodingError` for text that is
@@ -166,17 +73,6 @@ fn check_path(ruby: &Ruby, path: Value) -> Result<(), Error> {
     } else {
         memory::check_text(ruby, path)
     }
-}
-
-/// A path for Ruby: its bytes in the filesystem encoding on Unix, and
-/// UTF-8 on Windows, which stores paths as UTF-16. An unpaired surrogate
-/// would become U+FFFD, but no path reaches here with one: rfd's Windows
-/// dialogs convert each path they return with
-/// `String::from_utf16(...).unwrap()` and panic on one instead (rfd
-/// `src/backend/win_cid/file_dialog/com.rs:25-34`, `:103`), and a
-/// `FileHandle`'s path comes from Ruby as UTF-8 (`path_from_ruby`).
-pub(crate) fn path_to_ruby(ruby: &Ruby, path: &std::path::Path) -> Result<RString, Error> {
-    memory::path_str(ruby, path)
 }
 
 /// `Native.features`: the features of the gem's `[features]` table this
@@ -196,11 +92,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // SAFETY: Ruby asks a Ractor-safe extension to share no unshareable
     // object between Ractors and to be thread-safe, along with the libraries
     // it calls (doc/extension.rdoc:2207-2286 at Ruby v4.0.1). This crate
-    // keeps no Ruby value in a static except magnus's class lookups, and
-    // classes are shareable (extension.rdoc:2239-2240). Its one wrapped
+    // and the library keep no Ruby value in a static except magnus's class lookups, and
+    // classes are shareable (extension.rdoc:2239-2240). The library's one wrapped
     // type, `Future`, holds a `Send` future and its waiters' wakers, each
     // behind a `Mutex`, and a frozen one, which Ractors share, changes only
-    // under those locks (`future.rs`). `NoClone` holds nothing. rfd's
+    // under those locks (the library's `future.rs`). `NoClone` holds nothing. rfd's
     // builders are `Send` (rfd src/file_dialog.rs:32-35,
     // src/message_dialog.rs:24-26) and each call builds its own, so a call
     // from any thread touches only its own values; the macOS thread rules

@@ -63,6 +63,9 @@ class TestExtconf < Minitest::Test
       FileUtils.mkdir_p(File.join(std, "ext", "ferro_std"))
       std_ext = File.join(File.dirname(RfdSuite.lib_of("ferro/std")), "ext", "ferro_std")
       %w[toolchain.rb needs.rb].each { |file| FileUtils.cp(File.join(std_ext, file), File.join(std, "ext", "ferro_std")) }
+      record = File.join("ferro", "std", "internal", "library_features.rb")
+      FileUtils.mkdir_p(File.dirname(File.join(std, "lib", record)))
+      FileUtils.cp(File.join(RfdSuite.lib_of("ferro/std"), record), File.join(std, "lib", record))
       File.write(File.join(std, "ferro-std.gemspec"), "")
 
       output, status = configure(dir)

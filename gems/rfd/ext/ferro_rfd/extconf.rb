@@ -11,10 +11,10 @@ require "digest"
 require "tmpdir"
 require "yaml"
 
-# The extension runs on the shared library of std that ferro-std carries, so
-# it builds with ferro-std's toolchain. It reaches Ruby through magnus, and
-# its program uses each crate needs.yml's gems carry as that gem's shared
-# library, so it compiles against the library crates of those gems, with
+# The extension and rfd's shared library run on the shared library of std that
+# ferro-std carries, so the gem builds with ferro-std's toolchain. They reach Ruby through magnus, and
+# rfd's program uses each crate needs.yml's gems carry as that gem's shared
+# library, so they compile against the library crates of those gems, with
 # raw-window-handle's core crate and the patched magnus that ferro-magnus
 # holds (gems/rfd/docs/contributors/design.md, "The crates it shares").
 # Cargo reads the manifest of every path dependency whatever the target, so
@@ -31,6 +31,7 @@ std_dir = File.expand_path("../../../std", __dir__)
 std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
 require File.join(std_dir, "ext", "ferro_std", "toolchain")
 require File.join(std_dir, "ext", "ferro_std", "needs")
+require File.join(std_dir, "lib", "ferro", "std", "internal", "library_features")
 needs = FerroStdNeeds.new("ferro-rfd", __dir__)
 begin
   needed = YAML.safe_load_file(File.join(__dir__, "needs.yml")).keys - ["ferro-std"]
@@ -82,6 +83,7 @@ folders.each { |dir, folder| FerroRbSysLibraryCrate.new(source: File.join(dir, f
 # Makefile leaves out, rb-sys reads from RbConfig.
 features = arg_config("--features")
 abort "--features takes a comma-separated list, as Cargo's does: --features=gtk3" if features == true
+features = features.to_s.split(",").map(&:strip).reject(&:empty?)
 if Gem.win_platform?
   ambiguous = RbConfig::CONFIG.keys.group_by(&:downcase).values.select { |keys| keys.size > 1 }.flatten
 end
@@ -116,10 +118,50 @@ create_rust_makefile("ferro/rfd/ferro_rfd") do |r|
   r.extra_rustflags += %w[-C prefer-dynamic]
   r.target = toolchain.target if toolchain.target
   r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
-  r.features += features.split(",").map(&:strip).reject(&:empty?) if features
+  r.features += features
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
   if short_target
     r.env["RB_SYS_CARGO_TARGET_DIR"] = short_target
     r.rubygems_clean_dirs += [short_target]
   end
+end
+
+# The system's loader looks for rfd's shared library in the extension's
+# folder, so make copies the library beside the extension, and make install
+# puts it where it puts the extension, in a RubyGems install and in the
+# repository's lib/ alike. The copy is in the build folder, which a RubyGems
+# install's clean of Cargo's folders leaves alone. Cargo leaves the library
+# where it leaves the extension, under the name Cargo gives a dylib, since
+# the crate is a path package. The libraries of the other gems stay where
+# those gems put them.
+#
+# A gem that uses the library builds it with the features recorded here
+# (gems/std/docs/contributors/design.md, "The features a library was built
+# with"), as Ferro::Rfd::FEATURES lists them: the ones chosen, and rfd's
+# defaults, unless they are left out.
+built = arg_config("--no-default-features") ? features : [*features, "xdg-portal", "wayland"]
+offered = %w[xdg-portal wayland gtk3 gtk4 common-controls-v6]
+File.open("Makefile", "a") do |makefile|
+  makefile.puts <<~MAKE
+
+    # rfd as a shared library, beside the extension (extconf.rb).
+    FERRO_RFD_DYLIB_NAME = $(SOEXT_PREFIX)ferro_rfd_dylib.$(SOEXT)
+    FERRO_RFD_DYLIB = $(RUSTLIBDIR)/$(FERRO_RFD_DYLIB_NAME)
+
+    ferro-rfd-dylib: $(DLLIB)
+    \t$(Q) $(COPY) "$(FERRO_RFD_DYLIB)" .
+
+    install-so: ferro-rfd-dylib
+
+    install-ferro-rfd-dylib: install-so
+    \t$(ECHO) installing $(FERRO_RFD_DYLIB_NAME) to $(RUBYARCHDIR)
+    \t$(Q) $(MAKEDIRS) $(RUBYARCHDIR)
+    \t$(INSTALL_PROG) $(FERRO_RFD_DYLIB_NAME) $(RUBYARCHDIR)
+
+    all: ferro-rfd-dylib
+    install: install-ferro-rfd-dylib
+  MAKE
+  record = Ferro::Std.const_get(:LibraryFeatures).new("ferro-rfd", offered & built)
+  record.write(Dir.pwd)
+  makefile.puts record.makefile_rules
 end

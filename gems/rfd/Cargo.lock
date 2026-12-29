@@ -420,6 +420,29 @@ dependencies = [
 name = "ferro_rfd"
 version = "0.8.0"
 dependencies = [
+ "ferro_magnus_dylib",
+ "ferro_rb_sys_dylib",
+ "ferro_rfd_core",
+ "ferro_rfd_dylib",
+ "magnus",
+ "rb-sys",
+ "rfd",
+]
+
+[[package]]
+name = "ferro_rfd_core"
+version = "0.0.0"
+dependencies = [
+ "embed-resource",
+ "ferro_raw_window_handle_core",
+ "raw-window-handle",
+ "rfd",
+]
+
+[[package]]
+name = "ferro_rfd_dylib"
+version = "0.0.0"
+dependencies = [
  "embed-resource",
  "ferro_bitflags_dylib",
  "ferro_block2_dylib",
@@ -440,7 +463,6 @@ dependencies = [
  "ferro_percent_encoding_dylib",
  "ferro_pin_project_lite_dylib",
  "ferro_raw_window_handle_dylib",
- "ferro_rb_sys_dylib",
  "ferro_rfd_core",
  "ferro_rustix_dylib",
  "ferro_smallvec_dylib",
@@ -448,16 +470,6 @@ dependencies = [
  "ferro_windows_sys_dylib",
  "magnus",
  "rb-sys",
- "rfd",
-]
-
-[[package]]
-name = "ferro_rfd_core"
-version = "0.0.0"
-dependencies = [
- "embed-resource",
- "ferro_raw_window_handle_core",
- "raw-window-handle",
  "rfd",
 ]
 

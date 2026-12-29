@@ -2496,6 +2496,14 @@ FERRO_GEMS = [
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Rfd",
     needs: %w[std rb_sys bytes magnus log percent_encoding bitflags cfg_if libc rustix smallvec memchr futures_core futures_io pin_project_lite objc2 block2 dispatch2 objc2_core_foundation objc2_foundation objc2_core_graphics objc2_uniform_type_identifiers objc2_app_kit windows_link windows_sys raw_window_handle],
+    # The library holds the wrapped future, and links ferro_rfd_core, whose
+    # symbols' names Cargo hashes with each crate's path in a workspace, so a
+    # gem that uses the library holds both crates at the paths they have here
+    # (gems/rfd/docs/contributors/design.md, "A gem that uses ferro-rfd").
+    library_crates: {
+      "ext/ferro_rfd_core" => "ext/ferro_rfd_core",
+      "ext/ferro_rfd_dylib" => "ext/ferro_rfd_dylib",
+    },
     platform_sigs: {
       "macos" => "sig/ferro/rfd/apple.rbs",
     },
@@ -2530,6 +2538,19 @@ FERRO_GEMS = [
         "common-controls-v6" => %w[xdg-portal wayland common-controls-v6],
       }.fetch(chosen)
       abort "built with \#{Ferro::Rfd::FEATURES}, not \#{features}" unless Ferro::Rfd::FEATURES == features
+      # The extension loads only with rfd's shared library beside it
+      # (gems/rfd/test/test_linking.rb), so the package carries it there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_rfd.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_rfd_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of rfd beside \#{extension}" unless dylib
+      # An installed gem's build records its features beside the extension,
+      # where a gem that uses rfd's library reads them; the fast check's
+      # unpacked gem has had no build.
+      if (installed = Gem.loaded_specs["ferro-rfd"])
+        recorded = Ferro::Std.const_get(:LibraryFeatures).installed("ferro-rfd", installed.full_gem_path).names
+        abort "recorded \#{recorded}, not \#{features}" unless recorded == features
+      end
       dialog = Ferro::Rfd::FileDialog.new.add_filter("Text", ["txt"]).set_title("Smoke")
       abort "rfd did not see the builder: \#{dialog.debug}" unless dialog.debug.include?('title: Some("Smoke")')
       if Ferro::Rfd.const_get(:PLATFORM) == :linux && features != %w[gtk4]

@@ -7,7 +7,7 @@ edition = "2021"
 license = "MIT"
 publish = false
 
-# The native layer's Rust that calls nothing in Ruby. The extension links
+# The native layer's Rust that calls nothing in Ruby. rfd's library links
 # it, and its unit tests build a test binary of their own, which links rfd
 # and no Ruby (gems/rfd/docs/contributors/design.md, "Ruby above, Rust
 # below").
@@ -23,7 +23,7 @@ gtk3 = ["rfd/gtk3"]
 gtk4 = ["rfd/gtk4"]
 common-controls-v6 = ["rfd/common-controls-v6", "dep:embed-resource"]
 
-# Compiles the extension's manifest into the test binary (build.rs).
+# Compiles the library's manifest into the test binary (build.rs).
 [build-dependencies]
 embed-resource = { version = "3.0.12", optional = true }
 

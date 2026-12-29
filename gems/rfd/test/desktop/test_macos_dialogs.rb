@@ -107,7 +107,7 @@ class TestMacosDialogs < Minitest::Test
   # completion handler on the main thread's run loop
   # (src/backend/macos/modal_future.rs:79-103), so a Future#value there
   # would wait on itself. It raises ThreadError at once instead
-  # (ext/ferro_rfd/src/platform.rs, refuse_wait).
+  # (ext/ferro_rfd_core/src/platform.rs, refuse_wait).
   def test_waiting_on_the_main_thread_for_a_sheet_raises_thread_error
     message, = in_child(<<~RUBY)
       #{RUN_LOOP}

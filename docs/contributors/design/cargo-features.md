@@ -38,20 +38,18 @@ leave it unoffered is one of these only:
   to use ([repository.md](repository.md), "Which crates, in which gem"),
   and Cargo hashes the crate's features into the names of the symbols they
   import from it, so a choice at one gem's install would change the names
-  every other gem's extension imports. So no feature of such a crate is
-  offered, and where the crate has features, the gem's design document
-  says which ones its library is built with, as ferro-rb_sys's does
-  ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
-  "rb-sys's features"). time's
-  `large-dates`, kdl's `v1` and `v1-fallback`, and usage-lib's features are the
-  exceptions, since each changes what the crate answers or has, and
-  ferro-time, ferro-kdl, and ferro-usage_lib offered them before they held
-  their crates for other gems. Each of the three gems
-  records the choice its library was built with, a gem that uses the library
-  builds the crate with that choice, and requiring that gem raises
-  `LoadError` once the library's gem has been installed with another
+  every other gem's extension imports. So the gem offers a feature of such
+  a crate only where the feature changes what the crate answers or has, as
+  time's `large-dates` does, or which backend it runs on, as rfd's `gtk3`
+  does. The gem then records the choice its library was built with, a gem that
+  uses the library builds the crate with that choice, and requiring that gem
+  raises `LoadError` once the library's gem has been installed with another
   ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
-  "The features a library was built with").
+  "The features a library was built with"). A crate's other features are the
+  same in every install, and the gem's design document says which ones its
+  library is built with, as ferro-rb_sys's does
+  ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
+  "rb-sys's features").
 - The gem holds a crate that compiles to no code, such as zerofrom, as
   such a library. A gem that uses the library compiles the crate from a
   copy of the library crate, with the owning gem's features, which a

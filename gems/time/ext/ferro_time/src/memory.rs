@@ -6,7 +6,7 @@
 //! (`gems/time/docs/contributors/design.md`, "Running out of memory").
 //!
 //! The functions from `protected` to `display_str` are ferro-rfd's
-//! (`gems/rfd/ext/ferro_rfd/src/memory.rs`) as it has them, less the ones
+//! (`gems/rfd/ext/ferro_rfd_dylib/src/memory.rs`) as it has them, less the ones
 //! this gem doesn't call; the functions after them are this gem's own.
 //!
 //! Rust's standard library aborts the process when an allocation fails

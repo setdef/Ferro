@@ -683,10 +683,11 @@ folder holds its text. The code examples in this README are under MIT-0,
 which needs no notice when you copy one into your program.
 
 When you install from source, Cargo downloads the crates the extension is
-built from, each under its license. A precompiled gem's
-<tt>LICENSE-DEPENDENCIES.md</tt> lists each crate in its extension, with
-its license and copyright notices. The libraries of the gems it requires
-come with those gems.
+built from, each under its license. A precompiled gem carries the
+extension and rfd's shared library, and its
+<tt>LICENSE-DEPENDENCIES.md</tt> lists each crate in them, with its license
+and copyright notices. The libraries of the gems it requires come with
+those gems.
 
 == How ferro-rfd is made
 

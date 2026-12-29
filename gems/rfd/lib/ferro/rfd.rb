@@ -5,9 +5,9 @@
 # SPDX-License-Identifier: MIT
 #++
 
-# The extension runs on the shared library of std that ferro-std puts in the
-# process, and on the one of each crate its program contains that another
-# Ferro gem holds. A gem whose crate the running system's Ferro gems don't
+# The extension and rfd's shared library run on the shared library of std that
+# ferro-std puts in the process, and on the one of each crate rfd's program
+# contains that another Ferro gem holds. A gem whose crate the running system's Ferro gems don't
 # use loads nothing (docs/contributors/design/repository.md, "A crate that
 # only some systems use").
 require "ferro/std"
@@ -37,6 +37,22 @@ require "ferro/windows_link"
 require "ferro/windows_sys"
 require "ferro/raw_window_handle"
 require_relative "rfd/version"
+
+module Ferro
+  module Rfd
+    # Windows finds the DLL the extension imports, rfd's, only in a folder
+    # added to its DLL search, so the extension's folder goes there before
+    # Ruby loads the extension, by the means ferro-std uses for its own
+    # (gems/rfd/docs/contributors/design.md, "Where the library is found").
+    dll_folders = Ferro::Std.const_get(:DllFolders)
+    dll_folders.for_this_process.add(
+      dll_folders.native_folder(
+        File.join(File.dirname(File.expand_path(__FILE__)), "rfd"), "ferro_rfd", $LOAD_PATH.resolve_feature_path("ferro/rfd/ferro_rfd")
+      )
+    )
+  end
+end
+
 require "ferro/rfd/ferro_rfd"
 require_relative "rfd/error"
 require_relative "rfd/internal/data_members"

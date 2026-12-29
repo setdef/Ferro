@@ -30,22 +30,25 @@ class TestGem < Minitest::Test
   end
 
   # rfd's defaults are the gem's, and its backends are the gem's features,
-  # each forwarding to the core's and from there to rfd's, so an installer
-  # chooses one with Cargo's flags; file-handle-inner is built in, on the
-  # dependency line, where --no-default-features cannot remove it
-  # (gems/rfd/docs/contributors/design.md, "Backends and Cargo features").
+  # each forwarding to the library's and the core's, and from there to rfd's,
+  # so an installer chooses one with Cargo's flags; file-handle-inner is built
+  # in, on the core's dependency line, where --no-default-features cannot
+  # remove it (gems/rfd/docs/contributors/design.md, "Backends and Cargo
+  # features").
   def test_the_manifests_pin_that_rfd_and_forward_its_backends
-    { "ferro_rfd" => "ferro_rfd_core", "ferro_rfd_core" => "rfd" }.each do |crate, forwarded|
+    {
+      "ferro_rfd" => ['"xdg-portal", "wayland"', %w[ferro_rfd_core ferro_rfd_dylib], []],
+      "ferro_rfd_dylib" => ["", %w[ferro_rfd_core], %w[dep:embed-resource]],
+      "ferro_rfd_core" => ['"xdg-portal", "wayland"', %w[rfd], %w[dep:embed-resource]],
+    }.each do |crate, (default, forwarded, manifest_compiler)|
       rfd, table = manifest(crate)
+      forward = -> (feature, also = []) { "#{feature} = #{[*forwarded.map { |to| "#{to}/#{feature}" }, *also].inspect}" }
 
       assert_includes rfd, %(version = "=#{locked_rfd}", default-features = false), crate
       assert_equal [
-        'default = ["xdg-portal", "wayland"]',
-        %(xdg-portal = ["#{forwarded}/xdg-portal"]),
-        %(wayland = ["#{forwarded}/wayland"]),
-        %(gtk3 = ["#{forwarded}/gtk3"]),
-        %(gtk4 = ["#{forwarded}/gtk4"]),
-        %(common-controls-v6 = ["#{forwarded}/common-controls-v6", "dep:embed-resource"]),
+        "default = [#{default}]",
+        *%w[xdg-portal wayland gtk3 gtk4].map(&forward),
+        forward.call("common-controls-v6", manifest_compiler),
       ], table, crate
     end
     assert_includes manifest("ferro_rfd_core").first, %(features = ["file-handle-inner"])
@@ -73,8 +76,15 @@ class TestGem < Minitest::Test
   # (gems/rfd/docs/contributors/design.md, "common-controls-v6").
   def test_the_gem_ships_the_manifest_its_build_script_links
     %w[build.rs common-controls-v6.rc common-controls-v6.manifest].each do |file|
-      assert_includes SPEC.files, "ext/ferro_rfd/#{file}"
+      assert_includes SPEC.files, "ext/ferro_rfd_dylib/#{file}"
     end
+  end
+
+  # A gem that uses rfd's library builds it with the features recorded beside
+  # it (gems/std/docs/contributors/design.md, "The features a library was
+  # built with").
+  def test_the_build_records_its_features_beside_the_library
+    assert_equal Ferro::Rfd::FEATURES, Ferro::Std.const_get(:LibraryFeatures).installed("ferro-rfd", ROOT).names
   end
 
   def test_features_are_frozen_strings

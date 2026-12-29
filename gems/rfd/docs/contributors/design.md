@@ -28,21 +28,42 @@ handles, and `FileHandle` are ordinary Ruby objects: RDoc, RBS, and
 Steep read all of them, and a frozen one is shareable between Ractors
 with no Marshal hook.
 
-`ext/ferro_rfd` is the extension Ruby loads, and `ext/ferro_rfd_core` holds
-the Rust that calls nothing in Ruby: rfd's builders and calls, its futures and
-the polls that threads share, the parent's handles, and the refusals. An
-extension that links magnus's shared library can't build a Rust test binary
-(#554), so the Rust tests are all in the core. A file of one name in both
-crates holds the halves of one part, and this document names a file without
-its crate.
+## The crates
+
+`ext/ferro_rfd_dylib`, the library, is a Rust `dylib` that depends on rfd from
+crates.io, re-exports it, and holds what another gem's Rust needs to use rfd as
+this gem does: the calls that show a dialog, and the Ruby object that holds one
+of rfd's futures and the wait on it. `ext/ferro_rfd` is the extension Ruby
+loads, a `cdylib`, for the reasons ferro-rb_sys's design document gives for the
+same pair
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
+"Two crates"). `ext/ferro_rfd_core` holds the Rust that calls nothing in Ruby:
+rfd's builders and calls, its futures and the polls that threads share, the
+parent's handles, and the refusals. The library links the core, and rustc has
+the extension take it from there.
+
+The extension reads what a Ruby builder kept, calls the library, and answers
+plain Ruby data, so a dialog that ferro-rfd shows and one that another gem
+shows run the same code. The library wraps rfd's future, so a process has one
+type record for it
+([ADR 010](../../../../docs/contributors/adr/010.md)), and each gem waits on
+the futures another makes.
+
+An extension or library that links magnus's shared library can't build a Rust
+test binary (#554), so the Rust tests are all in the core. A file of one name
+in two crates holds the halves of one part, and this document names a file
+without its crate.
 
 ## The crates it shares
 
 A process holds one copy of each crate
 ([ADR 008](../../../../docs/contributors/adr/008.md)), so ferro-rfd's
 program takes every crate that another Ferro gem holds from that gem's shared
-library. `needs.yml` lists the gems, and what is left in the extension is rfd
-and the crates that only rfd's program uses, such as Wayland's and pollster.
+library. `needs.yml` lists the gems, and rustc links what is left into rfd's
+library: rfd and the crates that only rfd's program uses, such as Wayland's and
+pollster. ferro-tao's program contains GTK's crates too, and no gem holds them
+(#602), so a process with the GTK3 build of ferro-rfd has a second copy of
+them beside ferro-tao's.
 
 The list is one for every build. A gemspec's dependencies can't follow an
 install's option flags, so the gem requires the gems of memchr, futures-core,
@@ -57,6 +78,24 @@ A build that asks a crate below rb-sys's build script for another feature
 changes the names of rb-sys's and magnus's symbols, as GTK4's macros do
 ([ferro-rb_sys's design](../../../rb_sys/docs/contributors/design.md),
 "Crates that only a build uses").
+
+## Where the library is found
+
+- Linux: the library's soname is its file name, which `build.rs` gives it, and
+  the extension carries a run-time search path of `$ORIGIN`. The library links
+  with the LLD that rustup's toolchain has, so that it records each shared
+  library it imports from
+  ([ferro-std's design](../../../std/docs/contributors/design.md), "The linker
+  on Linux"). A toolchain with none links with the C compiler's linker, and
+  its library may lack a record, as an extension built there may.
+- macOS: the library's install name is `@rpath/libferro_rfd_dylib.dylib`, and
+  the extension carries an rpath of `@loader_path`.
+- Windows: `lib/ferro/rfd.rb` adds the extension's folder to the DLL search,
+  with ferro-std's `DllFolders`, before it requires the extension.
+
+Beside a library it wasn't built against, the extension imports names the
+library lacks, and Ruby raises `LoadError` as it requires the gem, on every
+system: on macOS because `build.rs` links the extension with `-bind_at_load`.
 
 ## Replay
 
@@ -315,6 +354,25 @@ turns on: rfd's source tests none of them with `cfg(feature = ...)`, and
 its build script counts only `gtk3`, `gtk4`, and `xdg-portal`
 (`build.rs:21-30`).
 
+The library is built with the installer's choice, so a process's one rfd has
+it. A gem that uses the library builds with the same choice, from the record
+that `extconf.rb` keeps with ferro-std's `LibraryFeatures`, and raises
+`LoadError` once ferro-rfd has been installed with another
+([ferro-std's design](../../../std/docs/contributors/design.md), "The features
+a library was built with"). A precompiled gem holds the default build, so
+whoever installs ferro-rfd with another choice installs each gem that uses its
+library from source.
+
+Other ways to serve the builds lost:
+
+- **One library with every backend.** rfd's build script refuses a build with
+  more than one.
+- **A library for each choice,** each under another file name. A gem built for
+  one, beside a ferro-rfd of another, would put two copies of rfd in a process,
+  and each would refuse the other's futures.
+- **No choice,** the rule for a crate that gems share. Whoever installs a GTK
+  build, or Windows' task dialogs, would lose them.
+
 ### The GTK backends
 
 GTK3 without a display waits forever: its thread ends at
@@ -325,11 +383,11 @@ the gem catches.
 
 ### common-controls-v6
 
-With the feature, windows-sys imports `TaskDialogIndirect` when the
-extension loads (windows-sys 0.61.2
+With the feature, windows-sys imports `TaskDialogIndirect` when rfd's library
+loads (windows-sys 0.61.2
 `src/Windows/Win32/UI/Controls/mod.rs:282`, through `raw-dylib`), and
 only version 6 of ComCtl32 exports it. `ruby.exe`'s manifest selects no
-Common Controls, so unless the extension carries a manifest, it fails to
+Common Controls, so unless the library carries a manifest, it fails to
 load: `require` raises `LoadError`, "127: The specified procedure could
 not be found", on RubyInstaller's build of Ruby's master of 2026-11-10. rfd asks the application to
 carry that manifest (`src/lib.rs:88-98`); the gem, a DLL in a process it
@@ -339,9 +397,9 @@ something the crate needs from the host application.
 
 These were rejected:
 
-- An activation context made in the extension's Rust before the import
+- An activation context made in the gem's Rust before the import
   resolves: Windows resolves a load-time import before `Init_ferro_rfd`
-  runs, so no code in the extension runs first.
+  runs, so no code in the gem's DLLs runs first.
 - Delay-loading `TaskDialogIndirect`: windows-sys makes the import with
   `raw-dylib`, which the gem does not control; GNU ld, which
   RubyInstaller's toolchain links with, has no `/DELAYLOAD`; and the

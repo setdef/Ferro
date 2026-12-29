@@ -64,6 +64,29 @@ module RfdSuite
     LIBS.fetch(NEEDED_FEATURES.index(feature) + 1)
   end
 
+  # The folder the extension and rfd's shared library loaded from.
+  NATIVE = Ferro::Std.const_get(:DllFolders)
+    .native_folder(File.join(ROOT, "lib", "ferro", "rfd"), "ferro_rfd", $LOAD_PATH.resolve_feature_path("ferro/rfd/ferro_rfd"))
+
+  # The file name of rfd's shared library, as Cargo names a dylib.
+  DYLIB = /\A(?:lib)?ferro_rfd_dylib\.(?:so|dylib|dll)\z/
+
+  # The file name of rfd's shared library, as the build copied it beside the
+  # extension.
+  def self.dylib
+    Dir.children(NATIVE).find { |name| name.match?(DYLIB) } or
+      raise "no shared library of rfd in #{NATIVE}; compile the gem first"
+  end
+
+  # PATH without the extension's folder. On a Windows Ruby without
+  # RubyInstaller, loading the gem here put that folder first on PATH, where
+  # a child would find rfd's shared library whatever the child loads.
+  def self.path_without_native
+    native = NATIVE.tr("\\", "/")
+    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
+      .join(File::PATH_SEPARATOR)
+  end
+
   # The Cargo features the extension was built with
   # (gems/rfd/docs/contributors/design.md, "Backends and Cargo features").
   FEATURES = Ferro::Rfd::FEATURES

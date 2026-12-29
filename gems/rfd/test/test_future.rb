@@ -184,7 +184,7 @@ class TestFuture < Minitest::Test
     future = Ferro::Rfd::FileHandle.from(File.join(@dir, "missing", "file")).write("x").freeze
 
     # Windows' codes are not errno values, so the write raises IOError there
-    # (ext/ferro_rfd/src/future.rs, io_error).
+    # (ext/ferro_rfd_dylib/src/future.rs, io_error).
     raised = (PLATFORM == :windows) ? IOError : SystemCallError
     2.times { assert_raises(raised) { future.value } }
   end
