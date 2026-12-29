@@ -13,11 +13,10 @@ require_relative "../../tasks/ferro_gems"
 # source) failed to compile (setdef/Ferro #300). When ./target is deep and
 # the installer set no RB_SYS_CARGO_TARGET_DIR, extconf.rb builds in a
 # short folder of the temporary folder instead
-# (docs/contributors/design/repository.md, "Builds"). Each test writes the
-# gem's real Makefile with its real extconf.rb, on every system, with
+# (docs/contributors/design/repository.md, "Builds"). Each test writes
+# ferro-idna's real Makefile with its real extconf.rb, on every system, with
 # Gem.win_platform? answering as on the system the test is about, and on
-# Windows with RbConfig's host_os as there too, since a gem that only
-# Windows's Ferro gems use builds nothing for another host_os.
+# Windows with RbConfig's host_os as there too.
 class TestShortTarget < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
@@ -39,20 +38,6 @@ class TestShortTarget < Minitest::Test
         RbConfig.ruby, "-e", script, extconf, chdir: work)
       assert status.success?, output
       [File.read(File.join(work, "Makefile")), temporary]
-    end
-  end
-
-  FERRO_GEMS.select { |gem| gem.built_on?("windows") }.map(&:short_name).each do |gem|
-    name = gem.tr("-", "_")
-
-    define_method("test_#{name}_builds_in_a_short_folder_when_its_own_is_deep") do
-      text, temporary = makefile(gem, depth: 3)
-
-      line = text[/^export RB_SYS_CARGO_TARGET_DIR := (\S+)$/, 1]
-      refute_nil line, "a deep folder leaves Cargo's target where it is"
-      assert_equal temporary, File.dirname(line)
-      assert_operator line.size, :<=, 100
-      assert_match(/^RUBYGEMS_CLEAN_DIRS = .* #{Regexp.escape(line)}$/, text)
     end
   end
 

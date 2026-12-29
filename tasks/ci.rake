@@ -1,13 +1,10 @@
 # frozen_string_literal: true
 
-require "minitest/test_task"
 require "open3"
 require_relative "check_times"
 require_relative "gate_part"
 require_relative "macos_checks"
 require_relative "option_set_check"
-require_relative "test_command"
-require_relative "test_shard"
 
 # The tasks CI's jobs run and the pre-push hook doesn't, apart from the
 # hook's own tasks in tasks/gate.rake (docs/contributors/design/gate.md,
@@ -21,8 +18,7 @@ require_relative "test_shard"
 # but for the compiles and the packaging checks (run_checks).
 # A job that takes a part of the gate (PART, INDEX/COUNT) runs the checks
 # of its share of the gems, and the repository's own checks if it has the
-# first share ("Parts of the gate"; GatePart). Each part runs the shard of
-# the tooling's tests with its index and count (Impact::SHARDED, TestShard).
+# first share ("Parts of the gate"; GatePart).
 namespace :gate do
   desc "Run the gate's checks for what changed since each gem's base (BASES), or every check, " \
     "or the part of them PART (INDEX/COUNT) names"
@@ -37,10 +33,7 @@ namespace :gate do
       puts "gate:since: part #{args[:part]}: #{names.join(' ')}"
       impact.tasks_for(part.gems, repository: part.repository?)
     end
-    run_checks(tasks) do |name|
-      shard = (Impact::SHARDED.include?(name) && !args[:part].to_s.empty?) ? { TestShard::VARIABLE => args[:part] } : {}
-      with_env(shard) { Rake::Task[name].invoke(args[:bases]) }
-    end
+    run_checks(tasks) { |name| Rake::Task[name].invoke(args[:bases]) }
   end
 end
 
@@ -64,16 +57,6 @@ end
 def together(tasks)
   check = tasks.first[/\A.*(?=:)/]
   "#{check}: #{tasks.map { |name| name.delete_prefix("#{check}:") }.join(' ')}"
-end
-
-# Runs the block with +env+'s variables set, and puts back what each was
-# before, a failed block too.
-def with_env(env)
-  before = env.keys.to_h { |name| [name, ENV.fetch(name, nil)] }
-  ENV.update(env)
-  yield
-ensure
-  ENV.update(before)
 end
 
 # CI's options jobs on each system (docs/contributors/design/gate.md,
@@ -106,24 +89,6 @@ namespace :gate do
   end
 end
 
-# The tooling's tests whose result can differ on macOS, which gate:macos
-# runs (MacosChecks::TOOLING), started as the whole suite is
-# (tasks/test.rake). They are no check of the gate's, so they are defined
-# here, with the job that runs them, and a change to MacosChecks reaches
-# no gem's tests.
-namespace :test do
-  macos_tooling_tests = Minitest::TestTask.create("tooling:macos") do |t|
-    t.test_prelude = %(require "tasks/test_watchdog")
-    t.libs = %w[test .]
-    t.test_globs = MacosChecks::TOOLING.keys
-    t.warning = true
-  end
-  Rake::Task["test:tooling:macos"].clear_actions.clear_comments
-  task "tooling:macos" => "crates" do
-    sh(*TestCommand.in_memory(macos_tooling_tests, ruby: FileUtils::RUBY), verbose: macos_tooling_tests.verbose)
-  end
-end
-
 # CI's one macOS job (docs/contributors/design/gate.md, "The macOS job"):
 # the checks whose result can differ on macOS, for what changed since each
 # gem's base (BASES), or for every gem, one after another as gate:since
@@ -139,7 +104,6 @@ namespace :gate do
     checks = MacosChecks.new(impact, gems: FERRO_GEMS)
     puts "gate:macos: #{impact.description}"
     run_checks(checks.tasks) { |name| Rake::Task[name].invoke(args[:bases]) }
-    Rake::Task["test:tooling:macos"].invoke if checks.tooling?
     sets = checks.option_sets.map { |gem, set| OptionSetCheck.new(gem, set) }
     next if sets.empty?
 

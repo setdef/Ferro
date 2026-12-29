@@ -8,7 +8,7 @@ require_relative "cargo_metadata"
 #
 # tao's +KeyCode+ has nearly two hundred unit variants. Writing the Ruby constants and
 # their signatures by hand would invite a missed or misordered one, so
-# <tt>rake codes:tao</tt> writes them, and a tooling test checks the
+# <tt>rake codes:tao</tt> writes them, and a test checks the
 # committed files are what this writes. The variants with fields, such as
 # <tt>KeyCode::Unidentified(NativeKeyCode)</tt>, are written by hand.
 #

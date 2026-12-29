@@ -25,8 +25,7 @@ require "tmpdir"
 # so which crates a gem takes is written once, where Cargo reads it. The folder is
 # named for the gem because every gem compiles
 # into one target directory during development, where Cargo tells path
-# packages apart by their path within the workspace
-# (test/tasks/test_shared_target.rb).
+# packages apart by their path within the workspace.
 #
 # git writes the folder from the submodule's commit, through a temporary
 # index: it reads the commit's tree, applies the patch to that index,

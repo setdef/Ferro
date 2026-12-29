@@ -2,13 +2,9 @@
 
 require "minitest/test_task"
 require_relative "beside"
-require_relative "cargo_metadata"
 require_relative "desktop"
 require_relative "fixture_builds"
-require_relative "gate_answers"
-require_relative "library_builds"
 require_relative "test_command"
-require_relative "test_shard"
 
 Rake::Task["test"].clear if Rake::Task.task_defined?("test")
 
@@ -26,8 +22,8 @@ namespace :test do
   # its name instead of letting the run sit silent (tasks/test_watchdog.rb).
   watchdog = %(require "tasks/test_watchdog")
 
-  desc "Run every test that leaves the desktop alone: the tooling's, then each gem's Rust and Ruby tests"
-  task core: ["test:tooling", *FERRO_GEMS.map { |gem| "test:core:#{gem.short_name}" }]
+  desc "Run every test that leaves the desktop alone: the repository's, then each gem's Rust and Ruby tests"
+  task core: ["test:repository", *FERRO_GEMS.map { |gem| "test:core:#{gem.short_name}" }]
 
   # The tests in each gem's test/desktop/, which use the session's desktop:
   # the clipboard, notifications, dialogs, and hotkeys (tasks/desktop.rb;
@@ -58,62 +54,27 @@ namespace :test do
     ENV[fast_tier] = "1"
   end
 
-  # The tooling's tests can run split among processes (tasks/test_shard.rb).
-  tooling_tests = Minitest::TestTask.create(:tooling) do |t|
-    t.test_prelude = %(#{watchdog}; require "tasks/test_shard"; TestShard.install)
+  # The tests that read the gems together. Two compare a gem's committed
+  # constants with the crate it locks, so the crates are fetched first.
+  repository_tests = Minitest::TestTask.create(:repository) do |t|
+    t.test_prelude = watchdog
     t.libs = %w[test .]
     t.test_globs = ["test/**/test_*.rb"]
     t.warning = true
   end
-  # What rake saves before the tooling's tests start, for them to read.
-  tooling_reads = %w[test:cargo_metadata test:gate_answers test:library_builds]
-  task tooling: tooling_reads
-  # The tooling's tests that ask about a gem's crates read what Cargo
-  # answered before they started (tasks/cargo_metadata.rb). The packaging
-  # check's tests resolve fixture crates with cargo metadata --offline, which
-  # needs every platform's dependencies in Cargo's cache; compiling downloads
-  # only this machine's.
-  task cargo_metadata: "package:fetch" do
-    CargoMetadata.save(FERRO_GEMS.map(&:dir), File.expand_path("../tmp/cargo-metadata", __dir__))
-  end
-  # What each gem's build gives the crates below the libraries it uses, which
-  # takes a cargo tree of every build (tasks/library_builds.rb). The trees are
-  # of every system, so this needs every crate fetched too.
-  task library_builds: "package:fetch" do
-    LibraryBuilds.save(FERRO_GEMS, File.expand_path("../tmp/library-builds.json", __dir__))
-  end
-  # What tooling tests read of the Rakefile, which takes too long to
-  # answer within a test's limit (tasks/gate_answers.rb).
-  task :gate_answers do
-    root = File.expand_path("..", __dir__)
-    GateAnswers.save(root, File.join(root, "tmp/gate-answers.json"))
-  end
   # Started as an argument list, as each gem's tests are (tasks/test_command.rb).
-  Rake::Task["test:tooling"].clear_actions
-  task :tooling do
-    sh(*TestCommand.in_memory(tooling_tests, ruby: FileUtils::RUBY), verbose: tooling_tests.verbose)
-  end
-
-  # The pre-push hook's run starts the tooling's tests in separate
-  # processes, beside its other checks, each running a share of the
-  # tests, and wait for them at the end (docs/contributors/design/gate.md,
-  # "Checks that run beside the others"). Each runs the tests' own command,
-  # not a rake, and this rake fetches the crates once for them all, and saves
-  # what they read. Both
-  # ways start the tests through the launcher that puts their temporary
-  # folder in memory ("Tests under the hook's load").
-  tooling = Beside.split(Rake::Task["test:tooling"], count: TestShard.beside, variable: TestShard::VARIABLE,
-    log: "tmp/test-tooling.log", command: TestCommand.in_memory(tooling_tests, ruby: FileUtils::RUBY))
-  task "tooling:beside" => tooling_reads do
-    tooling.each(&:start)
-  end
-  task "tooling:wait" do
-    Beside.wait_all!(tooling)
-  rescue Beside::Failure => e
-    abort "❌ #{e.message}"
+  Rake::Task["test:repository"].clear_actions
+  task repository: "package:fetch" do
+    sh FileUtils::RUBY, *TestCommand.argv(repository_tests), verbose: repository_tests.verbose
   end
 
   FERRO_GEMS.each do |gem|
+    # A gem's core tests may ask Cargo, offline, what another system builds,
+    # and a compile downloads only this machine's crates.
+    task "fetch:#{gem.short_name}" => "crates:#{gem.short_name}" do
+      cargo!("fetch", "--locked", chdir: gem.dir)
+    end
+
     desc "Run #{gem.name}'s Rust unit tests"
     task "rust:#{gem.short_name}" => "crates:#{gem.short_name}" do
       next puts("test:rust:#{gem.short_name}: nothing to test, since #{gem.name} builds only on #{gem.built_on.join(', ')}") unless gem.built_on?
@@ -139,7 +100,8 @@ namespace :test do
       # A test process gets FERRO_DESKTOP=1 only if it runs desktop tests,
       # whatever the shell exported, and those run only when it is 1 here.
       Rake::Task["test:#{name}"].clear_actions.clear_comments
-      task name => "compile:#{gem.short_name}" do
+      fetch = ["test:fetch:#{gem.short_name}"] if kind == :core
+      task name => ["compile:#{gem.short_name}", *fetch] do
         if desktop && !Desktop.allowed?
           puts "test:desktop:#{gem.short_name}: skipped, since its tests would use this session's desktop " \
             "(set #{Desktop::VARIABLE}=1 to run them; the gate does)"

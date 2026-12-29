@@ -14,13 +14,13 @@ hand. They stay two lines, not one joined with `&&`, because Windows
 PowerShell 5.1 has no `&&`.
 
 Every step is Ruby, with Windows as branches of the same code, rather
-than a shell script for Unix and another for Windows. So one set of
-tests covers every system's steps, and each runs on Linux, macOS, and
-Windows alike. For the same reason `bin/linux-env`, `bin/windows-env`,
-and `bin/clang-headers` are Ruby, and every command starts from an
-argument list, which a Windows Ruby starts by Windows' rules, where a
-shell string would reach cmd.exe. The pattern is Tokra's
-(setdef/Tokra, `tasks/setup.rb`), which Fledge uses too.
+than a shell script for Unix and another for Windows. So a change to a
+step is made once, for every system. For the same reason
+`bin/linux-env`, `bin/windows-env`, and `bin/clang-headers` are Ruby,
+and every command starts from an argument list, which a Windows Ruby
+starts by Windows' rules, where a shell string would reach cmd.exe. The
+pattern is Tokra's (setdef/Tokra, `tasks/setup.rb`), which Fledge uses
+too.
 
 The hook runs setup on every push, about a second when nothing is
 missing. Skipping it when a stamp of the lockfiles says nothing changed

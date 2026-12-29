@@ -10,6 +10,12 @@ sound.
 
 ## The checks
 
+The tooling has no tests, since a fault in a Rake task, the workflow, or
+the hook shows when it runs. Tests of it lost: they had more lines than the
+tooling, took 28 to 54 s of the hook's time on every push, and turned
+`trunk` red for faults in the tests while every gem was sound
+([#601](https://github.com/setdef/Ferro/issues/601)).
+
 One trap shapes gem code rather than the tooling. Steep 2.1.0 checks
 `super(...) { ... }` against the method it is in, not the superclass's,
 and then crashes while it reports the mismatch, which `SteepOutput`
@@ -219,16 +225,14 @@ on every push that reaches the gem, and the hook leaves them to it.
 
 A test file goes in `test/slow/` when its tests take more than about ten
 seconds alone on a build machine. The hook runs a gem's tests beside
-every compile and the tooling's shards, and in the measurements on
+every compile, and in the measurements on
 [#97](https://github.com/setdef/Ferro/issues/97) that load made a gem's
 tests take 1.6 to 12 times as long as alone, so a file of ten seconds can
 take the hook's whole minute.
 
 The hook opts out, rather than CI opting in, so that a task that never
 sets the variable runs the slow tests: a slow test can run where it
-needn't, never nowhere. `test/tasks/test_desktop_tasks.rb` fails when a
-task other than the hook's reaches `test:fast_tier`, or when the
-variable appears in a workflow. Other ways lost:
+needn't, never nowhere. Other ways lost:
 
 - **A marker in each test, or a list of slow classes.** Minitest has no
   tags, so the core task would load each file to filter its tests, and a
@@ -283,38 +287,19 @@ reach, so that CI's run checks what the push can affect and nothing more
 
 ### What the hook leaves to CI
 
-The hook runs `rake gate:affected[BASE]`, which runs the checks nearest
-what the push changes (`HookChecks`), on the Ruby `mise.toml` pins, so
-that every kind of change passes or fails in about a minute while `trunk`
-moves under it. CI runs every check the push can affect after the push,
-on every system and Ruby, with the slow tests and the scheduled run, so
-a check the hook leaves out still runs there:
+`HookChecks` says what the hook runs. It is little, because `trunk` moves
+while a push is checked: a tooling change that ran every gem's checks took 8
+to 10 minutes in the hook and lost the race for `trunk` again and again
+([#97](https://github.com/setdef/Ferro/issues/97)). A change that breaks
+something the hook didn't check turns `trunk` red in CI's run after the
+push, and is reverted, which costs less than every push waiting minutes.
+Other ways lost:
 
-- **Every push** runs the repository's checks (`Impact::WHOLE`): the
-  tooling's tests, RuboCop on the changed files, the ban on `untyped`,
-  RDoc coverage, REUSE, the ban on Clippy allows, and the pin check.
-- **One gem whose folder the push changes,** the one with the most
-  changed files, and of those the first in the gate's order, gets its
-  strict compile, its tests that leave the desktop alone, Steep, RBS
-  validation and parity, the document checks, and Clippy and rustfmt.
-  CI checks every other gem the push changes, so the hook's work stays
-  the same whether a push changes one gem or twenty.
-- **A gem's desktop tests, packaging check, and option sets** run only
-  when the push changes a file of the gem that the check reads and the
-  gem's other checks don't: a file in its `test/desktop/`; its gemspec or
-  license texts; a signature or Ruby file that only the set's build has
-  (`FerroGem#absent_sigs`).
-- **The gems that need a changed gem,** and every gem's checks for a
-  change to the tooling (`tasks/`, `ci.yml`, `Gemfile`, `Gemfile.lock`,
-  `vendor/`, the gem list) or to any path `Impact` can't sort, are CI's
-  alone. So is every gem when the push has no base.
-
-A change that breaks a gem the hook didn't check turns `trunk` red in
-CI's run after the push, and is reverted. That costs less than every
-push waiting minutes: a tooling change that ran every gem's checks took
-8 to 10 minutes in the hook and lost the race for `trunk` again and again
-([#97](https://github.com/setdef/Ferro/issues/97)). Other ways lost:
-
+- **Clippy in CI alone.** It takes as long as a compile, but it catches what
+  a careless change gets wrong, and each such mistake would turn `trunk`
+  red.
+- **A time limit in the hook, or a test of how long it takes.** Either adds
+  work and removes none.
 - **Every check `Impact` chooses, made faster.** Compiling and testing
   the gems a change reaches, through the gems that need them, took the
   hook 100 to 900 s, however the work was spread out.
@@ -331,8 +316,7 @@ push waiting minutes: a tooling change that ran every gem's checks took
   one gem and touches others' lockfiles, it can check a gem whose only
   change is its lockfile and leave the edited gem to CI.
 - **The tests on Ruby 4.0 beside the gate,** in a second checkout.
-  They ran the tooling's tests, which every push starts, a second time on
-  the same processors, and compiled every changed gem a second time, where
+  They compiled every changed gem a second time, where
   CI's jobs on Ruby 4.0 run them after the push
   ([#597](https://github.com/setdef/Ferro/issues/597)).
 
@@ -348,7 +332,7 @@ CI checks every gem of a branch other than `trunk`.
 
 The hook runs checks that share nothing in separate processes at once.
 That is safe only while each one beside the others reads what nothing
-else writes: the tooling's tests and the static checks read only the
+else writes: the static checks read only the
 checkout, and each gem's core tests read an extension nothing writes
 once it is compiled, and use no desktop. A check added beside the
 others must keep to that, or it becomes flaky in a way no single run
@@ -374,7 +358,7 @@ others may still run.
 
 ### Tests under the hook's load
 
-The hook starts the tooling's shards, the compile of the gem it checks,
+The hook starts the compile of the gem it checks
 and that gem's tests at once, so a test that starts processes runs on a
 busy machine. Such a test starts the narrowest process it can, with
 `RUBYOPT=--disable-gems` where the child runs only core Ruby; makes what
@@ -407,86 +391,16 @@ ms, waited for it, and creating a file took up to 91 s
 `/dev/shm`, which is memory, where a script may run there, as
 `TestLinuxDialogs` does with its fake zenity and the logs.
 
-The tooling's tests all write files, so they all run with `TMPDIR` in
-memory: a new folder in `/dev/shm`, where `/dev/shm` is writable, and
-`TMPDIR` as it is everywhere else. In one hook run on Linux, tests
-waited past the watchdog's 60 s in `IO.binwrite`, `File.unlink`, and
-Cargo, none of them on a lock (setdef/Ferro#401). `tasks/memory_tmpdir.rb`
-makes the folder, runs the tests inside it, and deletes it once they end,
-and `TestCommand.in_memory` starts both rake's run of them and each of
-the hook's shards through it, so no test sets the folder itself. Three other
-places for the setting lost:
-
-- **The tests' prelude or `test/test_helper.rb`** would set `TMPDIR` in
-  the test process, and delete the folder from `at_exit`. The watchdog
-  ends a hanging process with `exit!`, and its guard process kills one,
-  and neither runs `at_exit`, so the folder would stay in memory.
-- **The rake task or `Beside`** would cover one way of starting the tests
-  and not the other, and `Beside` would need a folder made before
-  `start` and deleted after `wait!`.
-- **Each fixture that writes**, as `OwnCargoHome` did, with a `/dev/shm`
-  choice, covers the fixtures someone remembers, and repeats
-  the setting once it exists.
-
-A tooling test file run alone with `ruby -Itest`, with no launcher, has
-its temporary folder on the disk, as on any other machine. A test that
-runs a program from its temporary folder fails where `/dev/shm` is
-mounted `noexec`, as `TestLinuxDialogs` allows for; no tooling test does.
-
-Cargo's package cache is shared too. Cargo commands lock the package
-cache in `CARGO_HOME`, `cargo metadata --offline` of a crate with no
-registry dependency included, and wait for any other Cargo process that
-holds the lock, which the gate's compiles and fetches do at times. In
-runs of the full gate on Linux, two tooling tests waited in `cargo
-metadata` past the watchdog's 60 s, and Cargo printed "Blocking waiting
-for file lock on package cache" again and again (setdef/Ferro#369). So a
-test whose fixture depends on no crate from a registry runs Cargo in a
-`CARGO_HOME` of its own (`OwnCargoHome`, in `test/test_helper.rb`), where
-no other process holds the lock.
-
-That home is in the test's temporary folder, so in memory, since Cargo
-creates files in a new home and waits for the disk to commit them
-(setdef/Ferro#401). A "Blocking waiting for file lock" line in a hook's
-log comes from one of the gate's checks, not from a test, since a test
-captures what its Cargo prints.
-
-A test that needs the real gems' registry crates, as `TestSharedTarget`
-does, needs the shared home, so it asks Cargo nothing while it runs.
-`test:cargo_metadata`, which rake runs before it starts the tooling's
-tests, asks `cargo metadata` about every gem and saves the answers, and a
-test reads them (`tasks/cargo_metadata.rb`). `test:library_builds` asks
-`cargo tree` about every gem's builds the same way
-(`tasks/library_builds.rb`). Rake can wait for the lock as
-long as other builds hold it, since no test's time is running then. A test
-file run alone asks Cargo itself. Other ways lost:
-
-- **A home of the test's own whose `registry` links to the shared one.**
-  The test would read the shared crates under no other process's lock, but
-  through a link that lets a test's cleanup reach them, and Windows lets a
-  standard account make a symbolic link only in Developer Mode.
-- **`cargo pkgid`,** which gives a path package's folder without the lock,
-  answers for one package in each process, and asking for the gems' 340
-  path packages took 12 s with nothing else running.
-- **`cargo metadata --no-deps`,** which runs without the lock, lists a
-  workspace's members alone, and not the patched and copied crates that a
-  gem takes by path.
-
-`TestGateAffected` and `TestDesktopTasks` ask the Rakefile questions, each
-with a script that loads it in a process of its own
-(`test/tasks/gate_questions.rb`, `test/tasks/desktop_questions.rb`).
-Loading the Rakefile there and answering takes seconds with nothing else
-running, and passed the watchdog's 60 s beside the hook's other work,
-charged to whichever test asked first
-([#594](https://github.com/setdef/Ferro/issues/594), and then
-`TestDesktopTasks`, as gems were added). So `test:gate_answers` runs each
-script before the tooling's tests start, as `test:cargo_metadata` asks
-Cargo, and the tests read what it saved (`tasks/gate_answers.rb`). A test
-file run alone has its script ask then. Unlike a wait for Cargo's lock,
-which ends when another build does, a hung script would never end, so each
-has a limit of its own. The scripts are part of the tests, so they are in
-`test/`, where a change to one runs the tooling's tests. A longer limit
-for the tests lost, since it would have to grow with the machine's load,
-and every test after the first would share it.
+A gem's test may ask `cargo tree` what each system builds, as
+ferro-arboard's `TestLockfile` does, and it asks offline, though the
+gem's compile downloaded only the crates this machine builds. So rake
+runs `cargo fetch` on the gem's lockfile before its core tests
+(`test:fetch:<gem>`), where no test's time is running. That one fetch
+covers the workspaces of the gems it needs, since its lockfile locks
+every registry crate theirs do. Fetching
+in each of those workspaces too lost: ferro-arboard's 27 fetches took 3 s
+on macOS with every crate downloaded, and longer where the gems' tests
+wait for each other's lock, against 0.15 s for one.
 
 ### Option sets beside the gate
 
@@ -663,8 +577,6 @@ The job checks the sets of each gem the run checks, and of every gem when
 what changed reaches a check a set's own check runs for its gem, its
 tests or its signature checks (`Impact#option_set_gems`). A
 set that changes the code everywhere is checked on all three systems.
-`test/tasks/test_option_sets.rb` fails when a system a set changes code
-on has no job, or when its jobs' parts leave a set out.
 
 A job runs its sets one after another (`OptionSetCheck.run_all`), so no
 set's tests run while anything else in the job compiles or tests. A set
@@ -684,10 +596,10 @@ different jobs. In the runs that checked every set
 [51841526733](https://github.com/setdef/Ferro/actions/runs/51841526733)), Linux's 17
 sets took 36.7 to 42.4 minutes in one job, macOS's 10 took 38.2 to 42.5,
 and Windows' 10 took 38.3 to 50.8 between two jobs: up to 2.5, 4.3, and
-5.1 minutes a set. So `test/tasks/test_option_sets.rb` lets a job take
+5.1 minutes a set. So a job takes
 at most 9 sets on Linux and 4 on Windows, under the 26.5
-minutes a part has ("Parts of the gate"), and fails when a set added
-gives a system's jobs more. That system then takes one more part. The
+minutes a part has ("Parts of the gate"), and a system whose sets pass
+that takes one more part. The
 hook takes no part: it checks the sets whose files a push changes,
 beside the gate.
 
@@ -752,14 +664,11 @@ A gem that only holds a library took far less than one that binds a
 crate's items, so the figures count the two kinds apart
 (`FerroGem#library_only?`).
 
-`test/tasks/test_ci_gate_parts.rb` adds up each part's minutes from five
-figures for each system, and fails when a part, times 1.7, passes the
-step's limit:
+A part's minutes add up from four figures for each system:
 
 | Minutes | Linux | Windows |
 | - | - | - |
 | What a part does once, whichever gems it takes | 1.0 | 2.0 |
-| The tooling's tests, which the parts share out | 3.2 | 18.0 |
 | Compiling and packaging each gem of the part, and each gem those need | 0.05 | 0.12 |
 | The other checks of each gem that only holds a library | 0.25 | 1.0 |
 | The other checks of each other gem, or the repository's | 2.5 | 4.5 |
@@ -769,8 +678,6 @@ s: test:url`, `CheckTimes`), so new figures can be read from a run's logs.
 The run measured here is from before that, and its figures come from the
 logs' timestamps:
 
-- **The tooling's tests** took 184 s on Linux and 1,050 s on Windows on the
-  slower Ruby, the parts' shards added up.
 - **A gem that only holds a library, where a part compiles it,** took on
   average about 1 s of Cargo's time on Linux and 3 s on Windows, and as
   much again of rake's. Its packaging check took about 1 s on Linux; the
@@ -796,11 +703,10 @@ parts of the run that took longest have the least to spare, so a run
 whose parts take longer than these sums calls for new figures.
 
 A gem that needs many others costs each part that takes it a compile of
-each, so the test counts them. By these figures, four parts on Linux and
+each, which the figures count. By these figures, four parts on Linux and
 ten on Windows have room for 80 gems: 61 that only hold a library, the 37
-added needing 8 gems each, and 19 others, the 4 added needing 60 each. A
-Windows part would then take 26.4 of its 26.5 minutes. A gem
-added past the room fails the test, whichever kind it is, and a system
+added needing 8 gems each, and 19 others, the 4 added needing 60 each. For
+a gem added past the room, whichever kind it is, a system
 takes one more part: one more index in `part` that its excludes leave, and
 its `parts` one higher. A gem that comes to bind its crate's items counts
 as the other kind from then on.
@@ -811,17 +717,12 @@ checks as one unit, then each gem that binds a crate's items, and then
 each that only holds a library, both in the order of `FERRO_GEMS`. So
 part 0 has the repository's checks, no part gets more of the longer gems
 than its share, and adding a library leaves every other kind of gem in
-its part. The tooling's tests are the exception: each part runs the
-shard of them with its index and count, its `PART` as `FERRO_TEST_SHARD`
-(`Impact::SHARDED`, `TestShard`), since in one part they would add all
-their minutes to it, 24 on Windows. `Impact#tasks_for` turns a part into
+its part. `Impact#tasks_for` turns a part into
 tasks: each check's per-gem task for each gem of the part that the check
 runs for, which is every gem of the part where the check runs whole and
 a full impact runs every check, and the tasks that read the whole
 repository once, in part 0. The parts of one impact, over every gem, run
-what `Impact#tasks` runs and no task twice but the tooling's tests, each
-part its shard (`test/tasks/test_impact.rb`,
-`test/tasks/test_gate_affected.rb`), so a new gem joins a part by its
+what `Impact#tasks` runs and no task twice, so a new gem joins a part by its
 place in `FERRO_GEMS`, and `ci.yml` doesn't need a list of gems. After the
 gate, each Linux part runs its share of the Wayland pass ("The Wayland
 pass").
@@ -914,10 +815,9 @@ out, only ferro-dirs reads `XDG_RUNTIME_DIR`, and its tests set or unset
 that variable themselves (`gems/dirs/test/test_xdg.rb`).
 
 A gem is left out only when its `FerroGem` has `display: false`, so a gem
-nobody has looked at takes the pass. `test/tasks/test_display_reach.rb`
-makes the search again, and fails when a gem left out, or a crate it comes
-to lock, names a display server's variable or links such a library. Other
-ways lost:
+nobody has looked at takes the pass. A gem left out that comes to name a
+display server's variable or link such a library, itself or through a
+crate it locks, loses its `display: false`. Other ways lost:
 
 - **A list of the gems that take the pass.** A gem added to `FERRO_GEMS`
   and not to the list would never take it, and nothing would say so.
@@ -943,11 +843,6 @@ then builds the arm64-darwin precompiled gems:
   system: the strict compile, the tests with the desktop tests, RBS
   parity, Clippy, and the packaging check (`MacosChecks::SYSTEM`).
 - **The option sets that change the code on macOS.**
-- **The tooling's tests whose result can differ on macOS**
-  (`MacosChecks::TOOLING`), when a file they read, or one that starts
-  them (`MacosChecks::STARTERS`), changes. The rest pass the system in and
-  show a macOS branch on Linux.
-
 A gem that macOS doesn't build (`FerroGem#built_on?`), as ferro-rustix, takes
 none of these checks there, and a run that reaches no other gem holds no Mac.
 Nothing of it compiles on macOS, so the strict compile and Clippy have nothing
@@ -989,14 +884,14 @@ lengthens it. In run 52412046521, attempt 2, that step took 35.2 minutes
 for 39 gems and four option sets: 4.5 to compile, 7.8 for the sets, and the
 rest for the tests, RBS parity, Clippy, and the packaging checks. A gem
 that only holds a library took about 15 s of it, and each other gem about
-1.5 minutes, so the test counts 0.35 minutes for each library, 1.5 for
-each other gem, 2.2 for each set, and 2 for the setup and the tooling's
-tests. By those figures, a run that checks every gem takes 67.7 minutes,
+1.5 minutes, so count 0.35 minutes for each library, 1.5 for each other
+gem, 2.2 for each set, and 2 for the setup. By those figures, a run that
+checks every gem takes 67.7 minutes,
 for 52 libraries, 17 other gems, and 10 option sets, or 115.1 on a runner
 1.7 times slower. The step's limit is 130 minutes, which leaves room for
 80 gems, and the job's 200 leaves the arm64-darwin build 70 ("The
-precompiled builds"). `test/tasks/test_ci_gate_parts.rb` fails when a gem
-or set added takes the slower run past the step's limit. The limit then
+precompiled builds"). For a gem
+or set that takes the slower run past the step's limit, the limit
 rises, or the job's work is cut, since a second macOS job is what the rule
 forbids.
 
@@ -1015,8 +910,8 @@ Other layouts lost:
   system.
 - **Both Rubies on macOS.** It doubles the job for a difference Linux
   and Windows already show.
-- **Only the test classes that reach a macOS path,** as #338 asks of the
-  tooling's tests. A library gem's tests took 15 to 38 s on macOS, of which
+- **Only the test classes that reach a macOS path,** as #338 suggests.
+  A library gem's tests took 15 to 38 s on macOS, of which
   its Ruby tests took under a second, so a choice of classes would save
   little.
 - **The checks beside each other in the job, as the hook runs them.**
@@ -1025,14 +920,14 @@ Other layouts lost:
 
 ## The precompiled builds
 
-CI builds the precompiled gems of each gem `ci.yml`'s `choose_gems` job
-lists ([`repository.md`](repository.md), "Precompiled gems"). The macOS
+CI builds the precompiled gems of each gem whose `FerroGem` says it has
+them ([`repository.md`](repository.md), "Precompiled gems"). The macOS
 job builds arm64-darwin's after its checks, since a run holds one macOS
 runner ("The macOS job"), and the precompiled job builds each other
 platform's in a job of its own, so no Linux or Windows part shares its 60
-minutes with a build. A change that every listed gem's build reads, such
-as one to ferro-std, builds every listed gem on every platform, so each
-build has room for all of them on a runner 1.7 times slower.
+minutes with a build. A change that each of those gems' builds reads, such
+as one to ferro-std, builds all of them on every platform, so each build
+has room for all of them on a runner 1.7 times slower.
 
 In runs 52193220076 and 52202502606, which built 27 and 28 gems, a gem
 that only holds a library and any other gem took, in minutes on average:
@@ -1051,11 +946,10 @@ never got a runner.
 
 A gem with no extension on a platform counts there as a library all the
 same. Its build there only packs, installs, and loads it, so the platform has
-more room than the test says.
+more room than these figures give it.
 
-`test/tasks/test_ci_gate_parts.rb` holds those figures, with a few
-minutes of each job's setup, and fails when the listed gems, at 1.7
-times those figures, leave a build less room than its job has: the
+With a few minutes of each job's setup, the gems with precompiled gems, at
+1.7 times those figures, have to fit within its job's room: the
 precompiled job's limit, 120 minutes on Windows and 60 on Linux, or what
 the macOS job's 200 minutes leave after its checks' 130. A gem added
 past the room raises the limit.
@@ -1150,5 +1044,3 @@ may hang has a limit below its job's: GitHub counts a step past its limit
 as failed, and a job past its limit as canceled.
 
 Cutter's release job starts after the `CI` job, as after every other.
-`test/tasks/test_ci_badge.rb` fails when the `CI` job leaves out a job that
-checks or builds.

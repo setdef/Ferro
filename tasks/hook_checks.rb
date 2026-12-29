@@ -8,15 +8,16 @@ require_relative "impact"
 # runs every check the change can affect after the push (Impact.since), so
 # a check left out here still runs there.
 #
-# Every push runs the repository's checks, Impact::WHOLE, the tooling's
-# tests among them. One gem whose folder the push changes, the one with the
-# most changed files, gets its own checks, its strict compile, its tests
-# that leave the desktop alone, and its signature, document, and Rust
-# checks, but not the checks of the gems that need it. A gem's desktop tests, its packaging check, and each of its
-# option sets run only when the push changes a file of the gem that the
-# check reads and the others don't. A change to the tooling, to what every
-# gem builds with, or to what Impact can't sort gets the repository's checks
-# alone, whatever Impact chooses for CI.
+# Every push runs the repository's checks, Impact::WHOLE, but for the
+# repository's tests, which write a Makefile for each option set. One gem whose
+# folder the push changes, the one with the most changed files, gets its own
+# checks, its strict compile, its tests that leave the desktop alone, and its
+# signature, document, and Rust checks, but not the checks of the gems that
+# need it. A gem's desktop tests, its packaging check, and each of its option
+# sets run only when the push changes a file of the gem that the check reads
+# and the others don't. A change to the tooling, to what every gem builds
+# with, or to what Impact can't sort gets the repository's checks alone,
+# whatever Impact chooses for CI.
 class HookChecks
   # The files of a gem, relative to its folder, that its packaging check
   # reads and its other checks don't: what says what the package holds,
@@ -87,6 +88,7 @@ class HookChecks
     checks.values.flatten.uniq.flat_map do |name|
       if name.include?("%s") then gems.flat_map { |gem| gem_tasks(name, gem) }
       elsif Impact::TOGETHER.include?(name) then signatures? ? [name] : []
+      elsif name == "test:repository" then []
       else [name]
       end
     end.uniq

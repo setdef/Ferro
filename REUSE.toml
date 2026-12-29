@@ -55,8 +55,6 @@ SPDX-License-Identifier = "MIT"
 [[annotations]]
 path = [
   ".github/workflows/ci.yml", "mise.toml", "tasks/platform_gem.rb", "tasks/tao_keyboard.rb",
-  "test/tasks/test_extension_require.rb", "test/tasks/test_package_check.rb",
-  "test/tasks/test_platform_gem.rb",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"

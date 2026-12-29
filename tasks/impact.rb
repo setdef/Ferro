@@ -23,7 +23,7 @@ require "yaml"
 # about untracked files (IGNORE_FILES). A gem's entry in
 # tasks/ferro_gems.rb (GemList) and its gemspec line in Gemfile (Gemfile)
 # reach that gem's checks, as its folder does. The documents, the
-# tooling's tests, and a workflow CI does not run reach only the checks
+# repository's tests, and a workflow CI does not run reach only the checks
 # every push runs (REPOSITORY_ONLY). The rest of the tooling, the bundle,
 # and the pins are what every check runs on, so a change to any of them,
 # or to a path no rule here names, runs every check.
@@ -50,7 +50,7 @@ class Impact
   # is split by gem here or run whole, never dropped.
   CHECKS = {
     "compile:strict" => %w[compile:strict:%s],
-    "test" => %w[test:tooling test:%s],
+    "test" => %w[test:repository test:%s],
     "rubocop" => %w[rubocop:changed],
     "steep" => %w[steep:%s steep:no_untyped],
     "lint:rbs" => %w[steep:no_untyped rbs:validate rbs:validate:%s rbs:parity:%s],
@@ -85,18 +85,11 @@ class Impact
   # The tasks every push runs, whichever gems it changes.
   WHOLE = (CHECKS.values.flatten.uniq.grep_v(/%s/) - TOGETHER).freeze
 
-  # The tasks of WHOLE that each part of the gate runs a shard of
-  # (TestShard), rather than one part running them whole: the tooling's
-  # tests, which take longer than any gem's checks, 13 minutes on a Windows
-  # runner (docs/contributors/design/gate.md, "Parts of the gate").
-  SHARDED = %w[test:tooling].freeze
-
   # Paths that only the repository's checks read, the tasks every push runs
   # (WHOLE), so a change to one selects no gem: the documents, the agents'
   # skills, Cutter's settings, which only Cutter's jobs in CI read besides,
-  # the tooling's tests, which only test:tooling runs, and the crate watch
-  # and the build cop, which GitHub runs apart from CI. TestGateAffected
-  # holds the tests and those workflows to that.
+  # the repository's tests, which only test:repository runs, and the crate
+  # watch and the build cop, which GitHub runs apart from CI.
   REPOSITORY_ONLY = [
     %r{\Adocs/},
     %r{\A\.agents/},
@@ -118,7 +111,6 @@ class Impact
   # too, from what the gemspec packages. That package holds README.rdoc and
   # CHANGELOG.md, which the packaging check reads for that gem as the gem's
   # own packaging check does, so a fault there fails the gem's own check.
-  # TestGateAffected holds the tests and documents to that.
   OWN_FILES = [
     %r{\Adocs/},
     %r{\Atest/},
@@ -132,11 +124,9 @@ class Impact
   # that chooses what the gate and CI check (this file, gate_part.rb,
   # checked_runs.rb, hook_checks.rb, macos_checks.rb), and the code that says
   # what CI's checks took (check_times.rb), runs in no other
-  # check: the tooling's tests hold it to its rules, and the pushed code
-  # chooses what its own push runs, so a full run would prove nothing more.
-  # TestGateAffected derives each file's checks from the Rakefile and fails
-  # when this lists fewer, and fails when a file in tasks/ is neither here
-  # nor in SHARED_TASK_FILES.
+  # check: the pushed code chooses what its own push runs, so a full run
+  # would prove nothing more. A file in tasks/ that is neither here nor in
+  # SHARED_TASK_FILES runs every check.
   TASK_FILES = {
     "tasks/cargo_output.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages lint:rust package:check],
     "tasks/cargo_metadata.rb" => %w[test],
@@ -149,8 +139,6 @@ class Impact
     "tasks/compile.rake" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
     "tasks/ferro_extension_task.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
     "tasks/desktop.rb" => %w[test steep lint:rbs package:check],
-    "tasks/gate_answers.rb" => %w[test],
-    "tasks/library_builds.rb" => %w[test],
     "tasks/doc_entries.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/doc_pages.rb" => %w[docs:placement docs:visibility docs:pages],
     "tasks/doc_placement.rb" => %w[docs:placement docs:visibility docs:pages],
@@ -168,7 +156,6 @@ class Impact
     "tasks/lint.rake" => %w[rubocop rdoc:check],
     "tasks/lint.rb" => %w[test steep lint:rbs lint:rust package:check],
     "tasks/memory_limit.rb" => %w[test],
-    "tasks/memory_tmpdir.rb" => %w[test],
     "tasks/package.rake" => %w[package:check],
     "tasks/package_check.rb" => %w[package:check],
     "tasks/pin_check.rb" => [],
@@ -184,7 +171,6 @@ class Impact
     "tasks/termination.rb" => %w[test],
     "tasks/test.rake" => %w[test],
     "tasks/test_command.rb" => %w[test],
-    "tasks/test_shard.rb" => %w[test],
     "tasks/test_watchdog.rb" => %w[test],
     "tasks/test_watchdog_guard.rb" => %w[test],
     "tasks/windows_imports.rb" => [],
@@ -215,8 +201,6 @@ class Impact
   # change to one of these has CI build every gem's precompiled gems
   # (#precompiled_gems). The other files those builds load run every check
   # (SHARED_TASK_FILES, and the paths no rule names).
-  # TestImpact derives the list from the requires and fails when it
-  # differs.
   PRECOMPILED = %w[
     tasks/cargo_output.rb
     tasks/desktop.rb
@@ -239,8 +223,7 @@ class Impact
   # choose_gems chooses what every job checks; and prepare gives the commit
   # they check. So a change to
   # any job not listed here, or to ci.yml outside its jobs, runs every
-  # check in CI (#ci_reason). TestGateAffected holds each listed job to
-  # that.
+  # check in CI (#ci_reason).
   CI_JOBS = {
     "options" => %w[option_sets],
     "precompiled" => %w[precompiled],
@@ -252,15 +235,12 @@ class Impact
 
   # The scripts that only ci.yml's jobs run, a change to which runs every
   # check in CI and, in the hook, only those every push runs (#ci_reason).
-  # TestGateAffected fails when a file outside .github/ names one.
   CI_SCRIPTS = %r{\A\.github/scripts/[^/]+\z}
 
   # The files in tasks/ that hold the tasks only CI's jobs run, gate:since,
-  # gate:option_sets, gate:macos, and test:tooling:macos, a change to which
-  # runs every check in CI and, in the hook, only those every push runs
-  # (#ci_reason). The hook's rake loads each, so a fault in loading one
-  # fails there. TestGateAffected fails when the hook can reach anything
-  # else in one.
+  # gate:option_sets, and gate:macos, a change to which runs every check in
+  # CI and, in the hook, only those every push runs (#ci_reason). The hook's
+  # rake loads each, so a fault in loading one fails there.
   CI_TASK_FILES = %w[tasks/ci.rake].freeze
 
   # The checks a change to each exception file at the root reaches, which
@@ -268,8 +248,6 @@ class Impact
   # every push runs whole needs no entry: the ban on Clippy allows is the
   # only task that loads clippy_exceptions.rb, and the ban on +untyped+ is
   # one of two that load rbs_exceptions.rb, beside the RBS parity check.
-  # TestGateAffected derives each file's checks from the Rakefile and fails
-  # when this lists fewer.
   EXCEPTION_FILES = {
     "clippy_exceptions.rb" => [],
     "rbs_exceptions.rb" => %w[lint:rbs],
@@ -281,7 +259,7 @@ class Impact
   # entry: REUSE skips the files git ignores. Nothing else a check runs, and
   # no gem's code, asks git about an untracked or ignored file, since
   # everything else lists files with git ls-files, which an ignore rule
-  # leaves alone for a tracked file. TestGateAffected holds the list to that.
+  # leaves alone for a tracked file.
   IGNORE_FILES = {
     ".gitignore" => %w[package:check],
   }.freeze
@@ -290,7 +268,7 @@ class Impact
   # checks that run those tools, which then run for every gem (RuboCop on
   # every file). Each is a dependency of RuboCop's or Steep's alone, no
   # default gem of Ruby's, and nothing the Rakefile loads or a gem's code
-  # or tests require; TestGateAffected holds the list to that. A locked
+  # or tests require. A locked
   # gem not listed reaches every check: every gem's build, tests, or the
   # rake that runs them can load it.
   TOOL_GEMS = {
@@ -491,18 +469,16 @@ class Impact
   # gate jobs that take the gems between them (gate.md, "Parts of the
   # gate"): each check's task for each of +gems+ the check runs for, which
   # is every one of them where the check runs whole, the tasks that read
-  # the whole repository once, in the part that +repository+ gives, and
-  # the SHARDED ones in every part, each to run its shard. A full impact
-  # runs every check, so it gives each gem every task. The parts of one
-  # impact, taken over every gem, run what #tasks runs, none twice but the
-  # SHARDED ones.
+  # the whole repository once, in the part that +repository+ gives. A full
+  # impact runs every check, so it gives each gem every task. The parts of
+  # one impact, taken over every gem, run what #tasks runs, none twice.
   def tasks_for(gems, repository:)
     CHECKS.flat_map do |check, templates|
       chosen = (full? || whole?(check)) ? gems : self.gems & gems
       templates.flat_map do |name|
         if name.include?("%s") then chosen.map { |gem| format(name, gem.short_name) }
         elsif TOGETHER.include?(name) then (repository && together?(check)) ? [name] : []
-        elsif repository || SHARDED.include?(name) then [name]
+        elsif repository then [name]
         else []
         end
       end

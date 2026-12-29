@@ -631,9 +631,9 @@ class PlatformGem
   # The loader: the Ruby file the gem's require of its extension finds,
   # which requires the extension compiled for the running Ruby's ABI, or,
   # where the gem holds none, raises LoadError, the error Ruby raises for an
-  # extension it cannot load, saying to install from source with Bundler: the
-  # gem is not on RubyGems.org, and an installed precompiled gem still loads
-  # after gem install of its release's source gem file (setdef/Ferro#538).
+  # extension it cannot load, saying to install from source with Bundler: an
+  # installed precompiled gem still loads after gem install of the source gem
+  # (setdef/Ferro#538).
   # Its license is the gem's own files', and its copyright LOADER_COPYRIGHT.
   LOADER = <<~'TEMPLATE'
     # frozen_string_literal: true

@@ -50,19 +50,6 @@ class Beside
     end
   end
 
-  # +count+ children that run +task+ between them, each given
-  # <tt>variable=INDEX/COUNT</tt>, with INDEX from 0, as TestShard reads
-  # it, and a log of its own: +log+'s name with -1, -2, and so on before
-  # its extension. The other arguments are #new's.
-  def self.split(task, count:, variable:, log:, **)
-    extension = File.extname(log)
-    (0...count).map do |index|
-      new(task, log: "#{log.delete_suffix(extension)}-#{index + 1}#{extension}", env: { variable => "#{index}/#{count}" }, **)
-    end
-  end
-
-  # How many of the children that share slots run at once on a machine
-  # with +processors+ processors.
   def self.slots_for(processors = Etc.nprocessors)
     (processors / PROCESSORS_A_SLOT).clamp(2, 8)
   end

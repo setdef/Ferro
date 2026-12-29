@@ -84,11 +84,6 @@ class PrecompiledRubies
     entries.select { |entry| entry.platforms.include?(platform.to_s) }
   end
 
-  # The ABIs a precompiled gem for +platform+ holds.
-  def abis(platform)
-    self.for(platform).map(&:abi)
-  end
-
   # The Ruby executable of each entry for +platform+, by entry: +host+ (the
   # Ruby running this) for the host's entry, and the one in +dir+ for the
   # rest. Fails when the host is not the platform's host Ruby, or a Ruby

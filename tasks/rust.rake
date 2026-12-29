@@ -19,8 +19,9 @@ namespace :rust do
     namespace :clippy do
       # A gem with test hooks is linted as it installs, without them, and
       # as it builds here, with them (FerroGem#test_hooks); a gem with
-      # option sets, once more with each, so code a Cargo feature gates
-      # compiles without a warning too (FerroGem#clippy_feature_sets).
+      # option sets, once more with each that compiles more of its Rust, so
+      # code a Cargo feature gates compiles without a warning too
+      # (FerroGem#clippy_feature_sets).
       # Clippy compiles what it lints, so it lints a gem only on a platform
       # the gem's crate builds on (FerroGem#built_on?).
       desc "Run Clippy, warnings as errors, on #{gem.name}"

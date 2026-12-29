@@ -7,8 +7,7 @@
 #
 # It reads the table itself, rather than run a tool that prints it, since
 # the two Windows builds' MSYS2s carry different tools (GNU objdump in
-# UCRT64, LLVM's in CLANGARM64), and the tooling's tests read tables on
-# Linux and macOS too, where mise.toml pins neither.
+# UCRT64, LLVM's in CLANGARM64).
 class WindowsImports
   # Raised for a file that is not a PE file, or whose tables point outside
   # it; the message says which.

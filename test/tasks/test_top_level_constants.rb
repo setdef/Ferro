@@ -51,19 +51,6 @@ class TestTopLevelConstants < Minitest::Test
     end
   end
 
-  def test_the_check_finds_a_bare_time_or_date_and_nothing_else
-    assert_equal ["1: def at: (Time time) -> Date"], bare_references("def at: (Time time) -> Date\n")
-    assert_empty bare_references("# Time\ndef at: (::Time time) -> ::Date\n")
-    assert_empty bare_references("def at: (Ferro::Time::Date date, DateTime d, Times t) -> void\n")
-  end
-
-  def test_the_check_finds_a_bare_string_integer_or_float_inside_kdl_value_only
-    source = "module KdlValue\n  class String\n    def a: (String s, ::Integer i) -> Float\n  end\nend\ndef b: (String s) -> void\n"
-
-    assert_equal ["3: def a: (String s, ::Integer i) -> Float"], shadowed_references(source)
-    assert_empty shadowed_references("module KdlValue\n  # a String\n  def a: (::String s) -> KdlValue::Float\nend\n")
-  end
-
   def test_signatures_outside_ferro_time_name_ruby_s_time_and_date_from_the_top
     files = Dir.chdir(ROOT) { `git ls-files -- "gems/*/sig/*.rbs" "gems/*/sig/**/*.rbs"`.split("\n") }
     files = files.uniq.reject { |path| path.start_with?("gems/time/") }

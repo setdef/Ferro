@@ -9,7 +9,7 @@ require_relative "cargo_metadata"
 # <tt>rake codes:global_hotkey</tt> writes
 # <tt>gems/global_hotkey/lib/ferro/global_hotkey/hotkey/code.rb</tt> and the
 # signatures beside it, which carry the documentation, from the
-# keyboard-types that gem's Cargo.lock pins, and a tooling test checks the
+# keyboard-types that gem's Cargo.lock pins, and a test checks the
 # committed files are what this writes.
 class KeyboardTypesCodes
   # One variant: its name, its rustdoc lines, and its deprecation note.

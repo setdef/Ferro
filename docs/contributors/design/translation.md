@@ -482,5 +482,5 @@ Windows users on Ruby 4.0.
 ferro-time's `Ferro::Time` and `Ferro::Time::Date` shadow Ruby's classes
 inside `module Ferro` wherever ferro-time is bundled, so every other gem
 writes `::Time` and `::Date`, as `.rubocop.yml` explains and enforces
-for `lib/` and a tooling test for `sig/`. A later gem whose module name
+for `lib/` and a test for `sig/`. A later gem whose module name
 shadows another core constant adds that name to both.

@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 require "shellwords"
-require_relative "memory_tmpdir"
 
-# The arguments a test process starts with, a gem's or the tooling's
+# The arguments a test process starts with, a gem's or the repository's
 # (tasks/test.rake).
 #
 # Minitest::TestTask#make_test_cmd writes the command as one string for a
@@ -17,15 +16,5 @@ module TestCommand
   # The arguments +test_task+ would start Ruby with, as a list.
   def self.argv(test_task)
     Shellwords.split(test_task.make_test_cmd)
-  end
-
-  # The command that starts +test_task+'s tests through MemoryTmpdir, as a
-  # list, with +ruby+ starting both the launcher and the tests. The tooling's
-  # tests start this way, whether rake runs them or the pre-push hook starts
-  # them in shards beside its other checks. The caller passes the Ruby that
-  # Rake's FileUtils::RUBY names, which CI sets with the RUBY variable and
-  # which differs from RbConfig.ruby there on Windows with Ruby 4.1.
-  def self.in_memory(test_task, ruby:)
-    MemoryTmpdir.command([ruby, *argv(test_task)], ruby:)
   end
 end

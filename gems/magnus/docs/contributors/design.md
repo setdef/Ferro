@@ -87,8 +87,8 @@ same holds for `vendor/magnus_magnus/magnus-macros`.
 
 Each copy keeps its files' times, so in the repository, where every gem
 compiles into one target folder, the gems that hold magnus at
-`vendor/magnus_magnus` share one unit there, and each finds it fresh
-(`test/tasks/test_shared_target.rb`). The copies of ferro-rb_sys's and
+`vendor/magnus_magnus` share one unit there, and each finds it fresh. The
+copies of ferro-rb_sys's and
 ferro-bytes's library crates are shared the same way, with each other and
 with the gems that own them.
 

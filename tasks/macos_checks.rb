@@ -30,29 +30,6 @@ class MacosChecks
   # repository.
   SYSTEM = %w[compile:strict:%s test:%s rbs:parity:%s rust:%s package:check:%s].freeze
 
-  # The tooling's tests that reach a macOS path no other system's run
-  # shows, each with the files it reads, so that the job runs it when one
-  # of them changed. The others pass the system in, as CONTRIBUTING.md
-  # asks, and show a macOS branch on Linux.
-  TOOLING = {
-    # MemoryLimit::MECHANISM is the one for the system Ruby runs on, and
-    # on macOS that one asks ps for the address space.
-    "test/tasks/test_memory_limit.rb" => %w[tasks/memory_limit.rb test/test_helper.rb test/tasks/test_memory_limit.rb],
-  }.freeze
-
-  # The files that start TOOLING's tests: the task, the command and launcher
-  # of TestCommand.in_memory, and the watchdog each test process loads. A
-  # change to one can break the run whatever the tests read.
-  STARTERS = %w[
-    tasks/ci.rake
-    tasks/test_command.rb
-    tasks/memory_tmpdir.rb
-    tasks/test_watchdog.rb
-    tasks/test_watchdog_guard.rb
-    tasks/late_tests.rb
-    tasks/termination.rb
-  ].freeze
-
   # [impact] What the run changed, an Impact on +gems+.
   # [gems] Every gem, in the gate's order; each has a +short_name+ and
   #   answers +built_on?+ and +option_sets_on+.
@@ -76,15 +53,8 @@ class MacosChecks
     @impact.option_set_gems.flat_map { |gem| gem.option_sets_on(PLATFORM).map { |set| [gem, set] } }
   end
 
-  # Whether the job runs the tooling's tests of TOOLING: when the Impact
-  # runs every check, or when a file that one of them reads, or that starts
-  # them, changed.
-  def tooling?
-    @impact.full? || [*STARTERS, *TOOLING.values.flatten].intersect?(@impact.paths)
-  end
-
   # Whether the run calls for any of it, and so for a macOS runner.
   def any?
-    tooling? || !tasks.empty? || !option_sets.empty?
+    !tasks.empty? || !option_sets.empty?
   end
 end

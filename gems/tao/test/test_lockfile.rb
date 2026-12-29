@@ -14,7 +14,6 @@ require "test_helper"
 # and, for the patched magnus, its path in the workspace
 # (gems/magnus/docs/contributors/design.md, "magnus's path"). So this gem
 # locks the crate of each library it uses as that library's gem does.
-# The test of tasks/library_builds.rb compares the features.
 class TestLockfile < Minitest::Test
   include TaoSuite
 

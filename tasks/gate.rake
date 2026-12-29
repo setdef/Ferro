@@ -8,10 +8,9 @@ require_relative "steep_output"
 # The gate for one gem, while you work on it: each task Impact::CHECKS
 # names once for each gem, which is each check the pre-push gate runs for
 # a gem, the one-gem form of each check that reads the whole repository
-# and has one (TestGateAffected holds the list to both), and RuboCop on
-# the gem's folder. The tooling's tests, REUSE, and the pins every gem
-# must share have no task for one gem, so the full gate (rake with no
-# arguments) alone runs them.
+# and has one, and RuboCop on the gem's folder. The repository's tests, REUSE,
+# and the pins every gem must share have no task for one gem, so the full
+# gate (rake with no arguments) alone runs them.
 namespace :gate do
   FERRO_GEMS.each do |gem|
     desc "Run every check of the gate for #{gem.name} alone, its desktop tests included"
@@ -40,8 +39,8 @@ end
 # the commit it replaces on the remote, which HookChecks chooses, less the
 # slow tests ("The slow tests"). CI runs every check the push can affect
 # after it. The checks that read only what git tracks run in a rake of
-# their own, lint:static, beside the others, as the tooling's tests do
-# ("Checks that run beside the others").
+# their own, lint:static, beside the others ("Checks that run beside the
+# others").
 namespace :gate do
   desc "Run the pre-push hook's checks for what changed since BASE, the repository's alone without one"
   task :affected, [:base] => %w[test:allow_desktop test:fast_tier] do |_, args|
@@ -49,19 +48,17 @@ namespace :gate do
     puts "gate:affected: #{checks.description}"
     compiles, others = checks.other_tasks.partition { |name| name.start_with?("compile:strict") }
     packages, others = others.partition { |name| name.start_with?("package:check:") }
-    beside_the_tooling_tests do
-      Rake::Task["lint:static:beside"].invoke(args[:base])
-      begin
-        beside_the_option_sets(checks.option_sets) do
-          compile_together(compiles)
-          beside_the_core_tests(checks.gems) do
-            others.each { |name| Rake::Task[name].invoke(args[:base]) }
-            check_packages_together(packages)
-          end
+    Rake::Task["lint:static:beside"].invoke(args[:base])
+    begin
+      beside_the_option_sets(checks.option_sets) do
+        compile_together(compiles)
+        beside_the_core_tests(checks.gems) do
+          others.each { |name| Rake::Task[name].invoke(args[:base]) }
+          check_packages_together(packages)
         end
-      ensure
-        Rake::Task["lint:static:wait"].invoke
       end
+    ensure
+      Rake::Task["lint:static:wait"].invoke
     end
   end
 end
@@ -175,16 +172,4 @@ def beside_the_core_tests(gems)
   yield
 ensure
   Rake::Task["test:core:wait"].invoke
-end
-
-# Runs the block with the tooling's tests in separate rakes beside it,
-# and waits for them, a failed block too, so nothing still runs in a
-# checkout the next push would move. Every push runs the tooling's tests,
-# which read the tooling, not what the gems build, so they need not wait
-# for the compiles and the gems' tests.
-def beside_the_tooling_tests
-  Rake::Task["test:tooling:beside"].invoke
-  yield
-ensure
-  Rake::Task["test:tooling:wait"].invoke
 end

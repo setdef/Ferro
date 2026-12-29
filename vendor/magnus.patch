@@ -17,7 +17,7 @@ from a method that activate doesn't call. Cargo runs a build script that
 prints none again whenever the newest file time in its package changes,
 and the gems that hold a copy of ferro-magnus's magnus share one unit, so
 copies whose times differ would compile magnus again after each other's
-compile (test/tasks/test_shared_target.rb).
+compile.
 
 The lines this patch keeps or removes are magnus's, under its MIT
 license. The lines it adds are Ferro's, under MIT or MIT-0, as REUSE.toml
