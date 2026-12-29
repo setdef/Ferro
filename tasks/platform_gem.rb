@@ -601,10 +601,6 @@ class PlatformGem
   # extension.
   SHARED_LIBRARY = /\.(so|dylib|dll)\z/
 
-  # The file name of the record of the features a gem's shared library was
-  # built with (gems/std/lib/ferro/std/internal/library_features.rb).
-  LIBRARY_FEATURES = /\Aferro_\w+_features\z/
-
   # The file name of Rust's standard library as a shared library.
   RUST_STD = /\A(lib)?std-\h+\.(so|dylib|dll)\z/
 
@@ -703,7 +699,7 @@ class PlatformGem
 
     folder = File.dirname(installed)
     @beside[ruby.abi] = Dir.children(folder).sort.select do |name|
-      name.match?(Regexp.union(SHARED_LIBRARY, LIBRARY_FEATURES)) && name != File.basename(installed)
+      name.match?(Regexp.union(SHARED_LIBRARY, PackageCheck::LIBRARY_FEATURES)) && name != File.basename(installed)
     end
     libraries = @beside[ruby.abi].grep(SHARED_LIBRARY)
     provided = libraries + dependency_libraries(ruby.abi)

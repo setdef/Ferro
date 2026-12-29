@@ -698,18 +698,24 @@ class PackageCheck
     copy_with_libraries(source, File.dirname(File.join(dir, gem.extension_file)))
   end
 
-  # Copies the extension at +source+ into +folder+, with the shared
-  # libraries beside it, which an extension that links them loads from its
-  # own folder.
+  # Copies the extension at +source+ into +folder+, with what a gem reads
+  # from the folder of its extension: the shared libraries that it links,
+  # and the record of the features a library was built with
+  # (LIBRARY_FEATURES), which ferro-notify_rust reads as it loads on macOS.
   private def copy_with_libraries(source, folder)
     built = File.dirname(source)
-    beside = Dir.glob(SHARED_LIBRARIES, base: built).map { |name| File.join(built, name) }
+    beside = [*Dir.glob(SHARED_LIBRARIES, base: built), *Dir.children(built).grep(LIBRARY_FEATURES)]
+      .map { |name| File.join(built, name) }
     FileUtils.mkdir_p(folder)
     FileUtils.cp([source, *beside].uniq, folder)
   end
 
   # The names of the shared libraries a build can put beside an extension.
   SHARED_LIBRARIES = "*.{so,dylib,dll}"
+
+  # The file name of the record of the features a gem's shared library was
+  # built with (gems/std/lib/ferro/std/internal/library_features.rb).
+  LIBRARY_FEATURES = /\Aferro_\w+_features\z/
 
   # The arguments of the option set FERRO_OPTIONS chooses for +gem+, which
   # an installer gives after <tt>--</tt>; none for its default build. The
