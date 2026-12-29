@@ -141,13 +141,6 @@ library gives the library crate symbols of its own
 a library later doesn't move any dependent's copy. Each workspace excludes its
 copies, so Clippy checks a library crate in the gem that owns it.
 
-The dependent's README installs both gems from the dependent's own
-release tag, since a tag's tree holds the dependency at the version the
-release was made with. A line with the dependency's own tag could install
-a ferro-url that the dependent's lock of url doesn't match, or a ferro-std
-other than the one ferro-rb_sys requires, so a test fails when two tags
-appear in the README.
-
 The tooling follows the dependency: a `FerroGem` names the gems it
 `needs`, a change to a needed gem's code checks the gems that need it, the needed
 gem compiles first, RBS and Steep read its signatures with the gem's own,
@@ -311,10 +304,8 @@ gem's build asks for: the lowest library of each chain, which reaches syn 3
 through no other Ferro library, asks for them as a build dependency, as
 ferro-zerofrom's, ferro-serde's, and ferro-thiserror's do. The libraries
 above them get the features through them. A gem whose build asks syn 3 for
-another feature adds it to each of those. The test of
-`tasks/library_builds.rb` fails when any gem, with any option set, gives a
-crate below a library other features than the library's own gem does.
-ferro-rb_sys's library does the same for the crates below rb-sys, libc,
+another feature adds it to each of those, or it fails as it loads in its
+own tests. ferro-rb_sys's library does the same for the crates below rb-sys, libc,
 memchr, and proc-macro2
 ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
 "Crates that only a build uses").
@@ -451,13 +442,28 @@ fallback key, since the nearest cache would hold the output of other
 dependencies. A platform with no cache compiles every dependency in every
 run.
 
-A gem has precompiled gems when `ci.yml`'s `choose_gems` job lists it;
-nothing else declares it, since every gem's `FerroGem` already holds what
-the build reads. The gate, `bundle exec rake`, builds none, so CI's run
-on `trunk` builds those of each gem that what changed can affect, and of
-each gem it releases, and the scheduled run every gem's
-([`gate.md`](gate.md), "What a trunk run checks"). A fault only a
-precompiled build shows then turns `trunk` red before the release.
+Every gem has a precompiled gem for each platform Ferro builds them for,
+in every release, unless a license or a system library prevents it on
+that platform, and a new gem has them from its first release. A gem that
+lacks one on some platform says so in its README, with the reason and
+what a source install takes there. A gem's README, CHANGELOG, and what
+CI builds agree about which precompiled gems there are. ferro-image has
+none until [#653](https://github.com/setdef/Ferro/issues/653) is
+answered. Of ferro-notify_rust's and ferro-tao's, #653 and
+[#656](https://github.com/setdef/Ferro/issues/656) hold back the Linux
+gems alone, but neither gem has any for another platform either, since a
+gem's `precompiled:` covers every platform at once.
+
+CI builds the precompiled gems of each gem whose `FerroGem` says
+`precompiled: true`, and each gem in `FERRO_GEMS` says `true` or
+`false`, so whoever adds a gem states it in the gem's entry. `ci.yml`'s
+`choose_gems` job reads it from there, so the workflow files don't name
+the gems ("Changing a workflow file"). The gate, `bundle exec rake`,
+doesn't build precompiled gems, so CI's run on `trunk` builds those of
+each gem that what changed can affect, and of each gem it releases, and
+the scheduled run every gem's ([`gate.md`](gate.md), "What a trunk run
+checks"). A fault only a precompiled build shows then turns `trunk` red
+before the release.
 
 A gem that needs another (`FerroGem#needs`), as ferro-rb_sys needs
 ferro-std, requires it at its exact version ("A gem that depends on
@@ -471,9 +477,10 @@ finds ferro-std's toolchain there, and it lets a Windows extension
 import the DLLs that gem carries, as ferro-rb_sys's imports `std`'s.
 `package:deliver` installs it with the gem, from the folder the gem is
 in, and the smoke script loads both. A job builds all its gems in one
-rake, so a needed gem that the run lists too builds once. `choose_gems`
-lists each gem after the gems it needs, since whoever installs a gem's
-precompiled gem needs theirs too.
+rake, so a needed gem that the run lists too builds once. A gem with
+precompiled gems needs only gems that have them, since whoever installs its
+precompiled gem needs theirs too, and `choose_gems` lists each after the
+gems it needs, in `FERRO_GEMS`'s order.
 
 Two other sources for the needed gem's precompiled gem lost:
 
@@ -484,8 +491,7 @@ Two other sources for the needed gem's precompiled gem lost:
 - **A build from the release tag of the version the gem requires.** It
   would show a change to the needed gem since that release that its
   CHANGELOG leaves out. But the gate's packaging check builds the two
-  from one commit, as Bundler does from the gem's release tag, the
-  install its README shows, and a run that releases both has no such tag
+  from one commit, and a run that releases both has no such tag
   yet. So it would be a second way to build beside the first, for one
   kind of fault.
 
@@ -532,22 +538,29 @@ plain `v0.11.4` tags would collide between gems.
 
 The rest of this section is what is particular to Ferro.
 
-Each README installs its gem from the gem's release tag, as a git source or
-as a gem file of the release, so the version numbers in those lines move
-with each release ([#290](https://github.com/setdef/Ferro/issues/290)).
-`.config/cutter.yml` has an entry for each shape of such a line, and one
-for the `needs.yml` files. A README line of another shape needs an entry
-too, or it keeps the last release's number. `cutter lint --places` lists
-the lines that the next release changes.
+The READMEs don't give version numbers of the gems, since RubyGems and
+Bundler find a gem's newest release, and those of the gems it requires, on
+RubyGems.org. ferro-tao's gives its release tag until its first release is
+there. `.config/cutter.yml` has an entry for that line, and one for the
+`needs.yml` files. A line of another shape that gives a gem's version needs
+an entry too, or it keeps the last release's number. `cutter lint --places`
+lists the lines that the next release changes.
 
 A run builds the files of each gem it releases, and of each gem that what
 changed can affect. The `choose_gems` job takes the first from the
 `versions` output of Cutter's `prepare` job, and works out the second. The
-`package` job puts each gem's files in a folder of the release's artifact
-named by the gem's tag prefix, such as `ferro-url/`. Building every gem's
+`package` job puts the files of the gems the run releases, and of no other,
+in the release's artifact, each gem's in a folder named by its tag prefix,
+such as `ferro-url/`. Building every gem's
 files in every run lost: it would hold a macOS runner and four others in a
 run that changes one gem, or none
 ([#324](https://github.com/setdef/Ferro/issues/324)).
+
+Putting every gem the run builds in the artifact lost too. Cutter leaves out
+the files of a package the run doesn't release, but refuses a file under no
+package's prefix, and it reads the packages at the commit the run started
+for. The run builds the commit `prepare` made, on `trunk`'s tip, which may
+hold a gem added since, so that gem's files would stop the run's release.
 
 A fixture's crate states version 0.0.0. Cutter finds the manifests in a
 gem's folder that state the gem's last version, so a fixture that stated
@@ -555,6 +568,35 @@ the same one would move with the gem.
 
 A gem that isn't ready to release has an empty Unreleased section, as
 ferro-tao has until its parts make a release a user can build on.
+
+### Changing a workflow file
+
+Land a change to a file under `.github/workflows/` while no release is
+under way. A release is under way from when Cutter's `prepare` job pushes
+its `chore: release` commit until a run tags that commit or the build cop
+takes it back ([how to see whether a release is
+out](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/stop-a-release.md#see-whether-its-out)).
+A push that edits, renames, or removes a workflow file meanwhile stops the
+release, since GitHub then refuses the run's token the tags
+([what a GitHub App is
+for](https://github.com/setdef/Cutter/blob/v3.1.0/docs/reference/github-app.md#what-its-for)).
+Cutter takes its commit back, files an issue, and releases the changes
+from a later run ([when a version doesn't come
+out](https://github.com/setdef/Cutter/blob/v3.1.0/docs/reference/release.md#when-a-version-doesnt-come-out)).
+Where the revert of its commit conflicts, `trunk` waits for a person to
+revert it ([#730](https://github.com/setdef/Ferro/issues/730)).
+
+So adding a gem, or giving one precompiled gems, doesn't change a
+workflow file, except where the gem outgrows a job's limit, such as a
+part of the gate's ([`gate.md`](gate.md), "Parts of the gate"). Raising a
+limit is a change to a workflow file like any other. Two other ways lost:
+
+- **A GitHub App**, whose token gets past the refusal. Its key is a stored
+  credential that can push to the repository and change its workflows
+  ([Cutter's account of
+  it](https://github.com/setdef/Cutter/blob/v3.1.0/docs/explanation/security.md#a-github-app)).
+- **A list in `ci.yml` of the gems with precompiled gems.** Each gem added
+  to it would change a workflow file.
 
 ### Publishing to RubyGems.org
 
@@ -565,6 +607,24 @@ there, such as one released before its gem was set up, keeps each release
 that requires it from installing.
 [Cutter's guide](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/push-gems.md)
 says how to set a gem up, and how to push a version by hand.
+
+A gem that RubyGems.org lacks is set up there only after every Ferro gem
+it requires, which its `needs.yml` lists, and before any gem that is
+there already comes out requiring it. Until then, the CHANGELOG entries
+by which a gem that is there comes to require it wait ([Cutter's
+guide](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/stop-a-release.md#if-you-dont-want-a-change-to-go-out-yet)).
+
+A version that goes up before a gem it requires doesn't install:
+RubyGems.org saves the dependency with no gem, and its index leaves the
+dependency out (`Dependency#use_existing_rubygem` and
+`GemInfo#fetch_requirements_and_dependencies`). The required gem's first
+push fills in the dependency in the database
+(`Rubygem#update_unresolved`), but the index entry is written again only
+when a version of the dependent gem is pushed or yanked
+(`UploadInfoFileJob`). So give `cutter connect rubygems` the new gems'
+names in that order: it sets them up in the order given, and without
+names it goes by name, which puts some gems before the ones they
+require.
 
 The job runs in the repository's GitHub environment `rubygems`, which only
 the branch `trunk`, branches that match `**/release/*`, and tags that match
@@ -607,7 +667,7 @@ text names its target.
 
 A gem's code takes the license of the crate it binds, so a binding is as
 reusable as the code it binds. Code that is part of no crate, such as the
-tooling in `tasks/` and its tests, is `MIT`.
+tooling in `tasks/`, is `MIT`.
 Documentation follows the license of the code it documents, which is
 permissive everywhere, so every document is `CC-BY-4.0`.
 

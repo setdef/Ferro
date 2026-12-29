@@ -90,15 +90,12 @@ jobs:
           - "4.1"
         # Each Linux and Windows job takes one part of the gate, which
         # deals the repository's checks and the gems out among a system's
-        # jobs on one Ruby, and gives each job a shard of the tooling's
-        # tests, so that no job passes its limits on a runner 1.7 times
-        # slower than usual (docs/contributors/design/gate.md, "Parts of
-        # the gate"). part is a job's index; parts, how many of them each
+        # jobs on one Ruby, so that no job passes its limits on a runner 1.7
+        # times slower than usual (docs/contributors/design/gate.md, "Parts
+        # of the gate"). part is a job's index; parts, how many of them each
         # system's jobs on one Ruby take, which an include entry that names
         # only the system adds to each of its combinations; the excludes
         # drop the indexes past a system's count.
-        # test/tasks/test_ci_gate_parts.rb fails when a gem added gives a
-        # system's parts more than gate.md allows.
         part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
         exclude:
           - os: ubuntu-latest
@@ -339,8 +336,9 @@ jobs:
       # a fake zenity on PATH (gems/rfd/test/test_linux_dialogs.rb). Its
       # GTK3 and GTK4 backends, which an installer may choose instead
       # (docs/contributors/design/cargo-features.md), link GTK through
-      # gtk-sys and gtk4-sys, which find it with pkg-config, so Clippy's
-      # run of each option set needs libgtk-3-dev and libgtk-4-dev here.
+      # gtk-sys and gtk4-sys, which find it with pkg-config, so a build of
+      # either needs libgtk-3-dev or libgtk-4-dev. ferro-tao needs the first
+      # too.
       #
       # ferro-notify_rust's tests show real notifications to a real server:
       # they start dbus-daemon and dunst on a session bus of their own,
@@ -474,8 +472,7 @@ jobs:
       # each gem's base, and the option sets that change the code there
       # (tasks/macos_checks.rb). The limit leaves room for a runner 1.7
       # times slower than usual for a run that checks every gem
-      # (docs/contributors/design/gate.md, "The macOS job"), and
-      # test/tasks/test_ci_gate_parts.rb fails when a gem added leaves less.
+      # (docs/contributors/design/gate.md, "The macOS job").
       - name: Run the checks only macOS can show
         if: env.CHECKS == 'true' && runner.os == 'macOS'
         timeout-minutes: 130
@@ -545,17 +542,15 @@ jobs:
   # each of a system's jobs takes every COUNT-th set from the INDEX-th, by
   # its PART, so that none passes its limit on a runner 1.7 times slower
   # than usual (docs/contributors/design/gate.md, "Option sets in CI",
-  # "What a trunk run checks"). test/tasks/test_option_sets.rb fails when a
-  # set added gives a system's parts more than gate.md allows. The gate's
-  # Clippy already lints every set on every system. Linux takes the newest
+  # "What a trunk run checks"). The gate's
+  # Clippy already lints, on every system, each set that has Rust of its
+  # gem's to itself (FerroGem#clippy_feature_sets). Linux takes the newest
   # Ruby the gate runs (docs/contributors/design/setup.md, "The Ruby
   # pins"), and Windows 4.0, set up as the gate's Windows job on Ruby 4.0
   # sets it up, since a set of a gem that needs ferro-std builds with
   # ferro-std's toolchain.
   # The macOS job of the gate checks macOS's sets, so that a run holds one
   # macOS runner (docs/contributors/design/gate.md, "The macOS job").
-  # test/tasks/test_option_sets.rb fails when a system a set changes code on
-  # has no job.
   options:
     name: Option sets, ${{ matrix.os == 'windows-latest' && 'Windows' || 'Linux' }}, Ruby ${{ matrix.ruby }}${{ matrix.part && format(', part {0}', matrix.part) || '' }}
     needs: [prepare, choose_gems]
@@ -726,8 +721,8 @@ jobs:
   # package job keeps; wayland, the gems whose tests run and can reach a
   # display server, for the Wayland pass; macos, whether the run calls for a
   # check only macOS can show, which chooses the macOS job's runner; gems,
-  # those whose release files the run builds; and precompiled, those of them
-  # that have precompiled gems.
+  # those whose release files the run builds; precompiled, those of them
+  # that have precompiled gems; and released, those the run releases.
   choose_gems:
     name: Choose the gems
     needs: prepare
@@ -739,6 +734,7 @@ jobs:
     outputs:
       gems: ${{ steps.choose.outputs.gems }}
       precompiled: ${{ steps.choose.outputs.precompiled }}
+      released: ${{ steps.choose.outputs.released }}
       bases: ${{ steps.select.outputs.bases }}
       checked: ${{ steps.select.outputs.checked }}
       record: ${{ steps.select.outputs.record }}
@@ -778,9 +774,10 @@ jobs:
 
       # A run builds the release files of each gem that what changed can
       # affect, and of each gem it releases, which prepare lists by its tag
-      # prefix, such as ferro-url/. This list of the gems with precompiled
-      # gems puts each after the gems it needs (FerroGem#needs), whose
-      # precompiled gems its build installs.
+      # prefix, such as ferro-url/. Those with precompiled gems
+      # (FerroGem#precompiled) keep FERRO_GEMS's order, which puts each after
+      # the gems it needs (FerroGem#needs), whose precompiled gems its build
+      # installs.
       - id: choose
         env:
           BUILT: ${{ steps.select.outputs.built }}
@@ -792,12 +789,10 @@ jobs:
             gem=${folder#gems/}
             case " $BUILT $released " in *" $gem "*) gems="${gems:+$gems }$gem" ;; esac
           done
-          precompiled=
-          for gem in std rb_sys bytes magnus percent_encoding form_urlencoded stable_deref_trait writeable zerofrom libc memchr regex bitflags rustix x11rb either cfg_if log once_cell num_traits serde_core thiserror serde winnow unicode_width miette smallvec litemap yoke utf8_iter icu_properties_data zerovec zerotrie tinystr potential_utf icu_locale_core icu_collections icu_provider icu_properties idna url usage_lib kdl dirs objc2 block2 dispatch2 objc2_core_foundation objc2_foundation objc2_core_graphics objc2_uniform_type_identifiers objc2_app_kit core_foundation_sys crossbeam_utils crossbeam_channel dpi raw_window_handle futures_core futures_io pin_project_lite windows_link windows_sys parking_lot rfd arboard; do
-            case " $gems " in *" $gem "*) precompiled="${precompiled:+$precompiled }$gem" ;; esac
-          done
+          precompiled=$(ruby -e 'require "./tasks/ferro_gems"; puts (FERRO_GEMS.select(&:precompiled).map(&:short_name) & ARGV).join(" ")' -- $gems)
           echo "gems=$gems" >> "$GITHUB_OUTPUT"
           echo "precompiled=$precompiled" >> "$GITHUB_OUTPUT"
+          echo "released=$released" >> "$GITHUB_OUTPUT"
 
   # The precompiled gems of each gem the choose_gems job lists, one per
   # platform, each built on its own platform, run by the Ruby mise.toml pins,
@@ -1079,12 +1074,17 @@ jobs:
           if-no-files-found: error
 
   # The release files of each gem the choose_gems job lists, its source gem
-  # and its precompiled gems, in the one artifact the release job reads, in a
-  # folder named by its tag prefix, such as ferro-url/. The job starts only
-  # once every gate, options, and precompiled job passed, so a run on trunk
-  # records here, last, the gems it checked, for later runs to find each
-  # gem's base by (docs/contributors/design/gate.md, "What a trunk run
-  # checks").
+  # and its precompiled gems. Those of the gems the run releases go in the one
+  # artifact the release job reads, each gem's in a folder named by its tag
+  # prefix, such as ferro-url/. The job builds the other gems' source gems
+  # too, so that one that can't be built fails the run, and keeps them out of
+  # the artifact: Cutter refuses a file under no package's prefix (v3.1.0,
+  # lib/cutter/package_artifact.rb), and reads the packages at the commit the
+  # run started for, while the run builds the commit prepare made, which may
+  # hold a gem added since. The job starts only once every gate, options, and
+  # precompiled job passed, so a run on trunk records here, last, the gems it
+  # checked, for later runs to find each gem's base by
+  # (docs/contributors/design/gate.md, "What a trunk run checks").
   package:
     name: Release files
     needs: [prepare, choose_gems, gate, options, precompiled]
@@ -1092,6 +1092,7 @@ jobs:
     timeout-minutes: 15
     env:
       GEMS: ${{ needs.choose_gems.outputs.gems }}
+      RELEASED: ${{ needs.choose_gems.outputs.released }}
       CHECKED: ${{ needs.choose_gems.outputs.checked }}
       RECORD: ${{ needs.choose_gems.outputs.record }}
     steps:
@@ -1119,16 +1120,20 @@ jobs:
         run: |
           for gem in $GEMS; do
             name="ferro-$gem"
-            mkdir -p "release/$name"
             ruby vendor/patched_crates.rb "gems/$gem"
             (cd "gems/$gem" && gem build "$name.gemspec")
-            for file in "gems/$gem/$name"-*.gem "pkg/$name"-*.gem; do
-              if [ -f "$file" ]; then mv "$file" "release/$name/"; fi
-            done
+            case " $RELEASED " in
+              *" $gem "*)
+                mkdir -p "release/$name"
+                for file in "gems/$gem/$name"-*.gem "pkg/$name"-*.gem; do
+                  if [ -f "$file" ]; then mv "$file" "release/$name/"; fi
+                done
+                ;;
+            esac
           done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: env.GEMS != ''
+        if: env.RELEASED != ''
         with:
           name: release
           path: release/
