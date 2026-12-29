@@ -15,6 +15,17 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/block2
+  specs:
+    ferro-block2 (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-objc2 (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/bytes
   specs:
     ferro-bytes (0.1.0)
@@ -674,6 +685,7 @@ PLATFORMS
 DEPENDENCIES
   ferro-arboard!
   ferro-bitflags!
+  ferro-block2!
   ferro-bytes!
   ferro-cfg_if!
   ferro-dirs!
@@ -737,6 +749,7 @@ CHECKSUMS
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   ferro-arboard (0.8.4)
   ferro-bitflags (0.1.0)
+  ferro-block2 (0.1.0)
   ferro-bytes (0.1.0)
   ferro-cfg_if (0.1.0)
   ferro-dirs (0.2.0)

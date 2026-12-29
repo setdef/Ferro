@@ -1,0 +1,21 @@
+<!--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# Changelog
+
+All notable changes to ferro-block2 are recorded here. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+gem follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for
+its own API. Releases are tagged `ferro-block2/vX.Y.Z`.
+
+## [Unreleased]
+
+### Added
+
+- `require "ferro/block2"`, which on macOS loads block2 0.6.2, which makes Apple's C blocks from Rust closures and calls the blocks Apple's APIs hand out, as one shared library that the gem carries beside its extension. ferro-block2 loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-objc2. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of block2 once ferro-block2 is loaded. On Linux and Windows, where no Ferro gem uses block2, it defines the `Ferro::Block2` module and loads nothing else. The gem doesn't bind any item of block2 yet.
+- Installing from source on macOS needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Linux and Windows the gem has nothing to compile, and needs what the gems it requires need.
+- Precompiled gems, which install without Rust or libclang: macOS on arm64, holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with block2's shared library beside each; and Linux on x86_64 and arm64 with glibc 2.28 or newer, and Windows on x64 and arm64, holding no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires, which you download from their releases, as the README shows.
+
+[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/block2

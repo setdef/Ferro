@@ -164,6 +164,12 @@ install the gem, what it runs on, and how to use it.
   library, which Ferro gems can use, and on Linux and Windows it installs
   with nothing to compile. You can't send a message to an Objective-C object
   from Ruby with it yet.
+- [ferro-block2](gems/block2/README.rdoc) binds
+  [block2](https://docs.rs/block2), Rust's closures as Apple's C blocks,
+  which Ferro gems use on macOS: it carries block2 as a shared library,
+  which Ferro gems can use, and on Linux and Windows it installs with
+  nothing to compile. You can't make or call a block from Ruby with it
+  yet.
 - [ferro-libc](gems/libc/README.rdoc) binds
   [libc](https://docs.rs/libc), Rust's declarations of each system's C
   library: it carries libc as a shared library, which Ferro gems build
