@@ -96,10 +96,11 @@ by code another release built. libclang comes with Xcode's command-line
 tools.
 
 On Linux and Windows, an install from source compiles nothing of
-ferro-block2, but it compiles the five gems it requires. ferro-magnus's
+ferro-block2, but it compiles those of the five gems it requires whose
+crates Ferro gems use there. ferro-magnus's
 {README}[https://github.com/setdef/Ferro/blob/trunk/gems/magnus/README.rdoc]
-says, under Compatibility, what they need on each system, and which
-Ruby 4.1 their precompiled gems run on.
+says, under Compatibility, what they need on each system, and which Ruby
+4.1 their precompiled gems run on.
 
 RubyGems offers the precompiled gem for macOS to Ruby 4.0 and 4.1, and to
 no Ruby from 4.2.0 on. On a Ruby in that range whose ABI the gem has no
