@@ -384,28 +384,9 @@ dependencies = [
  "ferro_cfg_if_dylib",
  "ferro_crossbeam_utils_dylib",
  "ferro_either_dylib",
- "ferro_libc_dylib",
- "ferro_log_dylib",
- "ferro_memchr_dylib",
  "ferro_num_traits_dylib",
  "ferro_smallvec_dylib",
- "ferro_stable_deref_trait_dylib",
- "ferro_thiserror_dylib",
  "image",
-]
-
-[[package]]
-name = "ferro_libc_dylib"
-version = "0.0.0"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "ferro_log_dylib"
-version = "0.0.0"
-dependencies = [
- "log",
 ]
 
 [[package]]
@@ -416,13 +397,6 @@ dependencies = [
  "ferro_rb_sys_dylib",
  "magnus",
  "rb-sys",
-]
-
-[[package]]
-name = "ferro_memchr_dylib"
-version = "0.0.0"
-dependencies = [
- "memchr",
 ]
 
 [[package]]
@@ -447,21 +421,6 @@ name = "ferro_smallvec_dylib"
 version = "0.0.0"
 dependencies = [
  "smallvec",
-]
-
-[[package]]
-name = "ferro_stable_deref_trait_dylib"
-version = "0.0.0"
-dependencies = [
- "stable_deref_trait",
-]
-
-[[package]]
-name = "ferro_thiserror_dylib"
-version = "0.0.0"
-dependencies = [
- "syn 3.0.10",
- "thiserror",
 ]
 
 [[package]]
@@ -549,7 +508,6 @@ dependencies = [
  "qoi",
  "ravif",
  "rayon",
- "rgb",
  "tiff",
  "zune-core",
  "zune-jpeg",

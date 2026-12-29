@@ -22,14 +22,17 @@ crate-type = ["cdylib"]
 test = false
 doctest = false
 
-# image by name, as a gem whose Rust uses it does; rb-sys by name, with no
-# feature its library lacks; and the dylib crates, so that rustc takes each
-# from its shared library. The libraries of the crates below image come with
+# image by name, with no feature its library lacks, as a gem whose Rust uses
+# it does; rb-sys by name, with no
+# feature its library lacks either; and the dylib crates, so that rustc takes
+# each from its shared library. The libraries of the crates below image come with
 # image's.
 [dependencies]
 ferro_image_dylib = { path = "../../../ext/ferro_image_dylib" }
 ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
-image = "=0.25.10"
+image = { version = "=0.25.10", default-features = false, features = [
+  "rayon", "bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "tga", "tiff", "webp",
+] }
 rb-sys = "=0.9.130"
 
 [workspace]

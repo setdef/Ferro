@@ -17,9 +17,10 @@ Gem::Specification.new do |spec|
   spec.summary = "image, Rust's image reading and writing, as one shared library for every Ferro gem"
   spec.description = <<~DESCRIPTION.tr("\n", " ").strip
     ferro-image carries image, the Rust crate that reads, writes, and changes
-    images, as a shared library with every format its default features build,
-    so Ferro gems whose Rust uses it build against one copy. It does not yet
-    bind any of image's items.
+    images, as a shared library with every format its default features build
+    but writing AVIF, which this gem leaves out, so Ferro gems whose Rust
+    uses it build against one copy. It does not yet bind any of image's
+    items.
   DESCRIPTION
   spec.licenses = ["MIT", "Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/image"

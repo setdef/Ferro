@@ -33,57 +33,57 @@ of `ImageError` (`src/error.rs:359`), which is neither generic nor marked
 
 ## image's features
 
-The library is built with image's default features, `rayon` and
-`default-formats`: the union of what the crates in Ferro's gems ask of image
-on Linux, macOS, and Windows, in every option set. notify-rust asks for the
-whole default set on Linux, and arboard asks for `png` on Linux, `bmp` and
-`png` on Windows, and `tiff` on macOS. Every system's library has every
-format, so that an item one gem's program asks for is there whichever gem's
-install brought the crate. Cargo hashes a crate's features into the names of
-its symbols, so a gem that uses the library builds image with these, and no
-feature is one an installer can choose
+The library is built with every feature that image's default features,
+`rayon` and `default-formats`, turn on but `avif`, on every system. That has
+what the crates in Ferro's gems use of image on Linux, macOS, and Windows, in
+every option set: arboard asks for `png` on Linux, `bmp` and `png` on
+Windows, and `tiff` on macOS, and notify-rust opens images in the default
+formats. Every system's library has every one of them, so that an item one
+gem's program uses is there whichever gem's install brought the crate. Cargo
+hashes a crate's features into the names of its symbols, so a gem that uses
+the library builds image with these, and no feature is one an installer can
+choose
 ([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)).
+[#735](https://github.com/setdef/Ferro/issues/735) asks for a choice of
+`avif`.
+
+`avif` only writes AVIF (`src/codecs/avif/mod.rs`), and brings in ravif and
+rav1e, an AV1 encoder. Of the crates Ferro binds, only notify-rust asks for
+it, through its `images` feature, which turns on image's default formats
+(notify-rust 4.19.0, `Cargo.toml`), and notify-rust only opens images
+(`src/image.rs`). A process holds one copy of image, so with `avif` in this
+library, every app that uses ferro-arboard would ship an AV1 encoder that a
+Rust app with arboard doesn't, and whoever distributes a build of rav1e
+takes on the conditions of the Alliance for Open Media Patent License 1.0,
+which rav1e 0.8.1 holds in `PATENTS`: include its text, make their own
+patent claims that AV1 needs available under it, and lose the patents it
+grants them if they sue over an AV1 implementation (sections 1.2.1, 1.3,
+2.9, and 2.10) ([#653](https://github.com/setdef/Ferro/issues/653)). A gem
+whose crate asks for `default-formats`, as notify-rust's `images` does, asks
+instead for the crate's feature that leaves the formats to the build,
+`images_no_default_features`, and takes this library's.
+
+`Cargo.lock` still lists ravif, rav1e, and crates below them, though no build
+compiles them: image's `rayon` and `nasm` features name features of ravif as
+`ravif?/`, and Cargo locks what a weak feature names. `cargo tree` shows what
+is built.
 
 `avif-native` reads AVIF through dav1d, a C library, `nasm` builds rav1e's
-assembly, which needs the nasm assembler, and `serde` implements another
-crate's traits. No gem's program asks for any of them, so none is built in,
-and image writes AVIF and doesn't read it. Whoever binds image's items sorts
+assembly, and `serde` implements another crate's traits. No gem's program
+asks for any of them, so none is built in. Whoever binds image's items sorts
 them, with `benchmarks` and `color_quant`, into those the gem builds in and
 those it drops.
 
 ## Crates below image
 
 The library takes each crate below image that has a gem from that gem's
-library: bitflags, cfg-if, crossbeam-utils, either, libc, log, memchr,
-num-traits, smallvec, stable_deref_trait, and thiserror. The extension takes
-`std`, rb-sys, bytes, and magnus the same way. So the gem needs fifteen
-others, and a source install compiles each in a folder of its own.
+library: bitflags, cfg-if, crossbeam-utils, either, num-traits, and
+smallvec. The extension takes `std`, rb-sys, bytes, and magnus the same
+way. So the gem needs ten others, and a source install compiles each in a
+folder of its own.
 
 The library holds every other crate below image, the codecs among them, such
-as png, tiff, rav1e, and exr, and rayon, which no other gem's program
-contains.
-
-nom 8 is the exception. The library holds it, below rav1e, and
-ferro-arboard's `wayland-data-control` build holds it too, below
-wl-clipboard-rs. nom has no gem, and stays inside this library for now
-(#602). Once it has one, the library takes nom from it.
-
-## The lockfile
-
-`Cargo.lock` locks the crates below image at the releases ferro-notify_rust's
-lock has, so that every image format reads and writes as it does there, but
-for the crates a gem's library holds, which it locks as that library does.
-
-exr stays at 1.74.2. exr 1.74.3 depends on multiversion on x86 and x86_64
-(`Cargo.toml`, `[target.'cfg(any(target_arch = "x86", target_arch = "x86_64"))'.dependencies.multiversion]`),
-and multiversion-macros turns on syn 2's `visit` feature. magnus-macros is
-built on syn 2, so magnus's symbols got other names than ferro-magnus's
-library exports, and the extension failed to load on Linux x86_64 with
-`undefined symbol`, where it loaded on macOS arm64. Any crate below image
-can do this to any library the gem uses, on one architecture alone, so
-`test/test_lockfile.rb` compares what Cargo builds below each library's
-crate, features included, with what that library's gem builds. When it fails
-after a lockfile change, hold back the crate that asked for the feature.
+as png, tiff, and exr, and rayon, which no other gem's program contains.
 
 ## Reaching Ruby
 
@@ -139,19 +139,14 @@ each what its design document lists. For image it:
 
 ## Precompiled gems
 
-The gem has none yet. A precompiled ferro-image would contain rav1e, the AV1
-encoder below image, and rav1e comes under the Alliance for Open Media Patent
-License 1.0, which its package holds in `PATENTS`. Section 1.2.1 of that
-license asks whoever distributes an implementation, as a condition of the
-license's patent grant, to make their own necessary patent claims available
-under it and to reproduce the license with the implementation, which for a
-binary means in the documentation or legal notices that come with it. Whether
-Ferro's precompiled gems may contain rav1e is the maintainer's decision
-(#607).
-
-A precompiled build quotes each `PATENTS` file in `LICENSE-DEPENDENCIES.md`
-(`tasks/platform_gem.rb`), so the license's text would travel with the gem.
-It doesn't settle the claims.
+A precompiled gem carries image's library beside the extension of each Ruby
+ABI it holds, where the build's `make install` put it, and depends on the
+precompiled gems of the gems it runs on, whose libraries the extension and
+image's library import
+([`repository.md`](../../../../docs/contributors/design/repository.md),
+"Precompiled gems"). Its `LICENSE-DEPENDENCIES.md` lists the crates the two
+link, which don't include rav1e: `tasks/platform_gem.rb` takes them from
+`cargo tree`, not from `Cargo.lock`.
 
 ## What it doesn't do
 

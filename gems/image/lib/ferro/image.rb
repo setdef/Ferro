@@ -18,13 +18,8 @@ require "ferro/bitflags"
 require "ferro/cfg_if"
 require "ferro/crossbeam_utils"
 require "ferro/either"
-require "ferro/libc"
-require "ferro/log"
-require "ferro/memchr"
 require "ferro/num_traits"
 require "ferro/smallvec"
-require "ferro/stable_deref_trait"
-require "ferro/thiserror"
 require_relative "image/version"
 
 module Ferro

@@ -67,10 +67,8 @@ requires both gems in every build, since a gemspec's dependencies are fixed
 when it is built.
 
 `image`, and the crates only it uses, stay inside the extension, with the
-formats arboard asks for. ferro-image holds `image` with its default
-features, rav1e among them, and has no precompiled gem until
-[#653](https://github.com/setdef/Ferro/issues/653) is answered (#607), so
-ferro-arboard on it could ship none either. nom, which the Wayland build
+formats arboard asks for, until ferro-arboard takes them from ferro-image
+([#558](https://github.com/setdef/Ferro/issues/558)). nom, which the Wayland build
 reaches below `image` and through tree_magic_mini, has no gem (#602).
 
 arboard itself stays inside the extension too: no other gem's Rust uses it

@@ -18,8 +18,8 @@ Ruby with it yet: it binds none of the crate's items.
 
 {image}[https://github.com/image-rs/image] is a
 {Rust}[https://www.rust-lang.org/] crate that reads, writes, and changes
-images. The library has every format that image's default features build:
-AVIF (written only), BMP, DDS (read only), OpenEXR, farbfeld, GIF, HDR, ICO,
+images. The library has the formats that image's default features build,
+except writing AVIF: BMP, DDS (read only), OpenEXR, farbfeld, GIF, HDR, ICO,
 JPEG, PNG, PNM, QOI, TGA, TIFF, and WebP. Gems of the
 {Ferro project}[https://github.com/setdef/Ferro] run Rust crates inside
 Ruby, and more than one of those crates uses image, among them
@@ -29,11 +29,21 @@ The Rust compiler, rustc, refuses to build a program from two shared
 libraries that each contain the same crate, so this gem holds the one copy
 of image for Ferro gems to share.
 
+*ferro-image can't write AVIF*, which the image crate does by default. It
+can't read AVIF either, which the crate doesn't do by default. Writing AVIF
+takes {rav1e}[https://github.com/xiph/rav1e], an AV1 encoder, which comes
+under the Alliance for Open Media Patent License 1.0 as well as
+BSD-2-Clause. The patent license asks whoever distributes a build of rav1e
+to license their own patents that AV1 needs on its terms. Neither arboard nor
+notify-rust writes AVIF, so ferro-image leaves rav1e out, of its precompiled
+gems and of an install from source alike, and an app that ships ferro-image
+doesn't ship that encoder.
+
 It is for Ferro gems, and for the apps that install them: a Ferro gem whose
 extension uses image as a shared library needs ferro-image loaded first.
 
-ferro-image runs on fifteen gems that carry what it uses the same way, and
-loads all fifteen first:
+ferro-image runs on ten gems that carry what it uses the same way, and
+loads all ten first:
 {ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std], with Rust's standard library;
 {ferro-rb_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/rb_sys], with rb-sys, the bindings to Ruby's C API;
 {ferro-bytes}[https://github.com/setdef/Ferro/tree/trunk/gems/bytes], with bytes, which magnus uses;
@@ -42,13 +52,8 @@ loads all fifteen first:
 {ferro-cfg_if}[https://github.com/setdef/Ferro/tree/trunk/gems/cfg_if], with cfg-if;
 {ferro-crossbeam_utils}[https://github.com/setdef/Ferro/tree/trunk/gems/crossbeam_utils], with crossbeam-utils;
 {ferro-either}[https://github.com/setdef/Ferro/tree/trunk/gems/either], with either;
-{ferro-libc}[https://github.com/setdef/Ferro/tree/trunk/gems/libc], with libc;
-{ferro-log}[https://github.com/setdef/Ferro/tree/trunk/gems/log], with log;
-{ferro-memchr}[https://github.com/setdef/Ferro/tree/trunk/gems/memchr], with memchr;
-{ferro-num_traits}[https://github.com/setdef/Ferro/tree/trunk/gems/num_traits], with num-traits;
-{ferro-smallvec}[https://github.com/setdef/Ferro/tree/trunk/gems/smallvec], with smallvec;
-{ferro-stable_deref_trait}[https://github.com/setdef/Ferro/tree/trunk/gems/stable_deref_trait], with stable_deref_trait; and
-{ferro-thiserror}[https://github.com/setdef/Ferro/tree/trunk/gems/thiserror], with thiserror.
+{ferro-num_traits}[https://github.com/setdef/Ferro/tree/trunk/gems/num_traits], with num-traits; and
+{ferro-smallvec}[https://github.com/setdef/Ferro/tree/trunk/gems/smallvec], with smallvec.
 
 == Load it
 
@@ -75,37 +80,53 @@ crates that compile to no code, which only macOS loads.
 
 == Compatibility
 
-ferro-image needs Ruby 4.0 or newer, on Linux, macOS, and Windows. There
-is no precompiled ferro-image for any of them, so every install compiles
-it from source. A precompiled gem would contain
-{rav1e}[https://github.com/xiph/rav1e], the AV1 encoder that image
-writes AVIF with, and rav1e comes under the Alliance for Open Media
-Patent License 1.0 as well as BSD-2-Clause. The patent license asks
-whoever distributes a build of rav1e to license their own patents that
-AV1 needs on its terms, and Ferro doesn't distribute a build on those
-terms
-({#653}[https://github.com/setdef/Ferro/issues/653]). This is what an install
-from source needs:
+ferro-image needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
+precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
+compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0),
+each with image's shared library beside it, and installs with the
+precompiled gems of the ten gems it runs on, for the same system. This
+is what each way of installing needs:
 
-  Ruby          Systems         Also needs
-  ------------  --------------  ----------------------------------------
-  4.0 or newer  Linux, macOS    rustc 1.100.1, libclang
-  4.0 or newer  Windows on x64  rustc 1.100.1 for x86_64-pc-windows-gnu,
-                                with the standard library of
-                                x86_64-pc-windows-gnullvm; llvm-mingw
-                                20261202; libclang
+  Install          Ruby                              Systems                                              Also needs
+  ---------------  --------------------------------  ---------------------------------------------------  -----------------------------------------
+  From source      4.0 or newer                      Linux, macOS                                         rustc 1.100.1, libclang
+  From source      4.0 or newer                      Windows on x64                                       rustc 1.100.1 for x86_64-pc-windows-gnu,
+                                                                                                          with the standard library of
+                                                                                                          x86_64-pc-windows-gnullvm; llvm-mingw
+                                                                                                          20261202; libclang
+  From source      4.0 or newer                      Windows on arm64                                     rustc 1.100.1, LLVM's libclang
+  Precompiled gem  4.0 and 4.1                       Linux on x86_64 or arm64 with glibc 2.28 or newer;   the precompiled gems it runs on
+                                                     macOS on arm64
+  Precompiled gem  4.0, and Outfit's build of        Windows on x64 or arm64                              the precompiled gems it runs on
+                   Ruby 4.1.0
+                   (outfit-rb/builds 1.0.0)
 
 An install from source stops with an error for any rustc but 1.100.1,
 before it builds anything: every Ferro gem is built with that one
 release, since a Rust library built by one release of rustc can't be
 used by code another release built.
 
+RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, and to no Ruby
+from 4.2.0 on. On a Ruby in that range whose ABI the gem has no
+extension for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's
+master, <tt>require "ferro/image"</tt> raises +LoadError+, which says
+to install from source. Every other Ruby installs from source.
+
+On Windows, use the precompiled gem's Ruby 4.1 extension only on
+Outfit's build. Another Ruby 4.1 of the same ABI, <tt>4.1.0</tt>, such
+as one compiled with GCC from Ruby's source, loads it without an error,
+and the extension then reads wrong String and Array lengths. Install
+from source there, with Bundler, as "Installation" shows.
+
+On Linux with musl, as on Alpine, no precompiled gem applies. Install
+from source, which needs what the table's "From source" rows list.
+
 libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
 command-line tools on macOS, and LLVM's libclang on Windows. On Windows,
 use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a
-MinGW build, so Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain.
-ferro-image builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target
-there, as ferro-std does, and
+MinGW build, so on x64 Rust needs its <tt>x86_64-pc-windows-gnu</tt>
+toolchain. ferro-image builds for Rust's
+<tt>x86_64-pc-windows-gnullvm</tt> target there, as ferro-std does, and
 {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang links it.
 
 On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
@@ -116,43 +137,74 @@ collection, with or without any gem loaded. Ruby bug
 
 == Installation
 
-First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
-
-  rustup toolchain install 1.100.1
-
-On Windows, in PowerShell, install the toolchain of the GNU target
-instead, with the standard library of the gnullvm target:
-
-  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
-
-Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt>
-from llvm-mingw's
-{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
-unpack it, and put its +bin+ folder on +PATH+.
-
-Then install the gem, in bash or zsh:
-
-  RUSTUP_TOOLCHAIN=1.100.1 gem install ferro-image
-
-Or in PowerShell:
-
-  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
   gem install ferro-image
 
 On Ruby 4.0, add <tt>--no-document</tt>. The RDoc that Ruby 4.0 includes
 can't build the gem's reference, so without the option the command ends with
 an error, though the gem is installed:
 
-  RUSTUP_TOOLCHAIN=1.100.1 gem install --no-document ferro-image
+  gem install --no-document ferro-image
 
 In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
-installs it, with +RUSTUP_TOOLCHAIN+ set the same way:
+installs it:
 
   bundle add ferro-image
 
-The fifteen other Ferro gems that ferro-image requires come with it. A Ferro
-gem that uses ferro-image installs it too, so install it yourself only for
-an extension of your own.
+The ten other Ferro gems that ferro-image requires come with it. On a
+system and Ruby that "Compatibility" lists for the precompiled gem, you need
+nothing else: no Rust, and no compiler. Anywhere else, the same commands
+compile the gem, so follow "Install from source" first. A Ferro gem that
+uses ferro-image installs it too, so install it yourself only for an
+extension of your own.
+
+On Windows with a Ruby 4.1 that isn't Outfit's build, install from source
+too. RubyGems and Bundler take the precompiled gem there, which loads and
+then reads wrong String and Array lengths ("Compatibility" says why).
+
+=== Install from source
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
+
+  rustup toolchain install 1.100.1
+
+On Windows on x64, in PowerShell, install the toolchain of the GNU target
+instead, with the standard library of the gnullvm target:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows on x64, download
+<tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
+
+Then have Bundler compile the gems of your app in place of taking
+precompiled ones, and install, in bash or zsh:
+
+  bundle config set --local force_ruby_platform true
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+
+Or in PowerShell on x64:
+
+  bundle config set --local force_ruby_platform true
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+In PowerShell on arm64, set <tt>$env:RUSTUP_TOOLCHAIN</tt> to
+<tt>1.100.1</tt> instead.
+
+The setting covers every gem of the app, the ones from other projects too.
+Leave it out where no precompiled gem is for your system or your Ruby.
+
+<tt>bundle install</tt> installs what your Gemfile lists. If it doesn't list
+ferro-image yet, run <tt>bundle add ferro-image</tt> in its place, with
++RUSTUP_TOOLCHAIN+ set the same way.
+
+Without Bundler, <tt>--platform=ruby</tt> does the same for one install,
+here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
+
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --platform=ruby ferro-image
+
+Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 
 == Usage
 
@@ -195,12 +247,13 @@ the API; the CHANGELOG marks each such change *Breaking*.
 
 == Cargo features
 
-There is nothing to choose at install. Every build has image's default
-features: +rayon+, which lets image use more than one thread, and every
-format that +default-formats+ lists. A choice at one gem's install would
-change the names of the symbols that every gem built on this library imports.
-The +avif-native+ feature, which reads AVIF with the dav1d C library, +nasm+,
-which builds the AVIF encoder's assembly, and +serde+ are not built in.
+There is nothing to choose at install. Every build has +rayon+, which lets
+image use more than one thread, and every format that image's
++default-formats+ lists but +avif+, which writes AVIF. A choice at one
+gem's install would change the names of the symbols that every gem built on
+this library imports. The +avif-native+ feature, which reads AVIF with the
+dav1d C library, +nasm+, which builds rav1e's assembly, and +serde+ are not
+built in either.
 
 == Documentation
 
@@ -327,6 +380,10 @@ ferro-image's code is under the MIT license or the Apache License
 texts, with the texts of the licenses of its other files: this README and the CHANGELOG are CC-BY-4.0, the code
 examples in this README are MIT-0, so you can paste them with no notice,
 and the lockfile is CC0-1.0.
+
+A precompiled gem also carries, in +LICENSES+, the text of each license that
+the crates it links need, and lists those crates, their copyright notices,
+and their NOTICE and PATENTS files in <tt>LICENSE-DEPENDENCIES.md</tt>.
 
 When you install from source, Cargo downloads the crates the extension
 is built from, each under its license, and the build links image, and

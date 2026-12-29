@@ -25,13 +25,8 @@ exclude = [
   "ext/ferro_cfg_if_dylib",
   "ext/ferro_crossbeam_utils_dylib",
   "ext/ferro_either_dylib",
-  "ext/ferro_libc_dylib",
-  "ext/ferro_log_dylib",
-  "ext/ferro_memchr_dylib",
   "ext/ferro_num_traits_dylib",
   "ext/ferro_smallvec_dylib",
-  "ext/ferro_stable_deref_trait_dylib",
-  "ext/ferro_thiserror_dylib",
 ]
 resolver = "2"
 

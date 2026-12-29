@@ -25,15 +25,6 @@ class TestGem < Minitest::Test
     assert_equal LOCKED, SPEC.metadata.fetch("image_version")
   end
 
-  # The union of the features that the crates in Ferro's gems ask of image
-  # on Linux, macOS, and Windows is image's default set
-  # (gems/image/docs/contributors/design.md, "image's features").
-  def test_the_library_builds_image_with_its_default_features
-    manifest = File.read(File.join(ROOT, "ext", "ferro_image_dylib", "Cargo.toml"))
-
-    assert_includes manifest.lines, %(image = "=#{LOCKED}"\n)
-  end
-
   def test_the_readme_names_that_image
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "image #{LOCKED}"
   end
@@ -46,7 +37,7 @@ class TestGem < Minitest::Test
       [name, File.read(File.join(ROOT, "..", short, "lib", "ferro", short, "version.rb"))[/VERSION = "([^"]+)"/, 1]]
     end
 
-    assert_equal 15, needs.size
+    assert_equal 10, needs.size
     assert_equal beside, needs
     needs.each do |name, version|
       assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement

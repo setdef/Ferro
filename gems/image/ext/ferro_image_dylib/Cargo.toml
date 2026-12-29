@@ -23,9 +23,8 @@ crate-type = ["dylib"]
 test = false
 doctest = false
 
-# image with its default features, rayon and every format that
-# default-formats lists: the union of what the crates in Ferro's gems ask of
-# it on Linux, macOS, and Windows. Cargo hashes a crate's features into the
+# Every feature that image's default features turn on but avif, which
+# brings in rav1e, an AV1 encoder. Cargo hashes a crate's features into the
 # names of its symbols, so a gem that uses this library builds image with
 # these (gems/image/docs/contributors/design.md, "image's features").
 #
@@ -33,18 +32,15 @@ doctest = false
 # library, through the library crate that extconf.rb, and the Rakefile in the
 # repository, copy from that gem into ext/.
 [dependencies]
-image = "=0.25.10"
+image = { version = "=0.25.10", default-features = false, features = [
+  "rayon", "bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "tga", "tiff", "webp",
+] }
 ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
 ferro_cfg_if_dylib = { path = "../ferro_cfg_if_dylib" }
 ferro_crossbeam_utils_dylib = { path = "../ferro_crossbeam_utils_dylib" }
 ferro_either_dylib = { path = "../ferro_either_dylib" }
-ferro_libc_dylib = { path = "../ferro_libc_dylib" }
-ferro_log_dylib = { path = "../ferro_log_dylib" }
-ferro_memchr_dylib = { path = "../ferro_memchr_dylib" }
 ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
 ferro_smallvec_dylib = { path = "../ferro_smallvec_dylib" }
-ferro_stable_deref_trait_dylib = { path = "../ferro_stable_deref_trait_dylib" }
-ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib" }
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

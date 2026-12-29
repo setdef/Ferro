@@ -64,20 +64,20 @@ class TestSharing < Minitest::Test
     in_child(script, env: { "PATH" => ImageSuite.path_without_native })
   end
 
-  # Each format image 0.25.10 can write with its default features
-  # (src/io/format.rs, ImageFormat::writing_enabled), in ImageFormat::all's
-  # order.
-  WRITTEN = %w[Gif Ico Jpeg Png Bmp Tiff Tga Pnm Farbfeld Avif WebP OpenExr Qoi Hdr].freeze
+  # Each format image 0.25.10 can write with the features the library is
+  # built with (src/io/format.rs, ImageFormat::writing_enabled), in
+  # ImageFormat::all's order: every one that its default features write but
+  # AVIF.
+  WRITTEN = %w[Gif Ico Jpeg Png Bmp Tiff Tga Pnm Farbfeld WebP OpenExr Qoi Hdr].freeze
 
   # As it loads, it writes an image in each format, reads each back, and
   # reads a DDS image, with code it imports from the shared libraries by
-  # name. image reads no AVIF without its avif-native feature, which no
-  # default turns on.
-  def test_the_extension_reads_and_writes_every_format_of_image_s_default_features_on_ferro_image_s_copy
+  # name.
+  def test_the_extension_reads_and_writes_every_format_of_the_library_s_features_on_ferro_image_s_copy
     printed, errors, status = load_in_child("ferro/image", TestSharing.extension)
 
     assert_predicate status, :success?, errors
-    assert_equal "wrote #{WRITTEN.join(',')}; read #{(WRITTEN - ['Avif']).join(',')}; dds 4x4", printed
+    assert_equal "wrote #{WRITTEN.join(',')}; read #{WRITTEN.join(',')}; dds 4x4", printed
   end
 
   # ferro-rb_sys puts rb-sys and std in the process, and not image.

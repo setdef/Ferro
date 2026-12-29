@@ -55,6 +55,16 @@ class TestLinking < Minitest::Test
     assert_equal [ImageSuite.dylib], Dir.children(NATIVE).grep(/\A(?:lib)?(?:std-\h+|ferro_\w+_dylib)\./)
   end
 
+  # image's library is built without image's avif feature, so it holds no
+  # AV1 encoder (gems/image/docs/contributors/design.md, "image's
+  # features"). The library keeps its symbols, which name each crate in it.
+  def test_image_s_library_holds_no_av1_encoder
+    library = File.binread(File.join(NATIVE, ImageSuite.dylib))
+
+    assert_includes library, "png"
+    assert_equal 0, library.scan("rav1e").size, "rav1e is in image's library"
+  end
+
   # The extension reaches Ruby through magnus, whose code it imports from
   # ferro-magnus's library, by that library's file name
   # (gems/image/docs/contributors/design.md, "Reaching Ruby").

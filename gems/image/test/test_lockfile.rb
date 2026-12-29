@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "json"
 
 # An extension built against another gem's shared library imports its
 # symbols by names that Cargo's hash of the crate's build makes, which takes
@@ -30,13 +31,8 @@ class TestLockfile < Minitest::Test
     "cfg_if" => "cfg-if",
     "crossbeam_utils" => "crossbeam-utils",
     "either" => "either",
-    "libc" => "libc",
-    "log" => "log",
-    "memchr" => "memchr",
     "num_traits" => "num-traits",
     "smallvec" => "smallvec",
-    "stable_deref_trait" => "stable_deref_trait",
-    "thiserror" => "thiserror",
   }.freeze
 
   # A [[package]] block of a lockfile: its name, its version, and its
@@ -86,12 +82,33 @@ class TestLockfile < Minitest::Test
     output.lines(chomp: true).grep_v(/\A(?:\[|\z)/).map { |line| line.delete_suffix(" (*)").sub(%r{ \((?:/|[A-Z]:)[^)]*\)}, "") }.uniq.sort
   end
 
+  # image's features as its release declares them, each with what it turns on.
+  def self.declared_features
+    output, errors, status = Open3.capture3(ImageSuite::UNBUNDLED, *%w[cargo metadata --offline --locked --format-version 1], chdir: ROOT)
+    raise "cargo metadata failed in #{ROOT}:\n#{errors}" unless status.success?
+
+    JSON.parse(output).fetch("packages").find { |package| package["name"] == "image" }.fetch("features")
+  end
+
+  DECLARED = declared_features
+
+  # The features this gem builds image with.
+  BUILT = features_below(ROOT, "image").grep(/\Aimage v/).first.split("|").last.split(",").freeze
+
   # Each library's crate, as its own gem builds it and as this one does.
   # Asked as the file loads, not inside a test: Cargo waits for its package
   # cache, which another build may hold past the test watchdog's limit.
   FEATURES = CRATES.to_h do |gem, name|
     [name, [features_below(File.expand_path("../#{gem}", ROOT), name), features_below(ROOT, name)]]
   end.freeze
+
+  # Every feature that image's default features turn on, but avif
+  # (gems/image/docs/contributors/design.md, "image's features").
+  def test_the_library_builds_image_with_every_default_feature_but_avif
+    defaults = DECLARED.fetch("default") + DECLARED.fetch("default-formats")
+
+    assert_equal (defaults - %w[default-formats avif]).sort, BUILT.sort
+  end
 
   def test_each_library_s_crate_and_those_below_it_build_as_its_gem_builds_them
     FEATURES.each do |name, (theirs, ours)|

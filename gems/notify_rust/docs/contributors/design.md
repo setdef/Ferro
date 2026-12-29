@@ -77,15 +77,13 @@ notify-rust, the crates that only its program uses, such as zbus and
 mac-notification-sys, and `image`.
 
 - **`image` stays inside the extension,** on Linux, the one system whose
-  notify-rust uses it, with the crates only it uses. ferro-image's library
-  holds rav1e, an AV1 encoder that notify-rust never calls, until it is built
-  without `image`'s `avif` feature, and has no precompiled gem until then
-  ([#607](https://github.com/setdef/Ferro/issues/607)). A gem has a
-  precompiled gem for a platform only where every gem it requires has one,
-  and a gemspec has one list of dependencies for every system, so on
-  ferro-image as it is, ferro-notify_rust could ship none for macOS or
-  Windows either. `test/test_image_formats.rb` holds what each format opens
-  as, whichever copy the extension uses.
+  notify-rust uses it, with the crates only it uses, until ferro-notify_rust
+  takes them from ferro-image
+  ([#562](https://github.com/setdef/Ferro/issues/562)). With notify-rust's
+  `images` feature, `image` there has `avif`, so the extension holds rav1e, an
+  AV1 encoder that notify-rust never calls.
+  `test/test_image_formats.rb` holds what each format opens as, whichever
+  copy the extension uses.
 - **The gem requires every gem in every build,** since a gemspec's
   dependencies are fixed when the gem is built. What the extension links
   follows the build: zbus alone brings proc-macro2, rustix, serde,

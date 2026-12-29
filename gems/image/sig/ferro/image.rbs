@@ -13,8 +13,12 @@ module Ferro
   # rustc, the Rust compiler, refuses to build a program from two shared
   # libraries that each contain image. ferro-image carries image 0.25.10 as
   # a shared library, with every format that image's default features
-  # build: `require "ferro/image"` loads it, after the Ferro gems it runs
-  # on.
+  # build but `avif`: `require "ferro/image"` loads it, after the Ferro gems
+  # it runs on.
+  #
+  # The gem can't write AVIF, which image does by default. image writes AVIF
+  # with rav1e, an AV1 encoder under the Alliance for Open Media Patent
+  # License 1.0, which the gem leaves out. The gem's README says why.
   #
   # The gem doesn't bind any item of image yet, so Ruby code can't open an
   # image with it. It is to bind the whole crate.

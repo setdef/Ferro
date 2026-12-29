@@ -2321,7 +2321,7 @@ FERRO_GEMS = [
     short_name: "image",
     name: "ferro-image",
     record_number: 109,
-    precompiled: [],
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     display: false,
     crate: "ext/ferro_image",
     extension: "lib/ferro/image/ferro_image",
@@ -2329,7 +2329,7 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Image",
     platform_sigs: {},
     platform_probe: %(require "ferro/image"; print "any"),
-    needs: %w[std rb_sys bytes magnus bitflags cfg_if crossbeam_utils either libc log memchr num_traits smallvec stable_deref_trait thiserror],
+    needs: %w[std rb_sys bytes magnus bitflags cfg_if crossbeam_utils either num_traits smallvec],
     library_crates: { "ext/ferro_image_dylib" => "ext/ferro_image_dylib" },
     smoke: <<~RUBY),
       require "ferro/image"
