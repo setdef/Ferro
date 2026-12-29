@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.6] - 2026-12-29
+
 ### Changed
 
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's install line shows, since Bundler builds the extension against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
@@ -260,7 +262,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.5...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.6...HEAD
+[0.11.6]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.6
 [0.11.5]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.5
 [0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.4
 [0.11.3]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.3

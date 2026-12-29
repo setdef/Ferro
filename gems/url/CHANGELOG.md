@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-29
+
 ### Changed
 
 - **Breaking:** Requires ferro-std 0.1.0, ferro-rb_sys 0.1.0, ferro-bytes 0.1.0, ferro-magnus 0.1.0, ferro-smallvec 0.1.0, ferro-stable_deref_trait 0.1.0, ferro-zerofrom 0.1.0, ferro-yoke 0.1.0, ferro-zerovec 0.1.0, ferro-tinystr 0.1.0, ferro-litemap 0.1.0, ferro-writeable 0.1.0, ferro-zerotrie 0.1.0, ferro-icu_locale_core 0.1.0, ferro-potential_utf 0.1.0, ferro-utf8_iter 0.1.0, ferro-icu_collections 0.1.0, ferro-icu_provider 0.1.0, ferro-icu_properties_data 0.1.0, ferro-icu_properties 0.1.0, ferro-percent_encoding 0.1.0, ferro-form_urlencoded 0.1.0, and ferro-idna 0.6.0, each at that exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses: Rust's standard library, rb-sys, bytes, magnus, and the crates below url, idna and form_urlencoded among them. So installing with Bundler takes one `git` block that lists ferro-url and these twenty-three gems, a precompiled install takes twenty-four gem files, and `require "ferro/url"` also loads ferro-idna, as the README shows.
@@ -319,7 +321,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.17.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.18.0...HEAD
+[0.18.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.18.0
 [0.17.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.17.1
 [0.17.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.17.0
 [0.16.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.16.0

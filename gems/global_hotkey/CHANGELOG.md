@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
 ### Changed
 
 - **Breaking:** Requires ferro-std 0.1.0, ferro-rb_sys 0.1.0, ferro-bytes 0.1.0, and ferro-magnus 0.1.0, each at that exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses: Rust's standard library, rb-sys, bytes, and magnus. So installing with Bundler takes one `git` block that lists ferro-global_hotkey and these four gems, as the README shows.
@@ -249,7 +251,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.11.4...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.12.0...HEAD
+[0.12.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.12.0
 [0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.4
 [0.11.3]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.3
 [0.11.2]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.2

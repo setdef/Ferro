@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
 ### Added
 
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with idna's shared library beside each. Each installs with the precompiled gems of the twenty gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.
@@ -144,7 +146,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The deprecated `Config` and `Idna`, warning as deprecated constants.
 - `Errors` and `Uts46::ProcessingError` with a subclass per variant. A panic inside idna raises `Errors` instead of ending the process, and the inputs idna panics on raise `ArgumentError` with idna's message.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.5.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.6.0...HEAD
+[0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.5.0
 [0.4.4]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.4.4
 [0.4.3]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.4.3

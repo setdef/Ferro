@@ -12,11 +12,12 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-29
+
 ### Changed
 
 - **Breaking:** Requires ferro-std 0.1.0, ferro-rb_sys 0.1.0, ferro-bytes 0.1.0, and ferro-magnus 0.1.0, each at that exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses: Rust's standard library, rb-sys, bytes, and magnus. So installing with Bundler takes one `git` block that lists ferro-kdl and these four gems, as the README shows, and each precompiled gem installs with the precompiled gems of those four.
 - **Breaking:** Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc, where any rustc from 1.95 on built the gem. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
-
 - **Breaking:** each precompiled gem holds its Ruby 4.1 extension compiled for Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), where it held one for Ruby 4.1.0-preview1 on Linux and macOS and, on Windows, one for Fledge's build of Ruby's master of 2026-12-08 (commit fa7fcd4952). RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, where it offered it to no Ruby from 4.1.0 on. On a prerelease of Ruby 4.1.0 or a build of Ruby's master, `require` raises `LoadError`, which says to install from source with Bundler, as "Installation" in the README shows. On Windows, the extension passes String and Array lengths as 64-bit numbers, so use it only on Outfit's build: a Ruby 4.1 that takes 32-bit lengths, such as one compiled with GCC from Ruby's source, loads it and then reads wrong lengths.
 - Installing the gem with Bundler from its git repository needs `submodules: true` on the Gemfile line, as the README's Gemfile lines show, since Bundler builds ferro-magnus against magnus from a submodule of the repository. Without it, `bundle install` stops, saying the line needs `submodules: true`.
 
@@ -158,7 +159,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `Ferro::Kdl::KdlDocument` binding kdl 6.7.1: `parse`, `parse_v2`, and `from_str` read a KDL version 2 document, `to_s` prints it with the comments, spacing, and number formats it was read with, and `debug`, `==`, `eql?`, `hash`, `dup`, and `clone` follow the crate's impls. Parsing and printing run with Ruby's global VM lock released. The rest of the crate (the document's nodes, `KdlNode`, `KdlEntry`, `KdlIdentifier`, `KdlValue`, the formatting types, `serde`, `v1`, and `v1-fallback`) is not bound yet.
 - `KdlError`, an exception with the text and the `KdlDiagnostic` of each fault, and `KdlDiagnostic`, a `Data` value with the crate's fields. A diagnostic's `span` is a Range of byte offsets that `String#byteslice` reads, and its `severity` is a Symbol. A panic inside kdl raises `Ferro::Kdl::Error` instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.6.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.7.0...HEAD
+[0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.7.0
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.5.0
 [0.4.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.4.0

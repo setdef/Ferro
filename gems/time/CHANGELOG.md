@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-29
+
 ### Changed
 
 - Requires ferro-std 0.1.0, ferro-rb_sys 0.1.0, ferro-bytes 0.1.0, ferro-magnus 0.1.0, ferro-unicode_ident 0.1.0, ferro-proc_macro2 0.1.0, and ferro-libc 0.1.0, each at that exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses.
@@ -229,7 +231,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UtcOffset.current_local_offset`, `.local_offset_at`, `OffsetDateTime.now_local`, and `Util` with `refresh_tz`.
 - `Error` with a class for each of time's error types and variants, and time's messages. Inputs time panics on raise `RangeError` with time's message instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.6.3...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.7.0...HEAD
+[0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.0
 [0.6.3]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.3
 [0.6.2]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.2
 [0.6.1]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.1

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-29
+
 ### Fixed
 
 - On a Ruby whose ABI a precompiled gem lacks an extension for, the `LoadError` that `require` raises says to install from source with Bundler, and gives the address of the README that shows how. It said to run `gem install ferro-usage_lib --platform ruby` or to add `force_ruby_platform: true` to the Gemfile. The gem is not on RubyGems.org, so that `gem install` doesn't find it.
@@ -271,7 +273,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.12.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.13.0...HEAD
+[0.13.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.13.0
 [0.12.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.12.0
 [0.11.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.11.0
 [0.10.4]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.10.4

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.10] - 2026-12-29
+
 ### Fixed
 
 - A copy the gem makes of your data raises `NoMemoryError` when memory runs out, as Ruby's own copies do, where it ended the process: the texts and paths you give a dialog, the labels of custom buttons, the bytes of `FileHandle#write`, and the Strings and Arrays the gem answers, `debug` texts included. `FileHandle#write` makes one copy of its bytes where it made three.
@@ -205,7 +207,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs release Ruby's global VM lock while open. Calls rfd would panic on raise `ArgumentError` or `Ferro::Rfd::Error` instead: a NUL byte in a filter, a window handle the platform cannot use, and on macOS a dialog off the main thread without a running app; any other panic inside rfd raises `Ferro::Rfd::Error`.
 - On Linux, rfd's XDG desktop portal backend (rfd's default); its GTK backend and Windows' `common-controls-v6` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.7.9...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.7.10...HEAD
+[0.7.10]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.10
 [0.7.9]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.9
 [0.7.8]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.8
 [0.7.7]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.7
