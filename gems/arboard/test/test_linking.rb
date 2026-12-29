@@ -14,6 +14,12 @@ require "test_helper"
 class TestLinking < Minitest::Test
   include ClipboardSuite
 
+  # rb-sys's library has something to import only for a Ruby newer than
+  # 4.0, where rb-sys compiles C versions of Ruby's inline functions, which
+  # an older Ruby has in Rust, inlined into the extension
+  # (gems/rb_sys/docs/contributors/design.md, "rb-sys's C fallbacks").
+  RB_SYS_FALLBACKS = (Gem::Version.new(RUBY_VERSION[/\A\d+\.\d+/]) > Gem::Version.new("4.0")) ? %w[rb_sys] : []
+
   # The libraries the extension records, by crate, of those whose code it
   # calls. macOS's linker records each library the code refers to. Linux's
   # and Windows' record one only for a symbol imported from it, and the other
@@ -38,9 +44,9 @@ class TestLinking < Minitest::Test
       rb_sys
     ]
   when /mingw/
-    %w[log magnus rb_sys]
+    %w[log magnus] + RB_SYS_FALLBACKS
   else
-    %w[log magnus parking_lot percent_encoding rb_sys x11rb]
+    %w[log magnus parking_lot percent_encoding x11rb] + RB_SYS_FALLBACKS
   end.freeze
 
   private def extension

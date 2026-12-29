@@ -78,9 +78,10 @@ class TestLockfile < Minitest::Test
   end
 
   # What Cargo's tree prints in +dir+ for +arguments+, a line for each
-  # crate, less the paths.
+  # crate, less the paths. The lines are compared, so they take no color,
+  # which CARGO_TERM_COLOR asks for in CI.
   def self.tree(dir, *arguments)
-    command = ["cargo", "tree", "--offline", "--locked", "--prefix", "none", "-f", "{p}|{f}", *arguments]
+    command = ["cargo", "tree", "--color", "never", "--offline", "--locked", "--prefix", "none", "-f", "{p}|{f}", *arguments]
     output, errors, status = Open3.capture3(ClipboardSuite::UNBUNDLED, *command, chdir: dir)
     raise "cargo tree failed in #{dir}:\n#{errors}" unless status.success?
 

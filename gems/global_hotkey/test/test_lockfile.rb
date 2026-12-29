@@ -74,11 +74,12 @@ class TestLockfile < Minitest::Test
   # The crate +name+ and each crate below it that the workspace in +dir+
   # builds for +target+, each with the features it builds them with, as
   # Cargo's tree lists them, less the paths; nothing where the workspace
-  # builds no such crate for +target+.
+  # builds no such crate for +target+. The lines are compared, so they take
+  # no color, which CARGO_TERM_COLOR asks for in CI.
   def self.features_below(dir, name, target)
     versions = File.read(File.join(dir, "Cargo.lock")).scan(/^name = "#{name}"\nversion = "([^"]+)"$/).flatten
     version = versions.max_by { |each| Gem::Version.new(each) }
-    command = %W[cargo tree --offline --locked -p #{name}@#{version} -e normal,build --prefix none -f {p}|{f} --target #{target}]
+    command = %W[cargo tree --color never --offline --locked -p #{name}@#{version} -e normal,build --prefix none -f {p}|{f} --target #{target}]
     output, errors, status = Open3.capture3(HotkeySuite::UNBUNDLED, *command, chdir: dir)
     raise "cargo tree failed in #{dir}:\n#{errors}" unless status.success?
 
