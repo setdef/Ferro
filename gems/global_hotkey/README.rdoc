@@ -218,16 +218,29 @@ collection, with or without any gem loaded. Ruby bug
 
 == Installation
 
-ferro-global_hotkey is not on RubyGems.org, so
-<tt>gem install ferro-global_hotkey</tt> does not find it. Install it in
-one of two ways: from source with Bundler, or as precompiled gems from
-their releases on GitHub.
+  gem install ferro-global_hotkey
 
-=== From source, with Bundler
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc that Ruby 4.0 includes
+can't build the gem's reference, so without the option the command ends with
+an error, though the gem is installed:
 
-Bundler installs ferro-global_hotkey from its release tag on GitHub, and
-the twenty gems it runs on from the same tag, which holds the releases of
-them that release was made with.
+  gem install --no-document ferro-global_hotkey
+
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it:
+
+  bundle add ferro-global_hotkey
+
+The twenty other Ferro gems that ferro-global_hotkey requires come with it.
+On a system and Ruby that "Compatibility" lists for the precompiled gem, you
+need nothing else: no Rust, and no compiler. Anywhere else, the same
+commands compile the gem, so follow "Install from source" first.
+
+On Windows with a Ruby 4.1 that isn't Outfit's build, install from source
+too. RubyGems and Bundler take the precompiled gem there, which loads and
+then reads wrong String and Array lengths ("Compatibility" says why).
+
+=== Install from source
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
@@ -243,188 +256,27 @@ Then, on Windows on x64, download
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
 unpack it, and put its +bin+ folder on +PATH+.
 
-Add this to your Gemfile:
+Then have Bundler compile the gems of your app in place of taking
+precompiled ones, and install, in bash or zsh:
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  git "https://github.com/setdef/Ferro", tag: "ferro-global_hotkey/v0.12.1",
-    glob: "gems/{bitflags,block2,bytes,crossbeam_channel,crossbeam_utils,dispatch2,global_hotkey,libc,magnus,objc2,objc2_app_kit,objc2_core_foundation,objc2_core_graphics,objc2_foundation,objc2_uniform_type_identifiers,once_cell,rb_sys,rustix,std,thiserror,x11rb}/*.gemspec", submodules: true do
-    gem "ferro-bitflags"
-    gem "ferro-block2"
-    gem "ferro-bytes"
-    gem "ferro-crossbeam_channel"
-    gem "ferro-crossbeam_utils"
-    gem "ferro-dispatch2"
-    gem "ferro-global_hotkey"
-    gem "ferro-libc"
-    gem "ferro-magnus"
-    gem "ferro-objc2"
-    gem "ferro-objc2_app_kit"
-    gem "ferro-objc2_core_foundation"
-    gem "ferro-objc2_core_graphics"
-    gem "ferro-objc2_foundation"
-    gem "ferro-objc2_uniform_type_identifiers"
-    gem "ferro-once_cell"
-    gem "ferro-rb_sys"
-    gem "ferro-rustix"
-    gem "ferro-std"
-    gem "ferro-thiserror"
-    gem "ferro-x11rb"
-  end
-
---
-SPDX-SnippetEnd
-++
-
-Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
-
+  bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
 Or in PowerShell, on x64:
 
+  bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
   bundle install
 
-Bundler checks out the tag and compiles each gem's Rust extension with
-<tt>cargo --locked</tt>, so the build uses the exact crate versions in
-each gem's <tt>Cargo.lock</tt>. It builds the other twenty gems before
-ferro-global_hotkey, which compiles against the copies of the crates that
-their gems carry. The +tag+ is the release to install. The repository
-holds several gems, and Bundler looks for a gemspec no more than one
-folder down, so +glob+ gives the path to each gemspec.
+The setting covers every gem of the app, the ones from other projects too.
+Leave it out where no precompiled gem is for your system or your Ruby.
 
-Keep the twenty-one gems in one +git+ block. Given two of them on +gem+ lines of
-their own, with the same repository and tag, Bundler 4.1.2 compiles the
-extension of only one, and the other raises +LoadError+ when it loads.
+Without Bundler, <tt>--platform=ruby</tt> does the same for one install,
+here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
 
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules, which hold the {magnus}[https://github.com/matsadler/magnus],
-a Rust library for writing Ruby extensions, that ferro-magnus's build
-changes and compiles. Without it, <tt>bundle install</tt> stops, saying
-the Gemfile line needs <tt>submodules: true</tt>.
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --platform=ruby ferro-global_hotkey
 
-Each gem's release page on
-{GitHub}[https://github.com/setdef/Ferro/releases] also carries the gem
-file, and a <tt>SHA256SUMS</tt> file that lists its SHA-256. To install
-from files, download <tt>SHA256SUMS</tt> and the gem file of
-ferro-global_hotkey, print the gem file's SHA-256, and check that it
-matches the gem file's line in <tt>SHA256SUMS</tt>:
-
-  shasum -a 256 ferro-global_hotkey-0.12.1.gem
-
-On Windows, in PowerShell, which prints the hash in capital letters:
-
-  Get-FileHash ferro-global_hotkey-0.12.1.gem
-
-Then print the gems it depends on, each with its version:
-
-  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-global_hotkey-0.12.1.gem
-
-Download the gem file of each Ferro gem it names, at that version, into
-the same folder, and check each against the <tt>SHA256SUMS</tt> of its
-release the same way. Then, in that folder and with
-<tt>RUSTUP_TOOLCHAIN</tt> set as for Bundler, run <tt>gem install</tt> on
-the file, which compiles each gem from source:
-
-  gem install ./ferro-global_hotkey-0.12.1.gem
-
-On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0
-includes fails while <tt>gem install</tt> builds the gem's reference, so
-the install ends with an error. "Ruby 4.0 and macOS", under
-Documentation, says how to build the reference there:
-
-  gem install --no-document ./ferro-global_hotkey-0.12.1.gem
-
-=== Precompiled gems
-
-A precompiled gem installs on the Rubies that the Compatibility section
-of this README lists. It depends on the precompiled gems of the twenty
-gems it runs on, for the same system, each at one exact version. Ferro's
-gems are not on RubyGems.org, so you download each gem's file from that
-gem's release page on GitHub, twenty-one files in all, into one folder.
-
-The
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.12.1]
-of ferro-global_hotkey on GitHub has a gem file for each system, and a
-<tt>SHA256SUMS</tt> file that lists the SHA-256 of each:
-
-  System                       Gem file
-  Linux on x86_64, with glibc  ferro-global_hotkey-0.12.1-x86_64-linux-gnu.gem
-  Linux on arm64, with glibc   ferro-global_hotkey-0.12.1-aarch64-linux-gnu.gem
-  macOS on arm64               ferro-global_hotkey-0.12.1-arm64-darwin.gem
-  Windows on x64               ferro-global_hotkey-0.12.1-x64-mingw-ucrt.gem
-  Windows on arm64             ferro-global_hotkey-0.12.1-aarch64-mingw-ucrt.gem
-
-Download the gem file for your system and <tt>SHA256SUMS</tt>, and check
-that the SHA-256 this prints matches the gem file's line in
-<tt>SHA256SUMS</tt>. On Linux, here on x86_64 with glibc:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  sha256sum ferro-global_hotkey-0.12.1-x86_64-linux-gnu.gem
-
-On macOS:
-
-  shasum -a 256 ferro-global_hotkey-0.12.1-arm64-darwin.gem
-
-On Windows, in PowerShell or <tt>cmd.exe</tt>:
-
-  certutil -hashfile ferro-global_hotkey-0.12.1-x64-mingw-ucrt.gem SHA256
-
-Then print the gems it depends on, each with its version, in bash, zsh,
-or PowerShell, here for Linux on x86_64 with glibc:
-
-  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-global_hotkey-0.12.1-x86_64-linux-gnu.gem
-
---
-SPDX-SnippetEnd
-++
-
-It prints twenty lines, one for each gem: its name and, in parentheses,
-its version. Download each one's gem file of that version for the same
-system into the same folder, from that gem's release on the
-{releases page}[https://github.com/setdef/Ferro/releases],
-and check each against the <tt>SHA256SUMS</tt> of its release the same
-way. Then, in that folder, install ferro-global_hotkey's file. With
-<tt>--local</tt>, RubyGems installs the gems it depends on from the
-folder too, without asking RubyGems.org:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  gem install --local ./ferro-global_hotkey-0.12.1-x86_64-linux-gnu.gem
-
---
-SPDX-SnippetEnd
-++
-
-In an app that uses Bundler, put every file in the app's
-<tt>vendor/cache</tt> folder instead, add ferro-global_hotkey to the
-Gemfile, and run <tt>bundle install --local</tt>, which installs them from
-that folder without asking RubyGems.org:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  gem "ferro-global_hotkey"
-
---
-SPDX-SnippetEnd
-++
+Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 
 === Require it
 
@@ -717,10 +569,13 @@ translation.
 
 === Upgrading
 
-Read CHANGELOG.md for what changed, then change the +tag+ in your
-Gemfile and run <tt>bundle install</tt>. The gem's version follows its
-Ruby API, not the crate's version. Before 1.0.0, a minor release can
-break the API, and the CHANGELOG marks each such change *Breaking*.
+Read CHANGELOG.md for what changed, then run
+<tt>bundle update ferro-global_hotkey</tt>, with the name of each other
+Ferro gem in your Gemfile after it, since they move together. If you install
+from source, install the rustc that the release's Compatibility section
+lists first. The gem's version follows its Ruby API, not the crate's
+version. Before 1.0.0, a minor release can break the API, and the CHANGELOG
+marks each such change *Breaking*.
 
 == Documentation
 

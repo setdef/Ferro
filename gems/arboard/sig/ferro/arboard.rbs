@@ -405,11 +405,10 @@ module Ferro
     #     bundle config set --local build.ferro-arboard "--features=wayland-data-control"
     #
     # Bundler compiles an installed gem once, so after you change that
-    # setting, run `bundle pristine ferro-arboard`. ferro-arboard is not on
-    # RubyGems.org, so with RubyGems alone, run `gem install` on the `.gem`
-    # file of a [release](https://github.com/setdef/Ferro/releases), with
-    # `--features=wayland-data-control` after `--`, as the gem's README
-    # shows under "Choosing Wayland support on Linux". A feature the gem does
+    # setting, run `bundle pristine ferro-arboard`. A precompiled gem has
+    # the default build and ignores the setting. The gem's README shows how
+    # to install from source, and the command for RubyGems alone, under
+    # "Choosing Wayland support on Linux". A feature the gem does
     # not offer fails the install. Mirrors the crate's features
     # ([Cargo.toml:32-45](https://docs.rs/crate/arboard/3.7.0/source/Cargo.toml#32-45)),
     # which a Rust program chooses in its `Cargo.toml`, and its choice

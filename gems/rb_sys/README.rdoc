@@ -110,15 +110,31 @@ collection, with or without any gem loaded. Ruby bug
 
 == Installation
 
-ferro-rb_sys is not on RubyGems.org, so <tt>gem install ferro-rb_sys</tt>
-does not find it. Install it in one of two ways: from source with
-Bundler, or as a precompiled gem from its release on GitHub.
+  gem install ferro-rb_sys
 
-=== From source, with Bundler
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc that Ruby 4.0 includes
+can't build the gem's reference, so without the option the command ends with
+an error, though the gem is installed:
 
-Bundler installs ferro-rb_sys from its release tag on GitHub, and the
-ferro-std it runs on from the same tag, which holds the ferro-std that
-release was made with.
+  gem install --no-document ferro-rb_sys
+
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it:
+
+  bundle add ferro-rb_sys
+
+The one other Ferro gem that ferro-rb_sys requires comes with it. On a
+system and Ruby that "Compatibility" lists for the precompiled gem, you need
+nothing else: no Rust, and no compiler. Anywhere else, the same commands
+compile the gem, so follow "Install from source" first. A Ferro gem that
+uses ferro-rb_sys installs it too, so install it yourself only for an
+extension of your own.
+
+On Windows with a Ruby 4.1 that isn't Outfit's build, install from source
+too. RubyGems and Bundler take the precompiled gem there, which loads and
+then reads wrong String and Array lengths ("Compatibility" says why).
+
+=== Install from source
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
@@ -134,128 +150,27 @@ from llvm-mingw's
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
 unpack it, and put its +bin+ folder on +PATH+.
 
-Add this to your Gemfile:
+Then have Bundler compile the gems of your app in place of taking
+precompiled ones, and install, in bash or zsh:
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  git "https://github.com/setdef/Ferro", tag: "ferro-rb_sys/v0.1.1",
-    glob: "gems/{rb_sys,std}/*.gemspec" do
-    gem "ferro-rb_sys"
-    gem "ferro-std"
-  end
-
---
-SPDX-SnippetEnd
-++
-
-Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
-
+  bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
 Or in PowerShell:
 
+  bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
   bundle install
 
-Bundler checks out the tag and compiles each gem's Rust extension with
-<tt>cargo --locked</tt>, so the build uses the exact crate versions in
-each gem's <tt>Cargo.lock</tt>. It builds ferro-std first, and
-ferro-rb_sys's build then checks for the rustc ferro-std builds with,
-and builds for ferro-std's target, so the two gems' libraries can link.
-The build puts rb-sys's shared library in the gem's folder, beside the
-extension. The +tag+ is the release to install. The repository holds
-several gems, and Bundler looks for a gemspec no more than one folder
-down, so +glob+ gives the path to both gemspecs.
+The setting covers every gem of the app, the ones from other projects too.
+Leave it out where no precompiled gem is for your system or your Ruby.
 
-Keep the two gems in one +git+ block. Given each gem on a +gem+ line of
-its own, with the same repository and tag, Bundler 4.1.2 compiles the
-extension of only one of them, and the other raises +LoadError+ when it
-loads.
+Without Bundler, <tt>--platform=ruby</tt> does the same for one install,
+here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
 
-=== A precompiled gem
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --platform=ruby ferro-rb_sys
 
-A precompiled gem installs on the Rubies that the Compatibility section
-of this README lists. It depends on ferro-std's precompiled gem for the
-same system, at one exact version, so you download two files into one
-folder.
-
-Download ferro-rb_sys's file for your system and <tt>SHA256SUMS</tt>
-from the
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-rb_sys/v0.1.1]
-on GitHub, and check that the SHA-256 this prints matches the gem file's
-line in <tt>SHA256SUMS</tt>. On Linux on x86_64:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  sha256sum ferro-rb_sys-0.1.1-x86_64-linux-gnu.gem
-
-On Linux on arm64:
-
-  sha256sum ferro-rb_sys-0.1.1-aarch64-linux-gnu.gem
-
-On macOS:
-
-  shasum -a 256 ferro-rb_sys-0.1.1-arm64-darwin.gem
-
-On Windows, in PowerShell or <tt>cmd.exe</tt>:
-
-  certutil -hashfile ferro-rb_sys-0.1.1-x64-mingw-ucrt.gem SHA256
-
-Then print the version of ferro-std it depends on, in bash, zsh, or
-PowerShell, here for Linux on x86_64:
-
-  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-rb_sys-0.1.1-x86_64-linux-gnu.gem
-
---
-SPDX-SnippetEnd
-++
-
-It prints one line: +ferro-std+ and, in parentheses, the version.
-Download ferro-std's precompiled gem of that version for the same system
-into the same folder, from that release of ferro-std on the
-{releases page}[https://github.com/setdef/Ferro/releases], and check its
-SHA-256 as "A precompiled gem" in
-{ferro-std's README}[https://github.com/setdef/Ferro/tree/trunk/gems/std]
-says. Then, in that folder, install ferro-rb_sys's file. With
-<tt>--local</tt>, RubyGems installs the ferro-std it depends on from the
-folder too, without asking RubyGems.org:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  gem install --local ./ferro-rb_sys-0.1.1-x86_64-linux-gnu.gem
-
---
-SPDX-SnippetEnd
-++
-
-In an app that uses Bundler, put both files in the app's
-<tt>vendor/cache</tt> folder instead, add ferro-rb_sys to the Gemfile,
-and run <tt>bundle install --local</tt>, which installs both from that
-folder without asking RubyGems.org:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  gem "ferro-rb_sys"
-
---
-SPDX-SnippetEnd
-++
+Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 
 == Usage
 
@@ -287,12 +202,13 @@ specified module could not be found."
 
 A release of rb-sys, or of Rust, brings a release of ferro-rb_sys, and of
 every Ferro gem that uses it, since each requires the others at exact
-versions. Read CHANGELOG.md for what changed, then change the +tag+ in
-your Gemfile, install the rustc that release's
-Compatibility section lists, and run <tt>bundle install</tt>. The gem's
-version follows its Ruby API, not rb-sys's version. Before 1.0.0, a minor
-release can break the API; the CHANGELOG marks each such change
-*Breaking*.
+versions. Read CHANGELOG.md for what changed, then run
+<tt>bundle update ferro-rb_sys</tt>, with the name of each other Ferro gem
+in your Gemfile after it, since they move together. If you install from
+source, install the rustc that the release's Compatibility section lists
+first. The gem's version follows its Ruby API, not rb-sys's version. Before
+1.0.0, a minor release can break the API; the CHANGELOG marks each such
+change *Breaking*.
 
 == Documentation
 

@@ -69,20 +69,48 @@ library are in the process.
 
 == Compatibility
 
-ferro-proc_macro2 needs Ruby 4.0 or newer, on Linux, macOS, and Windows on
-x64. It installs from source, and this is what the install needs:
+ferro-proc_macro2 needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
+precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
+compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), each
+with proc-macro2's shared library beside it, and installs with the
+precompiled gems of the five gems it requires, for the same system. This is
+what each way of installing needs:
 
-  System          Also needs
-  --------------  ---------------------------------------------------------------
-  Linux, macOS    rustc 1.100.1, and libclang
-  Windows on x64  rustc 1.100.1 for x86_64-pc-windows-gnu, with the standard
-                  library of x86_64-pc-windows-gnullvm; llvm-mingw 20261202;
-                  and libclang
+  Install          Ruby                            Systems                         Also needs
+  ---------------  ------------------------------  ------------------------------  ----------------------------------
+  From source      4.0 or newer                    Linux, macOS                    rustc 1.100.1, libclang
+  From source      4.0 or newer                    Windows on x64                  rustc 1.100.1 for
+                                                                                   x86_64-pc-windows-gnu, with the
+                                                                                   standard library of
+                                                                                   x86_64-pc-windows-gnullvm;
+                                                                                   llvm-mingw 20261202; libclang
+  Precompiled gem  4.0 and 4.1                     Linux on x86_64 or arm64 with   the precompiled gems it requires
+                                                   glibc 2.28 or newer; macOS on
+                                                   arm64
+  Precompiled gem  4.0, and Outfit's build of      Windows on x64 or arm64         the precompiled gems it requires
+                   Ruby 4.1.0 (outfit-rb/builds
+                   1.0.0)
 
-The install stops with an error for any rustc but 1.100.1, before it
-builds anything: every Ferro gem is built with that one release, since a
-Rust library built by one release of rustc can't be used by code another
-release built.
+An install from source stops with an error for any rustc but 1.100.1,
+before it builds anything: every Ferro gem is built with that one
+release, since a Rust library built by one release of rustc can't be
+used by code another release built.
+
+RubyGems offers the precompiled gems that hold an extension, those
+ferro-proc_macro2 requires among them, to Ruby 4.0 and 4.1, and to no Ruby
+from 4.2.0 on. On a Ruby in that range whose ABI the gem has no extension
+for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's master,
+<tt>require "ferro/proc_macro2"</tt> raises +LoadError+, which says to
+install from source. Every other Ruby installs from source.
+
+On Windows, use a precompiled gem's Ruby 4.1 extension only on Outfit's
+build. Another Ruby 4.1 of the same ABI, <tt>4.1.0</tt>, such as one
+compiled with GCC from Ruby's source, loads it without an error, and the
+extension then reads wrong String and Array lengths. Install from source
+there, with Bundler, as "Installation" shows.
+
+On Linux with musl, as on Alpine, no precompiled gem applies. Install
+from source.
 
 libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
 command-line tools on macOS, and LLVM's libclang on Windows. On Windows,
@@ -100,10 +128,31 @@ collection, with or without any gem loaded. Ruby bug
 
 == Installation
 
-ferro-proc_macro2 is not on RubyGems.org, so <tt>gem install ferro-proc_macro2</tt>
-does not find it. Bundler installs it from its release tag on GitHub,
-and the five gems it runs on from the same tag, which holds the releases
-of them that release was made with.
+  gem install ferro-proc_macro2
+
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc that Ruby 4.0 includes
+can't build the gem's reference, so without the option the command ends with
+an error, though the gem is installed:
+
+  gem install --no-document ferro-proc_macro2
+
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it:
+
+  bundle add ferro-proc_macro2
+
+The five other Ferro gems that ferro-proc_macro2 requires come with it. On a
+system and Ruby that "Compatibility" lists for the precompiled gem, you need
+nothing else: no Rust, and no compiler. Anywhere else, the same commands
+compile the gem, so follow "Install from source" first. A Ferro gem that
+uses ferro-proc_macro2 installs it too, so install it yourself only for an
+extension of your own.
+
+On Windows with a Ruby 4.1 that isn't Outfit's build, install from source
+too. RubyGems and Bundler take the precompiled gem there, which loads and
+then reads wrong String and Array lengths ("Compatibility" says why).
+
+=== Install from source
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
@@ -119,57 +168,27 @@ from llvm-mingw's
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
 unpack it, and put its +bin+ folder on +PATH+.
 
-Add this to your Gemfile:
+Then have Bundler compile the gems of your app in place of taking
+precompiled ones, and install, in bash or zsh:
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  git "https://github.com/setdef/Ferro", tag: "ferro-proc_macro2/v0.1.1",
-    glob: "gems/{bytes,magnus,proc_macro2,rb_sys,std,unicode_ident}/*.gemspec", submodules: true do
-    gem "ferro-bytes"
-    gem "ferro-magnus"
-    gem "ferro-proc_macro2"
-    gem "ferro-rb_sys"
-    gem "ferro-std"
-    gem "ferro-unicode_ident"
-  end
-
---
-SPDX-SnippetEnd
-++
-
-Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
-
+  bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
 Or in PowerShell:
 
+  bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
   bundle install
 
-Bundler checks out the tag and compiles each gem's Rust extension with
-<tt>cargo --locked</tt>, so the build uses the exact crate versions in
-each gem's <tt>Cargo.lock</tt>. It builds the other five gems before
-ferro-proc_macro2, whose build then checks for the rustc ferro-std builds
-with, and compiles against the copies of rb-sys, bytes, magnus, and
-unicode-ident that their gems carry, so the libraries can link. The build
-puts the shared library of proc-macro2 in the gem's folder, beside the
-extension. The +tag+ is the release to install. The repository holds
-several gems, and Bundler looks for a gemspec no more than one folder
-down, so +glob+ gives the path to each gemspec.
+The setting covers every gem of the app, the ones from other projects too.
+Leave it out where no precompiled gem is for your system or your Ruby.
 
-Keep the six gems in one +git+ block. Given two of them on +gem+ lines
-of their own, with the same repository and tag, Bundler 4.1.2 compiles
-the extension of only one, and the other raises +LoadError+ when it
-loads.
+Without Bundler, <tt>--platform=ruby</tt> does the same for one install,
+here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
 
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules, which hold the magnus that ferro-magnus's build changes and
-compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
-line needs <tt>submodules: true</tt>.
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --platform=ruby ferro-proc_macro2
+
+Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 
 == Usage
 
@@ -203,12 +222,13 @@ specified module could not be found."
 
 A release of proc-macro2, unicode-ident, magnus, bytes, rb-sys, or Rust
 brings a release of ferro-proc_macro2, and of every Ferro gem that uses it,
-since each requires the others at exact versions. Read CHANGELOG.md for
-what changed, then change the +tag+ in your Gemfile, install the rustc
-that release's Compatibility section lists, and run
-<tt>bundle install</tt>. The gem's version follows its Ruby API, not the
-version of proc-macro2. Before 1.0.0, a minor release can break the
-API; the CHANGELOG marks each such change *Breaking*.
+since each requires the others at exact versions. Read CHANGELOG.md for what
+changed, then run <tt>bundle update ferro-proc_macro2</tt>, with the name of
+each other Ferro gem in your Gemfile after it, since they move together. If
+you install from source, install the rustc that the release's Compatibility
+section lists first. The gem's version follows its Ruby API, not the version
+of proc-macro2. Before 1.0.0, a minor release can break the API; the
+CHANGELOG marks each such change *Breaking*.
 
 == Cargo features
 
@@ -346,6 +366,12 @@ CC0-1.0.
 When you install from source, Cargo downloads the crates the extension is
 built from, each under its license, and the build links proc-macro2 into
 the shared library the gem carries.
+
+A precompiled gem carries proc-macro2's shared library, and lists each
+crate that it and the extension are built from, with its license and
+copyright notices, in <tt>LICENSE-DEPENDENCIES.md</tt>, with
+<tt>LICENSES/Unicode-3.0.txt</tt>. The libraries of the gems it requires
+come with those gems' precompiled gems.
 
 == How ferro-proc_macro2 is made
 

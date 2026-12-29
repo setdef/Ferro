@@ -125,16 +125,31 @@ which says to install from source. Every other Ruby installs from source.
 
 == Installation
 
-ferro-objc2_core_foundation is not on RubyGems.org, so <tt>gem install
-ferro-objc2_core_foundation</tt> does not find it. Install it in one of
-two ways: from source with Bundler, or as precompiled gems from their
-releases on GitHub.
+  gem install ferro-objc2_core_foundation
 
-=== From source, with Bundler
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc that Ruby 4.0 includes
+can't build the gem's reference, so without the option the command ends with
+an error, though the gem is installed:
 
-Bundler installs ferro-objc2_core_foundation from its release tag on GitHub,
-and the nine gems it requires from the same tag, which holds the releases
-of them that release was made with.
+  gem install --no-document ferro-objc2_core_foundation
+
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it:
+
+  bundle add ferro-objc2_core_foundation
+
+The nine other Ferro gems that ferro-objc2_core_foundation requires come
+with it. On a system and Ruby that "Compatibility" lists for the precompiled
+gem, you need nothing else: no Rust, and no compiler. Anywhere else, the
+same commands compile the gem, so follow "Install from source" first. A
+Ferro gem that uses ferro-objc2_core_foundation installs it too, so install
+it yourself only for an extension of your own.
+
+On Windows with a Ruby 4.1 that isn't Outfit's build, install from source
+too. RubyGems and Bundler take the precompiled gem there, which loads and
+then reads wrong String and Array lengths ("Compatibility" says why).
+
+=== Install from source
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
@@ -142,153 +157,30 @@ First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
 On Windows, install the toolchain that ferro-magnus's
 {README}[https://github.com/setdef/Ferro/blob/trunk/gems/magnus/README.rdoc]
-lists instead, for the nine gems.
+lists instead, for the
+gems ferro-objc2_core_foundation requires.
 
-Add this to your Gemfile:
+Then have Bundler compile the gems of your app in place of taking
+precompiled ones, and install, in bash or zsh:
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  git "https://github.com/setdef/Ferro", tag: "ferro-objc2_core_foundation/v0.1.0",
-    glob: "gems/{bitflags,block2,bytes,dispatch2,libc,magnus,objc2,rb_sys,std,objc2_core_foundation}/*.gemspec", submodules: true do
-    gem "ferro-bitflags"
-    gem "ferro-block2"
-    gem "ferro-bytes"
-    gem "ferro-dispatch2"
-    gem "ferro-libc"
-    gem "ferro-magnus"
-    gem "ferro-objc2"
-    gem "ferro-rb_sys"
-    gem "ferro-std"
-    gem "ferro-objc2_core_foundation"
-  end
-
---
-SPDX-SnippetEnd
-++
-
-Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
-
+  bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
 Or in PowerShell:
 
+  bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
   bundle install
 
-Bundler checks out the tag and compiles each gem's Rust extension with
-<tt>cargo --locked</tt>, so the build uses the exact crate versions in
-each gem's <tt>Cargo.lock</tt>. It builds the nine gems before
-ferro-objc2_core_foundation, and on Linux and Windows compiles nothing of
-those whose crates only macOS's Ferro gems use. On macOS,
-ferro-objc2_core_foundation's build then checks for the rustc ferro-std
-builds with, compiles against the copies of rb-sys, bytes, magnus, objc2,
-block2, libc, bitflags, and dispatch2 that the others carry, so the
-libraries can link, and puts the shared library of objc2-core-foundation
-in the gem's folder, beside the extension. The +tag+ is the release to
-install. The repository holds several gems, and Bundler looks for a
-gemspec no more than one folder down, so +glob+ gives the path to each
-gemspec.
+The setting covers every gem of the app, the ones from other projects too.
+Leave it out where no precompiled gem is for your system or your Ruby.
 
-Keep the ten gems in one +git+ block. Given two of them on +gem+ lines
-of their own, with the same repository and tag, Bundler 4.1.2 compiles
-the extension of only one, and the other raises +LoadError+ when it
-loads.
+Without Bundler, <tt>--platform=ruby</tt> does the same for one install,
+here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
 
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules, which hold the magnus that ferro-magnus's build changes and
-compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
-line needs <tt>submodules: true</tt>.
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --platform=ruby ferro-objc2_core_foundation
 
-=== Precompiled gems
-
-A precompiled gem installs on the Rubies that the Compatibility section
-of this README lists. It depends on the precompiled gems of the nine
-gems it requires, for the same system, each at one exact version. Ferro's
-gems are not on RubyGems.org, so you download each gem's file from that
-gem's release page on GitHub, ten files in all, into one folder.
-
-The {release's
-page}[https://github.com/setdef/Ferro/releases/tag/ferro-objc2_core_foundation/v0.1.0]
-of ferro-objc2_core_foundation on GitHub has a gem file for each system,
-and a <tt>SHA256SUMS</tt> file that lists the SHA-256 of each:
-
-  System                       Gem file
-  Linux on x86_64, with glibc  ferro-objc2_core_foundation-0.1.0-x86_64-linux-gnu.gem
-  Linux on arm64, with glibc   ferro-objc2_core_foundation-0.1.0-aarch64-linux-gnu.gem
-  macOS on arm64               ferro-objc2_core_foundation-0.1.0-arm64-darwin.gem
-  Windows on x64               ferro-objc2_core_foundation-0.1.0-x64-mingw-ucrt.gem
-  Windows on arm64             ferro-objc2_core_foundation-0.1.0-aarch64-mingw-ucrt.gem
-
-Download the gem file for your system and <tt>SHA256SUMS</tt>, and check
-that the SHA-256 this prints matches the gem file's line in
-<tt>SHA256SUMS</tt>. On Linux, here on x86_64 with glibc:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  sha256sum ferro-objc2_core_foundation-0.1.0-x86_64-linux-gnu.gem
-
-On macOS:
-
-  shasum -a 256 ferro-objc2_core_foundation-0.1.0-arm64-darwin.gem
-
-On Windows, in PowerShell or <tt>cmd.exe</tt>:
-
-  certutil -hashfile ferro-objc2_core_foundation-0.1.0-x64-mingw-ucrt.gem SHA256
-
-Then print the gems it depends on, each with its version, in bash, zsh,
-or PowerShell, here for macOS on arm64:
-
-  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-objc2_core_foundation-0.1.0-arm64-darwin.gem
-
---
-SPDX-SnippetEnd
-++
-
-It prints nine lines, one for each gem: its name and, in parentheses, its
-version. Download each one's gem file of that version for the same system
-into the same folder, from that gem's release on the {releases
-page}[https://github.com/setdef/Ferro/releases], and check each against
-the <tt>SHA256SUMS</tt> of its release the same way. Then, in that folder,
-install ferro-objc2_core_foundation's file. With <tt>--local</tt>,
-RubyGems installs the gems it depends on from the folder too, without
-asking RubyGems.org:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  gem install --local ./ferro-objc2_core_foundation-0.1.0-arm64-darwin.gem
-
---
-SPDX-SnippetEnd
-++
-
-In an app that uses Bundler, put every file in the app's
-<tt>vendor/cache</tt> folder instead, add ferro-objc2_core_foundation to
-the Gemfile, and run <tt>bundle install --local</tt>, which installs them
-from that folder without asking RubyGems.org:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  gem "ferro-objc2_core_foundation"
-
---
-SPDX-SnippetEnd
-++
+Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 
 == Usage
 
@@ -325,12 +217,13 @@ it with no check of the system.
 
 A release of objc2-core-foundation, magnus, bytes, rb-sys, or Rust brings a
 release of ferro-objc2_core_foundation, and of every Ferro gem that uses it,
-since each requires the others at exact versions. Read CHANGELOG.md for
-what changed, then change the +tag+ in your Gemfile, install the rustc
-that release's Compatibility section lists, and run
-<tt>bundle install</tt>. The gem's version follows its Ruby API, not the
-version of objc2-core-foundation. Before 1.0.0, a minor release can break the
-API; the CHANGELOG marks each such change *Breaking*.
+since each requires the others at exact versions. Read CHANGELOG.md for what
+changed, then run <tt>bundle update ferro-objc2_core_foundation</tt>, with
+the name of each other Ferro gem in your Gemfile after it, since they move
+together. If you install from source, install the rustc that the release's
+Compatibility section lists first. The gem's version follows its Ruby API,
+not the version of objc2-core-foundation. Before 1.0.0, a minor release can
+break the API; the CHANGELOG marks each such change *Breaking*.
 
 == Cargo features
 

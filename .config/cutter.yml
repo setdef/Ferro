@@ -1,7 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v3.1.0/schema/cutter.schema.json
 
-# Each gem, by its tag prefix and CHANGELOG. test/tasks/test_ci_release.rb
-# fails when a gem isn't here.
+# Each gem, by its tag prefix and CHANGELOG.
 packages:
 - prefix: ferro-arboard/
   changelog: gems/arboard/CHANGELOG.md
@@ -160,14 +159,7 @@ packages:
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the
-# release tags and gem files of the READMEs.
+# release tag that ferro-tao's README installs it from.
 version-files:
 - {paths: gems/*/ext/*/needs.yml, before: '{package}: "', after: '"'}
 - {paths: gems/*/README.rdoc, before: '{package}/v', after: '"'}
-- {paths: gems/*/README.rdoc, before: '{package}/v', after: ']'}
-- {paths: gems/*/README.rdoc, before: '{package}-', after: .gem}
-- {paths: gems/*/README.rdoc, before: '{package}-', after: -x86_64-linux-gnu.gem}
-- {paths: gems/*/README.rdoc, before: '{package}-', after: -aarch64-linux-gnu.gem}
-- {paths: gems/*/README.rdoc, before: '{package}-', after: -arm64-darwin.gem}
-- {paths: gems/*/README.rdoc, before: '{package}-', after: -x64-mingw-ucrt.gem}
-- {paths: gems/*/README.rdoc, before: '{package}-', after: -aarch64-mingw-ucrt.gem}

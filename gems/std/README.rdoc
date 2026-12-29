@@ -105,11 +105,28 @@ collection, with or without any gem loaded. Ruby bug
 
 == Installation
 
-ferro-std is not on RubyGems.org, so <tt>gem install ferro-std</tt>
-does not find it. Install it in one of two ways: from source with
-Bundler, or as a precompiled gem from its release on GitHub.
+  gem install ferro-std
 
-=== From source, with Bundler
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc that Ruby 4.0 includes
+can't build the gem's reference, so without the option the command ends with
+an error, though the gem is installed:
+
+  gem install --no-document ferro-std
+
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it:
+
+  bundle add ferro-std
+
+On a system and Ruby that "Compatibility" lists for the precompiled gem, you
+need nothing else: no Rust, and no compiler. Anywhere else, the same
+commands compile the gem, so follow "Install from source" first.
+
+On Windows with a Ruby 4.1 that isn't Outfit's build, install from source
+too. RubyGems and Bundler take the precompiled gem there, which loads and
+then reads wrong String and Array lengths ("Compatibility" says why).
+
+=== Install from source
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
@@ -125,101 +142,27 @@ from llvm-mingw's
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
 unpack it, and put its +bin+ folder on +PATH+.
 
-Add this line to your Gemfile:
+Then have Bundler compile the gems of your app in place of taking
+precompiled ones, and install, in bash or zsh:
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  gem "ferro-std", git: "https://github.com/setdef/Ferro", tag: "ferro-std/v0.1.1",
-    glob: "gems/std/*.gemspec"
-
---
-SPDX-SnippetEnd
-++
-
-Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
-
+  bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
 Or in PowerShell:
 
+  bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
   bundle install
 
-Bundler checks out the tag and compiles the gem's Rust extension with
-<tt>cargo --locked</tt>, so the build uses the exact crate versions in
-the gem's <tt>Cargo.lock</tt>, and copies std's shared library from the
-toolchain into the gem's folder, beside the extension. The +tag+ is the
-release you want. The repository holds several gems, and Bundler looks
-for gemspecs at most one folder down, so the +glob+ points it at this
-gem's folder.
+The setting covers every gem of the app, the ones from other projects too.
+Leave it out where no precompiled gem is for your system or your Ruby.
 
-=== A precompiled gem
+Without Bundler, <tt>--platform=ruby</tt> does the same for one install,
+here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
 
-A precompiled gem installs on the Rubies that the Compatibility section
-of this README lists. Download the file for your system and
-<tt>SHA256SUMS</tt> from the
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.1]
-on GitHub, and check that the SHA-256 this prints matches the gem file's
-line in <tt>SHA256SUMS</tt>. On Linux on x86_64:
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --platform=ruby ferro-std
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  sha256sum ferro-std-0.1.1-x86_64-linux-gnu.gem
-
-On Linux on arm64:
-
-  sha256sum ferro-std-0.1.1-aarch64-linux-gnu.gem
-
-On macOS:
-
-  shasum -a 256 ferro-std-0.1.1-arm64-darwin.gem
-
-On Windows, in PowerShell or <tt>cmd.exe</tt>:
-
-  certutil -hashfile ferro-std-0.1.1-x64-mingw-ucrt.gem SHA256
-
-Then install the file with <tt>gem install</tt>, here for Linux on
-x86_64:
-
-  gem install ./ferro-std-0.1.1-x86_64-linux-gnu.gem
-
-In an app that uses Bundler, put the file in the app's
-<tt>vendor/cache</tt> folder instead, add the gem to the Gemfile, and
-run <tt>bundle install --local</tt>, which installs it from that folder
-without asking RubyGems.org:
-
-  gem "ferro-std"
-
---
-SPDX-SnippetEnd
-++
-
-The release also has the source gem, which
-<tt>gem install</tt> compiles as Bundler does, for a Ruby or a system that
-has no precompiled gem. On Ruby 4.0, install either file with
-<tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while <tt>gem
-install</tt> builds the reference; "Ruby 4.0 and macOS" in the
-Documentation section says why:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  gem install --no-document ./ferro-std-0.1.1.gem
-
---
-SPDX-SnippetEnd
-++
+Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 
 == Usage
 
@@ -252,13 +195,14 @@ rustc built imports a file ferro-std doesn't carry, and raises the same
 
 === Upgrading
 
-Each release of Rust brings a release of std, and of every Ferro gem,
-since they are all built with one rustc. Read CHANGELOG.md for what
-changed, then change the +tag+ in your Gemfile, install the rustc the
-new release's Compatibility section lists, and run
-<tt>bundle install</tt>. The gem's version follows its Ruby API, not
-std's version. Before 1.0.0, a minor release can break the API; the
-CHANGELOG marks each such change *Breaking*.
+Each release of Rust brings a release of std, and of every Ferro gem, since
+they are all built with one rustc. Read CHANGELOG.md for what changed, then
+run <tt>bundle update ferro-std</tt>, with the name of each other Ferro gem
+in your Gemfile after it, since they move together. If you install from
+source, install the rustc that the release's Compatibility section lists
+first. The gem's version follows its Ruby API, not std's version. Before
+1.0.0, a minor release can break the API; the CHANGELOG marks each such
+change *Breaking*.
 
 == Documentation
 

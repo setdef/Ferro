@@ -75,8 +75,17 @@ crates that compile to no code, which only macOS loads.
 
 == Compatibility
 
-ferro-image needs Ruby 4.0 or newer, on Linux, macOS, and Windows, and
-installs from source. This is what an install needs:
+ferro-image needs Ruby 4.0 or newer, on Linux, macOS, and Windows. There
+is no precompiled ferro-image for any of them, so every install compiles
+it from source. A precompiled gem would contain
+{rav1e}[https://github.com/xiph/rav1e], the AV1 encoder that image
+writes AVIF with, and rav1e comes under the Alliance for Open Media
+Patent License 1.0 as well as BSD-2-Clause. The patent license asks
+whoever distributes a build of rav1e to license their own patents that
+AV1 needs on its terms, and Ferro doesn't distribute a build on those
+terms
+({#653}[https://github.com/setdef/Ferro/issues/653]). This is what an install
+from source needs:
 
   Ruby          Systems         Also needs
   ------------  --------------  ----------------------------------------
@@ -107,15 +116,6 @@ collection, with or without any gem loaded. Ruby bug
 
 == Installation
 
-ferro-image is not on RubyGems.org, so <tt>gem install
-ferro-image</tt> does not find it. Install it from source with Bundler.
-
-=== From source, with Bundler
-
-Bundler installs ferro-image from its release tag on GitHub, and the
-fifteen gems it runs on from the same tag, which holds the releases of them
-that release was made with.
-
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
   rustup toolchain install 1.100.1
@@ -130,68 +130,29 @@ from llvm-mingw's
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
 unpack it, and put its +bin+ folder on +PATH+.
 
-Add this to your Gemfile:
+Then install the gem, in bash or zsh:
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  git "https://github.com/setdef/Ferro", tag: "ferro-image/v0.1.0",
-    glob: "gems/{bitflags,bytes,cfg_if,crossbeam_utils,either,libc,log,magnus,memchr,num_traits,rb_sys,smallvec,stable_deref_trait,std,thiserror,image}/*.gemspec", submodules: true do
-    gem "ferro-bitflags"
-    gem "ferro-bytes"
-    gem "ferro-cfg_if"
-    gem "ferro-crossbeam_utils"
-    gem "ferro-either"
-    gem "ferro-libc"
-    gem "ferro-log"
-    gem "ferro-magnus"
-    gem "ferro-memchr"
-    gem "ferro-num_traits"
-    gem "ferro-rb_sys"
-    gem "ferro-smallvec"
-    gem "ferro-stable_deref_trait"
-    gem "ferro-std"
-    gem "ferro-thiserror"
-    gem "ferro-image"
-  end
-
---
-SPDX-SnippetEnd
-++
-
-Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
-
-  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+  RUSTUP_TOOLCHAIN=1.100.1 gem install ferro-image
 
 Or in PowerShell:
 
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
-  bundle install
+  gem install ferro-image
 
-Bundler checks out the tag and compiles each gem's Rust extension with
-<tt>cargo --locked</tt>, so the build uses the exact crate versions in
-each gem's <tt>Cargo.lock</tt>. It builds the fifteen gems ferro-image runs
-on before ferro-image, whose build then checks for the rustc ferro-std
-builds with, and compiles against the copies of the crates that those gems
-carry, so the libraries can link. The build puts the shared library of image
-in the gem's folder, beside the extension. The +tag+ is the release to
-install. Each gem compiles the crates it uses in a folder of its own, so a
-source install compiles rb-sys and magnus once for each.
-The repository holds several gems, and Bundler looks for a gemspec no
-more than one folder down, so +glob+ gives the path to each gemspec.
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc that Ruby 4.0 includes
+can't build the gem's reference, so without the option the command ends with
+an error, though the gem is installed:
 
-Keep the sixteen gems in one +git+ block. Given two of them on +gem+ lines
-of their own, with the same repository and tag, Bundler 4.1.2 compiles
-the extension of only one, and the other raises +LoadError+ when it
-loads.
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --no-document ferro-image
 
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules, which hold the magnus that ferro-magnus's build changes and
-compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
-line needs <tt>submodules: true</tt>.
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it, with +RUSTUP_TOOLCHAIN+ set the same way:
+
+  bundle add ferro-image
+
+The fifteen other Ferro gems that ferro-image requires come with it. A Ferro
+gem that uses ferro-image installs it too, so install it yourself only for
+an extension of your own.
 
 == Usage
 
@@ -225,12 +186,12 @@ specified module could not be found."
 
 A release of image, of a gem it runs on, or of Rust brings a release of
 ferro-image, and of every Ferro gem that uses it, since each requires the
-others at exact versions. Read CHANGELOG.md for
-what changed, then change the +tag+ in your Gemfile, install the rustc
-that release's Compatibility section lists, and run
-<tt>bundle install</tt>. The gem's version follows its Ruby API, not the
-version of image. Before 1.0.0, a minor release can break the
-API; the CHANGELOG marks each such change *Breaking*.
+others at exact versions. Read CHANGELOG.md for what changed, then run
+<tt>bundle update ferro-image</tt>, with the name of each other Ferro gem in
+your Gemfile after it, since they move together. Install the rustc that the
+release's Compatibility section lists first. The gem's version follows its
+Ruby API, not the version of image. Before 1.0.0, a minor release can break
+the API; the CHANGELOG marks each such change *Breaking*.
 
 == Cargo features
 

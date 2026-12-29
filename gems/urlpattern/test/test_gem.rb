@@ -33,20 +33,6 @@ class TestGem < Minitest::Test
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "urlpattern #{locked('urlpattern')}"
   end
 
-  # The tree of the gem's own tag holds the ferro-url this release was made
-  # with and tested against, and the tree of a ferro-url tag may hold another.
-  def test_the_readme_installs_the_needed_gems_from_the_gems_own_release_tag
-    tag, globbed, listed = File.read(File.join(ROOT, "README.rdoc"))
-      .match(%r!^  git "[^"]+", tag: "([^"]+)",\n    glob: "gems/\{([^}]+)\}/\*\.gemspec", submodules: true do\n(.*?)^  end$!m)
-      &.captures
-    needed = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_urlpattern", "needs.yml")).keys
-    gems = [*needed, "ferro-urlpattern"].sort
-
-    assert_match %r{\Aferro-urlpattern/v\d}, tag
-    assert_equal gems, listed.scan(/gem "([^"]+)"/).flatten.sort
-    assert_equal gems, globbed.split(",").map { |name| "ferro-#{name}" }.sort
-  end
-
   def test_the_gem_takes_urlpatterns_license_and_ruby_4
     assert_equal %w[MIT], SPEC.licenses
     assert_equal Gem::Requirement.new(">= 4.0"), SPEC.required_ruby_version

@@ -93,7 +93,17 @@ macOS, under Usage).
 
 Installing compiles a Rust extension from source, which needs Rust 1.89
 or newer, or 1.90 with +preview-macos-un+ (see Choosing notify-rust's
-features). There are no precompiled gems of it.
+features).
+
+There is no precompiled ferro-notify_rust for Linux, macOS, or Windows:
+every install compiles the extension, with what "Install" lists for the
+system. On Linux, the extension contains
+{rav1e}[https://github.com/xiph/rav1e], an AV1 encoder, which comes
+under the Alliance for Open Media Patent License 1.0 as well as
+BSD-2-Clause. The patent license asks whoever distributes a build of
+rav1e to license their own patents that AV1 needs on its terms, and
+Ferro doesn't distribute a build on those terms
+({#653}[https://github.com/setdef/Ferro/issues/653]).
 
 Two limits to know:
 
@@ -111,11 +121,7 @@ Two limits to know:
 
 == Install
 
-ferro-notify_rust is not on RubyGems.org, so
-<tt>gem install ferro-notify_rust</tt> and <tt>bundle add</tt> will not
-find it. Bundler installs it from its release tag in the Ferro
-repository. Installing compiles a Rust extension, so the machine you
-install on needs:
+Installing compiles a Rust extension, so the machine you install on needs:
 
 * Rust and Cargo, 1.89 or newer (1.90 with +preview-macos-un+). On
   Windows, use Rust's +x86_64-pc-windows-gnu+ toolchain: RubyInstaller's
@@ -124,20 +130,19 @@ install on needs:
   (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
   command line tools on macOS, LLVM on Windows).
 
-Then add this line to your Gemfile and run <tt>bundle install</tt>:
+Then install the gem:
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
+  gem install ferro-notify_rust
 
-  gem "ferro-notify_rust", git: "https://github.com/setdef/Ferro", tag: "ferro-notify_rust/v0.11.6",
-    glob: "gems/notify_rust/*.gemspec", submodules: true
+On Ruby 4.0, add <tt>--no-document</tt>; "When the reference fails to
+build" says why:
 
---
-SPDX-SnippetEnd
-++
+  gem install --no-document ferro-notify_rust
+
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it:
+
+  bundle add ferro-notify_rust
 
 To check that the install loads, print the gem's version. With Bundler,
 run this in your app's folder:
@@ -155,38 +160,7 @@ SPDX-SnippetEnd
 ++
 
 For a gem installed with <tt>gem install</tt>, leave out
-<tt>bundle exec</tt>.
-
-Bundler needs the +glob+, because the gemspec sits two folders down in
-the repository.
-
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules. The extension is built on
-{magnus}[https://github.com/matsadler/magnus], a Rust library for
-writing Ruby extensions, and the build takes magnus from a submodule of
-the repository, with a change for Ruby 4.1 applied. Without it,
-<tt>bundle install</tt> stops, saying the Gemfile line needs
-<tt>submodules: true</tt>.
-
-To install without Bundler, or to keep the gem file in a
-<tt>vendor/cache</tt>, take it from the
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.6]
-on GitHub, which has the gem file,
-<tt>ferro-notify_rust-0.11.6.gem</tt>, and a <tt>SHA256SUMS</tt> file
-that lists its SHA-256. Download both, and check that the SHA-256 this
-prints matches the gem file's line in <tt>SHA256SUMS</tt>:
-
-  shasum -a 256 ferro-notify_rust-0.11.6.gem
-
-In PowerShell:
-
-  Get-FileHash ferro-notify_rust-0.11.6.gem -Algorithm SHA256
-
-Then install the file. <tt>gem install</tt> compiles the extension from
-source, as Bundler does. On Ruby 4.0, add <tt>--no-document</tt>;
-"When the reference fails to build" says why:
-
-  gem install --no-document --local ferro-notify_rust-0.11.6.gem
+<tt>-rbundler/setup</tt>.
 
 The build runs <tt>cargo --locked</tt>, so it compiles exactly the
 dependency versions in the gem's Cargo.lock. To build against newer ones
@@ -232,7 +206,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ferro-notify_rust-0.11.6.gem -- --features=preview-macos-un
+  gem install ferro-notify_rust -- --features=preview-macos-un
 
 --
 SPDX-SnippetEnd
@@ -261,7 +235,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ferro-notify_rust-0.11.6.gem -- --no-default-features --features=d
+  gem install ferro-notify_rust -- --no-default-features --features=d
 
 --
 SPDX-SnippetEnd
@@ -560,8 +534,8 @@ parts of a notification Windows shows, and what +show+ does with an ID.
 
 === Upgrading
 
-Read CHANGELOG.md for what changed, then change the +tag+ in your
-Gemfile and run <tt>bundle install</tt>. The gem's version follows its
+Read CHANGELOG.md for what changed, then run
+<tt>bundle update ferro-notify_rust</tt>. The gem's version follows its
 Ruby API, not notify-rust's version, which the gemspec's
 +notify_rust_version+ metadata gives. Before 1.0.0, a minor release can
 break the API, and the CHANGELOG marks each such change *Breaking*.

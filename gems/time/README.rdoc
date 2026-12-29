@@ -140,20 +140,51 @@ four, as a Rust program does.
 
 == Compatibility
 
-  Requirement   Version or source
-  Ruby          4.0 or newer, on Linux, macOS, and Windows
-  Rust, Cargo   rustc 1.100.1, from rustup
-  libclang      libclang-dev, Xcode's command line tools, or LLVM
-  On Windows    llvm-mingw 20261202
-  Years         -9999 to 9999, or -999,999 to 999,999 with large-dates
+ferro-time needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
+precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
+compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), each
+with the time crate's shared library beside it, and installs with the
+precompiled gems of the seven gems it requires, for the same system. This is
+what each way of installing needs:
 
-Every install compiles the extension, since there is no precompiled
-ferro-time. An install stops with an error for any rustc but 1.100.1,
+  Install          Ruby                            Systems                         Also needs
+  ---------------  ------------------------------  ------------------------------  ----------------------------------
+  From source      4.0 or newer                    Linux, macOS                    rustc 1.100.1, libclang
+  From source      4.0 or newer                    Windows on x64                  rustc 1.100.1 for
+                                                                                   x86_64-pc-windows-gnu, with the
+                                                                                   standard library of
+                                                                                   x86_64-pc-windows-gnullvm;
+                                                                                   llvm-mingw 20261202; libclang
+  Precompiled gem  4.0 and 4.1                     Linux on x86_64 or arm64 with   the precompiled gems it requires
+                                                   glibc 2.28 or newer; macOS on
+                                                   arm64
+  Precompiled gem  4.0, and Outfit's build of      Windows on x64 or arm64         the precompiled gems it requires
+                   Ruby 4.1.0 (outfit-rb/builds
+                   1.0.0)
+
+An install from source stops with an error for any rustc but 1.100.1,
 before it builds anything: every Ferro gem is built with that one
 release, since a Rust library built by one release of rustc can't be
 used by code another release built.
 {rustup}[https://rustup.rs/] installs it with its package manager,
 {Cargo}[https://doc.rust-lang.org/cargo/].
+
+RubyGems offers the precompiled gems that hold an extension, those
+ferro-time requires among them, to Ruby 4.0 and 4.1, and to no Ruby from
+4.2.0 on. On a Ruby in that range whose ABI the gem has no extension for,
+such as a prerelease of Ruby 4.1.0 or a build of Ruby's master, <tt>require
+"ferro/time"</tt> raises +LoadError+, which says to install from source.
+Every other Ruby installs from source.
+
+On Windows, use a precompiled gem's Ruby 4.1 extension only on Outfit's
+build. Another Ruby 4.1 of the same ABI, <tt>4.1.0</tt>, such as one
+compiled with GCC from Ruby's source, loads it without an error, and the
+extension then reads wrong String and Array lengths. Install from source
+there, with Bundler, as "Installation" shows.
+
+On Linux with musl, as on Alpine, no precompiled gem applies. Install
+from source.
+
 {libclang}[https://clang.llvm.org/docs/LibClang.html] comes from the
 <tt>libclang-dev</tt> package on Debian and Ubuntu, from Xcode's command
 line tools ({Xcode}[https://developer.apple.com/xcode/]) on macOS, and
@@ -172,8 +203,10 @@ through which Rust code reaches Ruby, and libc, proc-macro2, and
 unicode-ident below the time crate. ferro-time carries the time crate the
 same way, so that another Ferro gem can use it.
 
-The years range is the crate's +large-dates+ feature, which widens it
-("Installation" says how to choose it). One Ruby process loads one build.
+The years a value holds run from -9999 to 9999. The crate's +large-dates+
+feature widens them to -999,999 to 999,999. A precompiled gem is built
+without it, so install from source to choose it, as "Installation" shows.
+One Ruby process loads one build.
 
 On Windows, a Ruby Time crosses into ferro-time as whole 100-nanosecond
 intervals since 1601, so its finer fraction is lost and a Time before 1601
@@ -188,6 +221,30 @@ garbage collection, with or without any gem loaded. Ruby bug
 4.1 has the fix.
 
 == Installation
+
+  gem install ferro-time
+
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc that Ruby 4.0 includes
+can't build the gem's reference, so without the option the command ends with
+an error, though the gem is installed:
+
+  gem install --no-document ferro-time
+
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it:
+
+  bundle add ferro-time
+
+The seven other Ferro gems that ferro-time requires come with it. On a
+system and Ruby that "Compatibility" lists for the precompiled gem, you need
+nothing else: no Rust, and no compiler. Anywhere else, the same commands
+compile the gem, so follow "Install from source" first.
+
+On Windows with a Ruby 4.1 that isn't Outfit's build, install from source
+too. RubyGems and Bundler take the precompiled gem there, which loads and
+then reads wrong String and Array lengths ("Compatibility" says why).
+
+=== Install from source
 
 First install what compiling needs ("Compatibility" lists it), unless you
 have it. On Debian and Ubuntu:
@@ -213,96 +270,41 @@ from llvm-mingw's
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
 unpack it, and put its +bin+ folder on +PATH+.
 
-ferro-time is not on {RubyGems.org}[https://rubygems.org/], so
-<tt>gem install ferro-time</tt> will not find it. {Bundler}[https://bundler.io/]
-installs it, and the seven gems it runs on, from its release tag on
-GitHub, which holds the releases of them that release was made with. Add
-this to your Gemfile:
+Then have Bundler compile the gems of your app in place of taking
+precompiled ones, and install, in bash or zsh:
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  git "https://github.com/setdef/Ferro", tag: "ferro-time/v0.7.1",
-    glob: "gems/{bytes,libc,magnus,proc_macro2,rb_sys,std,time,unicode_ident}/*.gemspec", submodules: true do
-    gem "ferro-bytes"
-    gem "ferro-libc"
-    gem "ferro-magnus"
-    gem "ferro-proc_macro2"
-    gem "ferro-rb_sys"
-    gem "ferro-std"
-    gem "ferro-time"
-    gem "ferro-unicode_ident"
-  end
-
---
-SPDX-SnippetEnd
-++
-
-Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
-
+  bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
 Or in PowerShell:
 
+  bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
   bundle install
 
-Bundler checks the tag out and compiles each gem's Rust extension with
-<tt>cargo --locked</tt>, so the build uses the exact crate versions in
-each gem's <tt>Cargo.lock</tt>. The +tag+ is the release you want. The
-repository holds several gems, and Bundler looks for a gemspec no more
-than one folder down, so +glob+ gives the path to each gemspec. Keep the
-eight gems in one +git+ block. Given two of them on +gem+ lines of their
-own, with the same repository and tag, Bundler 4.1.2 compiles the
-extension of only one, and the other raises +LoadError+ when it loads.
+The setting covers every gem of the app, the ones from other projects too.
+Leave it out where no precompiled gem is for your system or your Ruby.
 
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules, which hold the time-macros that ferro-time's build changes and
-compiles, and the {magnus}[https://github.com/matsadler/magnus], a Rust
-library for writing Ruby extensions, that ferro-magnus's build changes.
-Without it, <tt>bundle install</tt> stops, saying the Gemfile line needs
-<tt>submodules: true</tt>.
+Without Bundler, <tt>--platform=ruby</tt> does the same for one install,
+here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
 
-Without Bundler, download <tt>ferro-time-0.7.1.gem</tt> and the
-<tt>SHA256SUMS</tt> file beside it from the release's page on
-{GitHub}[https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.1],
-and check the gem file's SHA-256 against its line in <tt>SHA256SUMS</tt>.
-On Linux and macOS, <tt>shasum -a 256 ferro-time-0.7.1.gem</tt> prints
-the checksum, and in PowerShell
-<tt>Get-FileHash ferro-time-0.7.1.gem</tt> does. Do the same for the seven
-gems it requires, each at the version <tt>gem specification
-ferro-time-0.7.1.gem dependencies</tt> lists, from its release on the
-{releases page}[https://github.com/setdef/Ferro/releases], into the same
-folder. Then, in that folder, with <tt>RUSTUP_TOOLCHAIN</tt> set as
-above:
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --platform=ruby ferro-time
 
-  gem install --local ./ferro-time-0.7.1.gem
-
-On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
-includes cannot build the gems' reference and the install ends with an
-error. The Documentation section says how to build the reference there:
-
-  gem install --local --no-document ./ferro-time-0.7.1.gem
-
-With either, require it:
-
-  require "ferro/time"
+Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 
 === Years past 9999
 
 The crate's +large-dates+ feature widens every type's years to
--999,999 to 999,999. Choose it when you install. With Bundler, run this
-before <tt>bundle install</tt>:
+-999,999 to 999,999. A precompiled gem is built without it, so set up an
+install from source, with Bundler's +force_ruby_platform+ setting, as
+"Install from source" shows. Then run this before <tt>bundle install</tt>:
 
   bundle config set --local build.ferro-time "--features=large-dates"
 
-and with RubyGems, on the downloaded files (on Ruby 4.0, with
-<tt>--no-document</tt> before the file name):
+or with RubyGems alone, this (on Ruby 4.0, with <tt>--no-document</tt>
+before the gem's name):
 
-  gem install --local ./ferro-time-0.7.1.gem -- --features=large-dates
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --platform=ruby ferro-time -- --features=large-dates
 
 The <tt>bundle config</tt> command stores the setting as
 +BUNDLE_BUILD__FERRO___TIME+ in your app's <tt>.bundle/config</tt>:
@@ -573,10 +575,12 @@ leaves unbound.
 
 === Upgrading
 
-Read CHANGELOG.md for what changed, then change the +tag+ in your Gemfile
-and run <tt>bundle install</tt>. The gem's version follows its Ruby API,
-not the crate's version. Before 1.0.0, a minor release can break the
-API, and the CHANGELOG says how.
+Read CHANGELOG.md for what changed, then run
+<tt>bundle update ferro-time</tt>, with the name of each other Ferro gem in
+your Gemfile after it, since they move together. If you install from source,
+install the rustc that the release's Compatibility section lists first. The
+gem's version follows its Ruby API, not the crate's version. Before 1.0.0, a
+minor release can break the API, and the CHANGELOG says how.
 
 == Documentation
 
@@ -689,6 +693,12 @@ your choice, as the time crate is. Its +LICENSES+ folder holds both
 texts. The code examples in this README are MIT-0, so you can paste them
 with no notice. The crates Cargo downloads to build the extension are
 under their licenses.
+
+A precompiled gem carries the time crate's shared library, and lists
+each crate that it and the extension are built from, with its license
+and copyright notices, in <tt>LICENSE-DEPENDENCIES.md</tt>, with
+<tt>LICENSES/Unicode-3.0.txt</tt>. The libraries of the gems it requires
+come with those gems' precompiled gems.
 
 == How ferro-time is made
 

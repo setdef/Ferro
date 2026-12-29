@@ -42,20 +42,6 @@ class TestGem < Minitest::Test
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "url #{locked('url')}"
   end
 
-  # Bundler resolves a git source's gems only from that source, so the
-  # README's git block lists every gem ferro-url requires, which needs.yml
-  # lists, beside ferro-url.
-  def test_the_readme_installs_every_gem_the_gem_runs_on_from_its_release_tag
-    tag, globbed, listed = File.read(File.join(ROOT, "README.rdoc"))
-      .match(%r!^  git "[^"]+", tag: "([^"]+)",\n    glob: "gems/\{([^}]+)\}/\*\.gemspec", submodules: true do\n(.*?)^  end$!m)
-      &.captures
-    gems = [*YAML.safe_load_file(File.join(ROOT, "ext", "ferro_url", "needs.yml")).keys, "ferro-url"].sort
-
-    assert_equal "ferro-url/v#{Ferro::Url::VERSION}", tag
-    assert_equal gems, listed.scan(/gem "([^"]+)"/).flatten.sort
-    assert_equal gems, globbed.split(",").map { |name| "ferro-#{name}" }.sort
-  end
-
   def test_the_gem_takes_urls_licenses_and_ruby_4
     assert_equal %w[Apache-2.0 MIT], SPEC.licenses.sort
     assert_equal Gem::Requirement.new(">= 4.0"), SPEC.required_ruby_version

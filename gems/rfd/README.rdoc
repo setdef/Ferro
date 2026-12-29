@@ -158,30 +158,29 @@ says why).
 
 == Installation
 
-ferro-rfd is not on RubyGems.org, so <tt>gem install ferro-rfd</tt>
-finds nothing. Install it in one of two ways: from source with Bundler,
-or as precompiled gems from their releases on GitHub.
+  gem install ferro-rfd
 
-ferro-rfd requires 26 other Ferro gems, each at one exact version. Each
-carries one Rust crate as a shared library, which every Ferro gem in a
-Ruby process uses, so that a process holds each once: ferro-std,
-ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-log,
-ferro-percent_encoding, ferro-bitflags, ferro-cfg_if, ferro-libc,
-ferro-rustix, ferro-smallvec, ferro-memchr, ferro-futures_core,
-ferro-futures_io, ferro-pin_project_lite, ferro-objc2, ferro-block2,
-ferro-dispatch2, ferro-objc2_core_foundation, ferro-objc2_foundation,
-ferro-objc2_core_graphics, ferro-objc2_uniform_type_identifiers,
-ferro-objc2_app_kit, ferro-windows_link, ferro-windows_sys, and
-ferro-raw_window_handle. ferro-std's holds Rust's standard library, and
-each other gem's name gives its crate. A gem whose crate your system's
-Ferro gems don't use loads nothing there. <tt>require "ferro/rfd"</tt>
-loads them first.
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc that Ruby 4.0 includes
+can't build the gem's reference, so without the option the command ends with
+an error, though the gem is installed:
 
-=== From source, with Bundler
+  gem install --no-document ferro-rfd
 
-Bundler installs ferro-rfd from its release tag on GitHub, and the gems
-it requires from the same tag, which holds the releases of them that
-release was made with.
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it:
+
+  bundle add ferro-rfd
+
+The twenty-six other Ferro gems that ferro-rfd requires come with it. On a
+system and Ruby that "Compatibility" lists for the precompiled gem, you need
+nothing else: no Rust, and no compiler. Anywhere else, the same commands
+compile the gem, so follow "Install from source" first.
+
+On Windows with a Ruby 4.1 that isn't Outfit's build, install from source
+too. RubyGems and Bundler take the precompiled gem there, which loads and
+then reads wrong String and Array lengths ("Compatibility" says why).
+
+=== Install from source
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]. On Linux
 and macOS:
@@ -198,154 +197,37 @@ Then, on Windows on x64, download
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
 unpack it, and put its +bin+ folder on +PATH+.
 
-Add this to your Gemfile:
+Then have Bundler compile the gems of your app in place of taking
+precompiled ones, and install, in bash or zsh:
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  git "https://github.com/setdef/Ferro", tag: "ferro-rfd/v0.7.10",
-    glob: "gems/{bitflags,block2,bytes,cfg_if,dispatch2,futures_core,futures_io,libc,log,magnus,memchr,objc2,objc2_app_kit,objc2_core_foundation,objc2_core_graphics,objc2_foundation,objc2_uniform_type_identifiers,percent_encoding,pin_project_lite,raw_window_handle,rb_sys,rfd,rustix,smallvec,std,windows_link,windows_sys}/*.gemspec", submodules: true do
-    gem "ferro-std"
-    gem "ferro-rb_sys"
-    gem "ferro-bytes"
-    gem "ferro-magnus"
-    gem "ferro-log"
-    gem "ferro-percent_encoding"
-    gem "ferro-bitflags"
-    gem "ferro-cfg_if"
-    gem "ferro-libc"
-    gem "ferro-rustix"
-    gem "ferro-smallvec"
-    gem "ferro-memchr"
-    gem "ferro-futures_core"
-    gem "ferro-futures_io"
-    gem "ferro-pin_project_lite"
-    gem "ferro-objc2"
-    gem "ferro-block2"
-    gem "ferro-dispatch2"
-    gem "ferro-objc2_core_foundation"
-    gem "ferro-objc2_foundation"
-    gem "ferro-objc2_core_graphics"
-    gem "ferro-objc2_uniform_type_identifiers"
-    gem "ferro-objc2_app_kit"
-    gem "ferro-windows_link"
-    gem "ferro-windows_sys"
-    gem "ferro-raw_window_handle"
-    gem "ferro-rfd"
-  end
-
---
-SPDX-SnippetEnd
-++
-
-Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
-
+  bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
 Or in PowerShell, on x64:
 
+  bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
   bundle install
 
-Bundler checks out the tag and compiles each gem's Rust extension with
-<tt>cargo --locked</tt>, so the build uses the exact crate versions in
-each gem's <tt>Cargo.lock</tt>. It builds the gems ferro-rfd requires
-before ferro-rfd, which compiles against the copies of the crates that
-they carry. The +tag+ is the release to install. The repository holds
-several gems, and Bundler looks for a gemspec no more than one folder
-down, so +glob+ gives the path to each gemspec.
+The setting covers every gem of the app, the ones from other projects too.
+Leave it out where no precompiled gem is for your system or your Ruby.
 
-Keep the gems in one +git+ block. Given two of them on +gem+ lines of
-their own, with the same repository and tag, Bundler 4.1.2 compiles the
-extension of only one, and the other raises +LoadError+ when it loads.
+Without Bundler, <tt>--platform=ruby</tt> does the same for one install,
+here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
 
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules, which hold the {magnus}[https://github.com/matsadler/magnus],
-a Rust library for writing Ruby extensions, that ferro-magnus's build
-changes and compiles. Without it, <tt>bundle install</tt> stops, saying
-the Gemfile line needs <tt>submodules: true</tt>.
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --platform=ruby ferro-rfd
 
-=== Precompiled gems
-
-A precompiled ferro-rfd depends on the precompiled gems of the gems it
-requires, for the same system, each at one exact version. You download
-each gem's file from that gem's release page on GitHub, 27 files in all,
-into one folder.
-
-The
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.10]
-of ferro-rfd has a gem file for each system, and a <tt>SHA256SUMS</tt>
-file that lists the SHA-256 of each:
-
-  System                       Gem file
-  Linux on x86_64, with glibc  ferro-rfd-0.7.10-x86_64-linux-gnu.gem
-  Linux on arm64, with glibc   ferro-rfd-0.7.10-aarch64-linux-gnu.gem
-  macOS on arm64               ferro-rfd-0.7.10-arm64-darwin.gem
-  Windows on x64               ferro-rfd-0.7.10-x64-mingw-ucrt.gem
-  Windows on arm64             ferro-rfd-0.7.10-aarch64-mingw-ucrt.gem
-
-Download the gem file for your system and <tt>SHA256SUMS</tt>, and check
-that the SHA-256 this prints matches the gem file's line in
-<tt>SHA256SUMS</tt>. On Linux, here on x86_64 with glibc:
-
-  sha256sum ferro-rfd-0.7.10-x86_64-linux-gnu.gem
-
-On macOS:
-
-  shasum -a 256 ferro-rfd-0.7.10-arm64-darwin.gem
-
-On Windows, in PowerShell or <tt>cmd.exe</tt>:
-
-  certutil -hashfile ferro-rfd-0.7.10-x64-mingw-ucrt.gem SHA256
-
-Then print the gems it depends on, each with its version, in bash, zsh,
-or PowerShell, here for Linux on x86_64 with glibc:
-
-  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-rfd-0.7.10-x86_64-linux-gnu.gem
-
-It prints one line for each gem: its name and, in parentheses, its
-version. Download each one's gem file of that version for the same
-system into the same folder, from that gem's release on the
-{releases page}[https://github.com/setdef/Ferro/releases], and check each
-against the <tt>SHA256SUMS</tt> of its release the same way. Then, in
-that folder, install ferro-rfd's file. With <tt>--local</tt>, RubyGems
-installs the gems it depends on from the folder too, without asking
-RubyGems.org. On Ruby 4.0, add <tt>--no-document</tt>: the RDoc 7 that
-Ruby 4.0 includes fails while <tt>gem install</tt> builds the gem's
-reference.
-
-  gem install --local ./ferro-rfd-0.7.10-x86_64-linux-gnu.gem
-
-In an app that uses Bundler, put every file in the app's
-<tt>vendor/cache</tt> folder instead, add <tt>gem "ferro-rfd"</tt> to
-the Gemfile, and run <tt>bundle install --local</tt>, which installs them
-from that folder.
-
-Then require it:
-
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  require "ferro/rfd"
-
---
-SPDX-SnippetEnd
-++
-
+Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 
 === Choose a build at install
 
 You choose rfd's Linux backend (the XDG portal, or GTK 3 or 4) and its
 Windows message dialog when you install, through Cargo features, options
-Cargo applies when it compiles a Rust crate. To install a build other
-than the default, give Bundler Cargo's flags before <tt>bundle
-install</tt>, here for the GTK3 build:
+Cargo applies when it compiles a Rust crate. A precompiled gem has the
+default build and ignores the choice, so to install another, set up an
+install from source first, with Bundler's +force_ruby_platform+ setting, as
+"Install from source" shows. Then give Bundler Cargo's flags before
+<tt>bundle install</tt>, here for the GTK3 build:
 
 --
 SPDX-SnippetBegin
@@ -362,8 +244,7 @@ SPDX-SnippetEnd
 That writes +BUNDLE_BUILD__FERRO___RFD+ to your app's
 <tt>.bundle/config</tt>: commit the file, or set the variable wherever
 the app is built. Bundler builds an installed gem once, so after you
-change the setting, run <tt>bundle pristine ferro-rfd</tt>. A precompiled
-gem is the default build and compiles nothing, so it ignores these flags.
+change the setting, run <tt>bundle pristine ferro-rfd</tt>.
 
 {Build options in Ferro::Rfd}[rdoc-ref:Ferro::Rfd@Build+options] lists
 each build, what it changes, and what it needs; Ferro::Rfd::FEATURES
@@ -598,10 +479,13 @@ construct and what the gem makes of it.
 
 === Upgrading
 
-Read CHANGELOG.md for what changed, then change the +tag+ in your
-Gemfile and run <tt>bundle install</tt>. The gem's version follows its
-Ruby API, not rfd's version. Before 1.0.0, a minor release can break the
-API, so read its CHANGELOG entries before you move to it.
+Read CHANGELOG.md for what changed, then run
+<tt>bundle update ferro-rfd</tt>, with the name of each other Ferro gem in
+your Gemfile after it, since they move together. If you install from source,
+install the rustc that the release's Compatibility section lists first. The
+gem's version follows its Ruby API, not rfd's version. Before 1.0.0, a minor
+release can break the API, so read its CHANGELOG entries before you move to
+it.
 
 Where your code names a handle class of Ferro::Rfd, such as
 <tt>Ferro::Rfd::Win32WindowHandle</tt> or
