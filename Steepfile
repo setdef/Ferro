@@ -9,24 +9,35 @@ require_relative "tasks/ferro_gems"
 # the other side of each feature, as the build FERRO_OPTIONS chooses it,
 # are left out (FerroGem#feature_sigs), and so is the code they describe,
 # which such a build never loads (FerroGem#absent_code).
-# Each Steep worker loads the signatures of every target as it starts, so
-# one gem's task (tasks/rbs.rake) sets FERRO_STEEP_GEM, and then only that
-# gem and the gems it needs get targets. The needed gems' targets stay so
-# that their signature files stay theirs: a gem's own target would
-# otherwise take them and check them.
+# Each Steep worker loads the signatures of every target for each target as
+# it starts, so one gem's task (tasks/rbs.rake) sets FERRO_STEEP_GEM, and
+# then that gem's target is the only one. The gems it needs are a group of
+# that target, which Steep reads and doesn't check, since a signature file
+# is of the first group or target that takes it, and the task asks for the
+# target's files alone.
 only = ENV.fetch("FERRO_STEEP_GEM", nil)
-checked = only ? FERRO_GEMS.to_h { |gem| [gem.short_name, gem] }.fetch(only).with_needed : FERRO_GEMS
+checked = only ? [FERRO_GEMS.to_h { |gem| [gem.short_name, gem] }.fetch(only)] : FERRO_GEMS
 
-FERRO_GEMS.each do |ferro_gem|
-  next unless checked.include?(ferro_gem)
+checked.each do |ferro_gem|
+  needed = ferro_gem.with_needed - [ferro_gem]
 
   target ferro_gem.short_name.to_sym do
-    ferro_gem.with_needed.each do |read|
+    own = only ? [ferro_gem] : ferro_gem.with_needed
+    own.each do |read|
       signature File.join(read.dir, "sig")
       ignore_signature(*read.absent_sigs)
     end
     check File.join(ferro_gem.dir, "lib")
     ignore(*ferro_gem.absent_code)
     library(*ferro_gem.sig_libraries) unless ferro_gem.sig_libraries.empty?
+
+    if only && needed.any?
+      group :needed do
+        needed.each do |read|
+          signature File.join(read.dir, "sig")
+          ignore_signature(*read.absent_sigs)
+        end
+      end
+    end
   end
 end

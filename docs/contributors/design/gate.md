@@ -354,10 +354,15 @@ once it is compiled, and use no desktop. A check added beside the
 others must keep to that, or it becomes flaky in a way no single run
 shows.
 
-The hook runs a Steep for the one gem it checks, with targets for that
-gem and the gems it needs alone (`SteepOutput.gem_run`), since a Steep
-process spends its time loading signatures and checks little once it
-has. Three other ways lost. One Steep over every gem, as rake's default task
+The hook runs a Steep for the one gem it checks (`SteepOutput.gem_run`),
+since a Steep process spends its time loading signatures and checks little
+once it has. Steep loads the signatures of every target again for each
+target (Steep 2.1.0, `TypeCheckService#update_signature`), so that run has
+one target, the gem's, with the gems it needs as a group of it that Steep
+reads and doesn't check (`Steepfile`). With a target for each needed gem,
+ferro-urlpattern, which needs 26, took 11.4 s on macOS, against 3.6 s, and
+ferro-smallvec, which needs 4, took 3.3 s against 2.6. Three other ways
+lost. One Steep over every gem, as rake's default task
 runs it, has each worker load every gem's target, and took 260 to 450 s
 of a hook run that ran every check
 ([#97](https://github.com/setdef/Ferro/issues/97)). One Steep given a

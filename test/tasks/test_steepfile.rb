@@ -9,7 +9,7 @@ require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/steep_output"
 
 # Tests that one gem's Steep run has Steep load the signatures of that gem
-# and the gems it needs alone, and check the same files with the same
+# and the gems it needs alone, once, and check the same files with the same
 # settings as the run over every gem checks for it, so that a run for each
 # gem leaves out nothing that run checks.
 class TestSteepfile < Minitest::Test
@@ -72,21 +72,26 @@ class TestSteepfile < Minitest::Test
     @all_asked ||= asked(%w[bundle exec steep check], { "FERRO_STEEP_GEM" => nil })
   end
 
-  # The settings Steep checks the target +name+ of +project+ with.
+  # The settings Steep checks the target +name+ of +project+ with, the
+  # signatures it reads beside the target's own files among them, whether
+  # the target or a group of it takes them.
   def self.settings(project, name)
     target = project.targets.find { |each| each.name == name.to_sym }
+    read = [target, *target.groups].map(&:signature_pattern)
     {
       libraries: target.options.libraries,
-      ignored_signatures: target.signature_pattern.ignores,
+      signatures: read.flat_map(&:patterns).sort,
+      ignored_signatures: read.flat_map(&:ignores).sort,
       diagnostics: target.code_diagnostics_config,
     }
   end
 
-  def test_one_gem_s_project_has_targets_for_it_and_the_gems_it_needs_alone
+  # Steep loads every target's signatures again for each target, so with a
+  # target for each gem that a gem needs, the gem's run would grow with
+  # their number twice over.
+  def test_one_gem_s_project_has_one_target_however_many_gems_it_needs
     FERRO_GEMS.each do |gem|
-      names = self.class.project(gem.short_name).targets.map { |target| target.name.to_s }
-
-      assert_equal (FERRO_GEMS & gem.with_needed).map(&:short_name), names, gem.name
+      assert_equal [gem.short_name], self.class.project(gem.short_name).targets.map { |target| target.name.to_s }, gem.name
     end
   end
 
@@ -96,6 +101,19 @@ class TestSteepfile < Minitest::Test
 
   def test_the_whole_project_has_a_target_for_each_gem
     assert_equal FERRO_GEMS.map(&:short_name), self.class.whole.targets.map { |target| target.name.to_s }
+  end
+
+  # Steep checks each gem with the signatures and libraries that rbs
+  # validate loads for it, in the whole run and in the gem's.
+  def test_each_target_reads_the_signatures_and_libraries_of_the_gem_and_those_it_needs
+    FERRO_GEMS.each do |gem|
+      [self.class.whole, self.class.project(gem.short_name)].each do |project|
+        settings = self.class.settings(project, gem.short_name)
+
+        assert_equal gem.with_needed.map { |each| "#{each.dir}/sig" }.sort, settings.fetch(:signatures), gem.name
+        assert_equal gem.sig_libraries.sort, settings.fetch(:libraries).sort, gem.name
+      end
+    end
   end
 
   # With the test below, one for each gem, since all of them in one would

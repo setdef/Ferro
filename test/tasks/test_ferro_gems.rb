@@ -260,16 +260,6 @@ class TestFerroGems < Minitest::Test
     assert_includes rake, "*gem.needs.map"
   end
 
-  # Steep checks each gem with the same signatures and libraries rbs
-  # validate loads.
-  def test_steep_targets_come_from_the_registered_gems
-    steepfile = File.read(File.join(ROOT, "Steepfile"))
-
-    assert_includes steepfile, "FERRO_GEMS.each"
-    assert_includes steepfile, "ferro_gem.with_needed.each"
-    assert_includes steepfile, "library(*ferro_gem.sig_libraries)"
-  end
-
   def test_a_signature_file_two_platforms_share_is_foreign_only_to_the_third
     sigs = {
       "linux" => %w[sig/linux.rbs sig/deref.rbs],
