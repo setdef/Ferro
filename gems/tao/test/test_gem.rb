@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "yaml"
 
 # The gem names the tao it binds in one place a user reads (README), one
 # a tool reads (metadata), and two Cargo reads (manifest, lockfile). They
@@ -38,6 +39,28 @@ class TestGem < Minitest::Test
     assert_equal %w[Apache-2.0], SPEC.licenses
     assert_equal Gem::Requirement.new(">= 4.0"), SPEC.required_ruby_version
     assert_equal "true", SPEC.metadata.fetch("rubygems_mfa_required")
+  end
+
+  # ferro-dpi holds what tao re-exports as tao::dpi, at the version in
+  # needs.yml, the one beside the gem in the repository.
+  def test_the_gem_requires_ferro_dpi_exactly
+    needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_tao", "needs.yml"))
+
+    assert_equal({ "ferro-dpi" => Ferro::Dpi::VERSION }, needs)
+    requirement = SPEC.dependencies.find { |dependency| dependency.name == "ferro-dpi" }.requirement
+    assert_equal Gem::Requirement.new("= #{Ferro::Dpi::VERSION}"), requirement
+  end
+
+  # A gem's lockfile may lag the crate's release that ferro-dpi binds, and
+  # Ferro::Tao::Dpi would then stand for another dpi than tao's.
+  def test_tao_locks_the_dpi_that_ferro_dpi_binds
+    dpi = Gem::Specification.find_by_name("ferro-dpi", "= #{Ferro::Dpi::VERSION}")
+
+    assert_equal dpi.metadata.fetch("dpi_version"), locked("dpi")
+  end
+
+  def test_dpi_is_ferro_dpis_module
+    assert_same Ferro::Dpi, Ferro::Tao::Dpi
   end
 
   def test_the_version_is_semantic

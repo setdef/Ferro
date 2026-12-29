@@ -4,6 +4,7 @@ require "test_helper"
 require "fileutils"
 require "open3"
 require "tmpdir"
+require "yaml"
 require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/package_check"
 
@@ -114,15 +115,21 @@ class TestFerroGems < Minitest::Test
 
   # A gem's extconf.rb has to find ferro-std before it can load ferro-std's
   # FerroStdNeeds, which finds the other gems, so each extconf.rb beside a
-  # needs.yml contains a copy of the lines that do
+  # needs.yml that lists ferro-std contains a copy of the lines that do
   # (gems/std/docs/contributors/design.md, "Finding the gems a gem needs").
+  # A needs.yml without it, as ferro-tao's, lists gems that only the gem's
+  # Ruby requires.
   def test_every_gems_extconf_finds_ferro_std_by_the_same_lines
     crates = FERRO_GEMS.to_h { |ferro_gem| [ferro_gem.name, File.join(ROOT, ferro_gem.dir, ferro_gem.crate)] }
-    lines = crates.select { |_, crate| File.file?(File.join(crate, "needs.yml")) }
+    lines = crates.select { |_, crate| needs_std?(File.join(crate, "needs.yml")) }
       .transform_values { |crate| File.read(File.join(crate, "extconf.rb"))[/^ferro_std = .*?(?=^require )/m] }
 
     assert lines.values.all?, "extconf.rb without the lines: #{lines.select { |_, found| found.nil? }.keys}"
     assert_equal 1, lines.values.uniq.size, "gems by their lines: #{lines.keys.group_by { |name| lines[name] }.values}"
+  end
+
+  private def needs_std?(needs)
+    File.file?(needs) && YAML.safe_load_file(needs).key?("ferro-std")
   end
 
   # A gem that loads another gem, as ferro-urlpattern loads ferro-url,

@@ -2919,6 +2919,7 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Tao",
     platform_sigs: {},
     platform_probe: %(require "ferro/tao"; print Ferro::Tao.const_get(:Native)::PLATFORM),
+    needs: %w[std rb_sys bytes magnus dpi],
     smoke: <<~RUBY),
       require "ferro/tao"
       # The extension loads and names the platform tao was compiled for.

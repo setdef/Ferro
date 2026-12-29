@@ -85,5 +85,19 @@ module Ferro
     #
     #     Gem::Version.new(Ferro::Tao::VERSION) >= Gem::Version.new("0.1.0") # => true
     VERSION: String
+
+    # ferro-dpi's module,
+    # [Ferro::Dpi](https://github.com/setdef/Ferro/tree/trunk/gems/dpi),
+    # as tao re-exports the dpi crate as
+    # [`tao::dpi`](https://docs.rs/tao/0.38.0/tao/dpi/index.html): the
+    # positions, sizes, and distances on screen that tao reports and takes,
+    # in physical or logical pixels. Its classes are that gem's, so their
+    # reference is that gem's.
+    #
+    # ### Example
+    #
+    #     Ferro::Tao::Dpi::LogicalSize.new(400.0, 300.0).to_physical(:u32, 2.0)
+    #     # => #<data Ferro::Dpi::PhysicalSize width=800, height=600>
+    Dpi: singleton(::Ferro::Dpi)
   end
 end

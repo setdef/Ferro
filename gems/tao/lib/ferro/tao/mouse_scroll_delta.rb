@@ -6,7 +6,6 @@
 #++
 
 require_relative "internal/variants"
-require_relative "dpi"
 
 module Ferro
   module Tao
@@ -46,7 +45,7 @@ module Ferro
 
         def initialize(position)
           unless position.is_a?(Dpi::PhysicalPosition) && position.x.is_a?(Float)
-            raise TypeError, "wrong argument type #{position.class} (expected Ferro::Tao::Dpi::PhysicalPosition<f64>)"
+            raise TypeError, "wrong argument type #{position.class} (expected Ferro::Dpi::PhysicalPosition<f64>)"
           end
 
           hold([position])

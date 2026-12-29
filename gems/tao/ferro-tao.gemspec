@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #++
 
+require "yaml"
 require_relative "lib/ferro/tao/version"
 
 Gem::Specification.new do |spec|
@@ -54,5 +55,11 @@ Gem::Specification.new do |spec|
     spec.files.grep(%r{\Asig/.*\.rbs\z}).grep_v(%r{/(?:native|internal)(?:_[a-z0-9_]+)?\.rbs\z})
   spec.extensions = ["ext/ferro_tao/extconf.rb"]
 
+  # Each Ferro gem that the gem's Ruby requires, at the exact version
+  # needs.yml lists (docs/contributors/design/repository.md, "A gem that
+  # depends on another gem").
+  YAML.safe_load_file(File.join(__dir__, "ext", "ferro_tao", "needs.yml")).each do |name, version|
+    spec.add_dependency name, "= #{version}"
+  end
   spec.add_dependency "rb_sys", "~> 0.9.129"
 end

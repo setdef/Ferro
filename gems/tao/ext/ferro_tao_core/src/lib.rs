@@ -5,7 +5,6 @@
 //! (`gems/tao/docs/contributors/design.md`, "The crates"). It links no
 //! Ruby, so its unit tests build a test binary of their own.
 
-pub mod dpi;
 pub mod keyboard;
 pub mod panic;
 pub mod raw;

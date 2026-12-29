@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0
+
+# The Ferro gems ferro-tao's Ruby requires, each with the exact version the
+# gem requires of it (docs/contributors/adr/008.md): ferro-dpi, whose module
+# is Ferro::Tao::Dpi. The extension links its own copy of every crate (#564),
+# so extconf.rb reads none of these. Cutter moves a version here with each
+# release of that gem.
+ferro-dpi: "0.1.0"

@@ -16,7 +16,6 @@
 //! methods to every Ractor but the main one.
 
 mod device;
-mod dpi;
 mod event_loop;
 mod keyboard;
 mod panic;
@@ -41,7 +40,6 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_module("Native")?;
     native.const_set("PLATFORM", ruby.to_symbol(PLATFORM))?;
     device::define(ruby, native)?;
-    dpi::define(native)?;
     event_loop::define(ruby, native)?;
     keyboard::define(native)?;
     raw::define(native)

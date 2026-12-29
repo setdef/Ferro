@@ -5,11 +5,14 @@
 # SPDX-License-Identifier: Apache-2.0
 #++
 
+require "ferro/dpi"
 require_relative "tao/version"
 require "ferro/tao/ferro_tao"
 
 module Ferro
   module Tao
+    Dpi = ::Ferro::Dpi
+
     private_constant :Native
   end
 end
@@ -29,7 +32,6 @@ require_relative "tao/touch_phase"
 require_relative "tao/device_event"
 require_relative "tao/event"
 require_relative "tao/event_loop"
-require_relative "tao/dpi"
 require_relative "tao/internal/data_members"
 
 module Ferro

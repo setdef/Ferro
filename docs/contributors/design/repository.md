@@ -38,10 +38,11 @@ as such a library, and each gem whose `FerroGem`, in
 built on the libraries of the gems it needs: ferro-rb_sys's library of
 rb-sys on ferro-std's `std`, and ferro-magnus's of magnus on that `std`,
 ferro-rb_sys's rb-sys, and ferro-bytes's bytes. The `needs.yml` beside
-each such gem's extension crate lists the gems whose libraries the gem
-uses ("A gem that depends on another gem"). A gem other than ferro-std
-with no `needs.yml` links every crate into its extension, so it holds its
-own copy of `std`, rb-sys, and magnus.
+a gem's extension crate lists the Ferro gems it requires, among them those
+whose libraries it uses ("A gem that depends on another gem"). A gem other than ferro-std
+whose `needs.yml` doesn't list ferro-std, or that has none, links every
+crate into its extension, so it holds its own copy of `std`, rb-sys, and
+magnus.
 ferro-std's extension holds neither rb-sys nor magnus, and calls Ruby's C
 API through declarations of its own, since the gems that hold them need
 ferro-std
@@ -112,7 +113,10 @@ ferro-urlpattern depends on ferro-url in its gemspec, takes a
 `Ferro::Url::Url` through its public interface, and answers
 `Ferro::Url::ParseError`. ferro-urlpattern's library uses ferro-url's
 library of url, so a `Url` crosses from one native layer to the other as
-url's `Url` ([ADR 010](../adr/010.md)).
+url's `Url` ([ADR 010](../adr/010.md)). A crate that re-exports another
+crate has that crate's gem as a dependency too: tao re-exports dpi, so
+ferro-tao requires ferro-dpi, and `Ferro::Tao::Dpi` names its module, as
+`Ferro::Url::FormUrlencoded` names ferro-form_urlencoded's.
 
 A gem whose extension uses another gem's copy of a crate has that gem as
 a dependency too, as ferro-rb_sys has ferro-std, and requires it at its
@@ -126,7 +130,9 @@ build code, beside the gem in a checkout or else installed
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "Finding the gems a gem needs"). An installed gem contains `needs.yml`
 but not the gemspec, and a version written into both files would be two
-lines to keep equal.
+lines to keep equal. A gem whose extension uses no other gem's copy, as
+ferro-tao's doesn't yet (#564), lists in `needs.yml` the gems its Ruby
+requires, which only its gemspec reads.
 
 Such a gem holds each library crate it copies at the path the crate has
 in the gem that owns it, `ext/ferro_<name>_dylib`, and the patched magnus
@@ -275,8 +281,8 @@ its extension's folder to Windows' DLL search in its Ruby with ferro-std's
 `DllFolders`, unless its crate compiles to no code, so that no DLL imports
 its library, or doesn't build on Windows
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
-"A gem that uses ferro-std"). Each whose `needs.yml` lists gems besides
-ferro-std also finds them with ferro-std's `FerroStdNeeds`, and copies the
+"A gem that uses ferro-std"). Each whose `needs.yml` lists ferro-std and
+gems besides it also finds those with ferro-std's `FerroStdNeeds`, and copies the
 library crates of those gems with ferro-rb_sys's `FerroRbSysLibraryCrate`
 ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
 "A gem that uses ferro-rb_sys"). A gem whose shared library is built with
@@ -287,7 +293,7 @@ and compare those features with ferro-std's `LibraryFeatures`
 their build, each carries a copy of: the patched magnus, which the repository
 holds once ("A crate patched in `vendor/`"), the changes to `extconf.rb`,
 and the code that reads offered features. The `extconf.rb` of each gem
-with a `needs.yml` contains a copy of those changes too, beside what it
+whose `needs.yml` lists ferro-std contains a copy of those changes too, beside what it
 takes from ferro-std. A reader who sees the same copy in every gem will
 want one shared file, and one can be shared only from a gem that each of
 them requires at its exact version. Adding one there takes a release of that

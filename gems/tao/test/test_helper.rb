@@ -35,13 +35,18 @@ module TaoSuite
   # The gem's directory.
   ROOT = File.expand_path("..", __dir__)
 
-  # The gem's lib directory, for child processes.
-  LIB = File.join(ROOT, "lib")
+  # The gem's lib directory, and those of ferro-dpi, which the gem requires,
+  # and of the gems ferro-dpi requires, for child processes.
+  LIBS = [
+    File.join(ROOT, "lib"),
+    *%w[ferro/dpi ferro/std ferro/rb_sys ferro/bytes ferro/magnus]
+      .map { |feature| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last) },
+  ].freeze
 
   # The platform the extension was built for.
   PLATFORM = Ferro::Tao.const_get(:Native)::PLATFORM
 
-  # A child runs outside Bundler: it needs only the gem's lib directory.
+  # A child runs outside Bundler: it needs only the gems' lib directories.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
     .to_h { |name| [name, nil] }.freeze
 
@@ -65,7 +70,7 @@ module TaoSuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, "-I", LIB, "-") do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, *LIBS.flat_map { |lib| ["-I", lib] }, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       output = Thread.new { stdout.binmode.read }

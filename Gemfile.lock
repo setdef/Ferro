@@ -663,6 +663,7 @@ PATH
   remote: gems/tao
   specs:
     ferro-tao (0.1.0)
+      ferro-dpi (= 0.1.0)
       rb_sys (~> 0.9.129)
 
 PATH

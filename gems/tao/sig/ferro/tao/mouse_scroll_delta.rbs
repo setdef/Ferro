@@ -109,7 +109,7 @@ module Ferro
       # Scroll events are expressed as a PixelDelta if supported by the
       # device (eg. a touchpad) and platform.
       #
-      # It holds a Dpi::PhysicalPosition of Floats, tao's
+      # It holds a Ferro::Dpi::PhysicalPosition of Floats, tao's
       # `PhysicalPosition<f64>`.
       #
       # ### Example
@@ -118,15 +118,15 @@ module Ferro
       #     delta.to_a.first.y # => 12.5
       #     delta.debug # => "PixelDelta(PhysicalPosition { x: 0.0, y: 12.5 })"
       class PixelDelta
-        include Variants::Fields[[Dpi::PhysicalPosition]]
+        include Variants::Fields[[::Ferro::Dpi::PhysicalPosition]]
         include MouseScrollDelta
 
         # The variant holding `position`.
         #
         # position
-        # :   Dpi::PhysicalPosition of Floats. Anything else, a position
+        # :   Ferro::Dpi::PhysicalPosition of Floats. Anything else, a position
         #     of Integers included, raises `TypeError`.
-        def initialize: (Dpi::PhysicalPosition position) -> void
+        def initialize: (::Ferro::Dpi::PhysicalPosition position) -> void
 
         # The position, for pattern matching, as Rust's
         # `PixelDelta(position)` pattern reads it.
@@ -134,14 +134,14 @@ module Ferro
         # ### Example
         #
         #     delta.deconstruct.first.x # => 0.0
-        def deconstruct: () -> [Dpi::PhysicalPosition]
+        def deconstruct: () -> [::Ferro::Dpi::PhysicalPosition]
 
         # The position, in an Array.
         #
         # ### Example
         #
         #     position, = delta.to_a
-        def to_a: () -> [Dpi::PhysicalPosition]
+        def to_a: () -> [::Ferro::Dpi::PhysicalPosition]
 
         # Whether `other` is a PixelDelta with an equal position, as tao's
         # derived `PartialEq` compares.
