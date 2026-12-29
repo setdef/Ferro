@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-crossbeam_channel.
+#
+# ferro-crossbeam_channel adds one module to it, Ferro::CrossbeamChannel. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # crossbeam-channel, the Rust crate of channels that many threads send to and
+  # receive from, as one shared library that Ferro gems build against.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain crossbeam-channel. ferro-crossbeam_channel
+  # carries crossbeam-channel 0.5.17 as a shared library:
+  # `require "ferro/crossbeam_channel"` loads it, after ferro-std,
+  # ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-crossbeam_utils.
+  #
+  # The gem doesn't bind any item of crossbeam-channel yet, so Ruby code can't
+  # make a channel with it. It is to bind the whole crate.
+  module CrossbeamChannel
+    # The version of the gem. The version of crossbeam-channel it carries is in the
+    # gemspec's metadata, as `crossbeam_channel_version`.
+    VERSION: String
+  end
+end

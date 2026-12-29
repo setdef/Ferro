@@ -227,6 +227,10 @@ install the gem, what it runs on, and how to use it.
   [serde_core](https://docs.rs/serde_core), the traits of Rust's serde: it
   carries serde_core as a shared library, which Ferro gems can use. You can't
   serialize anything from Ruby with it yet.
+- [ferro-crossbeam_channel](gems/crossbeam_channel/README.rdoc) binds
+  [crossbeam-channel](https://docs.rs/crossbeam-channel), Rust's channels
+  between threads: it carries crossbeam-channel as a shared library, which
+  Ferro gems build against. You can't make a channel from Ruby with it yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries
