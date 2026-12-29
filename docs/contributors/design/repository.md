@@ -29,7 +29,6 @@ contain, so that a process holds one copy of it, as ferro-std binds Rust's
 standard library, `std`, and ferro-magnus binds magnus ([ADR
 008](../adr/008.md)).
 
-
 A gem's extension holds a copy of each crate it links, unless a gem it
 needs holds that crate as a Rust shared library beside its extension,
 which the extension then uses in place of a copy. ferro-std holds `std`
@@ -312,10 +311,11 @@ gem's build asks for: the lowest library of each chain, which reaches syn 3
 through no other Ferro library, asks for them as a build dependency, as
 ferro-zerofrom's, ferro-serde's, and ferro-thiserror's do. The libraries
 above them get the features through them. A gem whose build asks syn 3 for
-another feature adds it to each of those. The test of `tasks/library_builds.rb` fails when any gem, with any
-option set, gives a crate below a library other features than the library's
-own gem does. ferro-rb_sys's library does the same for the crates below
-rb-sys, libc and memchr
+another feature adds it to each of those. The test of
+`tasks/library_builds.rb` fails when any gem, with any option set, gives a
+crate below a library other features than the library's own gem does.
+ferro-rb_sys's library does the same for the crates below rb-sys, libc,
+memchr, and proc-macro2
 ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
 "Crates that only a build uses").
 
