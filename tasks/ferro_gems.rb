@@ -1383,6 +1383,43 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "dispatch2",
+    name: "ferro-dispatch2",
+    record_number: 61,
+    display: false,
+    built_on: %w[macos],
+    crate: "ext/ferro_dispatch2",
+    extension: "lib/ferro/dispatch2/ferro_dispatch2",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Dispatch2",
+    platform_sigs: { "macos" => "sig/ferro/dispatch2/native_macos.rbs" },
+    platform_probe: %(print RbConfig::CONFIG["host_os"].include?("darwin") ? "macos" : "any"),
+    needs: %w[std rb_sys bytes magnus objc2 block2 libc bitflags],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/dispatch2/docs/contributors/design.md, "A gem that uses
+    # ferro-dispatch2").
+    library_crates: { "ext/ferro_dispatch2_dylib" => "ext/ferro_dispatch2_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/dispatch2"
+      # The gem has an extension on macOS alone, which loads only with
+      # dispatch2's shared library beside it
+      # (gems/dispatch2/test/test_macos_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.(?:bundle|so)\\z/)
+      if RbConfig::CONFIG["host_os"].include?("darwin")
+        extension = native.find { |path| File.basename(path).start_with?("ferro_dispatch2.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name == "libferro_dispatch2_dylib.dylib" }
+        abort "no shared library of dispatch2 beside \#{extension}" unless dylib
+        puts "ferro-dispatch2 \#{Ferro::Dispatch2::VERSION} loads dispatch2, \#{dylib}"
+      else
+        abort "loaded an extension where no Ferro gem uses dispatch2: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-dispatch2 \#{Ferro::Dispatch2::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     record_number: 22,

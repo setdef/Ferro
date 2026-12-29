@@ -65,6 +65,20 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/dispatch2
+  specs:
+    ferro-dispatch2 (0.1.0)
+      ferro-bitflags (= 0.1.0)
+      ferro-block2 (= 0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-libc (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-objc2 (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/either
   specs:
     ferro-either (0.1.0)
@@ -700,6 +714,7 @@ DEPENDENCIES
   ferro-cfg_if!
   ferro-crossbeam_utils!
   ferro-dirs!
+  ferro-dispatch2!
   ferro-either!
   ferro-form_urlencoded!
   ferro-global_hotkey!
@@ -765,6 +780,7 @@ CHECKSUMS
   ferro-cfg_if (0.1.0)
   ferro-crossbeam_utils (0.1.0)
   ferro-dirs (0.2.0)
+  ferro-dispatch2 (0.1.0)
   ferro-either (0.1.0)
   ferro-form_urlencoded (0.1.0)
   ferro-global_hotkey (0.12.1)

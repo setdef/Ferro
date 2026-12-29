@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Zlib OR Apache-2.0 OR MIT
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# builds it as such a gem would build its own, and loads it from a folder
+# without dispatch2's shared library, so on macOS it loads only where ferro-dispatch2
+# has put the library in the process. It is a workspace of its own, as
+# another gem's is (gems/dispatch2/docs/contributors/design.md, "A gem that uses
+# ferro-dispatch2").
+
+[package]
+name = "dependent"
+version = "0.0.0"
+edition = "2021"
+license = "Zlib OR Apache-2.0 OR MIT"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# rb-sys by name, with no feature its library lacks, and its dylib crate, so
+# that rustc takes it from its shared library.
+[dependencies]
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
+rb-sys = "=0.9.130"
+
+# dispatch2 by name, as a gem whose Rust uses it does, and the dylib crates of
+# dispatch2, objc2, block2, libc, and bitflags, on macOS alone, as the crates
+# that use dispatch2 depend on it. Cargo reads each dylib crate's manifest on
+# every system, to resolve the lockfile, and compiles none of these anywhere
+# else.
+[target.'cfg(target_os = "macos")'.dependencies]
+dispatch2 = "=0.3.1"
+ferro_bitflags_dylib = { path = "../../../ext/ferro_bitflags_dylib" }
+ferro_block2_dylib = { path = "../../../ext/ferro_block2_dylib" }
+ferro_dispatch2_dylib = { path = "../../../ext/ferro_dispatch2_dylib" }
+ferro_libc_dylib = { path = "../../../ext/ferro_libc_dylib" }
+ferro_objc2_dylib = { path = "../../../ext/ferro_objc2_dylib" }
+
+[workspace]
+
+# ferro-rb_sys's profile, which Cargo hashes into the names of rb-sys's and
+# dispatch2's symbols.
+[profile.release]
+debug = false
+strip = false

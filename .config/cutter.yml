@@ -9,6 +9,8 @@ packages:
   changelog: gems/objc2/CHANGELOG.md
 - prefix: ferro-block2/
   changelog: gems/block2/CHANGELOG.md
+- prefix: ferro-dispatch2/
+  changelog: gems/dispatch2/CHANGELOG.md
 - prefix: ferro-bytes/
   changelog: gems/bytes/CHANGELOG.md
 - prefix: ferro-dirs/

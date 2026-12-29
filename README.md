@@ -170,6 +170,12 @@ install the gem, what it runs on, and how to use it.
   which Ferro gems can use, and on Linux and Windows it installs with
   nothing to compile. You can't make or call a block from Ruby with it
   yet.
+- [ferro-dispatch2](gems/dispatch2/README.rdoc) binds
+  [dispatch2](https://docs.rs/dispatch2), Rust's interface to Apple's
+  Grand Central Dispatch, which Ferro gems use on macOS: it carries
+  dispatch2 as a shared library, which Ferro gems can use, and on Linux
+  and Windows it installs with nothing to compile. You can't put work on a
+  queue from Ruby with it yet.
 - [ferro-libc](gems/libc/README.rdoc) binds
   [libc](https://docs.rs/libc), Rust's declarations of each system's C
   library: it carries libc as a shared library, which Ferro gems build

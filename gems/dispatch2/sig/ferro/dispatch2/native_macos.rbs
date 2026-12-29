@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Zlib OR Apache-2.0 OR MIT
+
+module Ferro
+  module Dispatch2
+    # What the extension defines, on macOS alone: nothing yet, since the gem
+    # doesn't bind any item of dispatch2 yet.
+    module Native
+    end
+  end
+end
