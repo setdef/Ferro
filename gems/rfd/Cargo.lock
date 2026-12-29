@@ -210,12 +210,21 @@ dependencies = [
 name = "ferro_rfd"
 version = "0.7.10"
 dependencies = [
+ "embed-resource",
+ "ferro_rfd_core",
+ "magnus",
+ "rb-sys",
+ "rfd",
+]
+
+[[package]]
+name = "ferro_rfd_core"
+version = "0.0.0"
+dependencies = [
  "dispatch2",
  "embed-resource",
- "magnus",
  "objc2",
  "raw-window-handle",
- "rb-sys",
  "rfd",
 ]
 

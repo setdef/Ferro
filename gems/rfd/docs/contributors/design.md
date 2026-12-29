@@ -27,6 +27,14 @@ handles, and `FileHandle` are ordinary Ruby objects: RDoc, RBS, and
 Steep read all of them, and a frozen one is shareable between Ractors
 with no Marshal hook.
 
+`ext/ferro_rfd` is the extension Ruby loads, and `ext/ferro_rfd_core` holds
+the Rust that calls nothing in Ruby: rfd's builders and calls, its futures and
+the polls that threads share, the parent's handles, and the refusals. An
+extension that links magnus's shared library can't build a Rust test binary
+(#554), so the Rust tests are all in the core. A file of one name in both
+crates holds the halves of one part, and this document names a file without
+its crate.
+
 ## Replay
 
 A Ruby builder keeps the arguments its setters received, and its

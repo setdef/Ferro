@@ -5,11 +5,13 @@
 //! platforms it wraps only a path (rfd `src/file_handle/native.rs:8-10`), so the Ruby
 //! `FileHandle` keeps the path and these functions run rfd's code on it.
 
+use ferro_rfd_core::capture;
+use ferro_rfd_core::future::Output;
 use magnus::{Error, RString, Ruby, Value};
 use rfd::FileHandle;
 
-use crate::future::{Future, Output};
-use crate::{capture, memory, path_from_ruby, settle};
+use crate::future::Future;
+use crate::{memory, path_from_ruby, settle};
 
 /// rfd's `FileHandle` for `path`, which rfd's `From<PathBuf>` makes under
 /// `catch_unwind`, as every call into rfd runs.

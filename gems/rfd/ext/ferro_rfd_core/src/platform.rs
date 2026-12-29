@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! What differs by platform: its name, which window handles rfd takes
-//! there, and on macOS, the thread checks rfd would otherwise fail with a
-//! panic and the lookup of a window by its number
-//! (`gems/rfd/docs/contributors/design.md`, "`AppKit` windows by number").
+//! What differs by platform.
+//!
+//! That is its name, which window handles rfd takes there, and on macOS, the
+//! thread checks rfd would otherwise fail with a panic and the lookup of a
+//! window by its number (`gems/rfd/docs/contributors/design.md`, "`AppKit`
+//! windows by number").
 
 use crate::handles::{ParentSpec, WindowSpec};
 
@@ -43,9 +45,12 @@ pub const GTK4: bool = cfg!(all(
 ));
 
 /// The features of the gem's `[features]` table (`Cargo.toml`), each with
-/// whether this extension was built with it, for `Ferro::Rfd::FEATURES`
-/// (`docs/contributors/design/cargo-features.md`, "What the design
-/// accepts"). A test checks the names against the table.
+/// whether this extension was built with it.
+///
+/// Ruby reads them as `Ferro::Rfd::FEATURES`
+/// (`docs/contributors/design/cargo-features.md`, "What the design accepts").
+///
+/// A test checks the names against the table.
 pub const FEATURES: [(&str, bool); 5] = [
     ("xdg-portal", cfg!(feature = "xdg-portal")),
     ("wayland", cfg!(feature = "wayland")),
@@ -54,10 +59,12 @@ pub const FEATURES: [(&str, bool); 5] = [
     ("common-controls-v6", cfg!(feature = "common-controls-v6")),
 ];
 
-/// Whether making a future can block. On macOS it can run a whole modal,
-/// or wait for the main thread (rfd `src/backend/macos/modal_future.rs:79-119`).
-/// Elsewhere it starts nothing: the backends run the dialog on a thread
-/// when the future is first polled (`src/backend/win_cid/file_dialog.rs:14-29`,
+/// Whether making a future can block.
+///
+/// On macOS it can run a whole modal, or wait for the main thread (rfd
+/// `src/backend/macos/modal_future.rs:79-119`). Elsewhere it starts nothing:
+/// the backends run the dialog on a thread when the future is first polled
+/// (`src/backend/win_cid/file_dialog.rs:14-29`,
 /// `src/backend/xdg_desktop_portal.rs:19-34`).
 pub const CREATION_BLOCKS: bool = cfg!(target_os = "macos");
 
@@ -71,39 +78,49 @@ pub const CREATION_BLOCKS: bool = cfg!(target_os = "macos");
 /// while no `NSApplication` runs (rfd `src/backend/macos/utils.rs:29`).
 pub const NON_WINDOWED: &str = "You are running RFD in NonWindowed environment, it is impossible to spawn dialog from thread different than main in this env.";
 
-/// The message rfd panics with when an async dialog cannot attach to a
-/// running app and is not on the main thread to fall back to a modal
-/// (rfd `src/backend/macos/modal_future.rs:117`), typo and missing
+/// The message rfd panics with when an async dialog cannot attach to a running
+/// app and is not on the main thread to fall back to a modal.
+///
+/// It is rfd's (`src/backend/macos/modal_future.rs:117`), typo and missing
 /// parenthesis included.
 pub const FALLBACK_OFF_MAIN: &str = "Fallback Sync Dialog Must Be Spawned On Main Thread (Why? If async dialog is unsupported in this env, it also means that spawning dialogs outside of main thread is also inpossible";
 
 // SPDX-SnippetEnd
 
-/// Whether `message` is one of rfd's panics for a dialog started on a
-/// thread macOS cannot show it from, `NON_WINDOWED` or
-/// `FALLBACK_OFF_MAIN`: a call made from the wrong thread, for which Ruby
-/// raises `ThreadError`, whether the gem refuses it first or catches
-/// rfd's panic (the error rule in `docs/contributors/design/translation.md`).
+/// Whether `message` is one of rfd's panics for a dialog started on a thread
+/// macOS cannot show it from.
+///
+/// Those are `NON_WINDOWED` and `FALLBACK_OFF_MAIN`: a call made from the wrong
+/// thread, for which Ruby raises `ThreadError`, whether the gem refuses it
+/// first or catches rfd's panic (the error rule in
+/// `docs/contributors/design/translation.md`).
+#[must_use]
 pub fn thread_panic(message: &str) -> bool {
     message == NON_WINDOWED || message == FALLBACK_OFF_MAIN
 }
 
-/// What `Future#value` raises on the main thread when the dialog it waits
-/// for finishes on the main thread's run loop. rfd has no such message:
-/// it would deadlock. The class is `ThreadError`, Ruby's own for a thread
-/// that would wait on itself, as `Thread#join` of the current thread and
-/// a second `Mutex#lock` raise (`docs/contributors/design/translation.md`).
+/// What `Future#value` raises on the main thread when the dialog it waits for
+/// finishes on the main thread's run loop. rfd has no such message: it would
+/// deadlock.
+///
+/// The class is `ThreadError`, Ruby's own for a thread that would wait on
+/// itself, as `Thread#join` of the current thread and a second `Mutex#lock`
+/// raise (`docs/contributors/design/translation.md`).
 pub const WAIT_ON_MAIN: &str = "waiting on the main thread would deadlock: this dialog finishes on the main thread's run loop, so start it on the main thread and wait for it on another (rfd src/lib.rs:79-86)";
 
-/// What rfd panics with for a window handle it cannot use here: on
-/// Windows, any but Win32 (`src/backend/win_cid/file_dialog/dialog_ffi.rs:171`,
-/// `:169`, `win_cid/message_dialog.rs:56`); on macOS, any but `AppKit`
-/// (`src/backend/macos/utils.rs:43`). The portal backend ignores a handle
-/// it cannot use (`window_identifier/mod.rs:41`), so Linux refuses none.
-/// The text is the panic's verbatim, `unreachable!`'s prefix included, as
-/// the error rule in `docs/contributors/design/translation.md` asks of an
-/// `ArgumentError` refusal; the tests in `handles.rs` drive rfd's real
-/// panic and compare.
+/// What rfd panics with for a window handle it cannot use here.
+///
+/// That is, on Windows, any but Win32
+/// (`src/backend/win_cid/file_dialog/dialog_ffi.rs:171`, `:169`,
+/// `win_cid/message_dialog.rs:56`); on macOS, any but `AppKit`
+/// (`src/backend/macos/utils.rs:43`).
+///
+/// The portal backend ignores a handle it cannot use
+/// (`window_identifier/mod.rs:41`), so Linux refuses none. The text is the
+/// panic's verbatim, `unreachable!`'s prefix included, as the error rule in
+/// `docs/contributors/design/translation.md` asks of an `ArgumentError`
+/// refusal; the tests in `handles.rs` drive rfd's real panic and compare.
+#[must_use]
 pub const fn refused_handle(window: &WindowSpec) -> Option<&'static str> {
     if cfg!(target_os = "macos") && !matches!(window, WindowSpec::AppKit { .. }) {
         Some(UNSUPPORTED_MACOS)
@@ -114,25 +131,30 @@ pub const fn refused_handle(window: &WindowSpec) -> Option<&'static str> {
     }
 }
 
-/// Whether this build's rfd reads through a Wayland parent's pointers:
-/// the portal built with `wayland` hands a Wayland window's surface and
-/// a Wayland display's `wl_display` to libwayland-client, only as a pair
-/// (rfd `src/backend/xdg_desktop_portal/window_identifier/mod.rs:33-38`,
-/// `wayland.rs:33-41`). Every other backend compares or ignores them
+/// Whether this build's rfd reads through a Wayland parent's pointers.
+///
+/// The portal built with `wayland` hands a Wayland window's surface and a
+/// Wayland display's `wl_display` to libwayland-client, only as a pair (rfd
+/// `src/backend/xdg_desktop_portal/window_identifier/mod.rs:33-38`,
+/// `wayland.rs:33-41`).
+///
+/// Every other backend compares or ignores them
 /// (`gems/rfd/docs/contributors/design.md`, "Wayland").
 pub const READS_WAYLAND: bool = PORTAL && cfg!(feature = "wayland");
 
-/// The gem's refusal of a Wayland window with a Wayland display where rfd
-/// would read through both. rfd has no message for it, since it never
-/// refuses; no Ruby value can show that an address is a live
-/// `wl_surface` or `wl_display`, and libwayland-client reads through a
-/// wrong one.
+/// The gem's refusal of a Wayland window with a Wayland display where rfd would
+/// read through both.
+///
+/// rfd has no message for it, since it never refuses; no Ruby value can show
+/// that an address is a live `wl_surface` or `wl_display`, and
+/// libwayland-client reads through a wrong one.
 pub const WAYLAND_PAIR: &str = "a Wayland window with a Wayland display is refused: rfd's \
      portal backend would read both addresses as libwayland objects, and Ruby cannot check \
      that they are; ferro-rfd built without its wayland feature, or with GTK, takes them";
 
 /// The refusal for a parent whose pair of handles this build's rfd would
 /// read through, or `None`.
+#[must_use]
 pub const fn refused_pair(spec: &ParentSpec) -> Option<&'static str> {
     if READS_WAYLAND && spec.is_wayland_pair() {
         Some(WAYLAND_PAIR)
@@ -158,6 +180,29 @@ const UNSUPPORTED_WINDOWS: &str =
 
 // SPDX-SnippetEnd
 
+/// What `debug` raises from another thread when no app runs to reach the main
+/// thread through.
+///
+/// It raises `ThreadError` (`gems/rfd/docs/contributors/design.md`, "`AppKit`
+/// windows by number"), Ruby's class for a wait that could never finish, since
+/// nothing would drain the main queue (the error rule in
+/// `docs/contributors/design/translation.md`).
+pub const LOOKUP_OFF_MAIN: &str = "an AppKitWindowHandle is looked up on the main thread, and no NSApplication runs to reach it from this one";
+
+/// Why a parent's window cannot be looked up.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// The window number names none of the app's windows, or a window
+    /// without a content view: the argument is wrong, so Ruby's
+    /// `ArgumentError`, with this message
+    /// (`docs/contributors/design/translation.md`). In Rust the parent
+    /// would be a dangling `NSView`.
+    Unknown(String),
+    /// No thread can reach the main thread: `ThreadError`, with
+    /// [`LOOKUP_OFF_MAIN`].
+    OffMain,
+}
+
 #[cfg(target_os = "macos")]
 mod apple {
     use std::ptr::NonNull;
@@ -167,6 +212,8 @@ mod apple {
     use objc2::runtime::AnyObject;
     use objc2::{msg_send, MainThreadMarker};
     use raw_window_handle::{AppKitWindowHandle, RawWindowHandle};
+
+    use super::Refusal;
 
     #[link(name = "AppKit", kind = "framework")]
     extern "C" {
@@ -180,6 +227,7 @@ mod apple {
     }
 
     /// Whether this is the main thread.
+    #[must_use]
     pub fn is_main_thread() -> bool {
         MainThreadMarker::new().is_some()
     }
@@ -218,36 +266,6 @@ mod apple {
         running
     }
 
-    /// What `debug` raises from another thread when no app runs to reach
-    /// the main thread through (`gems/rfd/docs/contributors/design.md`,
-    /// "`AppKit` windows by number"): `ThreadError`, Ruby's
-    /// class for a wait that could never finish, since nothing would drain
-    /// the main queue (the error rule in `docs/contributors/design/translation.md`).
-    pub const LOOKUP_OFF_MAIN: &str = "an AppKitWindowHandle is looked up on the main thread, and no NSApplication runs to reach it from this one";
-
-    /// Why a parent's window cannot be looked up.
-    #[derive(Debug, PartialEq, Eq)]
-    pub enum Refusal {
-        /// The window number names none of the app's windows, or a window
-        /// without a content view: the argument is wrong, so Ruby's
-        /// `ArgumentError`, with this message
-        /// (`docs/contributors/design/translation.md`). In Rust the parent
-        /// would be a dangling `NSView`.
-        Unknown(String),
-        /// No thread can reach the main thread: `ThreadError`, with
-        /// [`LOOKUP_OFF_MAIN`].
-        OffMain,
-    }
-
-    /// The exception Ruby raises for a refusal, as the function
-    /// `Result::map_err` takes.
-    pub fn refusal_error(ruby: &magnus::Ruby) -> impl Fn(Refusal) -> magnus::Error + '_ {
-        |refusal| match refusal {
-            Refusal::Unknown(message) => magnus::Error::new(ruby.exception_arg_error(), message),
-            Refusal::OffMain => magnus::Error::new(ruby.exception_thread_error(), LOOKUP_OFF_MAIN),
-        }
-    }
-
     fn no_window(window_number: isize) -> Refusal {
         Refusal::Unknown(format!(
             "no window of this app has window number {window_number}"
@@ -269,17 +287,23 @@ mod apple {
         /// raw-window-handle's handle for the window, as tao and winit
         /// make it: the content view (raw-window-handle
         /// `src/appkit.rs:46-110`).
+        #[must_use]
         pub fn raw(&self) -> RawWindowHandle {
             RawWindowHandle::AppKit(AppKitWindowHandle::new(NonNull::from(&*self.view).cast()))
         }
     }
 
     /// The window of this app numbered `window_number`, looked up by
-    /// `-[NSApplication windowWithWindowNumber:]`, which answers `nil` for
-    /// a number that names none of the app's windows. Only the main
-    /// thread may ask (objc2-app-kit marks `NSApplication` and `NSWindow`
-    /// `MainThreadOnly`). With no application, no number names a window,
-    /// and none is created.
+    /// `-[NSApplication windowWithWindowNumber:]`, which answers `nil` for a
+    /// number that names none of the app's windows.
+    ///
+    /// Only the main thread may ask (objc2-app-kit marks `NSApplication` and
+    /// `NSWindow` `MainThreadOnly`). With no application, no number names a
+    /// window, and none is created.
+    ///
+    /// # Errors
+    ///
+    /// Why no window was found.
     pub fn look_up(window_number: isize) -> Result<LookedUp, Refusal> {
         if MainThreadMarker::new().is_none() {
             return Err(Refusal::OffMain);
@@ -307,10 +331,12 @@ mod apple {
         })
     }
 
-    /// Runs `work` on the main thread: here if this is it, else through a
-    /// running app's main queue, which waits for its run loop, as rfd's own
-    /// hop does (rfd `src/backend/macos/utils.rs:20-27`); with no running
-    /// app, nothing reaches the main thread, and `work` does not run.
+    /// Runs `work` on the main thread.
+    ///
+    /// It runs here if this is it, else through a running app's main queue,
+    /// which waits for its run loop, as rfd's own hop does (rfd
+    /// `src/backend/macos/utils.rs:20-27`); with no running app, nothing
+    /// reaches the main thread, and `work` does not run.
     ///
     /// The check and the hop race: an app that stops running between
     /// `app_running` and `exec_sync` leaves this thread waiting for a main
@@ -318,6 +344,10 @@ mod apple {
     /// (`utils.rs:26-27`), and `AppKit` offers no atomic "run on main if
     /// running". The wait cannot be interrupted, since the GVL is released
     /// with no unblocking function (`gvl.rs`, `without_gvl`).
+    ///
+    /// # Errors
+    ///
+    /// [`Refusal::OffMain`] where nothing reaches the main thread.
     pub fn on_main<R: Send>(work: impl FnOnce() -> R + Send) -> Result<R, Refusal> {
         if is_main_thread() {
             Ok(work())
@@ -330,20 +360,7 @@ mod apple {
 }
 
 #[cfg(target_os = "macos")]
-pub use apple::{look_up, on_main, refusal_error, LookedUp, Refusal};
-
-/// Off macOS nothing is looked up, so no parent is refused.
-#[cfg(not(target_os = "macos"))]
-pub type Refusal = std::convert::Infallible;
-
-/// The exception Ruby raises for a refusal, which off macOS cannot exist,
-/// as the function `Result::map_err` takes. It is that function, not the
-/// error for a refusal given, because rustc 1.100 counts a call that
-/// passes a value of an uninhabited type as unreachable code, and warns.
-#[cfg(not(target_os = "macos"))]
-pub const fn refusal_error(_ruby: &magnus::Ruby) -> impl Fn(Refusal) -> magnus::Error {
-    |refusal| match refusal {}
-}
+pub use apple::{look_up, on_main, LookedUp};
 
 /// Off macOS, rfd has no thread rules, and these answers refuse nothing.
 #[cfg(not(target_os = "macos"))]
@@ -362,15 +379,19 @@ pub use apple::is_main_thread;
 
 /// rfd's sync dialogs on macOS leave the main thread only for a running
 /// app, and panic otherwise (rfd `src/backend/macos/utils.rs:20-31`).
+#[must_use]
 pub fn refuse_sync() -> Option<&'static str> {
     (!apple::is_main_thread() && !apple::app_running()).then_some(NON_WINDOWED)
 }
 
-/// rfd's async dialogs on macOS, except a message without a parent,
-/// start a sheet on a running app or fall back to a modal on the main
-/// thread, and panic otherwise (`modal_future.rs:79-119`); a message
-/// without a parent runs on a thread of its own
-/// (`src/backend/macos/utils/user_alert.rs:177-196`).
+/// The message rfd panics with for an async dialog that it can't start from
+/// this thread.
+///
+/// rfd's async dialogs on macOS, except a message without a parent, start a
+/// sheet on a running app or fall back to a modal on the main thread, and panic
+/// otherwise (`modal_future.rs:79-119`); a message without a parent runs on a
+/// thread of its own (`src/backend/macos/utils/user_alert.rs:177-196`).
+#[must_use]
 pub fn refuse_async(attaches_to_window: bool) -> Option<&'static str> {
     (attaches_to_window && !apple::is_main_thread() && !apple::app_running())
         .then_some(FALLBACK_OFF_MAIN)
@@ -378,6 +399,7 @@ pub fn refuse_async(attaches_to_window: bool) -> Option<&'static str> {
 
 /// Whether an async dialog finishes on the main thread's run loop: on
 /// macOS, every file dialog and a message with a parent.
+#[must_use]
 pub const fn needs_main_loop(attaches_to_window: bool) -> bool {
     cfg!(target_os = "macos") && attaches_to_window
 }
@@ -385,6 +407,7 @@ pub const fn needs_main_loop(attaches_to_window: bool) -> bool {
 /// A pending macOS sheet finishes in a completion handler on the main
 /// thread's run loop (`modal_future.rs:87-103`), which cannot run while
 /// the main thread waits for it.
+#[must_use]
 pub fn refuse_wait(needs_main_loop: bool) -> Option<&'static str> {
     (needs_main_loop && apple::is_main_thread()).then_some(WAIT_ON_MAIN)
 }
@@ -502,11 +525,11 @@ mod tests {
     }
 
     /// `FEATURES` names exactly the features of the `[features]` table in
-    /// the crate's `Cargo.toml`, `default` aside, so a feature added there
+    /// the extension's `Cargo.toml`, `default` aside, so a feature added there
     /// cannot be missing from `Ferro::Rfd::FEATURES`.
     #[test]
     fn features_name_the_cargo_feature_table() {
-        let manifest = include_str!("../Cargo.toml");
+        let manifest = include_str!("../../ferro_rfd/Cargo.toml");
         let table: Vec<&str> = manifest
             .lines()
             .skip_while(|line| line.trim() != "[features]")

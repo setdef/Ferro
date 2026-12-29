@@ -11,6 +11,8 @@
 //! on `Ferro::Rfd::Native`, a private module, and `Native::Future` wraps
 //! rfd's futures for the Ruby `Ferro::Rfd::Future`.
 //!
+//! `ferro_rfd_core` holds what calls nothing in Ruby.
+//!
 //! Three rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
@@ -29,51 +31,11 @@ mod future;
 mod gvl;
 mod handles;
 mod memory;
-mod platform;
 
-use std::any::Any;
-use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
 
+use ferro_rfd_core::{capture, panic_text, platform, Panic};
 use magnus::{function, prelude::*, Error, ExceptionClass, RArray, RModule, RString, Ruby, Value};
-
-/// A panic inside rfd, with its message.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Panic(pub String);
-
-/// Runs `operation`, catching a panic.
-pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
-    panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
-}
-
-/// A frozen `FileDialog`, `AsyncFileDialog`, or `FileHandle` is shared
-/// between Ractors, so each has to be `Sync` as well as `Send`
-/// (`docs/contributors/design/translation.md`, "Sending to another Ractor").
-/// rfd implements both for `FileDialog` by hand (`src/file_dialog.rs:34-35`),
-/// `AsyncFileDialog` holds one, and `FileHandle` holds a `PathBuf`
-/// (`src/file_handle/native.rs:9-10`). Compiling fails if a release of rfd
-/// takes either away from one of them.
-const _: () = {
-    const fn shared<T: Send + Sync>() {}
-    shared::<rfd::FileDialog>();
-    shared::<rfd::AsyncFileDialog>();
-    shared::<rfd::FileHandle>();
-};
-
-/// The panic a caught payload carries.
-pub(crate) fn panic_of(payload: &Box<dyn Any + Send>) -> Panic {
-    Panic(panic_message(payload.as_ref()))
-}
-
-/// The message a panic carried, worded as Rust's default panic hook words
-/// a payload that is not a string.
-fn panic_message(payload: &(dyn Any + Send)) -> String {
-    payload
-        .downcast_ref::<&str>()
-        .map(|message| (*message).to_owned())
-        .or_else(|| payload.downcast_ref::<String>().cloned())
-        .unwrap_or_else(|| "Box<dyn Any>".to_owned())
-}
 
 /// The Ruby `Ferro::Rfd::Native::NoClone`, which a Ruby `MessageDialog`
 /// holds, and so an `AsyncMessageDialog` through the one it holds, because
@@ -91,11 +53,6 @@ const fn no_clone() -> NoClone {
     NoClone
 }
 
-/// The message `Ferro::Rfd::Error` carries for a panic.
-pub(crate) fn panic_text(panic: &Panic) -> String {
-    format!("rfd panicked: {}", panic.0)
-}
-
 /// `Ferro::Rfd::Error`, the class for rfd's panics.
 pub(crate) fn error_class(ruby: &Ruby) -> Result<ExceptionClass, Error> {
     ruby.class_object()
@@ -110,6 +67,18 @@ pub(crate) fn rfd_error(ruby: &Ruby, message: impl Into<String>) -> Error {
     match error_class(ruby) {
         Ok(class) => Error::new(class, message.into()),
         Err(lookup) => lookup,
+    }
+}
+
+/// The exception Ruby raises for a refused lookup: `ArgumentError` for a
+/// window that isn't there, and `ThreadError` where nothing reaches the main
+/// thread.
+pub(crate) fn refusal_error(ruby: &Ruby, refusal: platform::Refusal) -> Error {
+    match refusal {
+        platform::Refusal::Unknown(message) => Error::new(ruby.exception_arg_error(), message),
+        platform::Refusal::OffMain => {
+            Error::new(ruby.exception_thread_error(), platform::LOOKUP_OFF_MAIN)
+        }
     }
 }
 
@@ -306,41 +275,4 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("read", function!(file_handle::read, 1))?;
     native.define_singleton_method("write", function!(file_handle::write, 2))?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{capture, panic_text, Panic};
-
-    #[test]
-    fn capture_passes_values_through() {
-        assert_eq!(capture(|| 7), Ok(7));
-    }
-
-    #[test]
-    fn capture_turns_panics_into_their_messages() {
-        assert_eq!(
-            capture::<()>(|| panic!("boom")),
-            Err(Panic("boom".to_owned()))
-        );
-
-        // A message built at run time is a String payload; literal
-        // arguments would be folded into a &'static str.
-        let built = capture::<()>(|| {
-            panic!(
-                "{} {}",
-                std::hint::black_box("bad"),
-                std::hint::black_box(7)
-            )
-        });
-        assert_eq!(built, Err(Panic("bad 7".to_owned())));
-
-        let other = capture::<()>(|| std::panic::panic_any(7_u8));
-        assert_eq!(other, Err(Panic("Box<dyn Any>".to_owned())));
-    }
-
-    #[test]
-    fn a_panic_reads_as_rfds() {
-        assert_eq!(panic_text(&Panic("boom".to_owned())), "rfd panicked: boom");
-    }
 }

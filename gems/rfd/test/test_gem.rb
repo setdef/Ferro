@@ -22,26 +22,32 @@ class TestGem < Minitest::Test
     assert_equal locked_rfd, SPEC.metadata.fetch("rfd_version")
   end
 
-  # rfd's defaults are the gem's, and its backends are the gem's features,
-  # each forwarding to rfd's, so an installer chooses one with Cargo's
-  # flags; file-handle-inner is built in, on the dependency line, where
-  # --no-default-features cannot remove it
-  # (gems/rfd/docs/contributors/design.md, "Backends and Cargo features").
-  def test_the_manifest_pins_that_rfd_and_forwards_its_backends
-    manifest = File.read(File.join(ROOT, "ext/ferro_rfd/Cargo.toml"))
-    rfd = manifest[/^rfd = .*$/]
-    table = manifest[/^\[features\]\n(.*?)\n\n/m, 1].lines(chomp: true)
+  # A manifest's rfd line, and its table of features.
+  private def manifest(crate)
+    text = File.read(File.join(ROOT, "ext", crate, "Cargo.toml"))
+    [text[/^rfd = .*$/], text[/^\[features\]\n(.*?)\n\n/m, 1].lines(chomp: true)]
+  end
 
-    assert_includes rfd, %(version = "=#{locked_rfd}")
-    assert_includes rfd, %(default-features = false, features = ["file-handle-inner"])
-    assert_equal [
-      'default = ["xdg-portal", "wayland"]',
-      'xdg-portal = ["rfd/xdg-portal"]',
-      'wayland = ["rfd/wayland"]',
-      'gtk3 = ["rfd/gtk3"]',
-      'gtk4 = ["rfd/gtk4"]',
-      'common-controls-v6 = ["rfd/common-controls-v6", "dep:embed-resource"]',
-    ], table
+  # rfd's defaults are the gem's, and its backends are the gem's features,
+  # each forwarding to the core's and from there to rfd's, so an installer
+  # chooses one with Cargo's flags; file-handle-inner is built in, on the
+  # dependency line, where --no-default-features cannot remove it
+  # (gems/rfd/docs/contributors/design.md, "Backends and Cargo features").
+  def test_the_manifests_pin_that_rfd_and_forward_its_backends
+    { "ferro_rfd" => "ferro_rfd_core", "ferro_rfd_core" => "rfd" }.each do |crate, forwarded|
+      rfd, table = manifest(crate)
+
+      assert_includes rfd, %(version = "=#{locked_rfd}", default-features = false), crate
+      assert_equal [
+        'default = ["xdg-portal", "wayland"]',
+        %(xdg-portal = ["#{forwarded}/xdg-portal"]),
+        %(wayland = ["#{forwarded}/wayland"]),
+        %(gtk3 = ["#{forwarded}/gtk3"]),
+        %(gtk4 = ["#{forwarded}/gtk4"]),
+        %(common-controls-v6 = ["#{forwarded}/common-controls-v6", "dep:embed-resource"]),
+      ], table, crate
+    end
+    assert_includes manifest("ferro_rfd_core").first, %(features = ["file-handle-inner"])
   end
 
   # The build reports what the repository's compile chose: rfd's defaults

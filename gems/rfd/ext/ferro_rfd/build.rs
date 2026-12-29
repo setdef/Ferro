@@ -7,8 +7,9 @@
 //! Ruby loads it (`gems/rfd/docs/contributors/design.md`,
 //! "`common-controls-v6`"). Windows reads a DLL's manifest
 //! from resource 2 and an executable's from resource 1, and the `.rc`
-//! lists the manifest as both: the extension is a DLL, and Cargo's test
-//! harness, which links the same resources, is an executable.
+//! lists the manifest as both: the extension is a DLL, and
+//! `ferro_rfd_core`'s test harness, which links the same resources, is an
+//! executable.
 
 fn main() {
     #[cfg(feature = "common-controls-v6")]
