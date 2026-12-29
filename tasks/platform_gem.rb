@@ -315,10 +315,15 @@ class PlatformGem
   # precompiled gems name theirs the same.
   NOTICES = PackageCheck::DEPENDENCY_NOTICES
 
-  # The files of a package that hold its copyright notices and NOTICE
-  # text, which a binary distribution passes on (MIT and the BSD licenses:
-  # the copyright notice; Apache-2.0, section 4(d): the NOTICE file).
-  NOTICE_FILES = /\A(LICEN[CS]E|COPYING|COPYRIGHT|NOTICE|UNLICENSE)/i
+  # The files of a package that hold its copyright notices, NOTICE text,
+  # and patent license, which a binary distribution passes on (MIT and the
+  # BSD licenses: the copyright notice; Apache-2.0, section 4(d): the
+  # NOTICE file; the Alliance for Open Media Patent License 1.0, section
+  # 1.2.1: its own text, which rav1e holds in PATENTS).
+  NOTICE_FILES = /\A(LICEN[CS]E|COPYING|COPYRIGHT|NOTICE|PATENTS|UNLICENSE)/i
+
+  # The files of NOTICE_FILES that the notices quote whole.
+  QUOTED_FILES = /\A(NOTICE|PATENTS)/i
 
   # The folders of a package whose files are not part of the code it links.
   UNLINKED_FOLDERS = %w[tests test benches examples fuzz target].freeze
@@ -360,14 +365,16 @@ class PlatformGem
   # links: for each, in name order, its name, version, license expression,
   # authors, and repository from +metadata+, and what its package holds:
   # the copyright lines of its LICENSE, COPYING, and COPYRIGHT files, and
-  # the whole of its NOTICE files and of the license files it holds below its
-  # top level (extra_license_files), quoted and never supplied. A crate whose
+  # the whole of its NOTICE and PATENTS files and of the license files it
+  # holds below its top level (extra_license_files), quoted and never
+  # supplied. A crate whose
   # package holds no copyright line says so.
   def self.notices(metadata, manifest)
     packages = linked_packages(metadata, manifest).sort_by { |package| [package["name"], package["version"]] }
     sections = packages.map { |package| notice_section(package) }
     intro = "This gem's compiled extension links the #{packages.size} crates below. Each is listed with the " \
-      "license it declares and the copyright notices and NOTICE files its package holds, quoted as they are there."
+      "license it declares and the copyright notices, NOTICE files, and PATENTS files its package holds, quoted as " \
+      "they are there."
     ["# Third-party notices", intro, *sections].join("\n\n") << "\n"
   end
 
@@ -390,7 +397,7 @@ class PlatformGem
     lines << "Repository: #{package['repository']}" if package["repository"]
     dir = File.dirname(package["manifest_path"])
     held = Dir.children(dir).sort.grep(NOTICE_FILES).select { |name| File.file?(File.join(dir, name)) }
-    notices, others = held.partition { |name| name.match?(/\ANOTICE/i) }
+    notices, others = held.partition { |name| name.match?(QUOTED_FILES) }
     copyrights = others.flat_map do |name|
       File.read(File.join(dir, name), encoding: "UTF-8").scrub.lines.map(&:strip).grep(COPYRIGHT_LINE).map do |line|
         [name, line]
@@ -410,8 +417,8 @@ class PlatformGem
   private_class_method :notice_section
 
   # The license files a package at +dir+ holds below its top level, as paths
-  # relative to +dir+, in name order: a LICENSE, COPYING, UNLICENSE, or
-  # NOTICE file in a folder of its own (a crate's <tt>third-party/</tt>,
+  # relative to +dir+, in name order: a LICENSE, COPYING, UNLICENSE,
+  # NOTICE, or PATENTS file in a folder of its own (a crate's <tt>third-party/</tt>,
   # <tt>LICENSES/</tt>, or the folder of code it vendors), and any file its
   # top-level +notices+ name by its path. Its top-level files are covered by
   # its license expression and its copyright lines, but a crate under MIT

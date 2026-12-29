@@ -856,6 +856,51 @@ class TestPlatformGem < Minitest::Test
     assert_includes @out.string, "Added LICENSE-DEPENDENCIES.md, for 1 crates"
   end
 
+  # A patent license can ask that a binary carry its whole text, as the
+  # Alliance for Open Media's does in rav1e's PATENTS (section 1.2.1). Its
+  # text names no copyright, so the built gem quotes it whole, as it quotes a
+  # NOTICE file, from the crate's top folder or one below it.
+  def test_the_built_gem_quotes_the_patents_files_of_the_crates_its_extension_links
+    write("fixture/ext/fixture/Cargo.toml", <<~TOML)
+      [package]
+      name = "fixture_ext"
+      version = "0.0.1"
+      edition = "2021"
+      license = "MIT"
+
+      [lib]
+      path = "lib.rs"
+
+      [dependencies]
+      patented = { path = "../patented" }
+    TOML
+    write("fixture/ext/fixture/lib.rs", "")
+    write("fixture/ext/fixture/Cargo.lock", <<~TOML)
+      version = 4
+
+      [[package]]
+      name = "fixture_ext"
+      version = "0.0.1"
+      dependencies = [
+       "patented",
+      ]
+
+      [[package]]
+      name = "patented"
+      version = "0.8.1"
+    TOML
+    crate("patented", "0.8.1", license: "MIT")
+    write("fixture/ext/patented/LICENSE", "Permission is hereby granted\n")
+    write("fixture/ext/patented/PATENTS", "A Patent License\nReproduce this License with any Implementation.\n")
+    write("fixture/ext/patented/third-party/PATENTS", "Another Patent License\n")
+    git("add", ".")
+
+    notices = read_file(Gem::Package.new(platform_gem.build(File.join(@root, "pkg"))), "LICENSE-DEPENDENCIES.md")
+
+    assert_includes notices, "PATENTS:\n\n```text\nA Patent License\nReproduce this License with any Implementation.\n```"
+    assert_includes notices, "third-party/PATENTS:\n\n```text\nAnother Patent License\n```"
+  end
+
   # cargo metadata resolves every feature of the extension's crate, so its
   # graph keeps an optional crate whose feature is off, which Cargo never
   # compiles. The built gem names only what <tt>cargo tree</tt> reports for
