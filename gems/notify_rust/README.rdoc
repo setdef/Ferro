@@ -197,6 +197,8 @@ a build other than the default one. The machine you install on needs:
 * {libclang}[https://clang.llvm.org/docs/LibClang.html], which the build reads
   Ruby's C headers with: <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
   command-line tools on macOS, LLVM's libclang on Windows.
+* On Windows, {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with its
+  MSYS2 DevKit.
 * On Windows on x64, {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]
   20261202, whose clang links the extension.
 
@@ -222,6 +224,13 @@ Have the install use that rustc, in bash or zsh:
 Or in PowerShell, on x64:
 
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=x86_64-pc-windows-gnu"
+
+libclang from LLVM 23 refuses the name of the gnullvm target, which the
+build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
+headers for the GNU target. In PowerShell on arm64, set
+<tt>$env:RUSTUP_TOOLCHAIN</tt> to <tt>1.100.1</tt> instead, and leave out
++BINDGEN_EXTRA_CLANG_ARGS+.
 
 Then have Bundler compile the gems of your app in place of taking
 precompiled ones, and install:
@@ -231,6 +240,10 @@ precompiled ones, and install:
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.
+
+<tt>bundle install</tt> installs what your Gemfile lists. If it doesn't list
+ferro-notify_rust yet, run <tt>bundle add ferro-notify_rust</tt> in its place,
+with the same variables set.
 
 Without Bundler, <tt>--platform=ruby</tt> does the same for one install (on
 Ruby 4.0, with <tt>--no-document</tt> too):
