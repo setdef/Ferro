@@ -1055,6 +1055,38 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "windows_version",
+    name: "ferro-windows_version",
+    record_number: 103,
+    display: false,
+    built_on: %w[windows],
+    crate: "ext/ferro_windows_version",
+    extension: "lib/ferro/windows_version/ferro_windows_version",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::WindowsVersion",
+    platform_sigs: { "windows" => "sig/ferro/windows_version/native_windows.rbs" },
+    platform_probe: %(print RbConfig::CONFIG["host_os"].match?(/mingw|mswin/) ? "windows" : "any"),
+    needs: %w[std rb_sys bytes magnus windows_link],
+    library_crates: { "ext/ferro_windows_version_dylib" => "ext/ferro_windows_version_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/windows_version"
+      # The gem has an extension on Windows alone, which carries windows-version's
+      # shared library beside it
+      # (gems/windows_version/test/test_windows_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.so\\z/)
+      if RbConfig::CONFIG["host_os"].match?(/mingw|mswin/)
+        extension = native.find { |path| File.basename(path).start_with?("ferro_windows_version.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name == "ferro_windows_version_dylib.dll" }
+        abort "no shared library of windows-version beside \#{extension}" unless dylib
+        puts "ferro-windows_version \#{Ferro::WindowsVersion::VERSION} loads, with windows-version's \#{dylib} beside it"
+      else
+        abort "loaded an extension where no Ferro gem uses windows-version: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-windows_version \#{Ferro::WindowsVersion::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,

@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_windows_version_dylib"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# windows-version as a Rust dylib: the one copy every Ferro gem's extension
+# links, which the gem carries beside its extension
+# (gems/windows_version/docs/contributors/design.md). A dylib carries Rust's
+# metadata, so a crate that depends on it compiles against the windows-version
+# inside it.
+#
+# The package has no test target: the gem's Ruby tests check the library as
+# built.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# windows-version, which has no Cargo features
+# (gems/windows_version/docs/contributors/design.md).
+# ferro_windows_link_dylib is ferro-windows_link's library crate, which
+# extconf.rb, and the Rakefile in the repository, copy from that gem into
+# ext/.
+[dependencies]
+ferro_windows_link_dylib = { path = "../ferro_windows_link_dylib" }
+windows-version = "=0.1.7"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

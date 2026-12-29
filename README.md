@@ -311,6 +311,11 @@ install the gem, what it runs on, and how to use it.
   input and output, which Ferro gems use on Linux and macOS: it carries
   futures-io as a shared library, which Ferro gems build against. You can't
   use it from Ruby yet.
+- [ferro-windows_version](gems/windows_version/README.rdoc) binds
+  [windows-version](https://docs.rs/windows-version/0.1.7), which reads the
+  version of Windows that is running, and which Ferro gems use on Windows: it
+  carries it as a shared library, which Ferro gems build against. You can't
+  use it from Ruby yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries
