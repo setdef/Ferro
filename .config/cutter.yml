@@ -127,6 +127,8 @@ packages:
   changelog: gems/unicode_width/CHANGELOG.md
 - prefix: ferro-rustix/
   changelog: gems/rustix/CHANGELOG.md
+- prefix: ferro-miette/
+  changelog: gems/miette/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the

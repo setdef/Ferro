@@ -283,6 +283,10 @@ install the gem, what it runs on, and how to use it.
   [rustix](https://docs.rs/rustix), Rust's safe bindings to Unix and Linux
   system calls, which Ferro gems use on Linux: it carries rustix as a shared
   library, which Ferro gems build against. You can't call it from Ruby yet.
+- [ferro-miette](gems/miette/README.rdoc) binds
+  [miette](https://docs.rs/miette), Rust's diagnostic errors: it carries
+  miette as a shared library, which Ferro gems can use. You can't print a
+  diagnostic from Ruby with it yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

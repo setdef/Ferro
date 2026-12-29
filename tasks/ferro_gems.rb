@@ -1349,6 +1349,30 @@ FERRO_GEMS = [
       puts "ferro-unicode_width \#{Ferro::UnicodeWidth::VERSION} loads unicode-width, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "miette",
+    name: "ferro-miette",
+    record_number: 97,
+    display: false,
+    crate: "ext/ferro_miette",
+    extension: "lib/ferro/miette/ferro_miette",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Miette",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/miette"; print "any"),
+    needs: %w[std rb_sys bytes magnus cfg_if unicode_width],
+    library_crates: { "ext/ferro_miette_dylib" => "ext/ferro_miette_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/miette"
+      # The extension loads only with the shared library of miette beside
+      # it (gems/miette/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_miette.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_miette_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of miette beside \#{extension}" unless dylib
+      puts "ferro-miette \#{Ferro::Miette::VERSION} loads miette, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "regex",
     name: "ferro-regex",
     record_number: 17,
