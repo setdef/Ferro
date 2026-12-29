@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-core_foundation_sys.
+#
+# ferro-core_foundation_sys adds one module to it, Ferro::CoreFoundationSys.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # core-foundation-sys, the Rust crate that declares the C functions, types,
+  # and constants of Apple's Core Foundation, as one shared library that Ferro
+  # gems in the process can use on macOS.
+  #
+  # When each gem holds a copy of core-foundation-sys inside it, a process
+  # holds one copy for each gem, and Rust refuses to build a program from two
+  # shared libraries that each contain it. ferro-core_foundation_sys carries
+  # core-foundation-sys 0.8.7 as a shared library: on macOS, `require
+  # "ferro/core_foundation_sys"` loads it, after ferro-std, ferro-rb_sys,
+  # ferro-bytes, and ferro-magnus.
+  #
+  # No Ferro gem uses core-foundation-sys on Linux or Windows, so there
+  # `require "ferro/core_foundation_sys"` defines this module and loads
+  # nothing else.
+  #
+  # The gem doesn't bind any item of core-foundation-sys yet, so Ruby code
+  # can't call Core Foundation with it. It is to bind the whole crate.
+  module CoreFoundationSys
+    # The version of the gem. The version of core-foundation-sys it carries is
+    # in the gemspec's metadata, as `core_foundation_sys_version`.
+    VERSION: String
+  end
+end

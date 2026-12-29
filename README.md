@@ -206,6 +206,12 @@ install the gem, what it runs on, and how to use it.
   as a shared library, which Ferro gems can use, and on Linux and Windows
   it installs with nothing to compile. You can't open a window from Ruby
   with it yet.
+- [ferro-core_foundation_sys](gems/core_foundation_sys/README.rdoc) binds
+  [core-foundation-sys](https://docs.rs/core-foundation-sys), Rust's
+  declarations of Apple's Core Foundation, which Ferro gems use on macOS:
+  it carries core-foundation-sys as a shared library, which Ferro gems can
+  use, and on Linux and Windows it installs with nothing to compile. You
+  can't call Core Foundation from Ruby with it yet.
 - [ferro-libc](gems/libc/README.rdoc) binds
   [libc](https://docs.rs/libc), Rust's declarations of each system's C
   library: it carries libc as a shared library, which Ferro gems build

@@ -1749,6 +1749,43 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "core_foundation_sys",
+    name: "ferro-core_foundation_sys",
+    record_number: 95,
+    display: false,
+    built_on: %w[macos],
+    crate: "ext/ferro_core_foundation_sys",
+    extension: "lib/ferro/core_foundation_sys/ferro_core_foundation_sys",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::CoreFoundationSys",
+    platform_sigs: { "macos" => "sig/ferro/core_foundation_sys/native_macos.rbs" },
+    platform_probe: %(print RbConfig::CONFIG["host_os"].include?("darwin") ? "macos" : "any"),
+    needs: %w[std rb_sys bytes magnus],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/core_foundation_sys/docs/contributors/design.md, "A gem that uses
+    # ferro-core_foundation_sys").
+    library_crates: { "ext/ferro_core_foundation_sys_dylib" => "ext/ferro_core_foundation_sys_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/core_foundation_sys"
+      # The gem has an extension on macOS alone, which loads only with
+      # core-foundation-sys's shared library beside it
+      # (gems/core_foundation_sys/test/test_macos_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.(?:bundle|so)\\z/)
+      if RbConfig::CONFIG["host_os"].include?("darwin")
+        extension = native.find { |path| File.basename(path).start_with?("ferro_core_foundation_sys.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name == "libferro_core_foundation_sys_dylib.dylib" }
+        abort "no shared library of core-foundation-sys beside \#{extension}" unless dylib
+        puts "ferro-core_foundation_sys \#{Ferro::CoreFoundationSys::VERSION} loads core-foundation-sys, \#{dylib}"
+      else
+        abort "loaded an extension where no Ferro gem uses core-foundation-sys: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-core_foundation_sys \#{Ferro::CoreFoundationSys::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     record_number: 22,

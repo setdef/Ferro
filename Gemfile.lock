@@ -44,6 +44,16 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/core_foundation_sys
+  specs:
+    ferro-core_foundation_sys (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/crossbeam_channel
   specs:
     ferro-crossbeam_channel (0.1.0)
@@ -857,6 +867,7 @@ DEPENDENCIES
   ferro-block2!
   ferro-bytes!
   ferro-cfg_if!
+  ferro-core_foundation_sys!
   ferro-crossbeam_channel!
   ferro-crossbeam_utils!
   ferro-dirs!
@@ -934,6 +945,7 @@ CHECKSUMS
   ferro-block2 (0.1.0)
   ferro-bytes (0.1.0)
   ferro-cfg_if (0.1.0)
+  ferro-core_foundation_sys (0.1.0)
   ferro-crossbeam_channel (0.1.0)
   ferro-crossbeam_utils (0.1.0)
   ferro-dirs (0.2.0)

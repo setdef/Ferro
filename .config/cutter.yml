@@ -7,6 +7,8 @@ packages:
   changelog: gems/arboard/CHANGELOG.md
 - prefix: ferro-objc2/
   changelog: gems/objc2/CHANGELOG.md
+- prefix: ferro-core_foundation_sys/
+  changelog: gems/core_foundation_sys/CHANGELOG.md
 - prefix: ferro-block2/
   changelog: gems/block2/CHANGELOG.md
 - prefix: ferro-dispatch2/
