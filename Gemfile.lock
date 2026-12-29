@@ -572,6 +572,16 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/unicode_width
+  specs:
+    ferro-unicode_width (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/url
   specs:
     ferro-url (0.18.0)
@@ -891,6 +901,7 @@ DEPENDENCIES
   ferro-time!
   ferro-tinystr!
   ferro-unicode_ident!
+  ferro-unicode_width!
   ferro-url!
   ferro-urlpattern!
   ferro-usage_lib!
@@ -967,6 +978,7 @@ CHECKSUMS
   ferro-time (0.7.0)
   ferro-tinystr (0.1.0)
   ferro-unicode_ident (0.1.0)
+  ferro-unicode_width (0.1.0)
   ferro-url (0.18.0)
   ferro-urlpattern (0.3.0)
   ferro-usage_lib (0.13.0)

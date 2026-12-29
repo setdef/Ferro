@@ -1293,6 +1293,30 @@ FERRO_GEMS = [
       puts "ferro-winnow \#{Ferro::Winnow::VERSION} loads winnow, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "unicode_width",
+    name: "ferro-unicode_width",
+    record_number: 94,
+    display: false,
+    crate: "ext/ferro_unicode_width",
+    extension: "lib/ferro/unicode_width/ferro_unicode_width",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::UnicodeWidth",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/unicode_width"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_unicode_width_dylib" => "ext/ferro_unicode_width_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/unicode_width"
+      # The extension loads only with the shared library of unicode-width beside
+      # it (gems/unicode_width/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_unicode_width.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_unicode_width_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of unicode-width beside \#{extension}" unless dylib
+      puts "ferro-unicode_width \#{Ferro::UnicodeWidth::VERSION} loads unicode-width, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "regex",
     name: "ferro-regex",
     record_number: 17,

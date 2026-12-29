@@ -267,6 +267,12 @@ install the gem, what it runs on, and how to use it.
   [winnow](https://docs.rs/winnow), Rust's parser combinators: it carries
   winnow as a shared library, which Ferro gems can use. You can't parse
   anything from Ruby with it yet.
+- [ferro-unicode_width](gems/unicode_width/README.rdoc) binds
+  [unicode-width](https://docs.rs/unicode-width/0.1.14), which says how many
+  terminal columns text takes, at 0.1.14, not its latest release, which the
+  crates that share it can't use: it carries unicode-width as a shared
+  library, which Ferro gems can use. You can't measure text from Ruby with it
+  yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries
