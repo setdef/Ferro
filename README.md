@@ -183,6 +183,10 @@ install the gem, what it runs on, and how to use it.
   target and features: it carries cfg-if as a shared library, which Ferro
   gems build against. Its one item is a macro, so there is nothing to call
   from Ruby.
+- [ferro-num_traits](gems/num_traits/README.rdoc) binds
+  [num-traits](https://docs.rs/num-traits), Rust's traits for numbers: it
+  carries num-traits as a shared library, which Ferro gems can use. You can't
+  compute anything from Ruby with it yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

@@ -1066,6 +1066,30 @@ FERRO_GEMS = [
       puts "ferro-either \#{Ferro::Either::VERSION} loads, with either's \#{dylib} beside it"
     RUBY
   FerroGem.new(
+    short_name: "num_traits",
+    name: "ferro-num_traits",
+    record_number: 42,
+    display: false,
+    crate: "ext/ferro_num_traits",
+    extension: "lib/ferro/num_traits/ferro_num_traits",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::NumTraits",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/num_traits"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_num_traits_dylib" => "ext/ferro_num_traits_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/num_traits"
+      # The extension loads only with the shared library of num-traits beside
+      # it (gems/num_traits/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_num_traits.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_num_traits_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of num-traits beside \#{extension}" unless dylib
+      puts "ferro-num_traits \#{Ferro::NumTraits::VERSION} loads num-traits, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "regex",
     name: "ferro-regex",
     record_number: 17,
