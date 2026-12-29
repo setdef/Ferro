@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - ferro-rfd carries rfd, with the crates only rfd uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a dialog, a `FileHandle`, a set of buttons, a level, an answer, or a `Future` of ferro-rfd's as rfd's value, and the dialogs it shows keep what this gem's reference says of threads, interrupts, parents, and errors. It runs with the build you chose for ferro-rfd. Where you have since installed ferro-rfd with another, requiring that gem raises `LoadError`, which says to install it again from source.
 
+### Changed
+
+- **Breaking:** On an object of your own class that includes `Ferro::Rfd::MessageDialogResult`, `to_s`, `debug`, and `==` with another object of that class raise `TypeError`, where they raised `NoMethodError`. rfd has no such answer, so none of them could work before either.
+
 ## [0.8.0] - 2026-12-29
 
 ### Added
