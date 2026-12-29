@@ -23,7 +23,7 @@ module Ferro
         lib = File.join(gem_dir, "lib", own)
         # A precompiled gem has an extension for each Ruby ABI, in a folder
         # named for it (tasks/platform_gem.rb in the repository).
-        folders = [*(File.join(spec.extension_dir, own) if spec), File.join(lib, abi), lib]
+        folders = [(File.join(spec.extension_dir, own) if spec), File.join(lib, abi), lib].compact
         folder = folders.find { |dir| File.file?(File.join(dir, new(gem_name, []).record)) }
         raise Missing, "#{gem_name} in #{gem_dir} records no features: install #{gem_name} again" unless folder
 
