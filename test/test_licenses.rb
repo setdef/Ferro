@@ -32,7 +32,7 @@ class TestLicenses < Minitest::Test
       # REUSE-IgnoreStart
       used = sources
         .flat_map { |path| File.read(File.join(ROOT, path)).scan(/SPDX-License-Identifier: (.+)$/).flatten }
-        .flat_map { |expression| expression.delete("()").split(/\s+(?:OR|AND)\s+/) }.uniq
+        .flat_map { |expression| expression.delete("()").split(/\s+(?:OR|AND|WITH)\s+/) }.uniq
       # REUSE-IgnoreEnd
       shipped = Tracked.files(ROOT, "#{gem}/LICENSES/*.txt").map { |path| File.basename(path, ".txt") }
 
