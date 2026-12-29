@@ -1,10 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "json"
-require "open3"
-require "rbconfig"
-require_relative "../../tasks/test_shard"
+require_relative "../../tasks/gate_answers"
 
 # The test tasks sort each gem's desktop tests and slow tests from the
 # rest (docs/contributors/design/gate.md, "The desktop tests" and "The slow
@@ -13,122 +10,16 @@ require_relative "../../tasks/test_shard"
 # tasks run only the first, and only when FERRO_DESKTOP is 1, which the
 # gate sets before any test runs; and the slow tasks run only the second,
 # unless FERRO_FAST_TIER is 1, which only the pre-push hook's task sets.
-# One child rake loads the real Rakefile for every test, since a
-# load takes seconds on Windows, with sh recording its commands in place of
-# running them, and runs each task it asks about without its
-# prerequisites, so nothing compiles or runs.
+# A script asks the real Rakefile for every test (desktop_questions.rb),
+# before the tooling's tests start (GateAnswers).
 class TestDesktopTasks < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
-
-  # Every test reads one child's answers, so the tests run in one shard.
-  TestShard.whole(self)
-
-  # Answers each question below, given the task names to ask about as
-  # JSON, and prints the answers as JSON. It reads what the tasks are
-  # before it runs any, since running a task alone takes its
-  # prerequisites away.
-  CHILD = <<~'RUBY'
-    require "rake"
-    require "json"
-    require "stringio"
-    $commands = []
-    Rake::FileUtilsExt.define_method(:sh) { |*command, **| $commands << command }
-    Rake.application.init("rake", [])
-    Rake.application.load_rakefile
-    names = JSON.parse($stdin.read)
-    printing = lambda do |&block|
-      out = StringIO.new
-      $stdout = out
-      block.call
-      out.string
-    ensure
-      $stdout = STDOUT
-    end
-    answers = {}
-
-    seen = {}
-    walk = lambda do |task|
-      next if seen[task.name]
-
-      seen[task.name] = true
-      task.prerequisite_tasks.each(&walk)
-    end
-    walk.call(Rake::Task["test:core"])
-    answers["core_reaches"] = seen.keys
-    answers["arboard"] = Rake::Task["test:arboard"].prerequisites.dup
-    answers["test"] = Rake::Task["test"].prerequisites.dup
-    answers["each_gem"] = Rake::Task.tasks.map(&:name).grep(/\Atest:[a-z0-9_]+\z/).to_h do |name|
-      [name, Rake::Task[name].prerequisites.dup]
-    end
-    # The tasks that set FERRO_FAST_TIER before they run: those whose
-    # prerequisites reach test:fast_tier.
-    answers["fast"] = Rake::Task.tasks.select do |task|
-      reached = {}
-      reach = lambda do |each|
-        next if reached[each.name]
-
-        reached[each.name] = true
-        each.prerequisite_tasks.each(&reach)
-      end
-      task.prerequisite_tasks.each(&reach)
-      reached.key?("test:fast_tier")
-    end.map(&:name)
-    answers["first"] = ["default", *Rake::Task.tasks.map(&:name).grep(/\Agate:/)].to_h do |name|
-      [name, Rake::Task[name].prerequisites.first]
-    end
-    answers["commands"] = names.fetch("minitest").to_h { |name| [name, printing.call { Rake::Task["#{name}:cmd"].invoke }] }
-
-    # Runs the task alone with FERRO_DESKTOP set to +desktop+, and answers
-    # the commands it ran (each the environment, then the command) and
-    # what it printed.
-    alone = lambda do |name, desktop|
-      ENV["FERRO_DESKTOP"] = desktop
-      task = Rake::Task[name]
-      task.clear_prerequisites
-      task.reenable
-      $commands.clear
-      printed = printing.call { task.invoke }
-      [$commands.dup, printed]
-    end
-    answers["without"] = names.fetch("desktop").to_h { |name| [name, alone.call(name, nil)] }
-    answers["with"] = names.fetch("desktop").to_h { |name| [name, alone.call(name, "1")] }
-    answers["core"] = alone.call("test:ruby:core:arboard", "1")
-    ENV["FERRO_DESKTOP"] = nil
-    answers["slow"] = names.fetch("slow").to_h { |name| [name, alone.call(name, nil)] }
-    ENV["FERRO_FAST_TIER"] = "1"
-    answers["fast_slow"] = names.fetch("slow").to_h { |name| [name, alone.call(name, nil)] }
-    ENV["FERRO_FAST_TIER"] = nil
-
-    ENV["FERRO_DESKTOP"] = nil
-    Rake::Task["test:allow_desktop"].invoke
-    answers["allowed"] = ENV["FERRO_DESKTOP"]
-    Rake::Task["test:fast_tier"].invoke
-    answers["fast_tier"] = ENV["FERRO_FAST_TIER"]
-    print "\n", JSON.generate(answers)
-  RUBY
 
   # The kinds of a gem's tests that live in a folder of their own.
   FOLDERS = %w[slow desktop].freeze
 
-  # The tasks of each gem's Ruby tests, by kind, from the files git tracks.
-  def self.minitest_tasks
-    Tracked.gem_dirs(ROOT).flat_map do |dir|
-      gem = File.basename(dir)
-      kinds = FOLDERS.reject { |kind| Tracked.files(ROOT, "#{dir}/test/#{kind}/**/test_*.rb").empty? }
-      ["test:ruby:core:#{gem}", *kinds.map { |kind| "test:ruby:#{kind}:#{gem}" }]
-    end
-  end
-
   def self.answers
-    @answers ||= begin
-      names = { "minitest" => minitest_tasks }
-      FOLDERS.each { |kind| names[kind] = minitest_tasks.grep(/\Atest:ruby:#{kind}:/) }
-      output, errors, status = Open3.capture3({ "FERRO_DESKTOP" => nil, "FERRO_FAST_TIER" => nil }, RbConfig.ruby, "-e", CHILD,
-        stdin_data: JSON.generate(names), chdir: ROOT)
-      raise "the child rake failed: #{errors}" unless status.success?
-
-      JSON.parse(output.rpartition("\n").last)
-    end
+    @answers ||= GateAnswers.of(ROOT, GateAnswers::DESKTOP)
   end
 
   private def answers
@@ -151,6 +42,12 @@ class TestDesktopTasks < Minitest::Test
     gems_with("desktop")
   end
 
+  # Loading the Rakefile takes longer than a test's limit on a busy
+  # machine, so rake asks before any test starts.
+  def test_rake_asks_these_questions_before_the_tooling_s_tests_start
+    assert_includes GateAnswers::ALL, GateAnswers::DESKTOP
+  end
+
   def test_some_gem_has_desktop_tests_and_some_slow_tests
     refute_empty gems_with_desktop_tests
     refute_empty gems_with("slow")
@@ -158,16 +55,23 @@ class TestDesktopTasks < Minitest::Test
 
   def test_the_core_tasks_run_every_test_file_but_the_desktop_and_slow_ones
     refute_empty Tracked.gem_dirs(ROOT)
+    # One git for every gem's files: one for each gem and folder took 9 s on
+    # an idle machine, and the test has 60 (gate.md, "Tests under the hook's
+    # load").
+    tests = Tracked.files(ROOT, "gems/*/test/**/test_*.rb")
     expected = {}
     Tracked.gem_dirs(ROOT).each do |dir|
       gem = File.basename(dir)
-      all = Tracked.files(ROOT, "#{dir}/test/**/test_*.rb")
-      apart = FOLDERS.to_h { |kind| [kind, Tracked.files(ROOT, "#{dir}/test/#{kind}/**/test_*.rb")] }
-      expected["test:ruby:core:#{gem}"] = (all - apart.values.flatten).sort
-      apart.each { |kind, files| expected["test:ruby:#{kind}:#{gem}"] = files.sort unless files.empty? }
+      all = tests.grep(%r{\A#{dir}/test/})
+      apart = FOLDERS.to_h { |kind| [kind, all.grep(%r{\A#{dir}/test/#{kind}/})] }
+      expected["test:ruby:core:#{gem}"] = all - apart.values.flatten
+      apart.each { |kind, files| expected["test:ruby:#{kind}:#{gem}"] = files unless files.empty? }
     end
 
-    files_of(expected.keys).each { |name, files| assert_equal expected.fetch(name), files.sort, name }
+    asked = files_of(expected.keys)
+
+    assert_equal expected.keys.sort, asked.keys.sort
+    asked.each { |name, files| assert_equal expected.fetch(name), files.sort, name }
   end
 
   def test_no_core_task_reaches_a_desktop_task

@@ -469,19 +469,22 @@ file run alone asks Cargo itself. Other ways lost:
   workspace's members alone, and not the patched and copied crates that a
   gem takes by path.
 
-`TestGateAffected` asks the Rakefile its questions in a process of its
-own (`test/tasks/gate_questions.rb`). Loading the Rakefile there and
-answering takes seconds with nothing else running, and passed the
-watchdog's 60 s beside the hook's other work, charged to whichever test
-asked first ([#594](https://github.com/setdef/Ferro/issues/594)). So
-`test:gate_answers` runs the script before the tooling's tests start, as
-`test:cargo_metadata` asks Cargo, and the tests read what it saved
-(`tasks/gate_answers.rb`). Unlike a wait for Cargo's lock, which ends
-when another build does, a hung script would never end, so it has a limit
-of its own. The script is part of the tests, so it is in `test/`, where a
-change to it runs the tooling's tests. A longer limit for the tests lost,
-since it would have to grow with the machine's load, and every test after
-the first would share it.
+`TestGateAffected` and `TestDesktopTasks` ask the Rakefile questions, each
+with a script that loads it in a process of its own
+(`test/tasks/gate_questions.rb`, `test/tasks/desktop_questions.rb`).
+Loading the Rakefile there and answering takes seconds with nothing else
+running, and passed the watchdog's 60 s beside the hook's other work,
+charged to whichever test asked first
+([#594](https://github.com/setdef/Ferro/issues/594), and then
+`TestDesktopTasks`, as gems were added). So `test:gate_answers` runs each
+script before the tooling's tests start, as `test:cargo_metadata` asks
+Cargo, and the tests read what it saved (`tasks/gate_answers.rb`). A test
+file run alone has its script ask then. Unlike a wait for Cargo's lock,
+which ends when another build does, a hung script would never end, so each
+has a limit of its own. The scripts are part of the tests, so they are in
+`test/`, where a change to one runs the tooling's tests. A longer limit
+for the tests lost, since it would have to grow with the machine's load,
+and every test after the first would share it.
 
 ### Option sets beside the gate
 

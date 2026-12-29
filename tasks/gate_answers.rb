@@ -31,8 +31,13 @@ module GateAnswers
   # What TestGateAffected asks.
   GATE = Questions.new(script: "test/tasks/gate_questions.rb")
 
+  # What TestDesktopTasks asks, without what the process that asks may have
+  # set of the desktop tests and the slow ones.
+  DESKTOP = Questions.new(script: "test/tasks/desktop_questions.rb",
+    env: { "FERRO_DESKTOP" => nil, "FERRO_FAST_TIER" => nil })
+
   # The questions whose answers rake saves before the tooling's tests start.
-  ALL = [GATE].freeze
+  ALL = [GATE, DESKTOP].freeze
 
   # Seconds a script may take before it counts as hung: five times the
   # test watchdog's limit, which one passed beside the pre-push hook's load.
