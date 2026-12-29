@@ -107,6 +107,10 @@ class FerroExtensionTask < RbSys::ExtensionTask
     remove = task("compile:remove:#{@ferro_gem.short_name}") { rm_f built }
     file built => remove.name
 
+    # extconf.rb writes into the Makefile the rustc arguments ferro-std's
+    # toolchain gives, so a change to the toolchain configures the gem again.
+    file "#{tmp_dir}/#{platform}/#{@name}/#{ruby_ver}/Makefile" => "gems/std/ext/ferro_std/toolchain.rb"
+
     compile = "compile:#{@name}:#{platform}"
     task "compile:assume:#{@ferro_gem.short_name}" do
       Rake::Task[compile].clear_prerequisites.clear_actions
