@@ -17,24 +17,23 @@ test = false
 doctest = false
 
 [dependencies]
-# global-hotkey's features, serde and tracing, are dropped
-# (docs/contributors/design/cargo-features.md; gems/global_hotkey/docs/contributors/design.md,
-# "What the gem does not bind").
-global-hotkey = "=0.11.0"
-# global-hotkey's own channel crate, for a wait Ruby can interrupt and the
-# handler's channel (gems/global_hotkey/docs/contributors/design.md,
-# "Builds and dependencies").
+# global-hotkey's own channel crate, for the handler's channel
+# (gems/global_hotkey/docs/contributors/design.md, "Builds and
+# dependencies").
 crossbeam-channel = "0.5"
+# ferro_global_hotkey_dylib is global-hotkey's shared library, and
+# ferro_global_hotkey_core the Rust that calls nothing in Ruby.
 # ferro_magnus_dylib and ferro_rb_sys_dylib are the library crates of
 # ferro-magnus and ferro-rb_sys, which extconf.rb, and the Rakefile in the
 # repository, copy from those gems into ext/, with ferro-bytes's, which
 # magnus's library uses. The extension asks magnus and rb-sys for no
 # feature those libraries lack.
+ferro_global_hotkey_core = { path = "../ferro_global_hotkey_core" }
+ferro_global_hotkey_dylib = { path = "../ferro_global_hotkey_dylib" }
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 magnus = { version = "=0.9.4", features = ["rb-sys"] }
 rb-sys = "=0.9.130"
-ferro_global_hotkey_core = { path = "../ferro_global_hotkey_core" }
 
 [features]
 # Hooks the gem's own tests read inside the native layer, such as how many

@@ -21,12 +21,12 @@ use ferro_global_hotkey_core::events::{
 };
 use ferro_global_hotkey_core::gvl::Received;
 use ferro_global_hotkey_core::{capture, guarded, panic_of};
-use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
+use ferro_global_hotkey_dylib::global_hotkey::{GlobalHotKeyEvent, HotKeyState};
 use magnus::{Error, RArray, RString, Ruby, Symbol};
 
 use crate::error::settle;
-use crate::gvl;
 use crate::shielded;
+use ferro_global_hotkey_dylib::gvl;
 
 /// The channel the forwarding handler sends to, and the Ruby handler
 /// thread reads.
@@ -257,7 +257,7 @@ pub fn receiver_iter_debug(ruby: &Ruby, kind: Symbol) -> Result<String, Error> {
 /// Test hooks, built only with the `test-hooks` feature (`Cargo.toml`).
 #[cfg(feature = "test-hooks")]
 pub mod hooks {
-    use global_hotkey::GlobalHotKeyEvent;
+    use ferro_global_hotkey_dylib::global_hotkey::GlobalHotKeyEvent;
     use magnus::{Error, Ruby, Symbol};
 
     /// Hands the event `{ id, state }` to the handler `set_event_handler`

@@ -4,9 +4,17 @@
 # The ferro-global_hotkey gem's Cargo workspace. It ships in the gem beside
 # Cargo.lock, so an installed gem compiles against exactly the dependency
 # versions this repository tests (docs/contributors/design/repository.md).
+# ext/ferro_global_hotkey_dylib is global-hotkey as a shared library,
+# ext/ferro_global_hotkey the extension Ruby loads, which refers to it, and
+# ext/ferro_global_hotkey_core the Rust they link that calls nothing in Ruby
+# (gems/global_hotkey/docs/contributors/design.md, "The crates").
 
 [workspace]
-members = ["ext/ferro_global_hotkey", "ext/ferro_global_hotkey_core"]
+members = [
+  "ext/ferro_global_hotkey",
+  "ext/ferro_global_hotkey_core",
+  "ext/ferro_global_hotkey_dylib",
+]
 # vendor/ holds ferro-magnus's patched magnus, which extconf.rb copies
 # there. The library crates it copies into ext/ from the gems of the
 # crates this one uses are checked in those gems, so they are no members

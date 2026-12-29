@@ -11,12 +11,12 @@ require "digest"
 require "tmpdir"
 require "yaml"
 
-# The extension runs on the shared library of std that ferro-std carries,
-# so it builds with ferro-std's toolchain, and reaches Ruby through magnus,
-# whose shared library ferro-magnus carries, on the shared libraries of
-# rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. So it compiles
-# against the library crates of those gems and the patched magnus that
-# ferro-magnus holds
+# The extension and global-hotkey's shared library run on the shared library
+# of std that ferro-std carries, so they build with ferro-std's toolchain.
+# Both reach Ruby through magnus, whose shared library ferro-magnus carries,
+# on the shared libraries of rb-sys and bytes that ferro-rb_sys and
+# ferro-bytes carry. So they compile against the library crates of those
+# gems and the patched magnus that ferro-magnus holds
 # (gems/global_hotkey/docs/contributors/design.md, "The crates"). Each gem
 # needs.yml lists is the release it lists, beside this gem in a checkout of
 # the repository, as Bundler makes of a git source, or else installed, as
@@ -117,4 +117,35 @@ create_rust_makefile("ferro/global_hotkey/ferro_global_hotkey") do |r|
     r.env["RB_SYS_CARGO_TARGET_DIR"] = short_target
     r.rubygems_clean_dirs += [short_target]
   end
+end
+
+# The system's loader looks for global-hotkey's shared library in the
+# extension's folder, so make copies the library beside the extension, and
+# make install puts it where it puts the extension, in a RubyGems install
+# and in the repository's lib/ alike. The copy is in the build folder,
+# which a RubyGems install's clean of Cargo's folders leaves alone. Cargo
+# leaves the library where it leaves the extension, under the name Cargo
+# gives a dylib, since the crate is a path package. The libraries of the
+# other gems stay where those gems put them.
+File.open("Makefile", "a") do |makefile|
+  makefile.puts <<~MAKE
+
+    # global-hotkey as a shared library, beside the extension
+    # (extconf.rb).
+    FERRO_GLOBAL_HOTKEY_DYLIB_NAME = $(SOEXT_PREFIX)ferro_global_hotkey_dylib.$(SOEXT)
+    FERRO_GLOBAL_HOTKEY_DYLIB = $(RUSTLIBDIR)/$(FERRO_GLOBAL_HOTKEY_DYLIB_NAME)
+
+    ferro-global-hotkey-dylib: $(DLLIB)
+    \t$(Q) $(COPY) "$(FERRO_GLOBAL_HOTKEY_DYLIB)" .
+
+    install-so: ferro-global-hotkey-dylib
+
+    install-ferro-global-hotkey-dylib: install-so
+    \t$(ECHO) installing $(FERRO_GLOBAL_HOTKEY_DYLIB_NAME) to $(RUBYARCHDIR)
+    \t$(Q) $(MAKEDIRS) $(RUBYARCHDIR)
+    \t$(INSTALL_PROG) $(FERRO_GLOBAL_HOTKEY_DYLIB_NAME) $(RUBYARCHDIR)
+
+    all: ferro-global-hotkey-dylib
+    install: install-ferro-global-hotkey-dylib
+  MAKE
 end

@@ -1350,9 +1350,26 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/global_hotkey"; print Ferro::GlobalHotkey.const_get(:PLATFORM)),
     needs: %w[std rb_sys bytes magnus],
+    # The library holds the wrapped manager, and links
+    # ferro_global_hotkey_core, whose symbols' names Cargo hashes with each
+    # crate's path in a workspace, so a gem that uses the library holds both
+    # crates at the paths they have here
+    # (gems/global_hotkey/docs/contributors/design.md, "A gem that uses
+    # ferro-global_hotkey").
+    library_crates: {
+      "ext/ferro_global_hotkey_dylib" => "ext/ferro_global_hotkey_dylib",
+      "ext/ferro_global_hotkey_core" => "ext/ferro_global_hotkey_core",
+    },
     test_hooks: true,
     smoke: <<~RUBY),
       require "ferro/global_hotkey"
+      # The extension loads only with global-hotkey's shared library beside
+      # it (gems/global_hotkey/test/test_linking.rb), so the package carries
+      # the library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_global_hotkey.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_global_hotkey_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of global-hotkey beside \#{extension}" unless dylib
       # Registering a hotkey takes it from every other program, so the
       # smoke test registers none. It parses a hotkey and writes it back
       # through global-hotkey, and reads the event channel without

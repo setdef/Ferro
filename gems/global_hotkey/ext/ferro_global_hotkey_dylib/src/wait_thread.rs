@@ -34,7 +34,7 @@
 use std::thread;
 
 use ferro_global_hotkey_core::wait_thread::{Handoff, Wake};
-use magnus::{Error, Ruby};
+use ferro_magnus_dylib::magnus::{Error, Ruby};
 
 use crate::gvl;
 

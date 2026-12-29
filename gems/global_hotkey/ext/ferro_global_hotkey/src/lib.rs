@@ -9,7 +9,8 @@
 //! `Native::Manager`, which owns global-hotkey's manager. A hotkey crosses
 //! as its three public fields (`hotkey.rs`), and a call that can fail
 //! returns `[:ok, value]` or `[:error, path, message, field]` for the Ruby
-//! side to raise (`error.rs`). The test hooks exist only in a build with the
+//! side to raise (`error.rs`). `ferro_global_hotkey_dylib` holds
+//! global-hotkey, the manager's wrapped type, and the waits. The test hooks exist only in a build with the
 //! `test-hooks` feature, which the repository's own compiles turn on
 //! (`Cargo.toml`).
 //!
@@ -21,24 +22,20 @@
 //!   `Ferro::GlobalHotkey::Error` instead
 //!   (`gems/global_hotkey/docs/contributors/design.md`, "Panics").
 //! - A wait for an event runs with the GVL released and can be
-//!   interrupted (`gvl.rs`).
+//!   interrupted (`gvl.rs` in `ferro_global_hotkey_dylib`).
 
-#[cfg(target_os = "macos")]
-mod carbon;
 mod error;
 mod events;
-mod gvl;
 mod hotkey;
 mod manager;
-#[cfg(not(any(windows, target_os = "macos")))]
-mod wait_thread;
+#[cfg(all(feature = "test-hooks", target_os = "macos"))]
+mod probe;
 
+use ferro_global_hotkey_core::capture;
+use ferro_global_hotkey_dylib::NativeManager;
 // rustc links a crate only where the code names it, so naming the dylib
-// crates is what makes rustc take rb-sys, bytes, and magnus from the shared
-// libraries.
-pub(crate) use ferro_global_hotkey_core::capture;
-#[cfg(not(windows))]
-pub(crate) use ferro_global_hotkey_core::panic_of;
+// crates is what makes rustc take global-hotkey, rb-sys, bytes, and magnus
+// from the shared libraries.
 use ferro_magnus_dylib as _;
 use ferro_rb_sys_dylib as _;
 use magnus::{function, prelude::*, Error, ExceptionClass, RModule, Ruby};
@@ -94,11 +91,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // keeps no Ruby value in a static except magnus's class lookups, and
     // classes are shareable (extension.rdoc:2239-2240). Its statics are
     // global-hotkey's and its own crossbeam channels and an atomic flag,
-    // all `Sync`. Its one wrapped type, `Native::Manager`, is never made
-    // shareable, and global-hotkey's manager takes `&self` with its own
+    // all `Sync`. The one wrapped type, the library's `NativeManager`,
+    // is shareable only where the crate's is `Sync`, and global-hotkey's manager takes `&self` with its own
     // locks (macOS), a channel (Linux), or Win32 calls that fail off the
     // window's thread (Windows; see `manager.rs`). The unblocking function
-    // `gvl.rs` gives Ruby may run on another Ractor's thread, and touches
+    // the library's `gvl.rs` gives Ruby may run on another Ractor's thread, and touches
     // only the wait's own cancel channel, a crossbeam `Sender`, or on Linux
     // the wait's flag and the mutex and condition variable that hold its
     // outcome (`wait_thread.rs`), each `Sync`. Every other value a function touches is an argument, which
@@ -126,7 +123,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // GVL, while the winner looks the class up, which allocates and may wait
     // at a GC barrier for that same Ractor
     // (docs/contributors/design/translation.md, "Ractors").
-    let _ = <manager::Manager as magnus::TypedData>::class(ruby);
+    let _ = <NativeManager as magnus::TypedData>::class(ruby);
     native.define_singleton_method("manager_new", function!(manager::manager_new, 0))?;
     native.define_singleton_method("manager_register", function!(manager::manager_register, 2))?;
     native.define_singleton_method(
@@ -221,9 +218,9 @@ fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
     )?;
     #[cfg(target_os = "macos")]
     {
-        hooks.define_private_method("carbon_probe", function!(carbon::probe::read, 0))?;
-        hooks.define_private_method("carbon_probe_reset", function!(carbon::probe::reset, 0))?;
-        hooks.define_private_method("carbon_hold", function!(carbon::probe::hold, 1))?;
+        hooks.define_private_method("carbon_probe", function!(probe::read, 0))?;
+        hooks.define_private_method("carbon_probe_reset", function!(probe::reset, 0))?;
+        hooks.define_private_method("carbon_hold", function!(probe::hold, 1))?;
     }
     Ok(())
 }

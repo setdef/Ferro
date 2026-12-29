@@ -14,7 +14,7 @@ use ferro_global_hotkey_core::error::classify_parse;
 use ferro_global_hotkey_core::guarded;
 pub use ferro_global_hotkey_core::hotkey::{cmd_or_ctrl, code_count, hotkey, parts, Parts};
 use ferro_global_hotkey_core::hotkey::{code, flag_table, flag_text, modifiers_text};
-use global_hotkey::hotkey::{HotKey, Modifiers};
+use ferro_global_hotkey_dylib::global_hotkey::hotkey::{HotKey, Modifiers};
 use magnus::{Error, RArray, RString, Ruby};
 
 use crate::error::settle;

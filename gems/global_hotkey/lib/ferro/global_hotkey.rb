@@ -5,14 +5,33 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #++
 
-# The extension runs on the shared library of std that ferro-std puts in
-# the process, and on the ones of rb-sys, bytes, and magnus that
-# ferro-rb_sys, ferro-bytes, and ferro-magnus put there.
+# The extension and global-hotkey's shared library run on the shared library
+# of std that ferro-std puts in the process, and on the ones of rb-sys,
+# bytes, and magnus that ferro-rb_sys, ferro-bytes, and ferro-magnus put
+# there.
 require "ferro/std"
 require "ferro/rb_sys"
 require "ferro/bytes"
 require "ferro/magnus"
 require_relative "global_hotkey/version"
+
+module Ferro
+  module GlobalHotkey
+    # Windows finds the DLL the extension imports, global-hotkey's, only in a
+    # folder added to its DLL search, so the extension's folder goes there
+    # before Ruby loads the extension, by the means ferro-std uses for its
+    # own (gems/global_hotkey/docs/contributors/design.md, "Where the library
+    # is found").
+    dll_folders = Ferro::Std.const_get(:DllFolders)
+    dll_folders.for_this_process.add(
+      dll_folders.native_folder(
+        File.join(File.dirname(File.expand_path(__FILE__)), "global_hotkey"), "ferro_global_hotkey",
+        $LOAD_PATH.resolve_feature_path("ferro/global_hotkey/ferro_global_hotkey")
+      )
+    )
+  end
+end
+
 require "ferro/global_hotkey/ferro_global_hotkey"
 require_relative "global_hotkey/internal/identity"
 require_relative "global_hotkey/internal/ordering"

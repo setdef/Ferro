@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- ferro-global_hotkey carries global-hotkey as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate: it reads the same event channel, meets the same event handler, and registers hotkeys with a `GlobalHotKeyManager` this gem made.
+
 ## [0.12.0] - 2026-12-29
 
 ### Changed

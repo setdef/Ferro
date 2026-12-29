@@ -14,7 +14,7 @@ use ferro_global_hotkey_core::error::{
     base_error, io_error, parse_error, std_answers, unit_debug, unit_error, Failure, Field,
     OsError, ParseParts, Rebuilt,
 };
-use global_hotkey::hotkey::HotKeyParseError;
+use ferro_global_hotkey_dylib::global_hotkey::hotkey::HotKeyParseError;
 use magnus::{Error, IntoValue, RArray, RString, Ruby, TryConvert, Value};
 
 use crate::hotkey::{hotkey, Parts};
@@ -75,7 +75,7 @@ pub fn settle<T: IntoValue>(ruby: &Ruby, result: Result<T, Failure>) -> RArray {
 /// `hotkey::HotKeyParseError` (`src/hotkey.rs:38-46`). magnus raises
 /// `TypeError` for a field of the wrong type, `nil` included.
 fn rebuild(ruby: &Ruby, path: &str, value: Value) -> Result<Option<Rebuilt>, Error> {
-    use global_hotkey::Error as E;
+    use ferro_global_hotkey_dylib::global_hotkey::Error as E;
     use HotKeyParseError as P;
     let text = || String::try_convert(value);
     let rebuilt = || {

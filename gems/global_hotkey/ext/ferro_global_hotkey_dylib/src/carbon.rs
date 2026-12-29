@@ -10,7 +10,7 @@ use std::thread;
 use ferro_global_hotkey_core::carbon::acquire;
 use ferro_global_hotkey_core::gvl::Unblock;
 use ferro_global_hotkey_core::owned::exhume;
-use magnus::{Error, Ruby};
+use ferro_magnus_dylib::magnus::{Error, Ruby};
 
 use crate::gvl;
 
@@ -36,6 +36,10 @@ impl Unblock for Wake {
 /// exception an interrupt raised.
 ///
 /// The work must touch no Ruby object and must not take this lock again.
+///
+/// # Errors
+///
+/// The exception an interrupt raised.
 pub fn run<T>(ruby: &Ruby, work: impl FnOnce() -> T) -> Result<thread::Result<T>, Error> {
     let wake = Wake(AtomicBool::new(false));
     let held = gvl::wait_until(ruby, &wake, || {
@@ -46,63 +50,8 @@ pub fn run<T>(ruby: &Ruby, work: impl FnOnce() -> T) -> Result<thread::Result<T>
     match held {
         Ok(held) => gvl::call(ruby, move || {
             let _held = held;
-            // Declared after the lock, so it counts the call out before
-            // another caller can count in.
-            #[cfg(feature = "test-hooks")]
-            let _entry = probe::enter();
             work()
         }),
         Err(payload) => Ok(Err(payload)),
-    }
-}
-
-/// Counts the calls inside the lock, and the most there were at once, for
-/// a test that the lock holds (`Cargo.toml`, `test-hooks`).
-#[cfg(feature = "test-hooks")]
-pub mod probe {
-    use magnus::{Error, Ruby};
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::thread;
-    use std::time::Duration;
-
-    static ACTIVE: AtomicUsize = AtomicUsize::new(0);
-    static ENTRIES: AtomicUsize = AtomicUsize::new(0);
-    static PEAK: AtomicUsize = AtomicUsize::new(0);
-
-    /// One call inside the lock.
-    pub struct Entry;
-
-    /// Enters the probe, and stays a millisecond so that a second caller
-    /// the lock failed to stop has time to arrive.
-    pub fn enter() -> Entry {
-        let active = ACTIVE.fetch_add(1, Ordering::SeqCst) + 1;
-        PEAK.fetch_max(active, Ordering::SeqCst);
-        ENTRIES.fetch_add(1, Ordering::SeqCst);
-        thread::sleep(Duration::from_millis(1));
-        Entry
-    }
-
-    impl Drop for Entry {
-        fn drop(&mut self) {
-            ACTIVE.fetch_sub(1, Ordering::SeqCst);
-        }
-    }
-
-    /// Holds the lock for `seconds`, in a call that waits for it as a
-    /// manager's does, so a test can fork while it is held.
-    pub fn hold(ruby: &Ruby, seconds: f64) -> Result<(), Error> {
-        let _ = super::run(ruby, || thread::sleep(Duration::from_secs_f64(seconds)))?;
-        Ok(())
-    }
-
-    /// Forgets the entries and the peak so far.
-    pub fn reset() {
-        ENTRIES.store(0, Ordering::SeqCst);
-        PEAK.store(0, Ordering::SeqCst);
-    }
-
-    /// How many calls entered since the reset, and the most at once.
-    pub fn read() -> (usize, usize) {
-        (ENTRIES.load(Ordering::SeqCst), PEAK.load(Ordering::SeqCst))
     }
 }

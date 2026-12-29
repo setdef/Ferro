@@ -130,9 +130,9 @@ version = "0.12.0"
 dependencies = [
  "crossbeam-channel",
  "ferro_global_hotkey_core",
+ "ferro_global_hotkey_dylib",
  "ferro_magnus_dylib",
  "ferro_rb_sys_dylib",
- "global-hotkey",
  "magnus",
  "rb-sys",
 ]
@@ -144,6 +144,17 @@ dependencies = [
  "bitflags",
  "crossbeam-channel",
  "global-hotkey",
+]
+
+[[package]]
+name = "ferro_global_hotkey_dylib"
+version = "0.0.0"
+dependencies = [
+ "crossbeam-channel",
+ "ferro_global_hotkey_core",
+ "ferro_magnus_dylib",
+ "global-hotkey",
+ "rb-sys",
 ]
 
 [[package]]

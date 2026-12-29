@@ -68,10 +68,30 @@ module HotkeySuite
     LIBS.fetch(NEEDED_FEATURES.index(feature) + 1)
   end
 
-  # The folder the extension loaded from.
+  # The folder the extension and global-hotkey's shared library loaded from.
   NATIVE = Ferro::Std.const_get(:DllFolders)
     .native_folder(File.join(ROOT, "lib", "ferro", "global_hotkey"), "ferro_global_hotkey",
       $LOAD_PATH.resolve_feature_path("ferro/global_hotkey/ferro_global_hotkey"))
+
+  # The file name of global-hotkey's shared library, as Cargo names a dylib.
+  DYLIB = /\A(?:lib)?ferro_global_hotkey_dylib\.(?:so|dylib|dll)\z/
+
+  # The file name of global-hotkey's shared library, as the build copied it
+  # beside the extension.
+  def self.dylib
+    Dir.children(NATIVE).find { |name| name.match?(DYLIB) } or
+      raise "no shared library of global-hotkey in #{NATIVE}; compile the gem first"
+  end
+
+  # PATH without the extension's folder. On a Windows Ruby without
+  # RubyInstaller, loading the gem here put that folder first on PATH, where
+  # a child would find global-hotkey's shared library whatever the child
+  # loads.
+  def self.path_without_native
+    native = NATIVE.tr("\\", "/")
+    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
+      .join(File::PATH_SEPARATOR)
+  end
 
   # A child runs outside Bundler: it needs only the gems' lib directories and
   # Ruby's own libraries.

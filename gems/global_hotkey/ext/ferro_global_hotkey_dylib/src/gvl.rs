@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Waits for hotkey events with Ruby's global VM lock released, and runs
-//! the manager's other waits the same way: the Linux manager's, which wait
-//! on a thread of the gem's (`wait_thread.rs`), and macOS's, which wait for
-//! Carbon's lock (`carbon.rs`) and then call Carbon.
+//! Waits for hotkey events with Ruby's global VM lock released.
+//!
+//! It runs the manager's other waits the same way: the Linux manager's,
+//! which wait on a thread of the gem's (`wait_thread.rs`), and macOS's,
+//! which wait for Carbon's lock (`carbon.rs`) and then call Carbon.
 //!
 //! An event comes when a person presses a key, so holding the GVL through
 //! the wait would stop every other Ruby thread until then. The wait has an
@@ -69,8 +70,8 @@ use ferro_global_hotkey_core::gvl::{
 };
 #[cfg(not(windows))]
 use ferro_global_hotkey_core::gvl::{unblock_with, until_some, Unblock};
-use magnus::rb_sys::{protect, AsRawValue};
-use magnus::{Error, Ruby};
+use ferro_magnus_dylib::magnus::rb_sys::{protect, AsRawValue};
+use ferro_magnus_dylib::magnus::{Error, Ruby};
 
 /// An unblocking function and its argument, for Ruby to call when it
 /// interrupts the thread while the work runs.
@@ -130,8 +131,12 @@ fn release_and_run<F: FnOnce() -> T, T>(
 /// exception an interrupt raised. Ruby runs an interrupt as each wait
 /// returns; one that raises nothing (a trap that returns,
 /// `Thread#wakeup`) lets the wait start again. An interrupt that raises
-/// after the wait found a message ready leaves it in the channel, the
-/// module documentation explains.
+/// after the wait found a message ready leaves it in the channel, for the
+/// reason the comment at the top of this file gives.
+///
+/// # Errors
+///
+/// The exception an interrupt raised.
 pub fn recv<T>(
     ruby: &Ruby,
     receiver: &Receiver<T>,
@@ -168,7 +173,7 @@ pub fn recv<T>(
 /// the interrupt, and unless it raised, `wait` runs again. That is the
 /// case of a trap that returns and of `Thread#wakeup`.
 #[cfg(not(windows))]
-pub fn wait_until<T, U: Unblock>(
+pub(crate) fn wait_until<T, U: Unblock>(
     ruby: &Ruby,
     unblock: &U,
     mut wait: impl FnMut() -> Option<T>,
@@ -191,6 +196,9 @@ pub fn wait_until<T, U: Unblock>(
 /// or after it, which then discards its value, as `IO#write` does after
 /// a write. An interrupt during the work waits for it.
 #[cfg(target_os = "macos")]
-pub fn call<T>(ruby: &Ruby, work: impl FnOnce() -> T) -> Result<std::thread::Result<T>, Error> {
+pub(crate) fn call<T>(
+    ruby: &Ruby,
+    work: impl FnOnce() -> T,
+) -> Result<std::thread::Result<T>, Error> {
     drive(Call::new(work), |call| release_and_run(ruby, call, None))
 }

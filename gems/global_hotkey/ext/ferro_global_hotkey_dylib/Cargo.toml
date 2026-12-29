@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "ferro_global_hotkey_dylib"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+publish = false
+build = "build.rs"
+
+# global-hotkey as a Rust dylib: the one copy every Ferro gem's extension
+# links, which the gem carries beside its extension
+# (gems/global_hotkey/docs/contributors/design.md, "The crates"). A dylib
+# carries Rust's metadata, so a crate that depends on it compiles against
+# the global-hotkey inside it and imports global-hotkey's code from it.
+#
+# It has no feature: Cargo hashes a crate's features into the names of its
+# symbols, so one that only the repository's build turned on would give the
+# library names no other gem's extension imports.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package has
+# no test target: ferro_global_hotkey_core's tests and the gem's Ruby tests
+# check what it holds.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+[dependencies]
+# global-hotkey's features, serde and tracing, are dropped
+# (docs/contributors/design/cargo-features.md; gems/global_hotkey/docs/contributors/design.md,
+# "What the gem does not bind").
+global-hotkey = "=0.11.0"
+# global-hotkey's own channel crate, for a wait Ruby can interrupt
+# (gems/global_hotkey/docs/contributors/design.md, "Builds and
+# dependencies").
+crossbeam-channel = "0.5"
+ferro_global_hotkey_core = { path = "../ferro_global_hotkey_core" }
+# magnus is ferro-magnus's, through that gem's library crate, which
+# extconf.rb, and the Rakefile in the repository, copy into ext/. Cargo hands
+# rb-sys's report of Ruby's library to the build script of each crate that
+# depends on rb-sys by name, so this one does, with the features
+# ferro-rb_sys's library asks for, and build.rs links Ruby's library on
+# Windows, as ferro-magnus's library does.
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

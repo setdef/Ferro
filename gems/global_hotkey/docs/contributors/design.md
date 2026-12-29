@@ -7,8 +7,8 @@ SPDX-License-Identifier: CC-BY-4.0
 # ferro-global_hotkey
 
 ferro-global_hotkey binds global-hotkey 0.11.0, the Tauri project's crate
-for system-wide keyboard shortcuts, as `Ferro::GlobalHotkey`. Each file
-in `ext/ferro_global_hotkey/src/` opens with a comment on its design,
+for system-wide keyboard shortcuts, as `Ferro::GlobalHotkey`. Each file in
+the `src/` of its three crates opens with a comment on its design,
 and the RDoc in `sig/` gives what a caller sees. What follows spans those
 files or sits in none of them: the designs the gem turned down, the
 choices the translation table
@@ -19,27 +19,82 @@ reach. Citations such as `macos/mod.rs:69-76` are to global-hotkey's
 
 ## The crates
 
-`ext/ferro_global_hotkey` is the extension Ruby loads, a `cdylib`, and it
-holds the Rust that handles Ruby values. `ext/ferro_global_hotkey_core`
-holds the Rust that calls nothing in Ruby: catching a panic, the failures
-the gem raises, global-hotkey's manager and where it may drop, and the
-waits, Carbon's lock among them. A file of one name in both crates holds
-the two halves of one part, and this document names a file without its
-crate.
+`ext/ferro_global_hotkey_dylib` is a Rust `dylib` that depends on
+global-hotkey from crates.io, re-exports it, and holds what another gem's
+Rust needs to use it as this gem does: the Ruby object that stands for its
+manager, the manager's calls, and the waits that release the GVL.
+`ext/ferro_global_hotkey` is the extension Ruby loads, a `cdylib`, for the
+reasons ferro-rb_sys's design document gives for the same pair
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
+"Two crates"). `ext/ferro_global_hotkey_core` holds the Rust that calls
+nothing in Ruby: catching a panic, the failures the gem raises,
+global-hotkey's manager and where it may drop, and the waits, Carbon's
+lock among them. The library links the core, and rustc has the extension
+take it from there, so a process holds one Carbon lock and one list of
+managers waiting to drop, whichever gems use them. A file of one name in
+two crates holds the halves of one part, and this document names a file
+without its crate.
 
-An extension that links magnus's shared library can't build a Rust test
-binary, since that library leaves Ruby's C API for the process to supply
-(#554). The core has no magnus, so its unit tests stay Rust tests. Test
-hooks, the other way to keep them, would put a native function and a Ruby
-test behind each.
+An extension or library that links magnus's shared library can't build a
+Rust test binary, since that library leaves Ruby's C API for the process to
+supply (#554). The core has no magnus, so its unit tests stay Rust tests.
+Test hooks, the other way to keep them, would put a native function and a
+Ruby test behind each.
 
-The extension runs on the shared libraries of `std`, rb-sys, and magnus,
-with bytes below magnus, so ferro-global_hotkey requires ferro-std,
-ferro-rb_sys, ferro-bytes, and ferro-magnus, and builds as each of those
-gems' design documents lists for a gem that uses it, ferro-magnus's among
-them
+The extension and the library run on the shared libraries of `std`,
+rb-sys, and magnus, with bytes below magnus, so ferro-global_hotkey
+requires ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus, and builds
+as each of those gems' design documents lists for a gem that uses it,
+ferro-magnus's among them
 ([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
-"A gem that uses ferro-magnus").
+"A gem that uses ferro-magnus"). The library links Ruby's C API as
+ferro-percent_encoding's does
+([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),
+"How the libraries are linked").
+
+## One channel and one handler
+
+global-hotkey keeps its event channel and its handler in statics
+(`src/lib.rs:87-89`), and a process holds one copy of the library, so
+every gem's extension reads the one channel and meets the one handler, as
+every part of a Rust program does.
+
+## Where the library is found
+
+- Linux: the library's soname is its file name, which `build.rs` gives
+  it, and the extension carries a run-time search path of `$ORIGIN`.
+- macOS: the library's install name is
+  `@rpath/libferro_global_hotkey_dylib.dylib`, and the extension carries an
+  rpath of `@loader_path`.
+- Windows: `lib/ferro/global_hotkey.rb` adds the extension's folder to the
+  DLL search, with ferro-std's `DllFolders`, before it requires the
+  extension.
+
+## A gem that uses ferro-global_hotkey
+
+Another gem's Rust uses this library when its build matches the library's.
+`test/fixtures/dependent` stands for such an extension, and
+`test/test_sharing.rb` builds it and loads it with ferro-global_hotkey and
+without it. Such a gem uses every gem `needs.yml` lists, and does for each
+what its design document lists. For global-hotkey it:
+
+- holds `ferro_global_hotkey_dylib` at `ext/ferro_global_hotkey_dylib` and
+  `ferro_global_hotkey_core` at `ext/ferro_global_hotkey_core`, the paths
+  they have here, since Cargo hashes a path into the names of their
+  symbols, both copied from the ferro-global_hotkey it requires with
+  ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- depends on `ferro_global_hotkey_dylib` and refers to it in its code;
+- makes a manager with `NativeManager::new` and calls one through
+  `NativeManager::with`, never through a `GlobalHotKeyManager` it makes
+  itself, which would skip Carbon's lock on macOS, hold the GVL while X11
+  answers on Linux, and drop on a thread that can't drop it on Windows;
+- asks global-hotkey for no feature;
+- locks global-hotkey and every crate below it at the versions this gem's
+  `Cargo.lock` locks;
+- builds with this gem's release profile, gives every crate
+  `-C prefer-dynamic`, and uses ferro-std's toolchain; and
+- requires ferro-global_hotkey at its exact version, and requires
+  `ferro/global_hotkey` before its extension.
 
 ## Dropping a manager
 
@@ -182,7 +237,9 @@ Each dependency's reason is written here, as CONTRIBUTING.md's "Reuse
 before you build" asks of a new dependency.
 
 - global-hotkey `=0.11.0`, with neither of its features ("What the gem
-  does not bind").
+  does not bind"). Cargo hashes a crate's features into the names of its
+  symbols, so the library that other gems use could offer none
+  ([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)).
 - crossbeam-channel 0.5, the channel crate global-hotkey already uses.
   The event wait selects over the crate's channel and a cancel channel
   (`gvl.rs`), since a crossbeam `recv` can't be canceled from outside,
@@ -205,7 +262,12 @@ build workarounds in `extconf.rb` are every gem's
 
 The handler tests and the macOS lock tests read state inside the native
 layer, for which global-hotkey has no method, so the hooks exist only in
-the repository's builds. The chain runs through several files:
+the repository's builds. They are all in the extension: a feature of the
+library's would change the names of its symbols, and an extension built as
+another gem's is wouldn't find them. So the count of the calls inside
+Carbon's lock runs in the operation the extension hands
+`NativeManager::with` (`probe.rs`), which runs it under the lock. The chain
+runs through several files:
 
 1. `Cargo.toml` declares an empty feature, `test-hooks`, which gates the
    hooks, private singleton methods of `Native`. `rbs:parity` checks only
