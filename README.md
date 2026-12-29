@@ -187,6 +187,10 @@ install the gem, what it runs on, and how to use it.
   [num-traits](https://docs.rs/num-traits), Rust's traits for numbers: it
   carries num-traits as a shared library, which Ferro gems can use. You can't
   compute anything from Ruby with it yet.
+- [ferro-log](gems/log/README.rdoc) binds
+  [log](https://docs.rs/log), Rust's logging facade: it carries log as a shared
+  library, so Ferro gems that run on it log to one logger. You can't set a
+  logger from Ruby with it yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

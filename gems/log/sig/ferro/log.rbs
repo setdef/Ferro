@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-log.
+#
+# ferro-log adds one module to it, Ferro::Log. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # log, the Rust crate through which libraries log to whatever logger the
+  # program sets, as one shared library that Ferro gems build against.
+  #
+  # log keeps one logger and one maximum level for a program, and each copy of
+  # log keeps its own, so a logger set through one copy gets nothing that
+  # another copy logs. rustc refuses to build a program from two shared
+  # libraries that each contain log. ferro-log carries log 0.4.35 as a shared
+  # library:
+  # `require "ferro/log"` loads it, after ferro-std, ferro-rb_sys,
+  # ferro-bytes, and ferro-magnus.
+  #
+  # The gem doesn't bind any item of log yet, so Ruby code can't set a logger
+  # with it. It is to bind the whole crate.
+  module Log
+    # The version of the gem. The version of log it carries is in the
+    # gemspec's metadata, as `log_version`.
+    VERSION: String
+  end
+end

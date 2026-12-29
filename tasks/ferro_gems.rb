@@ -732,6 +732,30 @@ FERRO_GEMS = [
       puts "ferro-cfg_if \#{Ferro::CfgIf::VERSION} loads, with cfg-if's \#{dylib} beside it"
     RUBY
   FerroGem.new(
+    short_name: "log",
+    name: "ferro-log",
+    record_number: 51,
+    display: false,
+    crate: "ext/ferro_log",
+    extension: "lib/ferro/log/ferro_log",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Log",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/log"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_log_dylib" => "ext/ferro_log_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/log"
+      # The extension loads only with the shared library of log beside it
+      # (gems/log/test/test_linking.rb), so the package carries the library
+      # there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_log.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_log_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of log beside \#{extension}" unless dylib
+      puts "ferro-log \#{Ferro::Log::VERSION} loads, with log's \#{dylib} beside it"
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,
