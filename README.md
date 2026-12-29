@@ -325,6 +325,11 @@ install the gem, what it runs on, and how to use it.
   wakes it, which Ferro gems use on Linux and macOS: it carries parking as a
   shared library, which Ferro gems build against. You can't use it from Ruby
   yet.
+- [ferro-windows](gems/windows/README.rdoc) binds
+  [windows](https://docs.rs/windows/0.62.2), Rust's calls to Windows' API, COM,
+  and the Windows Runtime, which Ferro gems use on Windows: it carries it as a
+  shared library, which Ferro gems build against. You can't use it from Ruby
+  yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

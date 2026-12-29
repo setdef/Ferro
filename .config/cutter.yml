@@ -145,6 +145,8 @@ packages:
   changelog: gems/windows_version/CHANGELOG.md
 - prefix: ferro-windows_sys/
   changelog: gems/windows_sys/CHANGELOG.md
+- prefix: ferro-windows/
+  changelog: gems/windows/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the

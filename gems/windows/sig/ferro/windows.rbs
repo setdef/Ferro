@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-windows.
+#
+# ferro-windows adds one module to it, Ferro::Windows.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # windows, the Rust crate that calls Windows' API, COM, and the Windows
+  # Runtime, as one shared library that Ferro gems in the process can use on
+  # Windows.
+  #
+  # When each gem holds a copy of windows inside it, a process holds one copy
+  # for each gem, and Rust refuses to build a program from two shared libraries
+  # that each contain it. ferro-windows carries windows 0.62.2 as a shared
+  # library: on Windows, `require "ferro/windows"` loads it, after ferro-std,
+  # ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-windows_link, and
+  # ferro-windows_core. 0.62.2 isn't windows's latest release: it is the
+  # release the crates in the other Ferro gems build with.
+  #
+  # No Ferro gem uses windows on Linux or macOS, so there
+  # `require "ferro/windows"` defines this module and loads nothing else.
+  #
+  # The gem doesn't bind any item of windows yet, so Ruby code calls nothing
+  # with it. It is to bind the whole crate.
+  module Windows
+    # The version of the gem. The version of windows it carries is in the
+    # gemspec's metadata, as `windows_version`.
+    VERSION: String
+  end
+end

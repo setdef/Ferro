@@ -1,0 +1,88 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_windows_dylib"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# windows as a Rust dylib: the one copy every Ferro gem's extension
+# links, which the gem carries beside its extension
+# (gems/windows/docs/contributors/design.md). A dylib carries Rust's
+# metadata, so a crate that depends on it compiles against the windows
+# inside it.
+#
+# The package has no test target: the gem's Ruby tests check the library as
+# built.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# windows with its default feature, std, and the union of the others that
+# Ferro's programs ask of it (gems/windows/docs/contributors/design.md,
+# "windows's features"). The ferro_*_dylib crates are the library crates of
+# ferro-windows_core and ferro-windows_link, which extconf.rb, and the
+# Rakefile in the repository, copy from those gems into ext/.
+[dependencies]
+ferro_windows_core_dylib = { path = "../ferro_windows_core_dylib" }
+ferro_windows_link_dylib = { path = "../ferro_windows_link_dylib" }
+windows = { version = "=0.62.2", features = [
+    "Data",
+    "Data_Xml",
+    "Data_Xml_Dom",
+    "Foundation",
+    "Foundation_Collections",
+    "UI",
+    "UI_Notifications",
+    "Win32",
+    "Win32_Devices",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input",
+    "Win32_UI_Input_Ime",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_Pointer",
+    "Win32_UI_Input_Touch",
+    "Win32_UI_Shell",
+    "Win32_UI_TextServices",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"
