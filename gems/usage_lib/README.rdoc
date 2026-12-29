@@ -114,38 +114,67 @@ parse fills it in. In a real program, the Array is
 
 == Compatibility
 
-  Requirement       Version or source
-  Ruby              4.0 or newer, on Linux, macOS, and Windows
-  To compile        Rust 1.91 or newer with Cargo, and libclang
-  To run            No system library; +sh+ for a spec's <tt>run=</tt> commands
-  Precompiled gem   macOS arm64; Linux x86_64 or arm64 with glibc 2.28 or newer;
-                    Windows x64 or arm64; Ruby 4.0, and one build of Ruby 4.1
+ferro-usage_lib needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
+precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
+compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and
+installs with the precompiled gems of the eighteen gems it runs on, for the
+same system. This is what each way of installing needs:
 
-Compiling needs {Rust}[https://www.rust-lang.org/] 1.91 or newer with its
-package manager, {Cargo}[https://doc.rust-lang.org/cargo/], which
-{rustup}[https://rustup.rs/] installs, and
-{libclang}[https://clang.llvm.org/docs/LibClang.html]:
-<tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
-macOS, and {LLVM}[https://llvm.org/] on Windows.
-{RubyInstaller}[https://rubyinstaller.org/]'s Ruby is a
-{MinGW}[https://www.mingw-w64.org/] build, so on Windows Rust needs its
-<tt>x86_64-pc-windows-gnu</tt> toolchain. The optional +validation+ part
-also needs a C compiler.
+  Install          Ruby                              Systems                                              Also needs
+  ---------------  --------------------------------  ---------------------------------------------------  -----------------------------------------
+  From source      4.0 or newer                      Linux, macOS                                         rustc 1.100.1, libclang
+  From source      4.0 or newer                      Windows on x64                                       rustc 1.100.1 for x86_64-pc-windows-gnu,
+                                                                                                          with the standard library of
+                                                                                                          x86_64-pc-windows-gnullvm; llvm-mingw
+                                                                                                          20261202; libclang
+  Precompiled gem  4.0 and 4.1                       Linux on x86_64 or arm64 with glibc 2.28 or newer;   the precompiled gems it runs on
+                                                     macOS on arm64
+  Precompiled gem  4.0, and Outfit's build of        Windows on x64 or arm64                              the precompiled gems it runs on
+                   Ruby 4.1.0
+                   (outfit-rb/builds 1.0.0)
 
-A precompiled gem doesn't need a compiler. It holds an extension for Ruby 4.0
-and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0
-(outfit-rb/builds 1.0.0). RubyGems offers each precompiled gem to Ruby 4.0
-and 4.1, and to no Ruby from 4.2.0 on. On a Ruby in that range whose ABI
-the gem has no extension for, such as a prerelease of Ruby 4.1.0,
-<tt>require "ferro/usage_lib"</tt> raises +LoadError+, which says to
-install from source. Every other Ruby and system installs from source,
-Linux with musl, as on Alpine, included: no precompiled gem applies there.
+An install from source stops with an error for any rustc but 1.100.1,
+before it builds anything: every Ferro gem is built with that one
+release, since a {Rust}[https://www.rust-lang.org/] library built by one
+release of rustc can't be used by code another release built. On Linux and
+macOS, an install with the optional +validation+ part also needs a C
+compiler.
+
+RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, and to no Ruby
+from 4.2.0 on. On a Ruby in that range whose ABI the gem has no
+extension for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's
+master, <tt>require "ferro/usage_lib"</tt> raises +LoadError+, which says
+to install from source. Every other Ruby installs from source.
 
 On Windows, use the precompiled gem's Ruby 4.1 extension only on Outfit's
 build. Another Ruby 4.1 of the same ABI, <tt>4.1.0</tt>, such as one
 compiled with GCC from Ruby's source, loads it without an error, and the
 extension then reads wrong String and Array lengths. Install from source
 there, with Bundler, as "Installation" shows.
+
+On Linux with musl, as on Alpine, no precompiled gem applies. Install
+from source, which needs what the table's "From source" rows list.
+
+libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
+command-line tools on macOS, and LLVM's libclang on Windows. On Windows,
+use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a
+MinGW build, so Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain.
+ferro-usage_lib builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target
+there, and {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang
+links it.
+
+ferro-usage_lib runs on eighteen other Ferro gems, and requires each at one
+exact version. Each carries one Rust crate as a shared library, which every
+Ferro gem in a Ruby process uses, so that a process holds each once:
+Rust's standard library; rb-sys, bytes, and magnus, through which Rust
+code reaches Ruby; and the crates that usage-lib shares with other gems'
+crates, such as regex and serde. ferro-libc carries a crate that only a
+build with +validation+ uses, on Linux and macOS, and ferro-bitflags one
+that only a build with the Markdown renderer uses. Every install brings
+both, since a gem has one list of dependencies for all its builds.
+
+Running ferro-usage_lib needs no system library, only +sh+ for a spec's
+<tt>run=</tt> commands.
 
 A spec's <tt>run=</tt> commands run through +sh+. On Windows, where none is
 found, usage-lib runs them with <tt>cmd /c</tt>, which runs a single
@@ -159,9 +188,31 @@ Ruby bug {#21537}[https://bugs.ruby-lang.org/issues/21537] reports. Ruby
 
 == Installation
 
-ferro-usage_lib is not on RubyGems.org, so <tt>gem install
-ferro-usage_lib</tt> does not find it. Bundler installs it from its
-release tag on GitHub. Add this to your Gemfile:
+ferro-usage_lib is not on RubyGems.org, so <tt>gem install ferro-usage_lib</tt> does
+not find it. Install it in one of two ways: from source with Bundler, or
+as precompiled gems from their releases on GitHub.
+
+=== From source, with Bundler
+
+Bundler installs ferro-usage_lib from its release tag on GitHub, and the eighteen
+gems it runs on from the same tag, which holds the releases of them that
+release was made with.
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
+
+  rustup toolchain install 1.100.1
+
+On Windows, in PowerShell, install the toolchain of the GNU target
+instead, with the standard library of the gnullvm target:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt>
+from llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
+
+Add this to your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -169,46 +220,158 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-usage_lib", git: "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v0.13.0",
-    glob: "gems/usage_lib/*.gemspec", submodules: true
+  git "https://github.com/setdef/Ferro", tag: "ferro-usage_lib/v0.13.0",
+    glob: "gems/{bitflags,bytes,cfg_if,either,libc,log,magnus,memchr,miette,num_traits,rb_sys,regex,serde,serde_core,std,thiserror,unicode_width,usage_lib,winnow}/*.gemspec", submodules: true do
+    gem "ferro-bitflags"
+    gem "ferro-bytes"
+    gem "ferro-cfg_if"
+    gem "ferro-either"
+    gem "ferro-libc"
+    gem "ferro-log"
+    gem "ferro-magnus"
+    gem "ferro-memchr"
+    gem "ferro-miette"
+    gem "ferro-num_traits"
+    gem "ferro-rb_sys"
+    gem "ferro-regex"
+    gem "ferro-serde"
+    gem "ferro-serde_core"
+    gem "ferro-std"
+    gem "ferro-thiserror"
+    gem "ferro-unicode_width"
+    gem "ferro-usage_lib"
+    gem "ferro-winnow"
+  end
 
 --
 SPDX-SnippetEnd
 ++
 
-and run <tt>bundle install</tt>. Bundler checks out the tag and
-compiles the gem's Rust extension from source with <tt>cargo --locked</tt>,
-so the build uses the exact crate versions in the gem's
-<tt>Cargo.lock</tt>. The +tag+ is the release to install. The repository holds
-several gems, and Bundler looks for a gemspec no more than one folder
-down, so +glob+ gives the path to this gem's gemspec.
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
+
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+
+Or in PowerShell:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks out the tag and compiles each gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in
+each gem's <tt>Cargo.lock</tt>. It builds the other eighteen gems before
+ferro-usage_lib, whose build then checks for the rustc ferro-std builds with,
+and compiles against the copies of the crates that their gems carry. The
++tag+ is the release to install. The repository holds several gems, and
+Bundler looks for a gemspec no more than one folder down, so +glob+ gives
+the path to each gemspec.
+
+Keep the nineteen gems in one +git+ block. Given two of them on +gem+ lines of
+their own, with the same repository and tag, Bundler 4.1.2 compiles the
+extension of only one, and the other raises +LoadError+ when it loads.
 
 With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules. The extension is built on
-{magnus}[https://github.com/matsadler/magnus], a Rust library for
-writing Ruby extensions, and the build takes magnus from a submodule of
-the repository, with a change for Ruby 4.1 applied. Without it,
-<tt>bundle install</tt> stops, saying the Gemfile line needs
-<tt>submodules: true</tt>.
+submodules, which hold the {magnus}[https://github.com/matsadler/magnus],
+a Rust library for writing Ruby extensions, that ferro-magnus's build
+changes and compiles. Without it, <tt>bundle install</tt> stops, saying
+the Gemfile line needs <tt>submodules: true</tt>.
 
-Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
-also has the gem files, and a <tt>SHA256SUMS</tt> file that lists the
-SHA-256 of each: the source gem, which <tt>gem install</tt> compiles as
-Bundler does, and a precompiled gem for each system the Compatibility
-section lists, which works on the Rubies that section lists. Download the one for your
-system and <tt>SHA256SUMS</tt>, and compare the gem file's SHA-256 with
-its line in <tt>SHA256SUMS</tt>. On Linux and macOS, <tt>shasum -a 256
-FILE</tt> prints it, and in PowerShell <tt>Get-FileHash FILE</tt> does.
-Then run <tt>gem install</tt> on the file:
+=== Precompiled gems
 
-  gem install ferro-usage_lib-0.13.0-x86_64-linux-gnu.gem
+A precompiled gem installs on the Rubies that the Compatibility section
+of this README lists. It depends on the precompiled gems of the eighteen
+gems it runs on, for the same system, each at one exact version. Ferro's gems
+are not on RubyGems.org, so you download each gem's file from that gem's
+release page on GitHub, nineteen files in all, into one folder.
 
-On Ruby 4.0, install the source gem, with <tt>--no-document</tt>, since
-the RDoc that Ruby 4.0 includes cannot build the gem's reference and the
-install ends with an error. The Documentation section says how to build
-the reference there:
+The
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.13.0]
+of ferro-usage_lib on GitHub has a gem file for each system, and a
+<tt>SHA256SUMS</tt> file that lists the SHA-256 of each:
 
-  gem install --no-document ferro-usage_lib-0.13.0.gem
+  System                       Gem file
+  Linux on x86_64, with glibc  ferro-usage_lib-0.13.0-x86_64-linux-gnu.gem
+  Linux on arm64, with glibc   ferro-usage_lib-0.13.0-aarch64-linux-gnu.gem
+  macOS on arm64               ferro-usage_lib-0.13.0-arm64-darwin.gem
+  Windows on x64               ferro-usage_lib-0.13.0-x64-mingw-ucrt.gem
+  Windows on arm64             ferro-usage_lib-0.13.0-aarch64-mingw-ucrt.gem
+
+Download the gem file for your system and <tt>SHA256SUMS</tt>, and check
+that the SHA-256 this prints matches the gem file's line in
+<tt>SHA256SUMS</tt>. On Linux, here on x86_64 with glibc:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  sha256sum ferro-usage_lib-0.13.0-x86_64-linux-gnu.gem
+
+On macOS:
+
+  shasum -a 256 ferro-usage_lib-0.13.0-arm64-darwin.gem
+
+On Windows, in PowerShell or <tt>cmd.exe</tt>:
+
+  certutil -hashfile ferro-usage_lib-0.13.0-x64-mingw-ucrt.gem SHA256
+
+Then print the gems it depends on, each with its version, in bash, zsh,
+or PowerShell, here for Linux on x86_64 with glibc:
+
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-usage_lib-0.13.0-x86_64-linux-gnu.gem
+
+--
+SPDX-SnippetEnd
+++
+
+It prints eighteen lines, one for each gem: its name and, in parentheses, its
+version. Download each one's gem file of that version for the same system
+into the same folder, from that gem's release on the
+{releases page}[https://github.com/setdef/Ferro/releases], and check each
+against the <tt>SHA256SUMS</tt> of its release the same way. Then, in
+that folder, install ferro-usage_lib's file. With <tt>--local</tt>, RubyGems
+installs the gems it depends on from the folder too, without asking
+RubyGems.org. On Ruby 4.0, add
+<tt>--no-document</tt>, since the RDoc in Ruby 4.0 fails while <tt>gem
+install</tt> builds the reference; "Read the reference" in the
+Documentation section says why:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install --local ./ferro-usage_lib-0.13.0-x86_64-linux-gnu.gem
+
+--
+SPDX-SnippetEnd
+++
+
+In an app that uses Bundler, put every file in the app's
+<tt>vendor/cache</tt> folder instead, add ferro-usage_lib to the Gemfile, and
+run <tt>bundle install --local</tt>, which installs them from that folder
+without asking RubyGems.org:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem "ferro-usage_lib"
+
+--
+SPDX-SnippetEnd
+++
+
+Each release also has its source gem, which <tt>gem install</tt>
+compiles, for a Ruby or a system that has no precompiled gem. Download
+the source gem of ferro-usage_lib and of each of the eighteen gems into one folder,
+and there, with <tt>RUSTUP_TOOLCHAIN</tt> set as above, run this, with
+<tt>--no-document</tt> on Ruby 4.0:
+
+  gem install --no-document ./ferro-usage_lib-0.13.0.gem
 
 Then require it:
 
@@ -225,16 +388,17 @@ build includes only when you ask: +validation+, which checks an
 argument's <tt>validate=</tt> expression, and +unstable_choices_env+, which
 reads an argument's choices from an environment variable. Without
 +validation+, a parse refuses every value of an argument that has a
-<tt>validate=</tt>, and +validation+ needs a C compiler. Ask for them when
-the extension compiles. With Bundler, set them for your app before
-<tt>bundle install</tt>:
+<tt>validate=</tt>, and +validation+ needs a C compiler on Linux and macOS.
+Ask for them when the extension compiles. With Bundler, set them for your
+app before <tt>bundle install</tt>:
 
   bundle config set --local build.ferro-usage_lib --features=validation
 
-That writes the setting to your app's <tt>.bundle/config</tt>. From a gem
-file, give them after <tt>--</tt>:
+That writes the setting to your app's <tt>.bundle/config</tt>. From the
+source gems, as "Precompiled gems" in "Installation" shows for them, give
+them after <tt>--</tt>:
 
-  gem install ferro-usage_lib-0.13.0.gem -- --features=validation,unstable_choices_env
+  gem install ./ferro-usage_lib-0.13.0.gem -- --features=validation,unstable_choices_env
 
 usage-lib's renderers of help pages, Markdown, and man pages are optional
 parts too, compiled in unless you leave them out. Leave them all out
@@ -792,13 +956,12 @@ covers setup, tests, and sending a change.
 == License
 
 ferro-usage_lib's code is under the MIT license, as usage-lib is; the
-+LICENSES+ folder holds its text. The copy of magnus, a Rust library for
-writing Ruby extensions, in its +vendor+ folder is under the MIT
-license, as magnus is. The code examples in this README are MIT-0, so
-you can paste them with no notice.
++LICENSES+ folder holds its text. The code examples in this README are
+MIT-0, so you can paste them with no notice.
 
 When you install from source, Cargo downloads the crates the extension
-is built from, each under its license. usage-lib holds code adapted from
+is built from, each under its license, and the other Ferro gems it runs on
+carry crates under licenses of their own. usage-lib holds code adapted from
 kdl-rs, heck, and shell-words, which it takes under the Apache License
 2.0. A precompiled gem carries <tt>LICENSE-DEPENDENCIES.md</tt>, which
 lists every crate compiled into it with its license and notices.

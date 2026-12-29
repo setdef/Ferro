@@ -70,8 +70,8 @@ the syn 2 that rb-sys's build script uses, so the lock holds both. Its
 proc-macro2 and quote are the releases that ferro-rb_sys's lock has below
 rb-sys, since a Cargo workspace holds one release of each. Its syn 3 is the
 release that ferro-serde's lock has below serde_derive, for the same reason:
-a gem that uses both libraries, as ferro-usage_lib's program would, locks one
-syn 3 for the two.
+a gem that uses both libraries, as ferro-usage_lib does, locks one syn 3
+for the two.
 
 ## thiserror's features
 

@@ -54,7 +54,23 @@ mod source_code;
 mod spec;
 mod std_error;
 
+// rustc takes a crate from its shared library only where the code refers to
+// the library's crate, and would otherwise build it into the extension.
+#[cfg(feature = "markdown")]
+use ferro_bitflags_dylib as _;
+use ferro_either_dylib as _;
+#[cfg(feature = "validation")]
+use ferro_libc_dylib as _;
+use ferro_log_dylib as _;
+use ferro_magnus_dylib as _;
+use ferro_miette_dylib as _;
+use ferro_num_traits_dylib as _;
+use ferro_rb_sys_dylib as _;
+use ferro_regex_dylib as _;
+use ferro_serde_dylib as _;
+use ferro_thiserror_dylib as _;
 use ferro_usage_lib_core::{capture, include_cycle, stack, Panic, FEATURES};
+use ferro_winnow_dylib as _;
 
 use magnus::{prelude::*, Error, ExceptionClass, RArray, RModule, RString, Ruby, Value};
 

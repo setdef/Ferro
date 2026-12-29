@@ -788,6 +788,24 @@ PATH
   remote: gems/usage_lib
   specs:
     ferro-usage_lib (0.13.0)
+      ferro-bitflags (= 0.1.0)
+      ferro-bytes (= 0.1.1)
+      ferro-cfg_if (= 0.1.0)
+      ferro-either (= 0.1.0)
+      ferro-libc (= 0.1.1)
+      ferro-log (= 0.1.0)
+      ferro-magnus (= 0.1.1)
+      ferro-memchr (= 0.1.1)
+      ferro-miette (= 0.1.0)
+      ferro-num_traits (= 0.1.0)
+      ferro-rb_sys (= 0.1.1)
+      ferro-regex (= 0.1.1)
+      ferro-serde (= 0.1.0)
+      ferro-serde_core (= 0.1.0)
+      ferro-std (= 0.1.1)
+      ferro-thiserror (= 0.1.0)
+      ferro-unicode_width (= 0.1.0)
+      ferro-winnow (= 0.1.0)
       rb_sys (~> 0.9.129)
 
 PATH

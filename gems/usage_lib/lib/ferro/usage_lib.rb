@@ -5,6 +5,28 @@
 # SPDX-License-Identifier: MIT
 #++
 
+# The extension runs on the shared libraries of std, rb-sys, bytes, magnus,
+# and the crates usage-lib shares with other gems, which these gems put in
+# the process. Only a build with validation uses libc, and only one with
+# markdown bitflags.
+require "ferro/std"
+require "ferro/rb_sys"
+require "ferro/bytes"
+require "ferro/magnus"
+require "ferro/libc"
+require "ferro/memchr"
+require "ferro/regex"
+require "ferro/bitflags"
+require "ferro/either"
+require "ferro/cfg_if"
+require "ferro/log"
+require "ferro/num_traits"
+require "ferro/serde_core"
+require "ferro/thiserror"
+require "ferro/serde"
+require "ferro/winnow"
+require "ferro/unicode_width"
+require "ferro/miette"
 require_relative "usage_lib/version"
 require "ferro/usage_lib/ferro_usage_lib"
 

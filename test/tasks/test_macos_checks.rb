@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require_relative "../../tasks/ferro_gems"
 require_relative "../../tasks/macos_checks"
 
 # Tests which checks CI's one macOS job runs for what a run changed
@@ -36,7 +35,6 @@ class TestMacosChecks < Minitest::Test
   GEMS = [
     FakeGem.new(short_name: "arboard"),
     FakeGem.new(short_name: "notify_rust", sets: { "macos" => %w[preview-macos-un], "linux" => %w[d] }),
-    FakeGem.new(short_name: "usage_lib", sets: { "macos" => %w[v1], "linux" => %w[v1] }),
   ].freeze
 
   private def checks(paths, reason: nil, gems: GEMS)
@@ -57,7 +55,6 @@ class TestMacosChecks < Minitest::Test
       rust:notify_rust
       package:check:arboard
       package:check:notify_rust
-      package:check:usage_lib
     ], subject.tasks
     assert_predicate subject, :tooling?
     assert_predicate subject, :any?
@@ -70,10 +67,6 @@ class TestMacosChecks < Minitest::Test
     tasks = checks([], reason: "no gem has a base").tasks
 
     assert_empty tasks.grep(/rubocop|steep|rbs:validate|rdoc|docs:|reuse|pins|test:tooling|no_allows/)
-  end
-
-  def test_a_gem_whose_code_takes_no_macos_path_is_only_built_and_loaded
-    assert_equal %w[package:check:usage_lib], checks(%w[gems/usage_lib/lib/a.rb]).tasks
   end
 
   # A gem that macOS doesn't build has no code there that takes a path of
@@ -127,7 +120,7 @@ class TestMacosChecks < Minitest::Test
     end
   end
 
-  def test_the_option_sets_are_those_that_change_macos_code_of_gems_with_a_macos_path
+  def test_the_option_sets_are_those_that_change_macos_code
     sets = checks([], reason: "no gem has a base").option_sets.map { |gem, set| "#{gem.short_name}:#{set}" }
 
     assert_equal %w[notify_rust:preview-macos-un], sets
@@ -139,26 +132,6 @@ class TestMacosChecks < Minitest::Test
       assert_path_exists File.join(ROOT, test)
       assert_includes inputs, test
       inputs.each { |input| assert_path_exists File.join(ROOT, input) }
-    end
-  end
-
-  # A gem of LINKED_ONLY whose own code came to branch on macOS would have
-  # its tests left to Linux and Windows, which can't show that branch. Its
-  # code is what git tracks: a build leaves copies of other gems' library
-  # crates in a gem's ext/, which are those gems' code, checked there.
-  def test_a_gem_taken_as_linked_only_names_macos_nowhere_in_its_code
-    branch = /darwin|"macos"|:macos|target_os\s*=\s*"macos"|target_vendor\s*=\s*"apple"/
-    MacosChecks::LINKED_ONLY.each do |short_name|
-      ferro_gem = FERRO_GEMS.find { |each| each.short_name == short_name }
-
-      refute_nil ferro_gem, short_name
-      files = Tracked.files(ROOT, *%w[ext lib test].product(%w[rb rs]).map { |dir, extension| "#{ferro_gem.dir}/#{dir}/**/*.#{extension}" })
-      refute_empty files, short_name
-      files.each do |file|
-        code = File.readlines(File.join(ROOT, file)).grep_v(%r{\A\s*(#|//)})
-
-        assert_empty code.grep(branch), file
-      end
     end
   end
 end

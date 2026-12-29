@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Requires ferro-std 0.1.1, ferro-rb_sys 0.1.1, ferro-bytes 0.1.1, ferro-magnus 0.1.1, ferro-libc 0.1.1, ferro-memchr 0.1.1, ferro-regex 0.1.1, ferro-bitflags 0.1.0, ferro-either 0.1.0, ferro-cfg_if 0.1.0, ferro-log 0.1.0, ferro-num_traits 0.1.0, ferro-serde_core 0.1.0, ferro-thiserror 0.1.0, ferro-serde 0.1.0, ferro-winnow 0.1.0, ferro-unicode_width 0.1.0, and ferro-miette 0.1.0, each at that exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-usage_lib's extension held a copy of each crate. So installing with Bundler takes one `git` block that lists ferro-usage_lib and these eighteen gems, as the README shows, and each precompiled gem installs with the precompiled gems of those eighteen.
+- **Breaking:** Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc, where any rustc from 1.91 on built the gem. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
+- The gem depends on serde 1.0.230, thiserror 2.0.27, memchr 2.8.4, bytes 1.12.2, and, with `validation`, libc 0.2.192, where it depended on 1.0.229, 2.0.21, 2.8.3, 1.12.1, and 0.2.191.
+
 ## [0.13.0] - 2026-12-29
 
 ### Fixed

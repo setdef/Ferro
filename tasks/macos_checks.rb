@@ -30,23 +30,6 @@ class MacosChecks
   # repository.
   SYSTEM = %w[compile:strict:%s test:%s rbs:parity:%s rust:%s package:check:%s].freeze
 
-  # The gems whose code reaches macOS only through the linker and loader.
-  # Cargo resolves the same crates for each on macOS as on Linux, and no
-  # code the gem reaches in them has a macOS cfg. The one macOS cfg among
-  # them is usage-argv's Platform::current (7.6.0, src/install.rs), which
-  # neither usage-lib nor ferro-usage_lib calls. The gems' Rust, build
-  # scripts, Ruby, and tests have no macOS branch, and their extensions
-  # link copies of every crate, so no build script of theirs gives a
-  # library a macOS name or search path, or binds an extension's names as
-  # Ruby loads it. On macOS each takes only the packaging check, which
-  # shows that it builds and loads there.
-  # TestMacosChecks fails when one of them has a macOS branch in its
-  # files; a crate that comes to have a macOS cfg is a reviewer's to find.
-  LINKED_ONLY = %w[usage_lib].freeze
-
-  # The checks a gem of LINKED_ONLY takes on macOS.
-  LINKING = %w[package:check:%s].freeze
-
   # The tooling's tests that reach a macOS path no other system's run
   # shows, each with the files it reads, so that the job runs it when one
   # of them changed. The others pass the system in, as CONTRIBUTING.md
@@ -79,19 +62,18 @@ class MacosChecks
   end
 
   # The gate's tasks the job runs, in the gate's order: each of SYSTEM's
-  # (LINKING's for a gem of LINKED_ONLY, none for a gem macOS doesn't
-  # build) that the Impact runs for a gem.
+  # that the Impact runs for a gem macOS builds.
   def tasks
-    allowed = @gems.flat_map { |gem| templates(gem).map { |name| format(name, gem.short_name) } }.to_set
+    built = @gems.select { |gem| gem.built_on?(PLATFORM) }
+    allowed = built.product(SYSTEM).to_set { |gem, name| format(name, gem.short_name) }
     @impact.tasks_for(@gems, repository: false).select { |name| allowed.include?(name) }
   end
 
   # Each gem and option set the job checks, as pairs: the sets whose
   # features change the code on macOS, of each gem whose sets the Impact
-  # reaches and whose code takes a macOS path.
+  # reaches.
   def option_sets
-    @impact.option_set_gems.reject { |gem| LINKED_ONLY.include?(gem.short_name) }
-      .flat_map { |gem| gem.option_sets_on(PLATFORM).map { |set| [gem, set] } }
+    @impact.option_set_gems.flat_map { |gem| gem.option_sets_on(PLATFORM).map { |set| [gem, set] } }
   end
 
   # Whether the job runs the tooling's tests of TOOLING: when the Impact
@@ -104,11 +86,5 @@ class MacosChecks
   # Whether the run calls for any of it, and so for a macOS runner.
   def any?
     tooling? || !tasks.empty? || !option_sets.empty?
-  end
-
-  private def templates(gem)
-    return [] unless gem.built_on?(PLATFORM)
-
-    LINKED_ONLY.include?(gem.short_name) ? LINKING : SYSTEM
   end
 end

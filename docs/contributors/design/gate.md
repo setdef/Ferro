@@ -940,10 +940,7 @@ then builds the arm64-darwin precompiled gems:
 - **For each gem the run checks,** the checks whose result can differ by
   system: the strict compile, the tests with the desktop tests, RBS
   parity, Clippy, and the packaging check (`MacosChecks::SYSTEM`).
-- **For a gem whose code reaches macOS only through the linker and
-  loader** (`MacosChecks::LINKED_ONLY`), the packaging check alone,
-  which builds the gem and loads it there.
-- **The option sets that change the code on macOS,** of the other gems.
+- **The option sets that change the code on macOS.**
 - **The tooling's tests whose result can differ on macOS**
   (`MacosChecks::TOOLING`), when a file they read, or one that starts
   them (`MacosChecks::STARTERS`), changes. The rest pass the system in and
@@ -992,18 +989,14 @@ rest for the tests, RBS parity, Clippy, and the packaging checks. A gem
 that only holds a library took about 15 s of it, and each other gem about
 1.5 minutes, so the test counts 0.35 minutes for each library, 1.5 for
 each other gem, 2.2 for each set, and 2 for the setup and the tooling's
-tests. The step's limit is 110 minutes, room for a runner 1.7 times
-slower and for 80 gems, and the job's 180 leaves the arm64-darwin build 70
-("The precompiled builds"). `test/tasks/test_ci_gate_parts.rb` fails when
-a gem or set added leaves less. The limit then rises, or the job's work is
-cut, since a second macOS job is what the rule forbids.
-
-`LINKED_ONLY` rests on the crates' source: for each of its gems Cargo
-resolves the same crates on macOS as on Linux, and no code the gem
-reaches in them has a macOS cfg (read at the versions the gems lock).
-`test/tasks/test_macos_checks.rb` reads the gem's files and not the
-crates', so whoever moves such a gem to another release of a crate reads
-that release for a macOS cfg.
+tests. By those figures, a run that checks every gem takes 67.7 minutes,
+for 52 libraries, 17 other gems, and 10 option sets, or 115.1 on a runner
+1.7 times slower. The step's limit is 130 minutes, which leaves room for
+80 gems, and the job's 200 leaves the arm64-darwin build 70 ("The
+precompiled builds"). `test/tasks/test_ci_gate_parts.rb` fails when a gem
+or set added takes the slower run past the step's limit. The limit then
+rises, or the job's work is cut, since a second macOS job is what the rule
+forbids.
 
 Other layouts lost:
 
@@ -1012,9 +1005,9 @@ Other layouts lost:
   [51853201728](https://github.com/setdef/Ferro/actions/runs/51853201728)
   and 51859414205, three of them waited for a runner until their
   60-minute limit and ended canceled with no step run.
-- **The packaging check of a gem that macOS doesn't build,** as
-  `LINKED_ONLY` gets. The job would hold a Mac, and compile the gems that gem
-  needs, to load a package with no extension, which Windows loads already.
+- **The packaging check of a gem that macOS doesn't build.** The job
+  would hold a Mac, and compile the gems that gem needs, to load a package
+  with no extension, which Windows loads already.
 - **The whole gate on macOS in one job.** Ruby 4.1's gate alone took 95
   minutes in parts, most of it on checks whose result can't differ by
   system.
@@ -1062,7 +1055,7 @@ more room than the test says.
 minutes of each job's setup, and fails when the listed gems, at 1.7
 times those figures, leave a build less room than its job has: the
 precompiled job's limit, 120 minutes on Windows and 60 on Linux, or what
-the macOS job's 180 minutes leave after its checks' 110. A gem added
+the macOS job's 200 minutes leave after its checks' 130. A gem added
 past the room raises the limit.
 
 ## The Actions caches

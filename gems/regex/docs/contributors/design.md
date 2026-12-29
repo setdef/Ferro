@@ -139,4 +139,3 @@ documents list. For regex it:
   defines.
 - Nothing in it lists the gems that use it, or checks at another gem's install
   that its build matches the library's.
-- ferro-usage_lib links a copy of regex of its own.

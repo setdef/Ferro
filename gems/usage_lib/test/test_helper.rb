@@ -10,6 +10,7 @@ require "minitest/autorun"
 require "json"
 require "open3"
 require "rbconfig"
+require "yaml"
 require "tasks/class_lookups"
 require "tasks/data_members"
 
@@ -30,10 +31,34 @@ module UsageSuite
   # The gem's test fixtures.
   FIXTURES = File.join(ROOT, "test", "fixtures")
 
-  # The gem's lib directory, for child processes.
-  LIB = File.join(ROOT, "lib")
+  # The features of the gems the gem requires at exact versions, as
+  # <tt>ferro/std</tt> names ferro-std, in the order needs.yml lists them,
+  # which is the order the gem loads them.
+  NEEDED_FEATURES = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_usage_lib", "needs.yml")).keys
+    .map { |name| name.sub("-", "/") }.freeze
 
-  # A child runs outside Bundler: it needs only the gem's lib directory.
+  # The gem's lib directory, and those of the gems it requires at exact
+  # versions, which it loads first, for child processes.
+  LIBS = [
+    File.join(ROOT, "lib"),
+    *NEEDED_FEATURES.map { |feature| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last) },
+  ].freeze
+
+  # The lib directory of the gem whose feature is +feature+, as
+  # <tt>ferro/std</tt>.
+  def self.lib_of(feature)
+    LIBS.fetch(NEEDED_FEATURES.index(feature) + 1)
+  end
+
+  # The folder the extension loaded from.
+  NATIVE = Ferro::Std.const_get(:DllFolders)
+    .native_folder(File.join(ROOT, "lib", "ferro", "usage_lib"), "ferro_usage_lib",
+      $LOAD_PATH.resolve_feature_path("ferro/usage_lib/ferro_usage_lib"))
+
+  # The -I arguments that put LIBS on a child's load path.
+  INCLUDES = LIBS.flat_map { |lib| ["-I", lib] }.freeze
+
+  # A child runs outside Bundler: it needs only the gems' lib directories.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
     .to_h { |name| [name, nil] }.freeze
 
@@ -140,7 +165,7 @@ module UsageSuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-") do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED, RbConfig.ruby, *INCLUDES, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       output = Thread.new { stdout.binmode.read }
@@ -168,3 +193,6 @@ module UsageSuite
     lines.map { |line| line.strip.empty? ? "\n" : line[indent..] }.join
   end
 end
+
+# The toolchain every Ferro gem builds with, as ferro-std holds it.
+require File.join(File.dirname(UsageSuite.lib_of("ferro/std")), "ext", "ferro_std", "toolchain")

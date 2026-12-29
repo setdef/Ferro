@@ -67,7 +67,7 @@ jobs:
     runs-on: ${{ matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true' && needs.choose_gems.outputs.precompiled == '' && 'ubuntu-latest' || matrix.os }}
     # The macOS job's room is its gate step's, and the precompiled build's
     # after it (docs/contributors/design/gate.md, "The precompiled builds").
-    timeout-minutes: ${{ matrix.os == 'macos-latest' && 180 || 60 }}
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 200 || 60 }}
     env:
       # Whether the job runs the gate's steps: the macOS job does only when
       # the run calls for a check only macOS can show.
@@ -478,7 +478,7 @@ jobs:
       # test/tasks/test_ci_gate_parts.rb fails when a gem added leaves less.
       - name: Run the checks only macOS can show
         if: env.CHECKS == 'true' && runner.os == 'macOS'
-        timeout-minutes: 110
+        timeout-minutes: 130
         env:
           A: --verbose
           BASES: ${{ needs.choose_gems.outputs.bases }}

@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+# The Ferro gems whose copies of a crate ferro-usage_lib's extension uses,
+# each with the exact version the gem requires of it
+# (docs/contributors/adr/008.md). The gemspec makes each a dependency at that
+# version, and extconf.rb builds with that ferro-std's toolchain and with the
+# library crates of the others. A gemspec has one list of dependencies for
+# every build, so ferro-libc is here though only a build with usage-lib's
+# validation uses its copy, and ferro-bitflags though only a build with
+# markdown does. Cutter moves a version here with each release of that gem.
+ferro-std: "0.1.1"
+ferro-rb_sys: "0.1.1"
+ferro-bytes: "0.1.1"
+ferro-magnus: "0.1.1"
+ferro-libc: "0.1.1"
+ferro-memchr: "0.1.1"
+ferro-regex: "0.1.1"
+ferro-bitflags: "0.1.0"
+ferro-either: "0.1.0"
+ferro-cfg_if: "0.1.0"
+ferro-log: "0.1.0"
+ferro-num_traits: "0.1.0"
+ferro-serde_core: "0.1.0"
+ferro-thiserror: "0.1.0"
+ferro-serde: "0.1.0"
+ferro-winnow: "0.1.0"
+ferro-unicode_width: "0.1.0"
+ferro-miette: "0.1.0"

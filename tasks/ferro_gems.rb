@@ -2690,10 +2690,11 @@ FERRO_GEMS = [
     display: false,
     crate: "ext/ferro_usage_lib",
     extension: "lib/ferro/usage_lib/ferro_usage_lib",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::UsageLib",
     platform_sigs: {},
     platform_probe: %(require "ferro/usage_lib"; print "any"),
+    needs: %w[std rb_sys bytes magnus libc memchr regex bitflags either cfg_if log num_traits serde_core thiserror serde winnow unicode_width miette],
     test_hooks: true,
     # usage-lib's features that change what a parse accepts, and its
     # default renderers left out, all of them, or all but cli-help, the

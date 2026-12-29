@@ -81,7 +81,7 @@ class TestLongStrings < Minitest::Test
   end
 
   private def run_child(size, call, kind, limit)
-    Open3.popen2e(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-e", CHILD, size.to_s, call, kind) do |input, output, waiter|
+    Open3.popen2e(UNBUNDLED, RbConfig.ruby, *INCLUDES, "-e", CHILD, size.to_s, call, kind) do |input, output, waiter|
       input.close
       reader = Thread.new { output.read.strip }
       timed_out = !waiter.join(limit)

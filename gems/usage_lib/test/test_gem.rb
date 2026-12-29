@@ -8,8 +8,9 @@
 require "test_helper"
 
 # The gem names the usage-lib it binds in one place a user reads (README),
-# one a tool reads (metadata), and two Cargo reads (manifest, lockfile).
-# They must agree.
+# one a tool reads (metadata), and two Cargo reads (manifest, lockfile), and
+# the releases of the gems it runs on where RubyGems reads them (the gemspec)
+# and where the build reads them (needs.yml). They must agree.
 class TestGem < Minitest::Test
   ROOT = UsageSuite::ROOT
   SPEC = Gem::Specification.load(File.join(ROOT, "ferro-usage_lib.gemspec"))
@@ -47,6 +48,32 @@ class TestGem < Minitest::Test
 
   def test_the_readme_names_that_usage_lib
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "usage-lib #{locked('usage-lib')}"
+  end
+
+  # Each needed gem's own version, in the repository beside the gem.
+  def test_the_gem_requires_the_gems_beside_it_exactly
+    needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_usage_lib", "needs.yml"))
+    beside = UsageSuite::NEEDED_FEATURES.to_h do |feature|
+      name = feature.sub("/", "-")
+      dir = File.dirname(UsageSuite.lib_of(feature))
+      [name, Gem::Specification.load(File.join(dir, "#{name}.gemspec")).version.to_s]
+    end
+
+    assert_equal beside, needs
+    needs.each do |name, version|
+      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
+    end
+  end
+
+  # Each of the gem's crates names usage-lib and miette, and Cargo would
+  # build a second copy of one at another version.
+  def test_the_gem_s_crates_ask_for_the_same_usage_lib_and_miette
+    extension, core = %w[ferro_usage_lib ferro_usage_lib_core].map do |crate|
+      File.read(File.join(ROOT, "ext", crate, "Cargo.toml")).scan(/^(?:usage-lib|miette) = .*$/).sort
+    end
+
+    assert_equal 2, core.size
+    assert_equal core, extension
   end
 
   def test_the_gem_is_mit_as_usage_lib_is

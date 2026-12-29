@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+# RBS's docs/gem.md says you don't have to list a gemspec's dependencies
+# here, but rbs 4.2.0 does not load them for `rbs -r
+# ferro-usage_lib`.
+dependencies:
+  - name: ferro-std
+  - name: ferro-rb_sys
+  - name: ferro-bytes
+  - name: ferro-magnus
+  - name: ferro-libc
+  - name: ferro-memchr
+  - name: ferro-regex
+  - name: ferro-bitflags
+  - name: ferro-either
+  - name: ferro-cfg_if
+  - name: ferro-log
+  - name: ferro-num_traits
+  - name: ferro-serde_core
+  - name: ferro-thiserror
+  - name: ferro-serde
+  - name: ferro-winnow
+  - name: ferro-unicode_width
+  - name: ferro-miette

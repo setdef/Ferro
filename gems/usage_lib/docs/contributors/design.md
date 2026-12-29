@@ -28,6 +28,34 @@ errors and reports as plain data. A file of one name in both crates holds
 the two halves of one part, and this document names a file without its
 crate.
 
+The extension runs on the shared libraries of `std`, rb-sys, and magnus,
+with bytes below magnus, and builds as each of those gems' design documents
+lists for a gem that uses it, ferro-magnus's among them
+([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
+"A gem that uses ferro-magnus"). It takes regex, with memchr below it,
+either, log, num-traits, serde, with serde_core below it, thiserror, winnow,
+and miette, with cfg-if and unicode-width 0.1 below it, from the libraries
+of their gems, and bitflags in a build with `markdown` and libc in one with
+`validation`. `needs.yml` lists the gems of every build, since a gemspec has
+one list of dependencies, so every install brings ferro-bitflags and
+ferro-libc.
+
+usage-lib's `validation` reaches libc through pest_stack_guard, which
+depends on psm and stacker for the targets its manifest lists, Linux's and
+macOS's among them. Neither of Windows' `gnullvm` targets is there, so a
+build on Windows contains neither crate, nor the windows-sys that stacker
+uses, and pest then doesn't check how much stack is left
+(pest_stack_guard 1.0.1, `Cargo.toml` and `src/lib.rs`).
+
+rustc links the crates that only usage-lib uses into the extension:
+itertools 0.15 and unicode-width 0.2, releases that no other gem's program
+contains, indexmap, tera, pulldown-cmark, roff, semver, usage-argv, and those
+below `validation`.
+
+On Linux the extension links with the LLD that rustc ships, so that it records
+each of those libraries that it imports from (`ext/ferro_usage_lib/build.rs`
+says how GNU ld leaves some out).
+
 An extension that links magnus's shared library can't build a Rust test
 binary, since that library leaves Ruby's C API for the process to supply
 (#554). The core has no magnus, so its unit tests, those that drive
@@ -99,15 +127,14 @@ check one edge of the gem's `[features]` table, that `roff` turns on
 ## Dependencies
 
 The native crate depends on usage-lib, magnus, and rb-sys, and on two
-crates usage-lib already links: indexmap, since usage-lib keys
+crates usage-lib already uses: indexmap, since usage-lib keys
 subcommands, views, and parse values by `IndexMap` without re-exporting it
 and the writers build one; and miette, whose traits usage-lib's `miette`
 feature implements without re-exporting them, so the extension imports
 them to call their methods.
 
-The build links one crate more than usage-lib's, `bytes`, which magnus's
-`bytes` feature brings in and which only magnus depends on. The gem turns
-the feature on for `RString::to_bytes`, which `Native.binary_copy` calls
+magnus's `bytes` feature brings bytes, which only magnus depends on. The gem
+turns the feature on for `RString::to_bytes`, which `Native.binary_copy` calls
 (see its comment in `lib.rs` for why).
 
 ## What the gem does not bind

@@ -24,7 +24,7 @@ class TestStack < Minitest::Test
   # Windows least of all, where a kill reports exit status 0.
   private def probe(script, limit: LIMIT)
     child = %(require "ferro/usage_lib"\n#{script})
-    Open3.popen3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-") do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED, RbConfig.ruby, *INCLUDES, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       out = Thread.new { stdout.read }

@@ -30,7 +30,7 @@ unstable_choices_env = ["usage-lib/unstable_choices_env"]
 # "Dependencies").
 [dependencies]
 usage-lib = { version = "=7.6.0", default-features = false, features = ["miette"] }
-miette = { version = "7", default-features = false }
+miette = { version = "=7.6.0", default-features = false }
 
 [dev-dependencies]
 # The unit tests make the error that only usage-lib's Markdown renderer
