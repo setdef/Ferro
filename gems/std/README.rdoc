@@ -90,11 +90,11 @@ install the source gem. Every other Ruby installs from source.
 On Linux with musl, as on Alpine, no precompiled gem applies. Install
 the source gem, which needs what the table's "From source" rows list.
 
-On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its
-Ruby is a MinGW build, so Rust needs its <tt>x86_64-pc-windows-gnu</tt>
-toolchain.
-ferro-std builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target
-there, whose std doesn't import GCC's runtime DLL, and
+On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with
+its MSYS2 DevKit. Its Ruby is a MinGW build, so Rust needs its
+<tt>x86_64-pc-windows-gnu</tt> toolchain. ferro-std builds for Rust's
+<tt>x86_64-pc-windows-gnullvm</tt> target there, whose std doesn't
+import GCC's runtime DLL, and
 {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang links it.
 
 On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run

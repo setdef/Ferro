@@ -185,8 +185,9 @@ To run:
   macOS     An event loop on the main thread, which makes the manager
   Windows   A message loop on the thread that makes the manager
 
-On Windows, use the Ruby from {RubyInstaller}[https://rubyinstaller.org/].
-It is a MinGW build, so on x64 Rust needs its
+On Windows, use the Ruby from
+{RubyInstaller}[https://rubyinstaller.org/], with its MSYS2 DevKit. It
+is a MinGW build, so on x64 Rust needs its
 <tt>x86_64-pc-windows-gnu</tt> toolchain, and libclang comes from
 {LLVM}[https://llvm.org/]. There ferro-global_hotkey builds for Rust's
 <tt>x86_64-pc-windows-gnullvm</tt> target, and
@@ -266,7 +267,12 @@ Or in PowerShell, on x64:
 
   bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=x86_64-pc-windows-gnu"
   bundle install
+
+libclang from LLVM 23 refuses the name of the gnullvm target, which the
+build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
+headers for the GNU target.
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.

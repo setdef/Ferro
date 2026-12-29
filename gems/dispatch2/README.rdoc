@@ -161,7 +161,12 @@ Or in PowerShell:
 
   bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=x86_64-pc-windows-gnu"
   bundle install
+
+libclang from LLVM 23 refuses the name of the gnullvm target, which the
+build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
+headers for the GNU target.
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.

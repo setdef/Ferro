@@ -107,9 +107,9 @@ used by code another release built.
 libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
 command-line tools on macOS, and LLVM's libclang on Windows. Get rustc
 and Cargo from {rustup}[https://rustup.rs/]. On Windows, use
-{RubyInstaller}[https://rubyinstaller.org/]'s Ruby. The extension runs on
-twenty-six other Ferro gems, ferro-url and ferro-regex among them;
-"Installation" lists them.
+{RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with its MSYS2
+DevKit. The extension runs on twenty-six other Ferro gems, ferro-url and
+ferro-regex among them; "Installation" lists them.
 
 RubyGems offers the precompiled gems that hold an extension, those
 ferro-urlpattern requires among them, to Ruby 4.0 and 4.1, and to no Ruby
@@ -182,7 +182,12 @@ Or in PowerShell:
 
   bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=x86_64-pc-windows-gnu"
   bundle install
+
+libclang from LLVM 23 refuses the name of the gnullvm target, which the
+build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
+headers for the GNU target.
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.

@@ -110,13 +110,15 @@ each result.
   MinGW build, with the standard library of
   <tt>x86_64-pc-windows-gnullvm</tt>, the target the gem builds for, and
   {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw] 20261202, whose
-  clang links it. The default Linux build also needs
-  {pkg-config}[https://www.freedesktop.org/wiki/Software/pkg-config/] and
-  libwayland's development files (<tt>libwayland-dev</tt> on Debian and
-  Ubuntu, <tt>wayland-devel</tt> on Fedora). An install stops with an
-  error for any rustc but 1.100.1, before it builds anything: every Ferro
-  gem is built with that one release, since a Rust library built by one
-  release of rustc can't be used by code another release built.
+  clang links it. Windows also needs the MSYS2 DevKit of RubyInstaller's
+  Ruby. The default Linux build also needs
+  {pkg-config}[https://www.freedesktop.org/wiki/Software/pkg-config/]
+  and libwayland's development files (<tt>libwayland-dev</tt> on Debian
+  and Ubuntu, <tt>wayland-devel</tt> on Fedora). An install from source
+  stops with an error for any rustc but 1.100.1, before it builds
+  anything: every Ferro gem is built with that one release, since a Rust
+  library built by one release of rustc can't be used by code another
+  release built.
 [To install precompiled]
   The precompiled gems of ferro-rfd and of each gem it requires, with no
   Rust: for Linux on x86_64 or arm64 with glibc 2.28 or newer, macOS on
@@ -207,7 +209,12 @@ Or in PowerShell, on x64:
 
   bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=x86_64-pc-windows-gnu"
   bundle install
+
+libclang from LLVM 23 refuses the name of the gnullvm target, which the
+build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
+headers for the GNU target.
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.

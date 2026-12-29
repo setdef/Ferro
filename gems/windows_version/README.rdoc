@@ -103,14 +103,15 @@ same system. This is what each way of installing needs:
                    1.0.0)
 
 On Windows, an install from source stops with an error for any rustc but
-1.100.1, before it builds anything: every Ferro gem is built with that one
-release, since a Rust library built by one release of rustc can't be used by
-code another release built. libclang is LLVM's. Use
-{RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a MinGW
-build, so Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain.
-ferro-windows_version builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt>
-target there, as ferro-std does, and
-{llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang links it.
+1.100.1, before it builds anything: every Ferro gem is built with that
+one release, since a Rust library built by one release of rustc can't be
+used by code another release built. libclang is LLVM's. Use
+{RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with its MSYS2
+DevKit. Its Ruby is a MinGW build, so Rust needs its
+<tt>x86_64-pc-windows-gnu</tt> toolchain. ferro-windows_version builds
+for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target there, as ferro-std
+does, and {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang
+links it.
 
 On Linux and macOS, an install from source compiles nothing of
 ferro-windows_version, but it compiles the gems it requires.
@@ -187,7 +188,12 @@ Or in PowerShell:
 
   bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=x86_64-pc-windows-gnu"
   bundle install
+
+libclang from LLVM 23 refuses the name of the gnullvm target, which the
+build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
+headers for the GNU target.
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.
