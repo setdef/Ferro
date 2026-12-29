@@ -69,7 +69,7 @@ compiles them: image's `rayon` and `nasm` features name features of ravif as
 is built.
 
 `avif-native` reads AVIF through dav1d, a C library, `nasm` builds rav1e's
-assembly, and `serde` implements another crate's traits. No gem's program
+assembly, which needs the nasm assembler, and `serde` implements another crate's traits. No gem's program
 asks for any of them, so none is built in. Whoever binds image's items sorts
 them, with `benchmarks` and `color_quant`, into those the gem builds in and
 those it drops.
@@ -84,6 +84,24 @@ folder of its own.
 
 The library holds every other crate below image, the codecs among them, such
 as png, tiff, and exr, and rayon, which no other gem's program contains.
+
+## The lockfile
+
+`Cargo.lock` locks the crates below image at the releases ferro-notify_rust's
+lock has, so that every image format the library has reads and writes as it
+does there, but for the crates a gem's library holds, which it locks as that
+library does.
+
+exr stays at 1.74.2. exr 1.74.3 depends on multiversion on x86 and x86_64
+(`Cargo.toml`, `[target.'cfg(any(target_arch = "x86", target_arch = "x86_64"))'.dependencies.multiversion]`),
+and multiversion-macros turns on syn 2's `visit` feature. magnus-macros is
+built on syn 2, so magnus's symbols got other names than ferro-magnus's
+library exports, and the extension failed to load on Linux x86_64 with
+`undefined symbol`, where it loaded on macOS arm64. Any crate below image
+can do this to any library the gem uses, on one architecture alone, so
+`test/test_lockfile.rb` compares what Cargo builds below each library's
+crate, features included, with what that library's gem builds. When it fails
+after a lockfile change, hold back the crate that asked for the feature.
 
 ## Reaching Ruby
 
