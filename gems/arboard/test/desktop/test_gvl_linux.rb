@@ -144,8 +144,8 @@ class TestGvlLinux < Minitest::Test
 
   # An interrupt that raises nothing (Thread#wakeup, a signal trap that
   # returns) runs the unblocking function and ends the waiter's wait without
-  # a turn; Ruby handles the interrupt and the call waits again (gvl.rs
-  # drive). Each wait counts a release, so a count that grew while the
+  # a turn; Ruby handles the interrupt and the call waits again (drive in
+  # ext/ferro_arboard_core/src/gvl.rs). Each wait counts a release, so a count that grew while the
   # thread sleeps again shows the retry, and the read returning the
   # releaser's text shows it still waited for the lock.
   def test_a_wakeup_that_raises_nothing_leaves_the_waiter_waiting_for_the_lock

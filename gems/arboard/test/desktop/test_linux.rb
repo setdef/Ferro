@@ -202,7 +202,7 @@ class TestLinuxClipboard < Minitest::Test
   end
 
   # Rust code cannot build an Instant for these: it panics, and Ruby
-  # raises RangeError with the panic's text (ext/ferro_arboard/src/lib.rs,
+  # raises RangeError with the panic's text (ext/ferro_arboard_core/src/deadline.rs,
   # deadline_refusals_carry_the_panics_text), where the deadline is given,
   # as Rust panics where it builds the Instant. The builder is still good.
   def test_a_deadline_an_instant_cannot_hold_raises_range_error_at_wait_until

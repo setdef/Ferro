@@ -37,7 +37,7 @@ use crate::gvl::Unblock;
 ///
 /// `busy` marks a turn in progress. Neither it nor a lock's `value` is held
 /// while a caller waits for anything else, and a panic is caught before it
-/// could poison them (`capture` in `lib.rs`); a poisoned one is still used.
+/// could poison them (`capture` in `failure.rs`); a poisoned one is still used.
 pub struct Gate {
     busy: Mutex<bool>,
     freed: Condvar,
@@ -93,6 +93,7 @@ fn recover<G>(result: Result<G, PoisonError<G>>) -> G {
 }
 
 impl Gate {
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             busy: Mutex::new(false),

@@ -11,7 +11,7 @@ require "timeout"
 
 # ImageData, a value with arboard's fields. desktop/test_image_data.rb sends
 # images through a real clipboard, and the shapes ferro-arboard refuses before
-# arboard sees them (arboard_can_draw in ext/ferro_arboard/src/lib.rs).
+# arboard sees them (arboard_can_draw in ext/ferro_arboard_core/src/images.rs).
 class TestImageData < Minitest::Test
   include ClipboardSuite
 

@@ -109,7 +109,7 @@ class TestX11ClipboardManager < Minitest::Test
   # clipboard manager and waits up to 100 ms for it (src/platform/linux/
   # x11.rs:770-797). Ruby drops a clipboard as it frees it during a garbage
   # collection, holding the global VM lock, so the gem drops it on a thread
-  # of its own (ext/ferro_arboard/src/background_drop.rs). A child process
+  # of its own (ext/ferro_arboard_core/src/background_drop.rs). A child process
   # here leaves its only clipboard to the collector while a manager that
   # never answers waits, and the collecting thread must not sleep through
   # that wait.

@@ -8,7 +8,7 @@
 require "test_helper"
 
 # ImageData, and the shapes ferro-arboard refuses before arboard sees them
-# (arboard_can_draw in ext/ferro_arboard/src/lib.rs).
+# (arboard_can_draw in ext/ferro_arboard_core/src/images.rs).
 class TestClipboardImageData < Minitest::Test
   include ClipboardSuite
 

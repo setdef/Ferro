@@ -22,13 +22,7 @@
 //! - Running out of memory raises `NoMemoryError`, as Ruby's own copies do:
 //!   every copy between a Ruby String and Rust goes through `memory.rs`.
 
-#[cfg(all(
-    unix,
-    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-))]
-mod background_drop;
 mod gvl;
-mod lock;
 mod memory;
 #[cfg(all(
     unix,
@@ -36,12 +30,28 @@ mod memory;
 ))]
 mod wait_thread;
 
-use std::any::Any;
 use std::borrow::Cow;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+#[cfg(all(
+    unix,
+    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+))]
+use ferro_arboard_core::background_drop;
+#[cfg(all(
+    unix,
+    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+))]
+use ferro_arboard_core::deadline::deadline;
+use ferro_arboard_core::failure::{
+    capture, class_and_message, panic_message, std_answers, Failure,
+};
+use ferro_arboard_core::gvl::Unblock;
+use ferro_arboard_core::images::arboard_can_draw;
+use ferro_arboard_core::lock;
+use ferro_arboard_core::FEATURES;
 use magnus::rb_sys::AsRawValue;
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, ExceptionClass, RArray, RClass, RModule,
@@ -97,62 +107,9 @@ const fn no_clone() -> NoClone {
     NoClone
 }
 
-/// Why a call into arboard failed.
-#[derive(Debug)]
-enum Failure {
-    /// arboard returned an error.
-    Arboard(arboard::Error),
-    /// arboard panicked, with this message.
-    Panic(String),
-}
-
-/// Runs `operation`, catching a panic as `Failure::Panic`.
-fn capture<T>(operation: impl FnOnce() -> Result<T, arboard::Error>) -> Result<T, Failure> {
-    match panic::catch_unwind(AssertUnwindSafe(operation)) {
-        Ok(result) => result.map_err(Failure::Arboard),
-        Err(payload) => Err(Failure::Panic(panic_message(payload.as_ref()))),
-    }
-}
-
-/// The message a panic carried, worded as Rust's default panic hook words
-/// a payload that is not a string.
-fn panic_message(payload: &(dyn Any + Send)) -> String {
-    payload
-        .downcast_ref::<&str>()
-        .map(|message| (*message).to_owned())
-        .or_else(|| payload.downcast_ref::<String>().cloned())
-        .unwrap_or_else(|| "Box<dyn Any>".to_owned())
-}
-
 /// The Ruby exception for `failure`.
 fn raise(ruby: &Ruby, failure: &Failure) -> Error {
     exception(ruby, failure).unwrap_or_else(|lookup| lookup)
-}
-
-/// The Ruby class a failure raises, as a name under `Ferro::Arboard::Error`
-/// (`None` for the base class), and the argument its constructor takes.
-///
-/// Unit variants get the crate's `Display` text as their message.
-/// `Unknown` gets its description, and its Ruby class formats the message
-/// as arboard does (`src/common.rs:62`). `Error` is `#[non_exhaustive]`
-/// (`src/common.rs:19`), so a variant a later arboard adds raises the base
-/// class with its `Display` text; arboard 3.7.0 has no such variant, so the
-/// fallback arm cannot be reached or tested until one exists. A panic
-/// raises the base class too, since arboard never returned it.
-fn class_and_message(failure: &Failure) -> (Option<&'static str>, String) {
-    let error = match failure {
-        Failure::Panic(message) => return (None, format!("arboard panicked: {message}")),
-        Failure::Arboard(error) => error,
-    };
-    let variant = match error {
-        arboard::Error::ContentNotAvailable => "ContentNotAvailable",
-        arboard::Error::ClipboardNotSupported => "ClipboardNotSupported",
-        arboard::Error::ClipboardOccupied => "ClipboardOccupied",
-        arboard::Error::ConversionFailure => "ConversionFailure",
-        arboard::Error::Unknown { description } => return (Some("Unknown"), description.clone()),
-        _ => return (None, error.to_string()),
-    };
-    (Some(variant), error.to_string())
 }
 
 /// `Ferro::Arboard::Error`, the base class.
@@ -184,84 +141,6 @@ fn settle<T>(ruby: &Ruby, outcome: std::thread::Result<Result<T, Failure>>) -> R
         .map_err(|failure| raise(ruby, &failure))
 }
 
-/// Whether the PNG encoder arboard calls on Linux and Windows takes an RGBA
-/// buffer of `len` bytes as a `width` by `height` image without panicking.
-/// arboard hands the encoder each dimension as `as u32`
-/// (`src/platform/linux/mod.rs:38-46`, `src/platform/windows.rs:132-144`),
-/// and the encoder asserts the byte count against four bytes per pixel of
-/// those truncated sizes (image 0.25.10 `src/codecs/png.rs:740-746`,
-/// `src/color.rs:284-288`), a panic when they differ. It returns an error
-/// for a zero dimension, which arboard raises as `ConversionFailure`, and on
-/// Linux arboard refuses an empty buffer or a zero dimension itself
-/// (`src/platform/linux/mod.rs:33-35`), so those reach arboard.
-///
-/// This function and its three tests come from Tokra's `tokra_clipboard`
-/// binding.
-#[cfg(any(test, not(target_os = "macos")))]
-const fn png_encoder_takes(len: usize, width: usize, height: usize) -> bool {
-    // `as u32` keeps the low 32 bits, which the mask does in `u64`.
-    let row = (width as u64 & 0xFFFF_FFFF) * 4;
-    len as u64 == row.saturating_mul(height as u64 & 0xFFFF_FFFF)
-}
-
-/// Whether arboard's Windows clipboard code takes an RGBA buffer of `len`
-/// bytes as a `width` by `height` image as it is given, which holds for
-/// sizes below 2**32 with exactly four bytes per pixel. `add_cf_dibv5`
-/// counts in `usize`, where the PNG step counts the low 32 bits
-/// (`png_encoder_takes`): `flip_v` allocates a `width * 4` row
-/// (`src/platform/windows.rs:273-274`) and slices `height` rows of it from
-/// the buffer (`windows.rs:276-287`). At or above 2**32, a run of arboard
-/// 3.7.0 alone wrote the narrower image its PNG step sees (one row), or
-/// panicked (two rows or more, `windows.rs:284` and the slices), or
-/// allocated a row that may abort the process, where Ruby cannot rescue it,
-/// depending on the machine's memory, so those sizes are refused.
-#[cfg(any(test, windows))]
-const fn dibv5_takes(len: usize, width: usize, height: usize) -> bool {
-    const LIMIT: usize = 1 << 32;
-    if width as u64 >= LIMIT as u64 || height as u64 >= LIMIT as u64 {
-        return false;
-    }
-    len == width.saturating_mul(height).saturating_mul(4)
-}
-
-/// Whether arboard can take an RGBA buffer of `len` bytes as a `width` by
-/// `height` image on macOS without panicking: the buffer is not empty, since
-/// arboard unwraps `CGDataProviderCreateWithData`, which fails for one
-/// (arboard `src/platform/osx.rs:58-69`), and `width * 4 * height` fits in a
-/// `usize`, since arboard computes `4 * width` unchecked (`osx.rs:86`).
-/// arboard refuses a short buffer or a zero dimension itself, with
-/// `ConversionFailure` when `CGImageCreate` fails (`osx.rs:80-95`), and draws
-/// a longer buffer from its first bytes.
-#[cfg(any(test, target_os = "macos"))]
-const fn is_drawable_by_core_graphics(len: usize, width: usize, height: usize) -> bool {
-    len != 0
-        && match width.checked_mul(4) {
-            Some(row) => row.checked_mul(height).is_some(),
-            None => false,
-        }
-}
-
-/// Whether this platform's arboard can take an RGBA buffer of `len` bytes
-/// as a `width` by `height` image without panicking.
-#[cfg(all(not(target_os = "macos"), not(windows)))]
-const fn arboard_can_draw(len: usize, width: usize, height: usize) -> bool {
-    png_encoder_takes(len, width, height)
-}
-
-/// Whether this platform's arboard can take an RGBA buffer of `len` bytes
-/// as a `width` by `height` image without panicking.
-#[cfg(windows)]
-const fn arboard_can_draw(len: usize, width: usize, height: usize) -> bool {
-    png_encoder_takes(len, width, height) && dibv5_takes(len, width, height)
-}
-
-/// Whether this platform's arboard can take an RGBA buffer of `len` bytes
-/// as a `width` by `height` image without panicking.
-#[cfg(target_os = "macos")]
-const fn arboard_can_draw(len: usize, width: usize, height: usize) -> bool {
-    is_drawable_by_core_graphics(len, width, height)
-}
-
 /// The settings of a Ruby `Set`, as `Set#options` lists them: the Linux
 /// selection, the Linux wait (`nil`, `:forever`, `:once`, or the seconds
 /// left until a deadline), and the three history exclusions.
@@ -275,35 +154,6 @@ fn unavailable(ruby: &Ruby, setting: &str) -> Error {
         ruby.exception_arg_error(),
         format!("{setting} is not available on this platform"),
     )
-}
-
-/// The point `remaining` seconds after `now`, as `SetExtLinux::wait_until`
-/// takes it. A negative count is that far before `now`, as Rust code
-/// reaches a past deadline with `Instant::now() - Duration`; taking every
-/// past deadline as `now` would accept `-Infinity` and a deadline before
-/// the clock's range, which no Rust caller can pass. A NaN or infinite
-/// count, or one past the clock's range either way, fails with the message
-/// Rust panics with for it, since Rust code builds such an `Instant` with
-/// `Instant::now() + Duration` or `- Duration` (core
-/// `Duration::try_from_secs_f64`, std `Instant`'s `Add` and `Sub`).
-#[cfg(any(
-    test,
-    all(
-        unix,
-        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-    )
-))]
-fn deadline(now: std::time::Instant, remaining: f64) -> Result<std::time::Instant, String> {
-    let seconds = |count: f64| {
-        std::time::Duration::try_from_secs_f64(count).map_err(|error| error.to_string())
-    };
-    if remaining < 0.0 {
-        return now
-            .checked_sub(seconds(-remaining)?)
-            .ok_or_else(|| "overflow when subtracting duration from instant".to_owned());
-    }
-    now.checked_add(seconds(remaining)?)
-        .ok_or_else(|| "overflow when adding duration to instant".to_owned())
 }
 
 /// Linux and the other Unixes arboard serves with X11 or Wayland
@@ -660,19 +510,6 @@ fn error_debug(ruby: &Ruby, name: Symbol, description: Option<RString>) -> Resul
     memory::debug_str(ruby, &arboard_error(ruby, name, description)?)
 }
 
-/// What the three methods of std's `Error` answer for `error`, each error
-/// as its `Display` text. `description` and `cause` are deprecated, and
-/// bound all the same, as the translation table's row for std's `Error`
-/// has it.
-#[allow(deprecated)]
-fn std_answers(error: &dyn std::error::Error) -> (String, Option<String>, Option<String>) {
-    (
-        error.description().to_owned(),
-        error.source().map(ToString::to_string),
-        error.cause().map(ToString::to_string),
-    )
-}
-
 /// What std's `Error` answers for the variant `name`: `description`, then
 /// `source` and `cause`, which are `nil` where arboard's impl keeps the
 /// trait's defaults, as its empty `impl Error for Error {}` does
@@ -774,7 +611,7 @@ fn path_from_ruby(ruby: &Ruby, path: Value) -> Result<PathBuf, Error> {
 /// takes effect once it returns.
 struct Unstoppable;
 
-impl gvl::Unblock for Unstoppable {
+impl Unblock for Unstoppable {
     fn unblock(&self) {}
 }
 
@@ -1060,24 +897,20 @@ fn define_test_hooks(class: magnus::RClass, native: magnus::RModule) -> Result<(
     Ok(())
 }
 
-/// The features of the gem's `[features]` table (`Cargo.toml`), `test-hooks`
-/// aside since no installer chooses it, each with whether this extension was
-/// built with it, for `Ferro::Arboard::FEATURES`
-/// (`docs/contributors/design/cargo-features.md`, "What the design
-/// accepts"). A test checks the names against the table.
-const FEATURES: [(&str, bool); 1] = [(
-    "wayland-data-control",
-    cfg!(feature = "wayland-data-control"),
-)];
+/// Whether this extension was built with each feature of `FEATURES`, in its
+/// order.
+const BUILT: [bool; FEATURES.len()] = [cfg!(feature = "wayland-data-control")];
 
 /// `Native.features`: the features of the gem's `[features]` table this
 /// extension was built with, in the table's order, which Ruby freezes as
-/// `Ferro::Arboard::FEATURES`.
+/// `Ferro::Arboard::FEATURES`
+/// (`docs/contributors/design/cargo-features.md`, "What the design
+/// accepts").
 fn features(ruby: &Ruby) -> Result<RArray, Error> {
     let built: Vec<&str> = FEATURES
         .iter()
-        .filter(|(_, built)| *built)
-        .map(|(name, _)| *name)
+        .zip(BUILT)
+        .filter_map(|(name, built)| built.then_some(*name))
         .collect();
     memory::utf8_array(ruby, &built)
 }
@@ -1219,474 +1052,4 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(platform::check_deadline, 1),
     )?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{
-        capture, class_and_message, deadline, dibv5_takes, is_drawable_by_core_graphics,
-        panic_message, png_encoder_takes, std_answers, Failure,
-    };
-    use std::borrow::Cow;
-    use std::panic::{self, AssertUnwindSafe};
-    use std::time::{Duration, Instant};
-
-    /// `FEATURES` names exactly the features of the `[features]` table in
-    /// the crate's `Cargo.toml`, `test-hooks` aside, so a feature added
-    /// there cannot be missing from `Ferro::Arboard::FEATURES`.
-    #[test]
-    fn features_name_the_cargo_feature_table() {
-        let manifest = include_str!("../Cargo.toml");
-        let table: Vec<&str> = manifest
-            .lines()
-            .skip_while(|line| line.trim() != "[features]")
-            .skip(1)
-            .take_while(|line| !line.starts_with('['))
-            .filter(|line| !line.starts_with('#'))
-            .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim()))
-            .filter(|name| *name != "test-hooks")
-            .collect();
-        let names: Vec<&str> = super::FEATURES.iter().map(|(name, _)| *name).collect();
-        assert_eq!(names, table);
-    }
-
-    /// The message `operation` panics with, or `None` if it returns.
-    fn panic_text<T>(operation: impl FnOnce() -> T) -> Option<String> {
-        panic::catch_unwind(AssertUnwindSafe(operation))
-            .err()
-            .map(|payload| panic_message(payload.as_ref()))
-    }
-
-    // The three png_encoder_takes tests come from Tokra, with the function
-    // they test.
-    #[test]
-    fn accepts_four_bytes_per_pixel() {
-        assert!(png_encoder_takes(8, 2, 1));
-        assert!(png_encoder_takes(8, 1, 2));
-        assert!(png_encoder_takes(24, 3, 2));
-    }
-
-    #[test]
-    fn accepts_no_bytes_for_a_zero_dimension_and_rejects_any_other_count() {
-        assert!(png_encoder_takes(0, 0, 0));
-        assert!(png_encoder_takes(0, 0, 5));
-        assert!(png_encoder_takes(0, 5, 0));
-        assert!(!png_encoder_takes(4, 0, 1));
-        assert!(!png_encoder_takes(4, 1, 0));
-        assert!(!png_encoder_takes(0, 1, 1));
-    }
-
-    #[test]
-    fn rejects_mismatched_byte_counts() {
-        assert!(!png_encoder_takes(7, 2, 1));
-        assert!(!png_encoder_takes(9, 2, 1));
-        assert!(!png_encoder_takes(4, usize::MAX, 2));
-    }
-
-    /// Below 2**32 arboard writes the image it is given, and at or above it
-    /// writes another image, panics, or may abort (runs of arboard 3.7.0
-    /// alone on Windows, release and debug builds).
-    #[test]
-    fn dibv5_takes_the_exact_byte_count_of_sizes_below_2_pow_32() {
-        assert!(dibv5_takes(8, 2, 1));
-        assert!(dibv5_takes(16, 2, 2));
-        assert!(dibv5_takes(0, 0, 5));
-        assert!(!dibv5_takes(4, 2, 1));
-        assert!(!dibv5_takes(12, 2, 1));
-        assert!(!dibv5_takes(8, 2, 2));
-        assert!(!dibv5_takes(4, usize::MAX, 2));
-        #[cfg(target_pointer_width = "64")]
-        {
-            let below = (1 << 32) - 1;
-            assert!(dibv5_takes(below * 4, below, 1));
-            assert!(dibv5_takes(below * 4, 1, below));
-            // The PNG step takes each of these, and arboard then writes the
-            // 2 by 1 image, panics, or aborts.
-            assert!(png_encoder_takes(8, (1 << 32) + 2, 1));
-            assert!(!dibv5_takes(8, (1 << 32) + 2, 1));
-            assert!(!dibv5_takes(8, (1 << 33) + 2, 1));
-            assert!(!dibv5_takes(0, 1 << 32, 1));
-            assert!(!dibv5_takes(0, 1, 1 << 32));
-            assert!(!dibv5_takes(0, (1 << 32) + 2, 1 << 32));
-            assert!(!dibv5_takes(16, (1 << 32) + 2, 2));
-            assert!(!dibv5_takes(8, 2, (1 << 32) + 1));
-            assert!(!dibv5_takes(4, (1 << 32) + 1, (1 << 32) + 1));
-            assert!(!dibv5_takes(8, (1 << 46) + 2, 1));
-            assert!(!dibv5_takes(8, (1 << 62) + 2, 1));
-        }
-    }
-
-    // No test drives arboard's real macOS panic, as
-    // `refused_images_are_ones_arboards_png_encoder_panics_on` does the PNG
-    // encoder's: driving it through a real clipboard in the test process
-    // crashed CI's macOS runner with SIGSEGV, for a reason not established.
-    // Both panics come from `image_from_pixels` (`src/platform/osx.rs:58-69`,
-    // `:86`), outside any autorelease pool.
-    #[test]
-    fn core_graphics_takes_any_non_empty_buffer_whose_size_fits() {
-        assert!(is_drawable_by_core_graphics(8, 2, 1));
-        assert!(is_drawable_by_core_graphics(12, 2, 1));
-        assert!(is_drawable_by_core_graphics(5, 1, 1));
-        assert!(is_drawable_by_core_graphics(4, 2, 1));
-        assert!(is_drawable_by_core_graphics(4, 0, 1));
-        assert!(is_drawable_by_core_graphics(4, 1, 0));
-    }
-
-    #[test]
-    fn core_graphics_rejects_empty_bytes_and_overflowing_sizes() {
-        assert!(!is_drawable_by_core_graphics(0, 0, 0));
-        assert!(!is_drawable_by_core_graphics(0, 1, 1));
-        assert!(!is_drawable_by_core_graphics(4, usize::MAX / 4 + 1, 1));
-        assert!(!is_drawable_by_core_graphics(4, usize::MAX / 4, 2));
-        assert!(is_drawable_by_core_graphics(4, usize::MAX / 4, 1));
-    }
-
-    #[test]
-    fn capture_passes_values_and_errors_through() {
-        assert!(matches!(capture(|| Ok(7)), Ok(7)));
-        assert!(matches!(
-            capture::<()>(|| Err(arboard::Error::ClipboardOccupied)),
-            Err(Failure::Arboard(arboard::Error::ClipboardOccupied))
-        ));
-    }
-
-    #[test]
-    fn capture_turns_panics_into_failures() {
-        let literal = capture::<()>(|| panic!("boom"));
-        assert!(matches!(literal, Err(Failure::Panic(message)) if message == "boom"));
-
-        // A message built at run time is a String payload; literal arguments
-        // would be folded into a &'static str.
-        let built = capture::<()>(|| {
-            panic!(
-                "{} {}",
-                std::hint::black_box("bad"),
-                std::hint::black_box(7)
-            )
-        });
-        assert!(matches!(built, Err(Failure::Panic(message)) if message == "bad 7"));
-
-        let other = capture::<()>(|| std::panic::panic_any(7_u8));
-        assert!(matches!(other, Err(Failure::Panic(message)) if message == "Box<dyn Any>"));
-    }
-
-    #[test]
-    fn each_variant_raises_its_own_class_with_the_display_text() {
-        for (error, name) in [
-            (arboard::Error::ContentNotAvailable, "ContentNotAvailable"),
-            (
-                arboard::Error::ClipboardNotSupported,
-                "ClipboardNotSupported",
-            ),
-            (arboard::Error::ClipboardOccupied, "ClipboardOccupied"),
-            (arboard::Error::ConversionFailure, "ConversionFailure"),
-        ] {
-            let message = error.to_string();
-            assert_eq!(
-                class_and_message(&Failure::Arboard(error)),
-                (Some(name), message)
-            );
-        }
-    }
-
-    #[test]
-    fn unknown_raises_its_class_with_the_description() {
-        let failure = Failure::Arboard(arboard::Error::Unknown {
-            description: "pasteboard unavailable".to_owned(),
-        });
-        assert_eq!(
-            class_and_message(&failure),
-            (Some("Unknown"), "pasteboard unavailable".to_owned())
-        );
-    }
-
-    #[test]
-    fn a_panic_raises_the_base_class_with_its_message() {
-        assert_eq!(
-            class_and_message(&Failure::Panic("boom".to_owned())),
-            (None, "arboard panicked: boom".to_owned())
-        );
-    }
-
-    #[test]
-    fn deadline_adds_the_remaining_seconds() {
-        let now = Instant::now();
-        assert_eq!(deadline(now, 1.5), Ok(now + Duration::from_millis(1500)));
-        assert_eq!(deadline(now, 0.0), Ok(now));
-    }
-
-    /// A past deadline is the `Instant` that many seconds before now, as
-    /// `Instant::now() - Duration` gives a Rust caller.
-    #[test]
-    fn deadline_in_the_past_is_that_far_before_now() {
-        let now = Instant::now();
-        let expected = now
-            .checked_sub(Duration::from_secs(3))
-            .ok_or_else(|| "overflow when subtracting duration from instant".to_owned());
-        assert_eq!(deadline(now, -3.0), expected);
-        assert_eq!(deadline(now, -0.0), Ok(now));
-    }
-
-    #[test]
-    fn deadline_refuses_what_an_instant_cannot_hold() {
-        let now = Instant::now();
-        let too_big = "cannot convert float seconds to Duration: value is either too big or NaN";
-        assert_eq!(deadline(now, f64::NAN), Err(too_big.to_owned()));
-        assert_eq!(deadline(now, f64::INFINITY), Err(too_big.to_owned()));
-        // How far an Instant reaches is the platform's: Unix keeps signed
-        // seconds, so 1e19 overflows there, while Windows keeps a Duration,
-        // which holds it. Either way the deadline is what Instant itself
-        // gives, with std's own overflow message.
-        let huge = 1.0e19;
-        let expected = now
-            .checked_add(Duration::from_secs_f64(huge))
-            .ok_or_else(|| "overflow when adding duration to instant".to_owned());
-        assert_eq!(deadline(now, huge), expected);
-        #[cfg(unix)]
-        assert_eq!(
-            deadline(now, huge),
-            Err("overflow when adding duration to instant".to_owned())
-        );
-    }
-
-    /// arboard's `impl std::error::Error for Error {}` is empty
-    /// (`src/common.rs:67`), so each variant answers the trait's defaults:
-    /// std's `description` text, and no source or cause.
-    #[test]
-    fn every_error_answers_the_defaults_of_stds_error() {
-        for error in [
-            arboard::Error::ContentNotAvailable,
-            arboard::Error::ClipboardNotSupported,
-            arboard::Error::ClipboardOccupied,
-            arboard::Error::ConversionFailure,
-            arboard::Error::Unknown {
-                description: "pasteboard unavailable".to_owned(),
-            },
-        ] {
-            assert_eq!(
-                std_answers(&error),
-                (
-                    "description() is deprecated; use Display".to_owned(),
-                    None,
-                    None
-                ),
-                "{error:?}"
-            );
-        }
-    }
-
-    /// An error that holds another answers it from `source`, and `cause`
-    /// follows it, so the gem raises where it has no Ruby value for one.
-    #[test]
-    fn an_error_with_a_source_answers_it_for_source_and_cause() {
-        #[derive(Debug)]
-        struct Outer;
-        impl std::fmt::Display for Outer {
-            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                write!(f, "outer")
-            }
-        }
-        impl std::error::Error for Outer {
-            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-                Some(&arboard::Error::ClipboardOccupied)
-            }
-        }
-        let (_, source, cause) = std_answers(&Outer);
-        assert_eq!(
-            source.as_deref(),
-            Some("The native clipboard is not accessible due to being held by another party.")
-        );
-        assert_eq!(cause, source);
-    }
-
-    #[test]
-    fn error_debug_is_arboards_debug_text() {
-        // arboard's hand-written Debug: the variant, then the Display text
-        // in quotes, and `Unknown { .. }` for the struct variant
-        // (`src/common.rs:69-90`).
-        let cases = [
-            (
-                arboard::Error::ContentNotAvailable,
-                "ContentNotAvailable - \"The clipboard contents were not available in the requested format or the clipboard is empty.\"",
-            ),
-            (
-                arboard::Error::ClipboardNotSupported,
-                "ClipboardNotSupported - \"The selected clipboard is not supported with the current system configuration.\"",
-            ),
-            (
-                arboard::Error::ClipboardOccupied,
-                "ClipboardOccupied - \"The native clipboard is not accessible due to being held by another party.\"",
-            ),
-            (
-                arboard::Error::ConversionFailure,
-                "ConversionFailure - \"The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.\"",
-            ),
-            (
-                arboard::Error::Unknown {
-                    description: "x".to_owned(),
-                },
-                "Unknown { .. } - \"Unknown error while interacting with the clipboard: x\"",
-            ),
-        ];
-        for (error, text) in cases {
-            assert_eq!(format!("{error:?}"), text);
-        }
-    }
-
-    #[test]
-    fn image_data_debug_is_arboards_derived_debug() {
-        let bytes = [255, 0, 0, 255, 0, 255, 0, 255];
-        let image = arboard::ImageData {
-            width: 2,
-            height: 1,
-            bytes: Cow::Borrowed(&bytes),
-        };
-        assert_eq!(
-            format!("{image:?}"),
-            "ImageData { width: 2, height: 1, bytes: [255, 0, 0, 255, 0, 255, 0, 255] }"
-        );
-    }
-
-    #[cfg(all(
-        unix,
-        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-    ))]
-    #[test]
-    fn linux_clipboard_kind_debug_is_arboards_derived_debug() {
-        use arboard::LinuxClipboardKind;
-        assert_eq!(format!("{:?}", LinuxClipboardKind::Clipboard), "Clipboard");
-        assert_eq!(format!("{:?}", LinuxClipboardKind::Primary), "Primary");
-        assert_eq!(format!("{:?}", LinuxClipboardKind::Secondary), "Secondary");
-    }
-
-    /// `LinuxClipboardKind#to_i` answers what `as u8` gives for each
-    /// variant, in the order arboard declares them
-    /// (`src/platform/linux/mod.rs:104-122`), so an arboard release that
-    /// reorders them fails here.
-    #[cfg(all(
-        unix,
-        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-    ))]
-    #[test]
-    fn linux_clipboard_kind_as_u8_counts_the_variants_from_zero() {
-        use arboard::LinuxClipboardKind;
-        assert_eq!(
-            [
-                LinuxClipboardKind::Clipboard as u8,
-                LinuxClipboardKind::Primary as u8,
-                LinuxClipboardKind::Secondary as u8,
-            ],
-            [0, 1, 2]
-        );
-    }
-
-    /// The shapes the guard refuses on Linux and Windows are the ones the
-    /// PNG encoder arboard calls there panics on (image 0.25.10
-    /// `src/codecs/png.rs:740-746`, from arboard
-    /// `src/platform/linux/mod.rs:38-46` and `src/platform/windows.rs:132-144`),
-    /// and a shape it takes without panicking, such as an empty zero-size
-    /// image, which it refuses with an error, reaches arboard. arboard hands
-    /// the encoder each dimension as `as u32`, so the encoder counts in the
-    /// truncated size, and so does this predicate.
-    #[cfg(not(target_os = "macos"))]
-    #[test]
-    fn refused_images_are_ones_arboards_png_encoder_panics_on() {
-        use image::ImageEncoder as _;
-        let low32 = |size: usize| u32::try_from(size & 0xFFFF_FFFF).expect("masked to 32 bits");
-        let encode = |len: usize, width: usize, height: usize| {
-            panic_text(|| {
-                let mut png = Vec::new();
-                image::codecs::png::PngEncoder::new(&mut png).write_image(
-                    &vec![0; len],
-                    low32(width),
-                    low32(height),
-                    image::ExtendedColorType::Rgba8,
-                )
-            })
-        };
-        let mut refused = vec![(4, 2, 1), (12, 2, 1), (5, 1, 1), (4, 0, 1), (4, 1, 0)];
-        let mut taken = vec![(0, 0, 0), (0, 0, 1), (0, 1, 0), (8, 2, 1)];
-        #[cfg(target_pointer_width = "64")]
-        {
-            // A dimension past u32::MAX counts as its low 32 bits.
-            let wide = (1_usize << 32) + 2;
-            refused.extend([(4, wide, 1), (8, wide, 2), (4, 1 << 32, 1), (4, 1, 1 << 32)]);
-            taken.extend([(8, wide, 1), (8, 1, wide), (0, 1 << 32, 1)]);
-        }
-        for (len, width, height) in refused {
-            assert!(!png_encoder_takes(len, width, height));
-            let (width, height) = (low32(width), low32(height));
-            let expected = u64::from(width) * u64::from(height) * 4;
-            assert_eq!(
-                encode(len, width as usize, height as usize),
-                Some(format!(
-                    "assertion `left == right` failed: Invalid buffer length: expected {expected} got {len} for {width}x{height} image\n  left: {expected}\n right: {len}"
-                ))
-            );
-        }
-        for (len, width, height) in taken {
-            assert!(png_encoder_takes(len, width, height));
-            assert_eq!(encode(len, width, height), None);
-        }
-    }
-
-    /// `deadline` refuses what `Instant + Duration::from_secs_f64` would
-    /// panic on, with the panic's own text (core `Duration::from_secs_f64`,
-    /// std `Instant`'s `Add`), which Ruby raises as `RangeError`.
-    #[test]
-    fn deadline_refusals_carry_the_panics_text() {
-        let now = Instant::now();
-        for seconds in [f64::NAN, f64::INFINITY] {
-            let panicked = panic_text(|| now + Duration::from_secs_f64(seconds));
-            assert!(panicked.is_some());
-            assert_eq!(deadline(now, seconds).err(), panicked);
-        }
-        #[cfg(unix)]
-        {
-            let panicked = panic_text(|| now + Duration::from_secs_f64(1.0e19));
-            assert!(panicked.is_some());
-            assert_eq!(deadline(now, 1.0e19).err(), panicked);
-        }
-        // A deadline in the past: Rust code reaches it by subtracting, which
-        // panics for an infinite Duration, and for one that reaches back
-        // further than an Instant holds, which 1e19 seconds, past 2**63, does
-        // on every platform: Unix and macOS keep signed 64-bit seconds, and
-        // Windows a Duration from its counter's start. `Sub::sub` is the `-`
-        // operator, spelled so that Clippy lets the test drive its panic.
-        for seconds in [f64::INFINITY, 1.0e19] {
-            let panicked = panic_text(|| std::ops::Sub::sub(now, Duration::from_secs_f64(seconds)));
-            assert!(panicked.is_some());
-            assert_eq!(deadline(now, -seconds).err(), panicked);
-        }
-    }
-
-    /// The Ruby error classes copy these messages (`lib/ferro/arboard/error.rb`);
-    /// this pins them to the crate, so an arboard upgrade that rewords one
-    /// fails here.
-    #[test]
-    fn display_text_matches_the_ruby_defaults() {
-        assert_eq!(
-            arboard::Error::ContentNotAvailable.to_string(),
-            "The clipboard contents were not available in the requested format or the clipboard is empty."
-        );
-        assert_eq!(
-            arboard::Error::ClipboardNotSupported.to_string(),
-            "The selected clipboard is not supported with the current system configuration."
-        );
-        assert_eq!(
-            arboard::Error::ClipboardOccupied.to_string(),
-            "The native clipboard is not accessible due to being held by another party."
-        );
-        assert_eq!(
-            arboard::Error::ConversionFailure.to_string(),
-            "The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format."
-        );
-        assert_eq!(
-            arboard::Error::Unknown {
-                description: "x".to_owned()
-            }
-            .to_string(),
-            "Unknown error while interacting with the clipboard: x"
-        );
-    }
 }

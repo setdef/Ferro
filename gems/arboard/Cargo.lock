@@ -204,9 +204,17 @@ name = "ferro_arboard"
 version = "0.8.4"
 dependencies = [
  "arboard",
- "image",
+ "ferro_arboard_core",
  "magnus",
  "rb-sys",
+]
+
+[[package]]
+name = "ferro_arboard_core"
+version = "0.0.0"
+dependencies = [
+ "arboard",
+ "image",
 ]
 
 [[package]]

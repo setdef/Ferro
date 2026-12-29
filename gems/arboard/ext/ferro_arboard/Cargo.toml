@@ -10,8 +10,14 @@ publish = false
 
 [lib]
 crate-type = ["cdylib"]
+# The Rust that calls nothing in Ruby is ferro_arboard_core, which holds
+# the Rust tests; the gem's Ruby tests load the extension as built.
+test = false
+doctest = false
 
 [dependencies]
+# ferro_arboard_core is the Rust that calls nothing in Ruby.
+ferro_arboard_core = { path = "../ferro_arboard_core" }
 # image-data, arboard's default, adds ImageData and the image methods, and
 # implies core-graphics, image, and windows-sys. Ruby reaches each and none
 # excludes another, so it is built in, on this line, where
@@ -27,12 +33,6 @@ arboard = { version = "=3.7.0", default-features = false, features = ["image-dat
 # already.
 magnus = { version = "0.9.4", features = ["rb-sys"] }
 rb-sys = "0.9.130"
-
-# The PNG encoder arboard uses on Linux and Windows, at the version Cargo.lock
-# pins and with the feature arboard enables there, so a Rust test can drive the
-# panic the image guard refuses (png_encoder_takes in src/lib.rs).
-[target.'cfg(not(target_os = "macos"))'.dev-dependencies]
-image = { version = "=0.25.10", default-features = false, features = ["png"] }
 
 [features]
 # Hooks the gem's own tests read inside the native layer, such as how many

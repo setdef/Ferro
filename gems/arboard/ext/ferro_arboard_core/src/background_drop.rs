@@ -18,7 +18,7 @@
 //! contents would not reach the manager, which a drop in the free function
 //! always gave them the chance to at exit. So Ruby's VM, as it is
 //! destroyed, after it has freed every object, waits for each drop still
-//! running (`DROPS.finish`, which `lib.rs` registers with
+//! running (`DROPS.finish`, which the extension's `lib.rs` registers with
 //! `ruby_vm_at_exit`).
 
 use std::sync::{Condvar, Mutex, OnceLock, PoisonError};

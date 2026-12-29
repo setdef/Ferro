@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_arboard_core"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# The native layer's Rust that calls nothing in Ruby. The extension links
+# it, and its unit tests build a test binary of their own, which links
+# arboard and no Ruby
+# (gems/arboard/docs/contributors/design.md, "The crates").
+[lib]
+doctest = false
+
+[dependencies]
+arboard = { version = "=3.7.0", default-features = false, features = ["image-data"] }
+
+# The PNG encoder arboard uses on Linux and Windows, at the version Cargo.lock
+# pins and with the feature arboard enables there, so a test can drive the
+# panic the image guard refuses (png_encoder_takes in src/images.rs).
+[target.'cfg(not(target_os = "macos"))'.dev-dependencies]
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security"),
+# adopted from RatatuiRuby's crate.
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

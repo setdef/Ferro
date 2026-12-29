@@ -37,6 +37,19 @@ The builders do not take a block. A block form exists where Rust ties
 something to the end of a scope (the translation table's consumed-value
 row), and here nothing is open before the terminal call.
 
+## The crates
+
+`ext/ferro_arboard` is the extension Ruby loads, and
+`ext/ferro_arboard_core` holds the Rust that calls nothing in Ruby:
+catching a panic, the class a failure raises, the image shapes and
+deadlines the gem refuses, a clipboard's lock, the loop around the call
+that releases the GVL, and the threads a slow drop and a write that waits
+run on. An extension that links magnus's shared library can't build a
+Rust test binary, since that library leaves Ruby's C API for the process
+to supply (#554), so those tests are the core's, which links no magnus.
+Test hooks, the other way to keep them, would put a native function and a
+Ruby test behind each.
+
 ## ImageData
 
 An image holds its bytes frozen, and `dup`, `clone`, and `with` share
