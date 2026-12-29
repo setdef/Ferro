@@ -143,6 +143,8 @@ packages:
   changelog: gems/parking/CHANGELOG.md
 - prefix: ferro-x11rb/
   changelog: gems/x11rb/CHANGELOG.md
+- prefix: ferro-parking_lot/
+  changelog: gems/parking_lot/CHANGELOG.md
 - prefix: ferro-windows_version/
   changelog: gems/windows_version/CHANGELOG.md
 - prefix: ferro-windows_sys/

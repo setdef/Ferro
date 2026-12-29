@@ -335,6 +335,12 @@ install the gem, what it runs on, and how to use it.
   protocol, which Ferro gems use on Linux: it carries x11rb 0.13.2, which
   isn't the latest release, as a shared library, which Ferro gems build
   against. You can't use it from Ruby yet.
+- [ferro-parking_lot](gems/parking_lot/README.rdoc) binds
+  [parking_lot](https://docs.rs/parking_lot/0.12.5), Rust's mutexes,
+  reader-writer locks, and condition variables, which Ferro gems use on Linux
+  and Windows: it carries parking_lot 0.12.5, which isn't the latest release,
+  as a shared library, which Ferro gems build against. You can't use it from
+  Ruby yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

@@ -1,0 +1,20 @@
+<!--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# Changelog
+
+All notable changes to ferro-parking_lot are recorded here. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+gem follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for
+its own API. Releases are tagged `ferro-parking_lot/vX.Y.Z`.
+
+## [Unreleased]
+
+### Added
+
+- `require "ferro/parking_lot"`, which on Linux and Windows loads parking_lot 0.12.5, Rust's mutexes, reader-writer locks, condition variables, and one-time initialization, which arboard and tao use, as one shared library that the gem carries beside its extension. 0.12.5 isn't the latest release of parking_lot; it is the newest that arboard and tao can build with. ferro-parking_lot loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-cfg_if, ferro-smallvec, ferro-libc, and ferro-windows_link. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of parking_lot once ferro-parking_lot is loaded. On macOS, where no Ferro gem uses parking_lot, it defines the `Ferro::ParkingLot` module and loads nothing else. The gem doesn't bind any item of parking_lot yet.
+- Installing from source on Linux and Windows needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang. On macOS the gem has nothing to compile, and needs what the gems it requires need.
+
+[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/parking_lot

@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-parking_lot.
+#
+# ferro-parking_lot adds one module to it, Ferro::ParkingLot.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # parking_lot, the Rust crate of mutexes, reader-writer locks, condition
+  # variables, and one-time initialization, as one shared library that Ferro
+  # gems build against on Linux and Windows.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain parking_lot. ferro-parking_lot carries
+  # parking_lot 0.12.5 as a shared library: on Linux and Windows,
+  # `require "ferro/parking_lot"` loads it, after ferro-std, ferro-rb_sys,
+  # ferro-bytes, ferro-magnus, ferro-cfg_if, ferro-smallvec, ferro-libc, and
+  # ferro-windows_link.
+  #
+  # 0.12.5 isn't the latest release of parking_lot. It is the newest that the
+  # crates which use parking_lot in Ferro's gems can build with, and the gem
+  # stays below 1.0.0 until it binds the latest.
+  #
+  # No Ferro gem uses parking_lot on macOS, so there
+  # `require "ferro/parking_lot"` defines this module and loads nothing else.
+  #
+  # The gem doesn't bind any item of parking_lot yet, so you can't lock with
+  # it from Ruby. It is to bind the whole crate.
+  module ParkingLot
+    # The version of the gem. The version of parking_lot it carries is in the
+    # gemspec's metadata, as `parking_lot_version`.
+    VERSION: String
+  end
+end

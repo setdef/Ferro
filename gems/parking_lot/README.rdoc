@@ -1,0 +1,395 @@
+--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+++
+
+= ferro-parking_lot
+
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-parking_lot%2F*&label=ferro-parking_lot}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/parking_lot/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs.rs-parking__lot%200.12.5-blue}[https://docs.rs/parking_lot/0.12.5/parking_lot/]
+{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
+
+Rust's +parking_lot+ for the Ferro gems: ferro-parking_lot carries
+parking_lot 0.12.5, the {Rust}[https://www.rust-lang.org/] crate of +Mutex+,
++RwLock+, +Condvar+, +Once+, and +ReentrantMutex+, as one shared library, and
+on Linux and Windows loads it into your Ruby process when you require it. You
+can't call any of it from Ruby yet: it binds none of the crate's items.
+0.12.5 isn't the latest release of parking_lot: it is the newest that the
+crates which use parking_lot in Ferro's gems can build with.
+
+Gems of the {Ferro project}[https://github.com/setdef/Ferro] run Rust
+crates inside Ruby. On Linux and Windows, crates in some of them use
+{parking_lot}[https://github.com/Amanieu/parking_lot], among them
+{arboard}[https://docs.rs/arboard] and {tao}[https://docs.rs/tao]. The Rust
+compiler, rustc, refuses to build a program from two shared libraries that
+each contain the same crate, so this gem holds the one copy of parking_lot
+for Ferro gems to share.
+
+It is for Ferro gems, and for the apps that install them: a Ferro gem whose
+extension uses parking_lot as a shared library needs ferro-parking_lot loaded
+first.
+
+No Ferro gem uses parking_lot on macOS. RubyGems installs a gem's
+dependencies on every system, so ferro-parking_lot installs and loads there
+too, with nothing to compile, and <tt>require "ferro/parking_lot"</tt>
+defines the Ferro::ParkingLot module and loads nothing else.
+
+ferro-parking_lot requires eight gems that carry what its extension and
+library use the same way, and on Linux and Windows loads all of them first:
+{ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std], with
+Rust's standard library;
+{ferro-rb_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/rb_sys],
+with rb-sys, the bindings to Ruby's C API;
+{ferro-bytes}[https://github.com/setdef/Ferro/tree/trunk/gems/bytes],
+with bytes, which magnus uses;
+{ferro-magnus}[https://github.com/setdef/Ferro/tree/trunk/gems/magnus],
+with magnus, through which its extension reaches Ruby;
+{ferro-cfg_if}[https://github.com/setdef/Ferro/tree/trunk/gems/cfg_if],
+{ferro-smallvec}[https://github.com/setdef/Ferro/tree/trunk/gems/smallvec],
+{ferro-libc}[https://github.com/setdef/Ferro/tree/trunk/gems/libc], and
+{ferro-windows_link}[https://github.com/setdef/Ferro/tree/trunk/gems/windows_link],
+with cfg-if, smallvec, libc, and windows-link, which parking_lot is built on.
+
+== Load it
+
+This script loads the gem and asks RubyGems which parking_lot it carries:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/parking_lot"
+
+  Gem.loaded_specs.fetch("ferro-parking_lot").metadata.fetch("parking_lot_version")
+  # => "0.12.5"
+
+--
+SPDX-SnippetEnd
+++
+
+On Linux and Windows, once <tt>require "ferro/parking_lot"</tt> returns, the
+shared libraries of the gems it requires are in the process, and so is that
+of parking_lot.
+
+== Compatibility
+
+ferro-parking_lot needs Ruby 4.0 or newer, on Linux, macOS, and Windows, and
+installs from source. Only Linux and Windows have something to compile. This
+is what an install needs:
+
+  Ruby          Systems            Also needs
+  ------------  -----------------  -----------------------------------------
+  4.0 or newer  Linux              rustc 1.100.1, libclang
+  4.0 or newer  Windows on x64     rustc 1.100.1 for x86_64-pc-windows-gnu,
+                                   with the standard library of
+                                   x86_64-pc-windows-gnullvm; llvm-mingw
+                                   20261202; libclang
+  4.0 or newer  macOS              what the gems it requires need, and
+                                   nothing for itself
+
+On Linux and Windows, an install stops with an error for any rustc but
+1.100.1, before it builds anything: every Ferro gem is built with that one
+release, since a Rust library built by one release of rustc can't be used by
+code another release built. libclang is <tt>libclang-dev</tt> on Debian and
+Ubuntu, and LLVM's on Windows. On Windows, use
+{RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a MinGW
+build, so Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain.
+ferro-parking_lot builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt>
+target there, as ferro-std does, and
+{llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang links it.
+
+On macOS, an install compiles nothing of ferro-parking_lot, but it compiles
+the gems it requires. ferro-magnus's
+{README}[https://github.com/setdef/Ferro/blob/trunk/gems/magnus/README.rdoc]
+says, under Compatibility, what they need on each system.
+
+== Installation
+
+ferro-parking_lot is not on RubyGems.org, so <tt>gem install
+ferro-parking_lot</tt> does not find it. Install it from source with Bundler.
+
+=== From source, with Bundler
+
+Bundler installs ferro-parking_lot from its release tag on GitHub, and the
+gems it requires from the same tag, which holds the releases of them that
+release was made with.
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]. On Linux and
+macOS:
+
+  rustup toolchain install 1.100.1
+
+On Windows, in PowerShell, install the toolchain of the GNU target instead,
+with the standard library of the gnullvm target:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from
+llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
+
+Add this to your Gemfile:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  git "https://github.com/setdef/Ferro", tag: "ferro-parking_lot/v0.1.0",
+    glob: "gems/{bytes,cfg_if,libc,magnus,parking_lot,rb_sys,smallvec,std,windows_link}/*.gemspec", submodules: true do
+    gem "ferro-bytes"
+    gem "ferro-cfg_if"
+    gem "ferro-libc"
+    gem "ferro-magnus"
+    gem "ferro-rb_sys"
+    gem "ferro-smallvec"
+    gem "ferro-std"
+    gem "ferro-windows_link"
+    gem "ferro-parking_lot"
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
+
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+
+Or in PowerShell:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks out the tag and compiles each gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in
+each gem's <tt>Cargo.lock</tt>. It builds the gems ferro-parking_lot requires
+before ferro-parking_lot. On Linux and Windows, ferro-parking_lot's build then
+checks for the rustc ferro-std builds with, compiles against the copies of
+rb-sys, bytes, magnus, cfg-if, smallvec, libc, and windows-link that those
+gems carry, so the libraries can link, and puts
+the shared library of parking_lot in the gem's folder, beside the
+extension. The +tag+ is the release to install. The repository holds
+several gems, and Bundler looks for a gemspec no more than one folder
+down, so +glob+ gives the path to each gemspec.
+
+Keep the gems in one +git+ block. Given two of them on +gem+ lines of
+their own, with the same repository and tag, Bundler 4.1.2 compiles the
+extension of only one, and the other raises +LoadError+ when it loads.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules, which hold the magnus that ferro-magnus's build changes and
+compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
+line needs <tt>submodules: true</tt>.
+
+== Usage
+
+=== Load it before an extension that uses it
+
+On Linux and Windows, require ferro-parking_lot before an extension that
+rustc 1.100.1 built against its library, for the same target:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/parking_lot"
+  require "my_extension" # its Rust uses parking_lot as a shared library
+
+--
+SPDX-SnippetEnd
+++
+
+An extension that imports code from the library, such as the +Debug+ text of
+a +Once+, can't load without it, and Ruby raises +LoadError+. An extension
+that uses only the crate's generic and inline code imports nothing from the
+library and loads without it.
+
+The same two lines work on macOS, where the extension is built without
+parking_lot, so a gem that needs ferro-parking_lot on Linux and Windows lists
+it in its gemspec and requires it with no check of the system.
+
+=== Upgrading
+
+A release of parking_lot, cfg-if, smallvec, libc, windows-link, magnus,
+bytes, rb-sys, or Rust brings a
+release of ferro-parking_lot, and of every Ferro gem that uses it, since each
+requires the others at exact versions. Read CHANGELOG.md for what
+changed, then change the +tag+ in your Gemfile, install the rustc that
+release's Compatibility section lists, and run <tt>bundle install</tt>.
+The gem's version follows its Ruby API, not the version of parking_lot.
+Before 1.0.0, a minor release can break the API; the CHANGELOG marks each
+such change *Breaking*.
+
+== Cargo features
+
+There is nothing to choose at install. The library is built with none of
+parking_lot's features, as the crates in Ferro's gems ask of it:
++arc_lock+, +deadlock_detection+, +nightly+, +owning_ref+, +send_guard+,
++serde+, and +hardware-lock-elision+ are left out. A choice at one gem's
+install would change the names of the symbols that every gem built on this
+library imports.
+
+== Documentation
+
+The reference ships with the gem, written as doc comments on the RBS
+signatures in the gem's +sig+ folder, with this README as its first
+page.
+
+- Ferro::ParkingLot, the overview, says which parking_lot the gem carries.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- The
+  {documentation of parking_lot}[https://docs.rs/parking_lot/0.12.5/parking_lot/]
+  for 0.12.5 describes the crate.
+
+=== Read the reference
+
+==== In a terminal with ri
+
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation in a terminal:
+
+  ruby -S ri Ferro::ParkingLot
+
+Run +ri+ as <tt>ruby -S ri</tt> in every shell: it starts the +ri+ of
+the Ruby on your +PATH+, where a bare +ri+ in PowerShell is an alias of
+<tt>Remove-Item</tt>.
+
+Bundler doesn't build the pages +ri+ reads; "Build the pages for ri and
+HTML" says how to build them.
+
+==== In your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s.
+
+==== As HTML
+
+"Build the pages for ri and HTML" builds the HTML into
+<tt>ferro-parking_lot-doc</tt> in your home folder; open its +index.html+
+afterward.
+
+==== Build the pages for ri and HTML
+
+Run each command in bash or in PowerShell, in your app's folder. They
+ask Bundler for the gem's folder, change to it, and build there; when
+the gem is not installed, they end with an error and build nothing. For
++ri+:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-parking_lot --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+For HTML:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-parking_lot --main README.rdoc --op "$HOME/ferro-parking_lot-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+=== Ruby 4.0 and macOS
+
+Building the pages needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
+later, the tool that reads the doc comments, which Ruby 4.1 includes.
+Ruby 4.0.10 includes RDoc 7.0.4, which cannot build the pages from the
+gem's signature files. On Ruby 4.0, run this once before the commands
+in "Build the pages for ri and HTML", in bash, zsh, or PowerShell:
+
+  gem install rdoc -v ">= 8.1"
+
+It installs RDoc 8.1 or later, and the +rbs+ gem that RDoc needs, which
+compiles an extension, so it needs a C compiler. Without it, the
+commands end with "RDoc had a problem" and an error message, and +ri+
+answers "Nothing known about" the gem's classes. If you ran the +ri+
+command before this, delete the folder it printed after "Generating RI
+format into", which holds pages it half built, and run it again: with
+them in place, +ri+ raises +TypeError+.
+
+On macOS, run +rdoc+ as <tt>ruby -S rdoc</tt>, which runs the RDoc of
+the Ruby on your +PATH+. macOS has an older +rdoc+ in <tt>/usr/bin</tt>,
+RDoc 6.1, which reads the signature files as plain text: it builds a
+reference with every class the gem's Ruby code defines, and none of the
+documentation.
+
+== Reporting problems
+
+Post a bug to {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug]
+on the setdef forum, and a question to
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-parking_lot and its version, and include your operating system, the
+output of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you ran, what
+you expected, and everything it printed.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],
+and not on the forum.
+
+== Contributing
+
+ferro-parking_lot lives in the {Ferro repository}[https://github.com/setdef/Ferro],
+with a gem for each of several Rust crates. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+covers setup, tests, and sending a change.
+
+== License
+
+ferro-parking_lot's code is under the MIT license or the Apache License 2.0,
+at your option, as parking_lot's is. Its +LICENSES+ folder holds both texts,
+with the texts of the licenses of its other files: this README and the
+CHANGELOG are CC-BY-4.0, the code examples in this README are MIT-0, so you
+can paste them with no notice, and the lockfile is CC0-1.0.
+
+When you install from source on Linux or Windows, Cargo downloads the crates the
+extension is built from, each under its license, and the build links
+parking_lot into the shared library the gem carries.
+
+== How ferro-parking_lot is made
+
+I use four words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
+
+ferro-parking_lot is rushed: AI agents built its code, tests, and
+documentation, this README included, with little or no feedback from me,
+under the rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+tests that load the extension with and without the shared library of
+parking_lot, load another extension against it, and load the gem as macOS
+does, RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a
+check that installs the packaged gem outside the repository. The
+Certified Shovelware badge links to Justin Searls's definition of the
+term: software that works, that an AI coding agent wrote for the most
+part, and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].
