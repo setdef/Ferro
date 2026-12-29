@@ -268,7 +268,7 @@ module Ferro
       # Keep the dialog over a Windows window:
       #
       #     Parent = Data.define(:window_handle, :display_handle)
-      #     window = Parent.new(Ferro::Rfd::Win32WindowHandle.new(0x40A2C), Ferro::Rfd::WindowsDisplayHandle.new)
+      #     window = Parent.new(Ferro::RawWindowHandle::Win32WindowHandle.new(0x40A2C), Ferro::RawWindowHandle::WindowsDisplayHandle.new)
       #     Ferro::Rfd::MessageDialog.new.set_parent(window).debug
       #     # => "MessageDialog { title: \"\", description: \"\", level: Info, buttons: Ok, parent: Some(Win32(Win32WindowHandle { hwnd: 264748, hinstance: None })), parent_display: Some(Windows(WindowsDisplayHandle)) }"
       def set_parent: (_Parent parent) -> self

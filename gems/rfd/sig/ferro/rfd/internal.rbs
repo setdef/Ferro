@@ -56,43 +56,9 @@ module Ferro
     end
 
     interface _Parent
-      def window_handle: () -> window_handle?
-      def display_handle: () -> display_handle?
+      def window_handle: () -> Object?
+      def display_handle: () -> Object?
     end
-
-    interface _HandleFields
-      def hwnd: () -> Integer
-      def hinstance: () -> Integer?
-      def window: () -> Integer
-      def visual_id: () -> Integer?
-      def window_number: () -> Integer
-      def surface: () -> Integer
-      def display: () -> Integer?
-      def connection: () -> Integer?
-      def screen: () -> Integer
-      def ui_view: () -> Integer
-      def ui_view_controller: () -> Integer?
-      def native_window: () -> Integer
-      def plane: () -> Integer
-      def gbm_surface: () -> Integer
-      def core_window: () -> Integer
-      def id: () -> Integer
-      def obj: () -> Integer
-      def a_native_window: () -> Integer
-      def b_window: () -> Integer
-      def b_direct_window: () -> Integer?
-      def fd: () -> Integer
-      def gbm_device: () -> Integer
-    end
-
-    # The raw-window-handle structs whose values `set_parent` reads, by name.
-    # A handle's kind is the name of its class, or of its nearest named
-    # ancestor, without the namespace, so a value from another gem named for
-    # the same struct works too.
-    HANDLE_KINDS: Array[String]
-
-    # Kernel#class, unbound, for class_of.
-    KERNEL_CLASS: UnboundMethod
   end
 end
 

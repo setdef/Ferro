@@ -7,21 +7,24 @@
 
 require "test_helper"
 
-# set_parent reads a parent's window_handle and display_handle, of every
-# kind raw-window-handle 0.6.2 has. A kind crosses as Integers only as far
+# set_parent reads a parent's window_handle and display_handle, as
+# ferro-raw_window_handle's handles of every kind raw-window-handle 0.6.2
+# has. A kind crosses as Integers only as far
 # as rfd never follows it as a pointer; otherwise the gem resolves it
 # itself: an AppKit window by its number, and a Wayland surface with its
 # display refused where rfd would read both as libwayland objects
-# (ext/ferro_rfd/src/handles.rs).
+# (ext/ferro_rfd_core/src/handles.rs).
 class TestHandles < Minitest::Test
   include RfdSuite
 
-  WIN32 = Ferro::Rfd::Win32WindowHandle.new(hwnd: 0x40A2C, hinstance: nil)
-  XLIB = Ferro::Rfd::XlibWindowHandle.new(window: 0x3A00007, visual_id: 0)
-  XCB = Ferro::Rfd::XcbWindowHandle.new(window: 0x3A00007, visual_id: 33)
-  APPKIT = Ferro::Rfd::AppKitWindowHandle.new(window_number: 4242)
-  WAYLAND = Ferro::Rfd::WaylandWindowHandle.new(surface: 0x10)
-  WAYLAND_DISPLAY = Ferro::Rfd::WaylandDisplayHandle.new(display: 0x20)
+  RWH = Ferro::RawWindowHandle
+
+  WIN32 = RWH::Win32WindowHandle.new(hwnd: 0x40A2C, hinstance: nil)
+  XLIB = RWH::XlibWindowHandle.new(window: 0x3A00007, visual_id: 0)
+  XCB = RWH::XcbWindowHandle.new(window: 0x3A00007, visual_id: 33)
+  APPKIT = RWH::AppKitWindowHandle.new(window_number: 4242)
+  WAYLAND = RWH::WaylandWindowHandle.new(surface: 0x10)
+  WAYLAND_DISPLAY = RWH::WaylandDisplayHandle.new(display: 0x20)
 
   # Handles from another gem, named for raw-window-handle's structs as
   # Tokra's are (gems/rfd/docs/contributors/design.md, "The protocol, and handles
@@ -42,43 +45,43 @@ class TestHandles < Minitest::Test
   # text rfd's Debug prints for it inside RawWindowHandle or
   # RawDisplayHandle.
   OTHER_WINDOWS = {
-    Ferro::Rfd::UiKitWindowHandle.new(ui_view: 0x10, ui_view_controller: 0x20) =>
+    RWH::UiKitWindowHandle.new(ui_view: 0x10, ui_view_controller: 0x20) =>
       "UiKit(UiKitWindowHandle { ui_view: 0x10, ui_view_controller: Some(0x20) })",
-    Ferro::Rfd::OrbitalWindowHandle.new(window: 0x10) => "Orbital(OrbitalWindowHandle { window: 0x10 })",
-    Ferro::Rfd::OhosNdkWindowHandle.new(native_window: 0x10) =>
+    RWH::OrbitalWindowHandle.new(window: 0x10) => "Orbital(OrbitalWindowHandle { window: 0x10 })",
+    RWH::OhosNdkWindowHandle.new(native_window: 0x10) =>
       "OhosNdk(OhosNdkWindowHandle { native_window: 0x10 })",
-    Ferro::Rfd::DrmWindowHandle.new(plane: 0) => "Drm(DrmWindowHandle { plane: 0 })",
-    Ferro::Rfd::GbmWindowHandle.new(gbm_surface: 0x10) => "Gbm(GbmWindowHandle { gbm_surface: 0x10 })",
-    Ferro::Rfd::WinRtWindowHandle.new(core_window: 0x10) => "WinRt(WinRtWindowHandle { core_window: 0x10 })",
-    Ferro::Rfd::WebWindowHandle.new(id: 1) => "Web(WebWindowHandle { id: 1 })",
-    Ferro::Rfd::WebCanvasWindowHandle.new(obj: 0x10) => "WebCanvas(WebCanvasWindowHandle { obj: 0x10 })",
-    Ferro::Rfd::WebOffscreenCanvasWindowHandle.new(obj: 0x10) =>
+    RWH::DrmWindowHandle.new(plane: 0) => "Drm(DrmWindowHandle { plane: 0 })",
+    RWH::GbmWindowHandle.new(gbm_surface: 0x10) => "Gbm(GbmWindowHandle { gbm_surface: 0x10 })",
+    RWH::WinRtWindowHandle.new(core_window: 0x10) => "WinRt(WinRtWindowHandle { core_window: 0x10 })",
+    RWH::WebWindowHandle.new(id: 1) => "Web(WebWindowHandle { id: 1 })",
+    RWH::WebCanvasWindowHandle.new(obj: 0x10) => "WebCanvas(WebCanvasWindowHandle { obj: 0x10 })",
+    RWH::WebOffscreenCanvasWindowHandle.new(obj: 0x10) =>
       "WebOffscreenCanvas(WebOffscreenCanvasWindowHandle { obj: 0x10 })",
-    Ferro::Rfd::AndroidNdkWindowHandle.new(a_native_window: 0x10) =>
+    RWH::AndroidNdkWindowHandle.new(a_native_window: 0x10) =>
       "AndroidNdk(AndroidNdkWindowHandle { a_native_window: 0x10 })",
-    Ferro::Rfd::HaikuWindowHandle.new(b_window: 0x10, b_direct_window: nil) =>
+    RWH::HaikuWindowHandle.new(b_window: 0x10, b_direct_window: nil) =>
       "Haiku(HaikuWindowHandle { b_window: 0x10, b_direct_window: None })",
   }.freeze
 
   OTHER_DISPLAYS = {
-    Ferro::Rfd::UiKitDisplayHandle.new => "UiKit(UiKitDisplayHandle)",
-    Ferro::Rfd::OrbitalDisplayHandle.new => "Orbital(OrbitalDisplayHandle)",
-    Ferro::Rfd::OhosDisplayHandle.new => "Ohos(OhosDisplayHandle)",
-    Ferro::Rfd::DrmDisplayHandle.new(fd: -1) => "Drm(DrmDisplayHandle { fd: -1 })",
-    Ferro::Rfd::GbmDisplayHandle.new(gbm_device: 0x10) => "Gbm(GbmDisplayHandle { gbm_device: 0x10 })",
-    Ferro::Rfd::WebDisplayHandle.new => "Web(WebDisplayHandle)",
-    Ferro::Rfd::AndroidDisplayHandle.new => "Android(AndroidDisplayHandle)",
-    Ferro::Rfd::HaikuDisplayHandle.new => "Haiku(HaikuDisplayHandle)",
+    RWH::UiKitDisplayHandle.new => "UiKit(UiKitDisplayHandle)",
+    RWH::OrbitalDisplayHandle.new => "Orbital(OrbitalDisplayHandle)",
+    RWH::OhosDisplayHandle.new => "Ohos(OhosDisplayHandle)",
+    RWH::DrmDisplayHandle.new(fd: -1) => "Drm(DrmDisplayHandle { fd: -1 })",
+    RWH::GbmDisplayHandle.new(gbm_device: 0x10) => "Gbm(GbmDisplayHandle { gbm_device: 0x10 })",
+    RWH::WebDisplayHandle.new => "Web(WebDisplayHandle)",
+    RWH::AndroidDisplayHandle.new => "Android(AndroidDisplayHandle)",
+    RWH::HaikuDisplayHandle.new => "Haiku(HaikuDisplayHandle)",
   }.freeze
 
   # A subclass keeps its kind through its ancestor's name.
-  class MyWin32 < Ferro::Rfd::Win32WindowHandle
+  class MyWin32 < RWH::Win32WindowHandle
   end
 
   # What rfd panics with for a handle it cannot use here
   # (src/backend/win_cid/file_dialog/dialog_ffi.rs:171,
   # src/backend/macos/utils.rs:43), verbatim, as std's unreachable! words
-  # it; a Rust test in handles.rs drives the real panic.
+  # it; a Rust test in the core drives the real panic.
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2022 Bartłomiej Maryńczak
   # SPDX-License-Identifier: MIT
@@ -111,56 +114,26 @@ class TestHandles < Minitest::Test
     assert_equal message, error.message
   end
 
-  # raw-window-handle's structs have public fields, so the values are
-  # Data with every field (the table in docs/contributors/design/translation.md).
-  def test_the_handles_are_data_with_raw_window_handles_fields
-    assert_equal %i[hwnd hinstance], Ferro::Rfd::Win32WindowHandle.members
-    assert_equal %i[window visual_id], Ferro::Rfd::XlibWindowHandle.members
-    assert_equal %i[window visual_id], Ferro::Rfd::XcbWindowHandle.members
-    assert_empty Ferro::Rfd::WindowsDisplayHandle.members
-    assert_equal %i[display screen], Ferro::Rfd::XlibDisplayHandle.members
-    assert_equal %i[connection screen], Ferro::Rfd::XcbDisplayHandle.members
-    assert_equal %i[window_number], Ferro::Rfd::AppKitWindowHandle.members
-    assert_empty Ferro::Rfd::AppKitDisplayHandle.members
-    assert_equal %i[surface], Ferro::Rfd::WaylandWindowHandle.members
-    assert_equal %i[display], Ferro::Rfd::WaylandDisplayHandle.members
-    assert_predicate WIN32, :frozen?
-  end
-
-  # The structs are #[non_exhaustive], so new is how Rust makes one, and
-  # it fills the optional fields (raw-window-handle 0.6.2
-  # src/windows.rs:83-88, src/unix.rs:71-76, :145-150).
-  def test_the_short_constructors_take_raw_window_handles_defaults
-    assert_equal Ferro::Rfd::Win32WindowHandle.new(hwnd: 7, hinstance: nil), Ferro::Rfd::Win32WindowHandle.new(7)
-    assert_nil Ferro::Rfd::Win32WindowHandle.new(hwnd: 7).hinstance
-    assert_equal Ferro::Rfd::XlibWindowHandle.new(window: 5, visual_id: 0), Ferro::Rfd::XlibWindowHandle.new(5)
-    assert_equal 0, Ferro::Rfd::XlibWindowHandle.new(window: 5).visual_id
-    assert_equal Ferro::Rfd::XcbWindowHandle.new(window: 5, visual_id: nil), Ferro::Rfd::XcbWindowHandle.new(5)
-    assert_nil Ferro::Rfd::XcbWindowHandle.new(window: 5).visual_id
-    assert_equal 9, Ferro::Rfd::Win32WindowHandle.new(7, 9).hinstance
-    assert_raises(ArgumentError) { Ferro::Rfd::Win32WindowHandle.new }
-  end
-
   def test_a_win32_parent_reaches_rfd_where_rfd_takes_it
-    parent = Parent.new(Ferro::Rfd::Win32WindowHandle.new(hwnd: 7, hinstance: 9), Ferro::Rfd::WindowsDisplayHandle.new)
+    parent = Parent.new(RWH::Win32WindowHandle.new(hwnd: 7, hinstance: 9), RWH::WindowsDisplayHandle.new)
 
     assert_parent %i[linux windows], parent, "parent: Some(Win32(Win32WindowHandle { hwnd: 7, hinstance: Some(9) })), " \
       "parent_display: Some(Windows(WindowsDisplayHandle))"
-    assert_parent %i[linux windows], Parent.new(Ferro::Rfd::Win32WindowHandle.new(7), nil),
+    assert_parent %i[linux windows], Parent.new(RWH::Win32WindowHandle.new(7), nil),
       "parent: Some(Win32(Win32WindowHandle { hwnd: 7, hinstance: None }))"
   end
 
   def test_x11_parents_reach_rfd_on_linux_and_are_refused_elsewhere
-    xlib = Parent.new(XLIB, Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0))
-    xcb = Parent.new(XCB, Ferro::Rfd::XcbDisplayHandle.new(connection: 0x10, screen: 1))
+    xlib = Parent.new(XLIB, RWH::XlibDisplayHandle.new(display: nil, screen: 0))
+    xcb = Parent.new(XCB, RWH::XcbDisplayHandle.new(connection: 0x10, screen: 1))
 
     assert_parent %i[linux], xlib, "parent: Some(Xlib(XlibWindowHandle { window: 60817415, visual_id: 0 })), " \
       "parent_display: Some(Xlib(XlibDisplayHandle { display: None, screen: 0 }))"
     assert_parent %i[linux], xcb, "parent: Some(Xcb(XcbWindowHandle { window: 60817415, visual_id: Some(33) }))",
       builder: Ferro::Rfd::MessageDialog
-    assert_parent %i[linux], Parent.new(Ferro::Rfd::XlibWindowHandle.new(5), nil),
+    assert_parent %i[linux], Parent.new(RWH::XlibWindowHandle.new(5), nil),
       "parent: Some(Xlib(XlibWindowHandle { window: 5, visual_id: 0 }))"
-    assert_parent %i[linux], Parent.new(Ferro::Rfd::XcbWindowHandle.new(5), nil),
+    assert_parent %i[linux], Parent.new(RWH::XcbWindowHandle.new(5), nil),
       "parent: Some(Xcb(XcbWindowHandle { window: 5, visual_id: None }))"
   end
 
@@ -220,7 +193,7 @@ class TestHandles < Minitest::Test
   def test_wayland_handles_reach_rfd_wherever_it_takes_them
     alone = Parent.new(WAYLAND, nil)
     beside_x11 = Parent.new(Elsewhere::WaylandWindowHandle.new(surface: 0x30),
-      Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0))
+      RWH::XlibDisplayHandle.new(display: nil, screen: 0))
 
     assert_parent %i[linux], alone, "parent: Some(Wayland(WaylandWindowHandle { surface: 0x10 })), parent_display: None"
     assert_parent %i[linux], beside_x11, "parent: Some(Wayland(WaylandWindowHandle { surface: 0x30 }))",
@@ -278,52 +251,22 @@ class TestHandles < Minitest::Test
     end
   end
 
-  # raw-window-handle's structs have public fields, and its new fills the
-  # optional ones with None (src/uikit.rs:111-116, src/haiku.rs:73-78).
-  def test_the_other_kinds_are_data_with_raw_window_handles_fields
-    {
-      Ferro::Rfd::UiKitWindowHandle => %i[ui_view ui_view_controller],
-      Ferro::Rfd::OrbitalWindowHandle => %i[window],
-      Ferro::Rfd::OhosNdkWindowHandle => %i[native_window],
-      Ferro::Rfd::DrmWindowHandle => %i[plane],
-      Ferro::Rfd::GbmWindowHandle => %i[gbm_surface],
-      Ferro::Rfd::WinRtWindowHandle => %i[core_window],
-      Ferro::Rfd::WebWindowHandle => %i[id],
-      Ferro::Rfd::WebCanvasWindowHandle => %i[obj],
-      Ferro::Rfd::WebOffscreenCanvasWindowHandle => %i[obj],
-      Ferro::Rfd::AndroidNdkWindowHandle => %i[a_native_window],
-      Ferro::Rfd::HaikuWindowHandle => %i[b_window b_direct_window],
-      Ferro::Rfd::UiKitDisplayHandle => [],
-      Ferro::Rfd::OrbitalDisplayHandle => [],
-      Ferro::Rfd::OhosDisplayHandle => [],
-      Ferro::Rfd::DrmDisplayHandle => %i[fd],
-      Ferro::Rfd::GbmDisplayHandle => %i[gbm_device],
-      Ferro::Rfd::WebDisplayHandle => [],
-      Ferro::Rfd::AndroidDisplayHandle => [],
-      Ferro::Rfd::HaikuDisplayHandle => [],
-    }.each { |handle_class, members| assert_equal members, handle_class.members, handle_class.name }
-    assert_equal Ferro::Rfd::UiKitWindowHandle.new(ui_view: 0x10, ui_view_controller: nil),
-      Ferro::Rfd::UiKitWindowHandle.new(0x10)
-    assert_equal Ferro::Rfd::HaikuWindowHandle.new(b_window: 0x10, b_direct_window: nil),
-      Ferro::Rfd::HaikuWindowHandle.new(0x10)
-  end
-
   # Each address raw-window-handle holds as a NonNull pointer is not zero
   # in Rust; the handle is converted before the platform's refusal, so
   # every platform says so.
   def test_a_zero_address_of_another_kind_raises_range_error
     windows = [
-      Ferro::Rfd::UiKitWindowHandle.new(0),
-      Ferro::Rfd::UiKitWindowHandle.new(0x10, 0),
-      Ferro::Rfd::OrbitalWindowHandle.new(0),
-      Ferro::Rfd::OhosNdkWindowHandle.new(0),
-      Ferro::Rfd::GbmWindowHandle.new(0),
-      Ferro::Rfd::WinRtWindowHandle.new(0),
-      Ferro::Rfd::WebCanvasWindowHandle.new(0),
-      Ferro::Rfd::WebOffscreenCanvasWindowHandle.new(0),
-      Ferro::Rfd::AndroidNdkWindowHandle.new(0),
-      Ferro::Rfd::HaikuWindowHandle.new(0),
-      Ferro::Rfd::HaikuWindowHandle.new(0x10, 0),
+      RWH::UiKitWindowHandle.new(0),
+      RWH::UiKitWindowHandle.new(0x10, 0),
+      RWH::OrbitalWindowHandle.new(0),
+      RWH::OhosNdkWindowHandle.new(0),
+      RWH::GbmWindowHandle.new(0),
+      RWH::WinRtWindowHandle.new(0),
+      RWH::WebCanvasWindowHandle.new(0),
+      RWH::WebOffscreenCanvasWindowHandle.new(0),
+      RWH::AndroidNdkWindowHandle.new(0),
+      RWH::HaikuWindowHandle.new(0),
+      RWH::HaikuWindowHandle.new(0x10, 0),
     ]
 
     windows.each do |handle|
@@ -331,18 +274,9 @@ class TestHandles < Minitest::Test
       assert_equal "number would be zero for non-zero type", error.message
     end
     error = assert_raises(RangeError) do
-      Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, Ferro::Rfd::GbmDisplayHandle.new(0)))
+      Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, RWH::GbmDisplayHandle.new(0)))
     end
     assert_equal "number would be zero for non-zero type", error.message
-  end
-
-  # Each kind debugs as raw-window-handle derives Debug for its struct, on
-  # every platform, without the RawWindowHandle or RawDisplayHandle variant
-  # around it.
-  def test_the_other_kinds_debug_as_raw_window_handle_derives
-    OTHER_WINDOWS.merge(OTHER_DISPLAYS).each do |handle, debug|
-      assert_equal debug[/\A\w+\((.*)\)\z/, 1], handle.debug
-    end
   end
 
   # A nil handle is rfd's None, which every platform takes.
@@ -356,11 +290,11 @@ class TestHandles < Minitest::Test
   # converted before the platform's refusal, so every platform says so.
   def test_a_zero_where_rust_needs_non_zero_raises_range_error
     zeroes = [
-      Ferro::Rfd::Win32WindowHandle.new(hwnd: 0, hinstance: nil),
-      Ferro::Rfd::Win32WindowHandle.new(hwnd: 1, hinstance: 0),
-      Ferro::Rfd::XcbWindowHandle.new(window: 0, visual_id: nil),
-      Ferro::Rfd::XcbWindowHandle.new(window: 1, visual_id: 0),
-      Ferro::Rfd::WaylandWindowHandle.new(surface: 0),
+      RWH::Win32WindowHandle.new(hwnd: 0, hinstance: nil),
+      RWH::Win32WindowHandle.new(hwnd: 1, hinstance: 0),
+      RWH::XcbWindowHandle.new(window: 0, visual_id: nil),
+      RWH::XcbWindowHandle.new(window: 1, visual_id: 0),
+      RWH::WaylandWindowHandle.new(surface: 0),
     ]
 
     zeroes.each do |handle|
@@ -368,7 +302,7 @@ class TestHandles < Minitest::Test
       assert_equal "number would be zero for non-zero type", error.message
     end
     error = assert_raises(RangeError) do
-      Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, Ferro::Rfd::WaylandDisplayHandle.new(display: 0)))
+      Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, RWH::WaylandDisplayHandle.new(display: 0)))
     end
     assert_equal "number would be zero for non-zero type", error.message
   end
@@ -384,7 +318,7 @@ class TestHandles < Minitest::Test
   # Debug text or dialog needs it, so one that names no window of the app
   # is a wrong argument.
   def test_an_appkit_window_is_looked_up_on_macos_and_no_parent_elsewhere
-    parent = Parent.new(APPKIT, Ferro::Rfd::AppKitDisplayHandle.new)
+    parent = Parent.new(APPKIT, RWH::AppKitDisplayHandle.new)
 
     case PLATFORM
     when :linux
@@ -450,38 +384,66 @@ class TestHandles < Minitest::Test
     assert_raises(NoMethodError) { Ferro::Rfd::FileDialog.new.set_parent(Object.new) }
   end
 
-  # raw-window-handle derives Debug for each struct (src/windows.rs:11,
-  # :51, src/unix.rs:7, :47, :81, :121, src/appkit.rs:8), and debug is
-  # that text, formatted by Rust, on every platform; inspect stays Data's.
-  def test_handles_debug_as_raw_window_handle_derives
-    {
-      WIN32 => "Win32WindowHandle { hwnd: 264748, hinstance: None }",
-      Ferro::Rfd::Win32WindowHandle.new(7, 9) => "Win32WindowHandle { hwnd: 7, hinstance: Some(9) }",
-      XLIB => "XlibWindowHandle { window: 60817415, visual_id: 0 }",
-      XCB => "XcbWindowHandle { window: 60817415, visual_id: Some(33) }",
-      Ferro::Rfd::XcbWindowHandle.new(5) => "XcbWindowHandle { window: 5, visual_id: None }",
-      MyWin32.new(hwnd: 8, hinstance: nil) => "Win32WindowHandle { hwnd: 8, hinstance: None }",
-      Ferro::Rfd::WindowsDisplayHandle.new => "WindowsDisplayHandle",
-      Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: 0) => "XlibDisplayHandle { display: None, screen: 0 }",
-      Ferro::Rfd::XcbDisplayHandle.new(connection: 0x10, screen: 1) =>
-        "XcbDisplayHandle { connection: Some(0x10), screen: 1 }",
-      Ferro::Rfd::AppKitDisplayHandle.new => "AppKitDisplayHandle",
-      WAYLAND => "WaylandWindowHandle { surface: 0x10 }",
-      WAYLAND_DISPLAY => "WaylandDisplayHandle { display: 0x20 }",
-    }.each do |handle, debug|
-      assert_equal debug, handle.debug
-      assert_match(/\A#<data /, handle.inspect)
+  # ferro-rfd's handle classes are ferro-raw_window_handle's, so it has none.
+  def test_the_gem_has_no_handle_classes_of_its_own
+    assert_empty Ferro::Rfd.constants.grep(/(?:Window|Display)Handle\z/)
+  end
+
+  # A parent may answer the crate's borrowed or raw handles, as another Ferro
+  # gem's window does.
+  def test_the_crates_borrowed_and_raw_handles_are_parents
+    raw = RWH::RawWindowHandle.from(WIN32)
+    display = RWH::DisplayHandle.windows
+    [RWH::WindowHandle.borrow_raw(raw), raw].each do |window|
+      [display, display.as_raw].each do |shown|
+        subject = Ferro::Rfd::FileDialog.new.set_parent(Parent.new(window, shown))
+
+        assert_includes subject.debug, "parent: Some(Win32(Win32WindowHandle { hwnd: 264748, hinstance: None })), " \
+          "parent_display: Some(Windows(WindowsDisplayHandle))"
+      end
     end
   end
 
-  # The AppKit window's Debug shows the content view, which only macOS can
-  # look up (test_appkit_parent.rb); elsewhere the value has no debug.
-  def test_an_appkit_window_has_debug_only_on_macos
-    assert_equal PLATFORM == :macos, APPKIT.respond_to?(:debug)
+  # rfd reads each handle with the trait's method and keeps none that answers
+  # Err (src/file_dialog.rs:105-106). A Ruby parent answers Err by raising the
+  # crate's HandleError.
+  def test_a_handle_error_is_no_handle
+    parent = Object.new
+    def parent.window_handle = raise(Ferro::RawWindowHandle::HandleError::Unavailable)
+    def parent.display_handle = raise(Ferro::RawWindowHandle::HandleError::NotSupported)
+
+    BUILDERS.each do |builder|
+      assert_includes builder.new.set_parent(parent).debug, "parent: None, parent_display: None"
+    end
   end
 
-  def test_a_handle_debugs_only_what_its_struct_can_hold
-    assert_raises(RangeError) { Ferro::Rfd::Win32WindowHandle.new(0).debug }
-    assert_raises(TypeError) { Ferro::Rfd::XlibDisplayHandle.new(display: nil, screen: "0").debug }
+  def test_any_other_error_from_a_parent_is_raised
+    parent = Object.new
+    def parent.window_handle = raise(IOError, "closed")
+    def parent.display_handle = nil
+
+    error = assert_raises(IOError) { Ferro::Rfd::FileDialog.new.set_parent(parent) }
+    assert_equal "closed", error.message
+  end
+
+  # rfd's set_parent copies the raw handles, so a change to the object the
+  # parent answered reaches no dialog.
+  def test_set_parent_copies_the_handle_as_it_is_then
+    handle = Struct.new(:hwnd, :hinstance)
+    stub = Class.new(handle) do
+      def self.name = "Win32WindowHandle"
+    end
+    answered = stub.new(7, nil)
+    subject = Ferro::Rfd::FileDialog.new.set_parent(Parent.new(answered, nil))
+    answered.hwnd = 9
+
+    assert_includes subject.debug, "Win32WindowHandle { hwnd: 7, hinstance: None }"
+  end
+
+  # A frozen dialog with a parent is shareable between Ractors.
+  def test_a_dialog_with_a_parent_can_be_made_shareable
+    subject = Ferro::Rfd::FileDialog.new.set_parent(Parent.new(WIN32, RWH::WindowsDisplayHandle.new))
+
+    assert Ractor.shareable?(Ractor.make_shareable(subject))
   end
 end

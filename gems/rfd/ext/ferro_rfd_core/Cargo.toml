@@ -34,15 +34,11 @@ rfd = { version = "=0.18.0", default-features = false, features = ["file-handle-
 # rfd's own, to hand rfd a parent window (gems/rfd/docs/contributors/design.md,
 # "Parent windows").
 raw-window-handle = "0.6.2"
-
-# rfd's own Objective-C crate, to check the thread and NSApp before rfd
-# would panic, and to look a parent window up by its number. dispatch2
-# is rfd's own too, for the same hop to the main thread rfd makes
-# (src/platform.rs; gems/rfd/docs/contributors/design.md, "AppKit windows
-# by number").
-[target.'cfg(target_os = "macos")'.dependencies]
-objc2 = "0.6.5"
-dispatch2 = "0.3.1"
+# ferro-raw_window_handle's Rust that calls nothing in Ruby, for the numbers
+# a Ruby handle holds and the lookup of an AppKit window, at the path it has
+# in that gem (gems/raw_window_handle/docs/contributors/design.md, "A gem
+# that uses ferro-raw_window_handle").
+ferro_raw_window_handle_core = { path = "../ferro_raw_window_handle_core" }
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

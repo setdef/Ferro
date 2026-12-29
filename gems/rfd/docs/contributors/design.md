@@ -18,9 +18,10 @@ they name another crate.
 ## Ruby above, Rust below
 
 The native functions on the private `Ferro::Rfd::Native` take and return
-plain Ruby data: a parent window, a set of buttons, or a dialog's answer
-crosses as a tagged Array, such as `[:Win32, hwnd, hinstance]`, which
-the native layer matches back to rfd's or raw-window-handle's type. Only
+plain Ruby data: a set of buttons or a dialog's answer crosses as a tagged
+Array, such as `[:OkCustom, label]`, which the native layer matches back to
+rfd's type, and a parent window as its two handles of
+ferro-raw_window_handle's. Only
 `Native::Future` wraps a Rust value (`Native::NoClone`, under
 "Ractors", holds nothing). So the builders, the enum values, the
 handles, and `FileHandle` are ordinary Ruby objects: RDoc, RBS, and
@@ -141,18 +142,17 @@ caller's side.
   refused where the crate would read through it. The class is the error
   rule's for a wrong argument. The messages are the gem's, "no window of
   this app has window number 42" and "window number 42 has no content
-  view" (`no_window` and `no_content_view` in `platform.rs`).
+  view"; ferro-raw_window_handle's lookup raises them.
 - An `AppKitWindowHandle` looked up from a thread other than the main
   one, while no `NSApplication` runs to reach the main thread through,
   raises `ThreadError`, by the same bullet as the wait: nothing would
-  drain the main queue. The message is the gem's, `LOOKUP_OFF_MAIN` in
-  `platform.rs`.
+  drain the main queue. The message is ferro-raw_window_handle's.
 - Zero for a field that raw-window-handle holds as a `NonZero` integer
   raises `RangeError`, from `set_parent` and from the handle's `debug`.
   Rust's types cannot hold the value, so there is no crate error to
   raise; the class is the one the translation table gives a standard
   library error, `TryFromIntError`, and the message is `TryFromIntError`'s
-  text, which `handles::out_of_range` takes from std.
+  text. ferro-raw_window_handle's library raises it.
 
 The refused Wayland pair is under "Wayland", and the panics the gem
 refuses or catches are above.
@@ -244,28 +244,32 @@ since rfd has no serialization.
 ### The protocol, and handles from any gem
 
 `set_parent` takes any object that answers `window_handle` and
-`display_handle`, standing in for rfd's trait bound, and reads each
-handle by its kind: the name of its class or nearest named ancestor,
-matched against raw-window-handle's struct names. So a window library's
-values reach rfd without a dependency between the gems
-([`repository.md`](../../../../docs/contributors/design/repository.md),
-"Window handles between gems"). The kind cannot come from a handle's
-fields alone, since Xlib and Xcb windows both have `window` and
-`visual_id`. Soundness does not rest on the class: every kind the gem
-takes is one the platform checks or rfd never follows as a pointer, or
-one the gem resolves itself (`handles.rs`), so a value from any gem is
-as safe as one of ferro-rfd's.
+`display_handle`, standing in for rfd's trait bound, and reads each answer as
+ferro-raw_window_handle does: its classes, its `WindowHandle` and the rest, or
+a project's own class named for one of raw-window-handle's structs
+([ferro-raw_window_handle's design](../../../raw_window_handle/docs/contributors/design.md),
+"How a handle crosses"). A `HandleError` from either method is the crate's
+`Err`, which rfd reads as no handle (`src/file_dialog.rs:105-106`).
 
-The gem binds every window and display kind raw-window-handle 0.6.2
-has, even those of systems rfd does not run on, because rfd's `set_parent`
-takes a parent of any kind.
+`set_parent` keeps the answers as new handles of that gem's, as rfd's copies
+the raw handles then, so a later change to a project's object doesn't reach the
+dialog.
+
+ferro-rfd takes each handle's raw form, not the library's `with_held`, which
+refuses every handle that holds a pointer. rfd follows none of the pointers
+such a handle holds but one pair ("Wayland"), so refusing them would refuse
+what the crate takes. `ext/ferro_rfd_core/src/handles.rs` says why each kind
+is safe.
 
 ### AppKit windows by number
 
 The gem looks the window up when the dialog runs, not when `set_parent`
 is called, which is when rfd copies a handle: no Ruby value can keep an
 `NSView` alive until the call. Rust's pointer, copied at `set_parent`,
-can dangle by then, so the lookup is the sounder of the two.
+can dangle by then, so the lookup is the sounder of the two. The lookup is
+ferro-raw_window_handle's
+([its design](../../../raw_window_handle/docs/contributors/design.md),
+"AppKit windows by number").
 
 The lookup, rfd's call, and the release of the window run in one closure
 on the main thread (`handles::with_parent`). For an async dialog this
@@ -273,10 +277,6 @@ also moves rfd's window lookup onto the main thread: rfd makes it on
 the calling thread under `MainThreadMarker::new_unchecked`
 (`src/backend/macos/utils.rs:34-36`, marked "TODO: Move this requirement
 up").
-
-The lookup sends its three messages through objc2's `msg_send!` on
-`AnyObject` rather than adding objc2-app-kit's typed classes, which
-would be a new dependency for three calls.
 
 ### Wayland
 
@@ -424,11 +424,10 @@ system.
 ## Dependencies
 
 - rfd `=0.18.0`, the crate the gem binds.
-- raw-window-handle 0.6.2, the version rfd takes, to hand rfd a parent.
-- objc2 0.6.5 and dispatch2 0.3.1, on macOS only, both rfd's already:
-  objc2 to check the thread and `NSApp` before rfd would panic and to
-  look a window up by number, dispatch2 for the hop to the main thread
-  that rfd makes too.
+- raw-window-handle 0.6.2, the version rfd takes, to hand rfd a parent, and
+  ferro-raw_window_handle's core crate, for the numbers a handle holds.
+- objc2 0.6.5 and dispatch2 0.3.1, on macOS only, both rfd's already, which
+  ferro-raw_window_handle's lookup uses.
 - magnus 0.9.4 with `bytes`, to take a String's bytes whatever its
   encoding, and `rb-sys`, for `protect`, which brings in no other crate.
 - rb-sys 0.9.130, for the calls magnus does not wrap, such as

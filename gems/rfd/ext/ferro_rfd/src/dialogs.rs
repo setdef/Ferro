@@ -12,6 +12,8 @@
 
 use std::path::PathBuf;
 
+use ferro_raw_window_handle_dylib::ferro_raw_window_handle_core::Refusal;
+use ferro_raw_window_handle_dylib::refused;
 use ferro_rfd_core::dialogs::{
     async_file_dialog_of, async_message_dialog_of, async_message_launch, file_dialog_of,
     filter_panic, labels, message_dialog_of, path_panic, start, text_panic, FileOp, FileSettings,
@@ -24,9 +26,9 @@ use magnus::{prelude::*, Error, RArray, RString, Ruby, Symbol, Value};
 use rfd::{MessageButtons, MessageDialogResult, MessageLevel};
 
 use crate::future::Future;
-use crate::{gvl, handles, memory, path_from_ruby, path_to_ruby, refusal_error, settle};
+use crate::{gvl, handles, memory, path_from_ruby, path_to_ruby, settle};
 
-type ParentPair = (Option<RArray>, Option<RArray>);
+type ParentPair = (Option<Value>, Option<Value>);
 
 /// A file dialog's settings as the Ruby builder passes them.
 type FileArgs = (
@@ -157,7 +159,7 @@ fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error> {
             .transpose()?,
         file_name: optional_text(ruby, file_name)?,
         title: optional_text(ruby, title)?,
-        parent: parent.map(|pair| handles::parent(ruby, pair)).transpose()?,
+        parent: parent.map(handles::parent).transpose()?,
         can_create_directories,
         show_hidden_files,
         format_label: optional_text(ruby, format_label)?,
@@ -187,17 +189,14 @@ fn refuse_file(ruby: &Ruby, op: FileOp, settings: &FileSettings) -> Result<(), E
 
 /// The value of a job `handles::with_parent` ran, or the exception for
 /// its refusal or panic, made now that the job is done.
-fn finish<T>(
-    ruby: &Ruby,
-    outcome: Result<Result<T, platform::Refusal>, Panic>,
-) -> Result<T, Error> {
-    settle(ruby, outcome)?.map_err(|refusal| refusal_error(ruby, refusal))
+fn finish<T>(ruby: &Ruby, outcome: Result<Result<T, Refusal>, Panic>) -> Result<T, Error> {
+    settle(ruby, outcome)?.map_err(|refusal| refused(ruby, refusal))
 }
 
 /// Runs `job` with `parent`, for a `debug` text: with the GVL released
 /// only when the parent looks a window up, which may wait for the main
 /// thread (`gems/rfd/docs/contributors/design.md`, "`AppKit` windows by number").
-pub fn describe<T: Send>(
+fn describe<T: Send>(
     ruby: &Ruby,
     parent: Option<ParentSpec>,
     job: impl FnOnce(Option<&Parent>) -> T + Send,
@@ -386,7 +385,7 @@ fn message_settings(ruby: &Ruby, args: MessageArgs) -> Result<MessageSettings, E
         title: optional_text(ruby, title)?,
         description: optional_text(ruby, description)?,
         buttons,
-        parent: parent.map(|pair| handles::parent(ruby, pair)).transpose()?,
+        parent: parent.map(handles::parent).transpose()?,
     })
 }
 

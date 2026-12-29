@@ -203,7 +203,7 @@ class TestMessageDialog < Minitest::Test
     subject = Ferro::Rfd::AsyncMessageDialog.new
     return subject unless PLATFORM == :macos
 
-    subject.set_parent(Parent.new(Ferro::Rfd::AppKitWindowHandle.new(window_number: 1), nil))
+    subject.set_parent(Parent.new(Ferro::RawWindowHandle::AppKitWindowHandle.new(window_number: 1), nil))
   end
 
   def test_show_uses_an_async_dialog_up

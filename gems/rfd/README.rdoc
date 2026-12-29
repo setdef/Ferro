@@ -374,8 +374,9 @@ lists the features the loaded build has.
 The names follow rfd's. Ferro::Rfd::FileDialog and
 Ferro::Rfd::MessageDialog open dialogs and wait;
 Ferro::Rfd::AsyncFileDialog and Ferro::Rfd::AsyncMessageDialog return a
-Ferro::Rfd::Future instead. The handle classes, such as
-Ferro::Rfd::Win32WindowHandle, name a parent window.
+Ferro::Rfd::Future instead. The handle classes of
+{ferro-raw_window_handle}[https://github.com/setdef/Ferro/tree/trunk/gems/raw_window_handle],
+such as Ferro::RawWindowHandle::Win32WindowHandle, name a parent window.
 
 === Open files, and handle a cancel
 
@@ -527,9 +528,10 @@ says when each system opens it.
 === Place a dialog over your window
 
 +set_parent+ takes any object that answers +window_handle+ and
-+display_handle+ with the handle values your window library reports,
-and keeps the dialog in front of that window. A <tt>Data</tt> class
-makes one:
++display_handle+ with the handles your window library reports, and keeps
+the dialog in front of that window. The handle classes are
+Ferro::RawWindowHandle's, which <tt>require "ferro/rfd"</tt> loads. A
+<tt>Data</tt> class makes a parent:
 
 --
 SPDX-SnippetBegin
@@ -538,7 +540,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   Parent = Data.define(:window_handle, :display_handle)
-  window = Parent.new(Ferro::Rfd::Win32WindowHandle.new(0x40A2C), Ferro::Rfd::WindowsDisplayHandle.new)
+  window = Parent.new(Ferro::RawWindowHandle::Win32WindowHandle.new(0x40A2C), Ferro::RawWindowHandle::WindowsDisplayHandle.new)
   Ferro::Rfd::MessageDialog.new.set_parent(window).debug
   # => "MessageDialog { title: \"\", description: \"\", level: Info, buttons: Ok, parent: Some(Win32(Win32WindowHandle { hwnd: 264748, hinstance: None })), parent_display: Some(Windows(WindowsDisplayHandle)) }"
 
@@ -600,6 +602,13 @@ Read CHANGELOG.md for what changed, then change the +tag+ in your
 Gemfile and run <tt>bundle install</tt>. The gem's version follows its
 Ruby API, not rfd's version. Before 1.0.0, a minor release can break the
 API, so read its CHANGELOG entries before you move to it.
+
+Where your code names a handle class of Ferro::Rfd, such as
+<tt>Ferro::Rfd::Win32WindowHandle</tt> or
+<tt>Ferro::Rfd::AppKitDisplayHandle</tt>, write Ferro::RawWindowHandle in
+place of Ferro::Rfd: <tt>Ferro::RawWindowHandle::Win32WindowHandle</tt>.
+The class names and fields are the same. A handle class of your project's
+needs no change.
 
 == Documentation
 

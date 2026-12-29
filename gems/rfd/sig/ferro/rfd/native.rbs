@@ -26,9 +26,7 @@ module Ferro
       def self.binary_copy: (String bytes) -> String
       def self.features: () -> Array[String]
       def self.no_clone: () -> NoClone
-      def self.check_parent: (native_parent pair) -> nil
-      def self.window_handle_debug: (native_window handle) -> String
-      def self.display_handle_debug: (native_display handle) -> String
+      def self.parent: (Object? window, Object? display) -> native_parent
       def self.file_name: (String path) -> String
       def self.file_handle_debug: (String path) -> String
       def self.read: (String path) -> Native::Future

@@ -20,13 +20,15 @@ class TestLinking < Minitest::Test
     assert_empty carried
   end
 
-  # magnus holds code that every build calls, so every system's linker
-  # records its library, and std's.
-  def test_the_extension_imports_the_libraries_of_std_and_magnus
+  # magnus holds code that every build calls, as raw-window-handle's library
+  # holds the conversions of the handles a parent answers, so every system's
+  # linker records their libraries, and std's.
+  def test_the_extension_imports_the_libraries_of_std_magnus_and_raw_window_handle
     binary = File.binread(extension)
 
     assert_match(/(?:lib)?std-\h+\.(?:so|dylib|dll)/, binary)
     assert_match(/(?:lib)?ferro_magnus_dylib\.(?:so|dylib|dll)/, binary)
+    assert_match(/(?:lib)?ferro_raw_window_handle_dylib\.(?:so|dylib|dll)/, binary)
   end
 
   private def extension

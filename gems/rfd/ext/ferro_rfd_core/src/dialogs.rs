@@ -313,14 +313,15 @@ pub fn async_message_launch(parent: Option<ParentSpec>) -> (Option<&'static str>
 #[cfg(test)]
 mod tests {
     use super::{async_message_launch, attaches, filter_panic, labels, path_panic, text_panic};
-    use crate::handles::{DisplaySpec, ParentSpec, WindowSpec};
+    use crate::handles::ParentSpec;
+    use ferro_raw_window_handle_core::{DisplayNumbers, WindowNumbers};
     use std::ffi::CString;
 
     /// A parent that answers an `AppKit` display and no window.
     const fn display_only() -> ParentSpec {
         ParentSpec {
             window: None,
-            display: Some(DisplaySpec::AppKit),
+            display: Some(DisplayNumbers::AppKit {}),
         }
     }
 
@@ -329,7 +330,7 @@ mod tests {
     /// parent with a display alone runs rfd's free alert.
     #[test]
     fn a_message_attaches_only_to_a_parent_with_a_window() {
-        let window = WindowSpec::AppKit { window_number: 7 };
+        let window = WindowNumbers::AppKit { window_number: 7 };
         assert!(attaches(Some(ParentSpec::of_window(window))));
         assert!(!attaches(Some(display_only())));
         assert!(!attaches(None));
@@ -341,7 +342,7 @@ mod tests {
     /// macOS).
     #[test]
     fn an_async_message_launch_follows_the_window_of_its_parent() {
-        let window = ParentSpec::of_window(WindowSpec::AppKit { window_number: 7 });
+        let window = ParentSpec::of_window(WindowNumbers::AppKit { window_number: 7 });
         assert_eq!(
             async_message_launch(Some(window)).1,
             cfg!(target_os = "macos")

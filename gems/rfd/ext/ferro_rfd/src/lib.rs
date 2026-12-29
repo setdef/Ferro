@@ -40,7 +40,6 @@ use ferro_rfd_core::{capture, panic_text, platform, Panic};
 // libraries.
 use ferro_log_dylib as _;
 use ferro_magnus_dylib as _;
-use ferro_raw_window_handle_dylib as _;
 use ferro_rb_sys_dylib as _;
 use magnus::{function, prelude::*, Error, ExceptionClass, RArray, RModule, RString, Ruby, Value};
 #[cfg(target_os = "macos")]
@@ -90,18 +89,6 @@ pub(crate) fn rfd_error(ruby: &Ruby, message: impl Into<String>) -> Error {
     match error_class(ruby) {
         Ok(class) => Error::new(class, message.into()),
         Err(lookup) => lookup,
-    }
-}
-
-/// The exception Ruby raises for a refused lookup: `ArgumentError` for a
-/// window that isn't there, and `ThreadError` where nothing reaches the main
-/// thread.
-pub(crate) fn refusal_error(ruby: &Ruby, refusal: platform::Refusal) -> Error {
-    match refusal {
-        platform::Refusal::Unknown(message) => Error::new(ruby.exception_arg_error(), message),
-        platform::Refusal::OffMain => {
-            Error::new(ruby.exception_thread_error(), platform::LOOKUP_OFF_MAIN)
-        }
     }
 }
 
@@ -290,9 +277,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("check_path", function!(check_path, 1))?;
     native.define_singleton_method("binary_copy", function!(binary_copy, 1))?;
     native.define_singleton_method("features", function!(features, 0))?;
-    native.define_singleton_method("check_parent", function!(handles::check_parent, 1))?;
-    native.define_singleton_method("window_handle_debug", function!(handles::window_debug, 1))?;
-    native.define_singleton_method("display_handle_debug", function!(handles::display_debug, 1))?;
+    native.define_singleton_method("parent", function!(handles::keep_parent, 2))?;
     native.define_singleton_method("file_name", function!(file_handle::file_name, 1))?;
     native.define_singleton_method("file_handle_debug", function!(file_handle::debug, 1))?;
     native.define_singleton_method("read", function!(file_handle::read, 1))?;

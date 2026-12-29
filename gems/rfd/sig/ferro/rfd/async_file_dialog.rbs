@@ -206,7 +206,7 @@ module Ferro
       # Keep the dialog over an X11 window:
       #
       #     Parent = Data.define(:window_handle, :display_handle)
-      #     window = Parent.new(Ferro::Rfd::XlibWindowHandle.new(0x3a00007), nil)
+      #     window = Parent.new(Ferro::RawWindowHandle::XlibWindowHandle.new(0x3a00007), nil)
       #     Ferro::Rfd::AsyncFileDialog.new.set_parent(window).debug
       #     # => "AsyncFileDialog { file_dialog: FileDialog { ..., parent: Some(Xlib(XlibWindowHandle { window: 60817415, visual_id: 0 })), ... } }"
       def set_parent: (_Parent parent) -> self

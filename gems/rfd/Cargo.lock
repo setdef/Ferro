@@ -455,9 +455,8 @@ dependencies = [
 name = "ferro_rfd_core"
 version = "0.0.0"
 dependencies = [
- "dispatch2",
  "embed-resource",
- "objc2",
+ "ferro_raw_window_handle_core",
  "raw-window-handle",
  "rfd",
 ]

@@ -40,7 +40,6 @@ require_relative "rfd/version"
 require "ferro/rfd/ferro_rfd"
 require_relative "rfd/error"
 require_relative "rfd/internal/data_members"
-require_relative "rfd/handles"
 require_relative "rfd/message_level"
 require_relative "rfd/message_buttons"
 require_relative "rfd/message_dialog_result"
@@ -99,6 +98,22 @@ module Ferro
       raise TypeError, "no implicit conversion of #{named} into true or false"
     end
     private_class_method :bool
+
+    def self.parent_pair(parent) # :nodoc:
+      window = handle_read { parent.window_handle }
+      display = handle_read { parent.display_handle }
+      Native.parent(window, display)
+    end
+    private_class_method :parent_pair
+
+    def self.handle_read
+      # rfd keeps a handle only where reading it succeeds
+      # (src/file_dialog.rs:105-106).
+      yield
+    rescue Ferro::RawWindowHandle::HandleError
+      nil
+    end
+    private_class_method :handle_read
 
     def self.filter(name, extensions) # :nodoc:
       list = Array.try_convert(extensions)

@@ -94,7 +94,7 @@ class TestAppkitParent < Minitest::Test
     Parent = Data.define(:window_handle, :display_handle)
 
     def appkit_parent(number)
-      Parent.new(Ferro::Rfd::AppKitWindowHandle.new(window_number: number), Ferro::Rfd::AppKitDisplayHandle.new)
+      Parent.new(Ferro::RawWindowHandle::AppKitWindowHandle.new(window_number: number), Ferro::RawWindowHandle::AppKitDisplayHandle.new)
     end
 
     def refusal
@@ -113,7 +113,7 @@ class TestAppkitParent < Minitest::Test
       parent = appkit_parent(AppKit.number(window))
       [Ferro::Rfd::FileDialog.new.set_parent(parent).debug, AppKit.content_view(window),
         Ferro::Rfd::AsyncMessageDialog.new.set_parent(parent).debug,
-        Ferro::Rfd::AppKitWindowHandle.new(window_number: AppKit.number(window)).debug]
+        Ferro::RawWindowHandle::AppKitWindowHandle.new(window_number: AppKit.number(window)).debug]
     RUBY
 
     handle = "parent: Some(AppKit(AppKitWindowHandle { ns_view: 0x#{view.to_s(16)} })), " \
@@ -202,7 +202,7 @@ class TestAppkitParent < Minitest::Test
       parent = appkit_parent(number)
       [
         refusal { Ferro::Rfd::FileDialog.new.set_parent(parent).debug },
-        refusal { Ferro::Rfd::AppKitWindowHandle.new(window_number: number).debug },
+        refusal { Ferro::RawWindowHandle::AppKitWindowHandle.new(window_number: number).debug },
         refusal { Ferro::Rfd::FileDialog.new.set_parent(parent).pick_file },
         refusal { Ferro::Rfd::AsyncFileDialog.new.set_parent(parent).pick_file },
         refusal { Ferro::Rfd::MessageDialog.new.set_parent(parent).show },

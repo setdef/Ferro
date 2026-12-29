@@ -8,7 +8,6 @@
 require "ferro/rfd/ferro_rfd"
 require_relative "file_dialog"
 require_relative "async_file_dialog"
-require_relative "handles"
 
 # rfd compiles these only for macOS (src/file_dialog.rs:164-178, :341-355),
 # an AppKitWindowHandle names a view only there, and the native extension
@@ -50,11 +49,5 @@ module Ferro
     #--
     # SPDX-SnippetEnd
     #++
-
-    class AppKitWindowHandle
-      def debug
-        Native.window_handle_debug(Rfd.__send__(:native_window, self))
-      end
-    end
   end
 end

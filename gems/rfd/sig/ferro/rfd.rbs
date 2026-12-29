@@ -50,8 +50,9 @@ module Ferro
   #     you.
   # *   MessageDialogResult: the button the person pressed.
   # *   Error: rfd's crash, which the gem catches.
-  # *   The handle classes, such as Win32WindowHandle and
-  #     AppKitWindowHandle: a parent window for a dialog ("Parent windows").
+  # *   The handle classes of ferro-raw_window_handle, such as
+  #     Ferro::RawWindowHandle::Win32WindowHandle: a parent window for a
+  #     dialog ("Parent windows").
   # *   FEATURES: the Cargo features the loaded build has ("Build options").
   #
   # The examples on these pages follow one person, Ana, who keeps notes in
@@ -335,13 +336,17 @@ module Ferro
   # A dialog given its parent window stays in front of that window, and on
   # macOS opens as a sheet on it. `set_parent`, on each of the four dialogs,
   # takes any object that answers `window_handle` and `display_handle`, as
-  # rfd takes any value that can give both. Each returns a handle value, or
-  # `nil` for one it cannot give, and `set_parent` reads both at once. A
-  # window library may give such an object; a `Data` class with the two
-  # members makes one.
+  # rfd takes any value that can give both. Each returns a handle, or `nil`
+  # for one it cannot give, or raises
+  # Ferro::RawWindowHandle::HandleError, which rfd reads as no handle.
+  # `set_parent` reads both at once. A window library may give such an
+  # object; a `Data` class with the two members makes one.
   #
-  # The handle values carry plain Integers, under the raw-window-handle
-  # crate's names:
+  # The handles are ferro-raw_window_handle's, which `require "ferro/rfd"`
+  # loads: a handle class of Ferro::RawWindowHandle, or the crate's
+  # `WindowHandle` or `DisplayHandle`, or its `RawWindowHandle` or
+  # `RawDisplayHandle`. Each handle class carries plain Integers, under the
+  # raw-window-handle crate's names:
   #
   # | System | `window_handle` | `display_handle` |
   # |---|---|---|
@@ -350,20 +355,11 @@ module Ferro
   # | Linux, Wayland | WaylandWindowHandle, a surface's address | WaylandDisplayHandle |
   # | macOS | AppKitWindowHandle, a window's number | AppKitDisplayHandle |
   #
-  # Each handle is a frozen `Data` value. Where Rust code sets a field after
-  # `new`, as in `handle.hinstance = Some(instance)`, give the field to
-  # `new`, or call `with`, which returns a new handle:
-  # `Ferro::Rfd::Win32WindowHandle.new(0x40A2C).with(hinstance: 0x400000)`.
-  #
-  # raw-window-handle's other kinds, for systems rfd shows no dialog on or
-  # for drawing with no window system, are values here too:
-  # UiKitWindowHandle, OrbitalWindowHandle, OhosNdkWindowHandle,
-  # DrmWindowHandle, GbmWindowHandle, WinRtWindowHandle, WebWindowHandle,
-  # WebCanvasWindowHandle, WebOffscreenCanvasWindowHandle,
-  # AndroidNdkWindowHandle, and HaikuWindowHandle, and a display handle for
-  # each of those systems. rfd uses none of these windows: Linux ignores one,
-  # and Windows and macOS refuse one with `ArgumentError`, since rfd would
-  # panic on it there.
+  # The classes are in Ferro::RawWindowHandle, whose reference documents each
+  # field. raw-window-handle's other kinds, for systems rfd shows no dialog
+  # on or for drawing with no window system, have classes there too. rfd uses
+  # none of those windows: Linux ignores one, and Windows and macOS refuse one
+  # with `ArgumentError`, since rfd would panic on it there.
   #
   # A handle is read by its kind, the name of its class or of its nearest
   # named ancestor, and then by raw-window-handle's field names, which each
@@ -371,6 +367,8 @@ module Ferro
   # its class is named for the same raw-window-handle struct, such as
   # `MyToolkit::Win32WindowHandle`, and answers that struct's fields. A
   # missing field raises `NoMethodError`, and any other value `TypeError`.
+  # `set_parent` keeps a new handle of ferro-raw_window_handle's, so a later
+  # change to your object doesn't reach the dialog.
   #
   # A wrong Integer cannot crash your process. What a handle does depends on
   # the system and the build:
@@ -420,17 +418,17 @@ module Ferro
   #     Parent = Data.define(:window_handle, :display_handle)
   #
   #     # X11 on Linux, with the window ID your toolkit reports:
-  #     x11 = Parent.new(Ferro::Rfd::XlibWindowHandle.new(0x3a00007), Ferro::Rfd::XlibDisplayHandle.new(nil, 0))
+  #     x11 = Parent.new(Ferro::RawWindowHandle::XlibWindowHandle.new(0x3a00007), Ferro::RawWindowHandle::XlibDisplayHandle.new(nil, 0))
   #     Ferro::Rfd::FileDialog.new.set_parent(x11).debug
   #     # => "FileDialog { ..., parent: Some(Xlib(XlibWindowHandle { window: 60817415, visual_id: 0 })), parent_display: Some(Xlib(XlibDisplayHandle { display: None, screen: 0 })), ... }"
   #
   #     # Windows, with the HWND your toolkit reports:
-  #     win32 = Parent.new(Ferro::Rfd::Win32WindowHandle.new(0x40A2C), Ferro::Rfd::WindowsDisplayHandle.new)
+  #     win32 = Parent.new(Ferro::RawWindowHandle::Win32WindowHandle.new(0x40A2C), Ferro::RawWindowHandle::WindowsDisplayHandle.new)
   #     Ferro::Rfd::MessageDialog.new.set_parent(win32).debug
   #     # => "MessageDialog { ..., parent: Some(Win32(Win32WindowHandle { hwnd: 264748, hinstance: None })), parent_display: Some(Windows(WindowsDisplayHandle)) }"
   #
   #     # macOS, with the window number NSWindow#windowNumber reports:
-  #     mac = Parent.new(Ferro::Rfd::AppKitWindowHandle.new(42), Ferro::Rfd::AppKitDisplayHandle.new)
+  #     mac = Parent.new(Ferro::RawWindowHandle::AppKitWindowHandle.new(42), Ferro::RawWindowHandle::AppKitDisplayHandle.new)
   #     Ferro::Rfd::FileDialog.new.set_parent(mac).debug
   #     # raises ArgumentError: no window of this app has window number 42
   #
@@ -504,7 +502,7 @@ module Ferro
   # | `From`, a conversion of one type into another | A `from` class method: Rust's `FileHandle::from(path)` is `Ferro::Rfd::FileHandle.from(path)`, and rfd has no `FileHandle::new`, so neither does the gem. rfd's `From<FileHandle> for PathBuf`, a conversion into a type of Rust's standard library, is FileHandle#to_path, the method Ruby converts a path with. |
   # | A panic, Rust's crash | Error, which you can rescue. An input rfd is known to panic on, such as a parent window of another system, raises `ArgumentError` with rfd's message from the terminal method, before rfd sees it, and on macOS a dialog started on a thread rfd cannot show it from raises `ThreadError` ("Exceptions"). |
   # | `Send` and `Sync`, whether a value may move to, or be shared with, another thread | A file dialog, a FileHandle, and a frozen Future may be shared between Ractors, and a message dialog, which rfd makes `Send` and not `Sync`, stays with the Ractor that made it ("Threads and Ractors"). |
-  # | raw-window-handle's AppKit pointer | AppKitWindowHandle holds a window number instead, since no Ruby value can keep a pointer valid. |
+  # | raw-window-handle's AppKit pointer | Ferro::RawWindowHandle::AppKitWindowHandle holds a window number instead, since no Ruby value can keep a pointer valid. |
   # | Cargo features, options Cargo applies when it compiles a crate | Flags at install ("Build options"). |
   #
   # ### Examples
@@ -572,18 +570,7 @@ module Ferro
     #     # raises RuntimeError: this app needs GTK3's dialogs
     FEATURES: Array[String]
 
-    type window_handle = BasicObject
-    type display_handle = BasicObject
-
-    type native_window = [:Win32, Integer, Integer?] | [:Xlib, Integer, Integer] | [:Xcb, Integer, Integer?]
-                       | [:Wayland, Integer] | [:AppKit, Integer] | [:UiKit, Integer, Integer?] | [:Orbital, Integer]
-                       | [:OhosNdk, Integer] | [:Drm, Integer] | [:Gbm, Integer] | [:WinRt, Integer] | [:Web, Integer]
-                       | [:WebCanvas, Integer] | [:WebOffscreenCanvas, Integer] | [:AndroidNdk, Integer]
-                       | [:Haiku, Integer, Integer?]
-    type native_display = [:Windows] | [:Xlib, Integer?, Integer] | [:Xcb, Integer?, Integer] | [:Wayland, Integer]
-                        | [:AppKit] | [:UiKit] | [:Orbital] | [:Ohos] | [:Drm, Integer] | [:Gbm, Integer] | [:Web]
-                        | [:Android] | [:Haiku]
-    type native_parent = [native_window?, native_display?]
+    type native_parent = [Ferro::RawWindowHandle::WindowHandle?, Ferro::RawWindowHandle::DisplayHandle?]
     type native_filter = [String, Array[String]]
     type native_file_settings = [Array[native_filter], String?, String?, String?, native_parent?, bool?, bool?, String?]
     type native_message_settings = [Symbol, String?, String?, Array[Symbol | String], native_parent?]
@@ -612,24 +599,19 @@ module Ferro
     # method.
     private def self.filter: (Object name, Object extensions) -> native_filter
 
-    # `handle`'s class, asked through Kernel so a BasicObject answers too.
-    private def self.class_of: (BasicObject handle) -> Class
-    # The raw-window-handle struct `handle` mirrors, or `nil`.
-    private def self.handle_kind: (BasicObject handle) -> String?
-    # The tagged Array the native layer takes for a window handle.
-    private def self.native_window: (BasicObject handle) -> native_window
-    # The tagged Array the native layer takes for a display handle.
-    private def self.native_display: (BasicObject handle) -> native_display
-    # The `[window, display]` pair the native layer takes for a
-    # parent: each a tagged Array, or `nil` where the parent answered `nil`. A
-    # parent that lacks `window_handle` or `display_handle` raises
-    # `NoMethodError`, and one that returns anything but a handle or `nil`
-    # raises `TypeError`, as Rust's trait bound would refuse it at compile
-    # time. A handle is read by its kind and raw-window-handle's field names,
-    # so one missing a field of its kind raises `NoMethodError`, and a zero
-    # where raw-window-handle holds a `NonZero` integer raises `RangeError`.
-    # A kind rfd panics on here is refused by the terminal method, not here.
+    # The handles a parent answers, each a new one of
+    # ferro-raw_window_handle's, or `nil`. A parent that lacks
+    # `window_handle` or `display_handle` raises `NoMethodError`, and one that
+    # returns anything but a handle or `nil` raises `TypeError`, as Rust's
+    # trait bound would refuse it at compile time. A handle missing a field of
+    # its kind raises `NoMethodError`, and a zero where raw-window-handle
+    # holds a `NonZero` integer raises `RangeError`. A kind rfd panics on here
+    # is refused by the terminal method, not here.
     private def self.parent_pair: (_Parent parent) -> native_parent
+    # What the block answers, or `nil` where it raises
+    # ferro-raw_window_handle's `HandleError`, which is how a parent answers
+    # the crate's `Err`.
+    private def self.handle_read: [T] () { () -> T } -> T?
   end
 
   #--

@@ -250,8 +250,7 @@ borrow only after it
 
 A handle's class is known by the name of the crate's struct, so a project,
 such as Tokra, can pass a handle of a class of its own without depending on a
-Ferro gem. ferro-rfd has handle classes of its own too, with the crate's
-names, and takes ferro-raw_window_handle's by theirs.
+Ferro gem.
 
 ## Layout
 

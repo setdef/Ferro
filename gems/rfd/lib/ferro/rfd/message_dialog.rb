@@ -7,7 +7,6 @@
 
 require "ferro/rfd/ferro_rfd"
 require_relative "internal/builder"
-require_relative "handles"
 require_relative "message_level"
 require_relative "message_buttons"
 require_relative "message_dialog_result"

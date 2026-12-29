@@ -318,7 +318,7 @@ module Ferro
       #
       #     Parent = Data.define(:window_handle, :display_handle)
       #
-      #     window = Parent.new(Ferro::Rfd::XlibWindowHandle.new(0x3a00007), nil)
+      #     window = Parent.new(Ferro::RawWindowHandle::XlibWindowHandle.new(0x3a00007), nil)
       #     Ferro::Rfd::FileDialog.new.set_parent(window).debug
       #     # => "FileDialog { ..., parent: Some(Xlib(XlibWindowHandle { window: 60817415, visual_id: 0 })), parent_display: None, ... }"
       #
