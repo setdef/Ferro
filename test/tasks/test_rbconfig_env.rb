@@ -12,7 +12,9 @@ require_relative "../../tasks/ferro_gems"
 # lost CPPFLAGS and with it -DSIZEOF_RB_LEN_T=8
 # (docs/contributors/design/repository.md, "Builds"). Each test writes the
 # gem's real Makefile with its real extconf.rb, on every system, with
-# Gem.win_platform? answering as on the system the test is about.
+# Gem.win_platform? answering as on the system the test is about, and on
+# Windows with RbConfig's host_os as there too, since a gem that only
+# Windows's Ferro gems use builds nothing for another host_os.
 class TestRbconfigEnv < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
@@ -21,7 +23,8 @@ class TestRbconfigEnv < Minitest::Test
   private def exported(gem, windows:)
     extconf = Dir.glob(File.join(ROOT, "gems", gem, "ext", "*", "extconf.rb")).fetch(0)
     Dir.mktmpdir("ferro-rbconfig-env") do |dir|
-      script = "def Gem.win_platform? = #{windows}; load ARGV.fetch(0)"
+      host = %(RbConfig::CONFIG["host_os"] = "mingw32"; ) if windows
+      script = "def Gem.win_platform? = #{windows}; #{host}load ARGV.fetch(0)"
       output, status = Open3.capture2e(RbConfig.ruby, "-e", script, extconf, chdir: dir)
       assert status.success?, output
       File.read(File.join(dir, "Makefile")).scan(/^export (RBCONFIG_\S+) :=/).flatten

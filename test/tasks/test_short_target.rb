@@ -15,7 +15,9 @@ require_relative "../../tasks/ferro_gems"
 # short folder of the temporary folder instead
 # (docs/contributors/design/repository.md, "Builds"). Each test writes the
 # gem's real Makefile with its real extconf.rb, on every system, with
-# Gem.win_platform? answering as on the system the test is about.
+# Gem.win_platform? answering as on the system the test is about, and on
+# Windows with RbConfig's host_os as there too, since a gem that only
+# Windows's Ferro gems use builds nothing for another host_os.
 class TestShortTarget < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
@@ -31,7 +33,8 @@ class TestShortTarget < Minitest::Test
       FileUtils.mkdir_p(work)
       temporary = temporary.empty? ? tmp : File.join(tmp, temporary)
       FileUtils.mkdir_p(temporary)
-      script = "def Gem.win_platform? = #{windows}; load ARGV.fetch(0)"
+      host = %(RbConfig::CONFIG["host_os"] = "mingw32"; ) if windows
+      script = "def Gem.win_platform? = #{windows}; #{host}load ARGV.fetch(0)"
       output, status = Open3.capture2e({ "RB_SYS_CARGO_TARGET_DIR" => nil, "TMPDIR" => temporary, "TMP" => temporary, "TEMP" => temporary }.merge(env),
         RbConfig.ruby, "-e", script, extconf, chdir: work)
       assert status.success?, output

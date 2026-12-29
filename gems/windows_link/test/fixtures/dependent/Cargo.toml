@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# builds it as such a gem would build its own, and loads it from a folder
+# without windows-link's shared library, so where the gem builds it gets the
+# library only if ferro-windows_link has put it in the process. It is a
+# workspace of its own, as another gem's is
+# (gems/windows_link/docs/contributors/design.md, "A gem that uses
+# ferro-windows_link").
+
+[package]
+name = "dependent"
+version = "0.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# rb-sys by name, with no feature its library lacks, and its dylib crate, so
+# that rustc takes it from its shared library.
+[dependencies]
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
+rb-sys = "=0.9.130"
+
+# windows-link by name, as a gem whose Rust uses it does, and the dylib crate
+# it needs, on Windows alone, as the crates that use windows-link depend on
+# it. Cargo reads each dylib crate's manifest on every system, to resolve
+# the lockfile, and compiles neither of these anywhere else.
+[target.'cfg(windows)'.dependencies]
+windows-link = "=0.2.1"
+ferro_windows_link_dylib = { path = "../../../ext/ferro_windows_link_dylib" }
+
+[workspace]
+
+# ferro-rb_sys's profile, which Cargo hashes into the names of rb-sys's and
+# windows-link's symbols.
+[profile.release]
+debug = false
+strip = false

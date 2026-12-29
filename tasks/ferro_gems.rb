@@ -959,6 +959,38 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "windows_link",
+    name: "ferro-windows_link",
+    record_number: 100,
+    display: false,
+    built_on: %w[windows],
+    crate: "ext/ferro_windows_link",
+    extension: "lib/ferro/windows_link/ferro_windows_link",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::WindowsLink",
+    platform_sigs: { "windows" => "sig/ferro/windows_link/native_windows.rbs" },
+    platform_probe: %(print RbConfig::CONFIG["host_os"].match?(/mingw|mswin/) ? "windows" : "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_windows_link_dylib" => "ext/ferro_windows_link_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/windows_link"
+      # The gem has an extension on Windows alone, which carries windows-link's
+      # shared library beside it
+      # (gems/windows_link/test/test_windows_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.so\\z/)
+      if RbConfig::CONFIG["host_os"].match?(/mingw|mswin/)
+        extension = native.find { |path| File.basename(path).start_with?("ferro_windows_link.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name == "ferro_windows_link_dylib.dll" }
+        abort "no shared library of windows-link beside \#{extension}" unless dylib
+        puts "ferro-windows_link \#{Ferro::WindowsLink::VERSION} loads, with windows-link's \#{dylib} beside it"
+      else
+        abort "loaded an extension where no Ferro gem uses windows-link: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-windows_link \#{Ferro::WindowsLink::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,

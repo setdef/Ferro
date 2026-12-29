@@ -297,6 +297,10 @@ install the gem, what it runs on, and how to use it.
   futures, which Ferro gems use on Linux and macOS: it carries futures-core as
   a shared library, which Ferro gems build against. You can't use it from
   Ruby yet.
+- [ferro-windows_link](gems/windows_link/README.rdoc) binds
+  [windows-link](https://docs.rs/windows-link/0.2.1), Rust's `link!` macro, which
+  Ferro gems use on Windows: it carries it as a shared library, which Ferro gems
+  build against. Its one item is a macro, so there is nothing to call from Ruby.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries
