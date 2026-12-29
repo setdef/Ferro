@@ -29,7 +29,7 @@ module Ferro
       def self.receiver_is_empty: () -> bool
       def self.receiver_is_full: () -> bool
       def self.receiver_capacity: () -> Integer?
-      def self.set_event_handler: (bool forward) -> nil
+      def self.set_event_handler: (bool forward) -> bool
       def self.handler_recv: () -> native_result[native_event]
       def self.handler_close: () -> nil
       def self.code_debug: (String name) -> String

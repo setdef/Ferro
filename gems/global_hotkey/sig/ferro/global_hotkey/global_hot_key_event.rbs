@@ -83,8 +83,7 @@ module Ferro
       #     Ferro::GlobalHotkey::GlobalHotKeyEvent.new(id: 7, state: Ferro::GlobalHotkey::HotKeyState::Released).state.debug # => "Released"
       attr_reader state: HotKeyState
 
-      self.@handler_chosen: bool
-      self.@handler_thread: Thread
+      self.@handler_thread: Thread?
 
       # Answers a new GlobalHotKeyEvent, a frozen value with `id` and
       # `state`, given in that order or by keyword. The system makes the
@@ -193,7 +192,8 @@ module Ferro
       #
       # The crate keeps the choice in a value it sets once for the life of
       # the process. The first call sets the handler, or no handler, and later
-      # calls change nothing and raise nothing. Once the crate has sent any
+      # calls change nothing and raise nothing, whichever Ferro gem makes them.
+      # Once the crate has sent any
       # event, it sets "no handler" itself, so a first call after that changes
       # nothing either, and the events keep going to the receiver. So call this
       # before you register any hotkey, and once. A call on a subclass of

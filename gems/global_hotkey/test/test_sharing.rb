@@ -53,4 +53,18 @@ class TestSharing < Minitest::Test
     refute first, "global-hotkey kept a second handler"
     assert_equal 0, second
   end
+
+  # The thread that calls Ruby's handler starts only for a handler
+  # global-hotkey kept, so none waits for events that never come.
+  def test_global_hotkey_ignores_rubys_handler_once_the_extension_set_one
+    kept, thread = with_dependent(<<~RUBY)
+      kept = FerroGlobalHotkeyDependent.handle
+      event = Ferro::GlobalHotkey::GlobalHotKeyEvent
+      event.set_event_handler { |_| }
+      [kept, event.instance_variable_get(:@handler_thread).inspect]
+    RUBY
+
+    assert kept, "global-hotkey ignored the first handler"
+    assert_equal "nil", thread
+  end
 end

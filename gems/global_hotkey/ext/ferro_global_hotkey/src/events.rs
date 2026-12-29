@@ -11,7 +11,7 @@
 //! which a Ruby thread drains.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use std::time::Instant;
 
 use crossbeam_channel::{unbounded, Receiver, RecvError, RecvTimeoutError, Sender, TryRecvError};
@@ -164,14 +164,22 @@ pub fn receiver_capacity(ruby: &Ruby) -> Result<Option<usize>, Error> {
 /// `GlobalHotKeyEvent::set_event_handler` (`src/lib.rs:112-124`): with
 /// `forward`, a handler that sends each event to `HANDLER` while a Ruby
 /// thread reads it; without, `None`.
-pub fn set_event_handler(ruby: &Ruby, forward: bool) -> Result<(), Error> {
+///
+/// Answers whether global-hotkey kept a handler. It keeps the first choice
+/// of the process, whichever gem's extension made it, and drops a later
+/// handler without a word, and with it the handler's share of `kept`.
+pub fn set_event_handler(ruby: &Ruby, forward: bool) -> Result<bool, Error> {
     shielded(ruby, || {
-        if forward {
-            GlobalHotKeyEvent::set_event_handler(Some(forward_event));
-        } else {
-            GlobalHotKeyEvent::set_event_handler(None::<fn(GlobalHotKeyEvent)>);
-        }
-        Ok(())
+        let kept = Arc::new(());
+        let handler = forward.then(|| {
+            let held = Arc::clone(&kept);
+            move |found| {
+                let _ = &held;
+                forward_event(found);
+            }
+        });
+        GlobalHotKeyEvent::set_event_handler(handler);
+        Ok(Arc::strong_count(&kept) > 1)
     })
 }
 

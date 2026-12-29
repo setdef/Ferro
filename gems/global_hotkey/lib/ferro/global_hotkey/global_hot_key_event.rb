@@ -83,11 +83,14 @@ module Ferro
           handler ||= block
           raise TypeError, "wrong argument type #{handler.class} (expected a callable)" unless handler.nil? || handler.respond_to?(:call)
 
-          unless defined?(@handler_chosen)
-            @handler_chosen = true
-            @handler_thread = start_handler(handler) if handler
-          end
-          Native.set_event_handler(!handler.nil?)
+          # Only the main Ractor may write this, so another is refused before
+          # it fixes global-hotkey's choice of handler.
+          @handler_thread ||= nil
+          # global-hotkey keeps the process's first choice, which another
+          # gem's extension may have made, so a thread starts only for a
+          # handler it kept.
+          kept = Native.set_event_handler(!handler.nil?)
+          @handler_thread = start_handler(handler) if handler && kept
           nil
         end
 

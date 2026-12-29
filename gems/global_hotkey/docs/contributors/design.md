@@ -57,7 +57,12 @@ ferro-percent_encoding's does
 global-hotkey keeps its event channel and its handler in statics
 (`src/lib.rs:87-89`), and a process holds one copy of the library, so
 every gem's extension reads the one channel and meets the one handler, as
-every part of a Rust program does.
+every part of a Rust program does. The crate drops a handler it ignores
+and says nothing, so the gem's native handler holds a count that falls when
+the crate drops it, and Ruby starts the thread that calls a Ruby handler
+only for one the crate kept. A flag in Ruby, set by the first call, would
+miss a handler that another gem's extension set, and the "no handler" that
+the crate's first event sets.
 
 ## Where the library is found
 
