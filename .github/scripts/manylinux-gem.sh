@@ -67,7 +67,7 @@ if [ "${1:-}" = --inside ]; then
     tar -xOf "$package" data.tar.gz | tar -xzf - -C "$work"
     newest=$(find "$work" -name '*.so' -exec objdump -T {} + | grep -o 'GLIBC_[0-9][0-9.]*' | sort -uV | tail -n 1)
     rm -rf "$work"
-    echo "$package needs $newest"
+    echo "$package needs ${newest:-no glibc, since it holds no extension}"
     if [ "$(printf '%s\n%s\n' "$floor" "$newest" | sort -V | tail -n 1)" != "$floor" ]; then
       echo "$package needs $newest, newer than $floor" >&2
       exit 1

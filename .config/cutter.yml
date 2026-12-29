@@ -5,6 +5,8 @@
 packages:
 - prefix: ferro-arboard/
   changelog: gems/arboard/CHANGELOG.md
+- prefix: ferro-objc2/
+  changelog: gems/objc2/CHANGELOG.md
 - prefix: ferro-bytes/
   changelog: gems/bytes/CHANGELOG.md
 - prefix: ferro-dirs/

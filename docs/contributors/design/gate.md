@@ -777,6 +777,14 @@ logs' timestamps:
 - **Each other gem** took 4 to 189 s after its compile on Linux, and on
   Windows its tests took 3 to 136 s.
 
+A gem whose crate this system's Ferro gems don't use, as ferro-objc2's is on
+Linux and Windows
+([`repository.md`](repository.md), "A crate that only some systems use"),
+counts as any other gem that only holds a library. Only its compile is
+missing there, 2 s of a library's time on Linux and 6 s of about a minute on
+Windows by the list above, and its tests still build a fixture. A figure of
+its own would save a part less than a run's times vary by.
+
 The figure for the other gems, and for what a part does once, are large
 enough that the sum reaches the minutes of every part on both Rubies. The
 parts of the run that took longest have the least to spare, so a run
@@ -939,7 +947,8 @@ then builds the arm64-darwin precompiled gems:
 Code shows something only on macOS where it takes a path there that it
 takes nowhere else. Eight bound crates, and `std`, have code under a
 macOS cfg: arboard, dirs, global-hotkey, libc, notify-rust, rfd, tao,
-and time. Each gem that holds or uses a shared library gives it a macOS
+and time. A ninth, objc2, is built on macOS alone
+([`repository.md`](repository.md), "A crate that only some systems use"). Each gem that holds or uses a shared library gives it a macOS
 install name or search path in a build script, and the tests of each gem
 that holds one build a dependent against it. And every extension meets the system's linker and
 loader. RuboCop, Steep, RBS validation, RDoc, the document checks, REUSE,
@@ -1026,6 +1035,10 @@ that only holds a library and any other gem took, in minutes on average:
 The aarch64-mingw-ucrt figures are those of the slower run, and
 arm64-darwin's are from the first alone, since the second's macOS job
 never got a runner.
+
+A gem with no extension on a platform counts there as a library all the
+same. Its build there only packs, installs, and loads it, so the platform has
+more room than the test says.
 
 `test/tasks/test_ci_gate_parts.rb` holds those figures, with a few
 minutes of each job's setup, and fails when the listed gems, at 1.7

@@ -158,6 +158,12 @@ install the gem, what it runs on, and how to use it.
   characters of bytes that may be invalid UTF-8: it carries utf8_iter as
   one shared library, which Ferro gems can use. You can't decode anything
   from Ruby with it yet.
+- [ferro-objc2](gems/objc2/README.rdoc) binds
+  [objc2](https://docs.rs/objc2), Rust's interface to the Objective-C
+  runtime, which Ferro gems use on macOS: it carries objc2 as a shared
+  library, which Ferro gems can use, and on Linux and Windows it installs
+  with nothing to compile. You can't send a message to an Objective-C object
+  from Ruby with it yet.
 - [ferro-libc](gems/libc/README.rdoc) binds
   [libc](https://docs.rs/libc), Rust's declarations of each system's C
   library: it carries libc as a shared library, which Ferro gems build

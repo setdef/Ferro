@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# builds it as such a gem would build its own, and loads it from a folder
+# without objc2's shared library, so on macOS it loads only where ferro-objc2
+# has put the library in the process. It is a workspace of its own, as
+# another gem's is (gems/objc2/docs/contributors/design.md, "A gem that uses
+# ferro-objc2").
+
+[package]
+name = "dependent"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# rb-sys by name, with no feature its library lacks, and its dylib crate, so
+# that rustc takes it from its shared library.
+[dependencies]
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
+rb-sys = "=0.9.130"
+
+# objc2 by name, as a gem whose Rust uses it does, and its dylib crate, on
+# macOS alone, as the crates that use objc2 depend on it. Cargo reads the
+# dylib crate's manifest on every system, to resolve the lockfile, and
+# compiles neither crate anywhere else.
+[target.'cfg(target_os = "macos")'.dependencies]
+ferro_objc2_dylib = { path = "../../../ext/ferro_objc2_dylib" }
+objc2 = "=0.6.5"
+
+[workspace]
+
+# ferro-rb_sys's profile, which Cargo hashes into the names of rb-sys's and
+# objc2's symbols.
+[profile.release]
+debug = false
+strip = false

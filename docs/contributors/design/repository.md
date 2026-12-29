@@ -153,6 +153,75 @@ which can name its types, and the packaging check builds the two together
 only for these two reasons: where two crates merely work together, each
 gem takes the other's value as a plain Ruby value.
 
+### A crate that only some systems use
+
+objc2 reaches Objective-C's runtime, and only the programs of macOS's Ferro
+gems contain it. ferro-objc2 has to install and load on Linux and Windows
+all the same: RubyGems and Bundler install a gem's dependencies whatever the
+system, and a gemspec's list of them is fixed when the gem is built. So on a
+system whose Ferro gems don't use its crate, such a gem installs with
+nothing to compile, and requiring it defines the gem's module and loads no
+extension. A gem that uses the crate then doesn't need a condition in its gemspec
+or its Ruby. ferro-objc2 is the first such gem.
+
+- **`extconf.rb` ends before it loads or checks anything** where the host
+  isn't one the crate is for, without writing a Makefile. RubyGems skips make
+  for an extension with no Makefile (`Gem::Ext::Builder::NoMakefileError`,
+  which RubyGems 4.0.20 and 4.1.4 both rescue), so the install doesn't
+  need Rust, libclang, make, or another gem's code.
+- **The gem's Ruby requires nothing there,** not even the gems whose
+  libraries the extension runs on. A gem that uses those libraries requires
+  them itself ("A gem that depends on another gem").
+- **The gem's library crate is in every package,** though only some systems
+  compile it. A dependent's extension crate depends on it under
+  `[target.'cfg(…)'.dependencies]`, with the `cfg` under which its own
+  crate depends on the bound crate, and its Rust names it under the same
+  `cfg`. Cargo reads the manifest of every path dependency to resolve a
+  lockfile, whatever the target, so without the folder the dependent's
+  build would stop on each other system. The dependent's `extconf.rb` copies
+  the crate in on every system, as it copies any other. Each such gem's
+  `test/fixtures/dependent` has such a manifest, and its tests build it on
+  every system.
+- **The gem has a precompiled gem for every platform,** and those for the
+  other systems hold the source gem's files alone. A gem's precompiled gem
+  installs only beside those of the gems it needs ("Precompiled gems").
+
+`FerroGem#built_on` lists the systems, and the tasks that compile, lint
+compiled code, or look for an extension read it. A gem's other checks run
+everywhere, its tests among them: what `extconf.rb` and the gem's Ruby do on
+another system follows from `RbConfig`'s `host_os`, so a test gives them
+one, and any system shows it.
+
+The gem still requires ferro-std and the others its extension needs, on
+every system, since the gemspec can't tell them apart. An install from
+source of the gem by itself on Linux compiles those four. A gem that uses
+the crate needs them there anyway.
+
+Other ways lost:
+
+- **An empty library on the other systems,** from a library crate whose code
+  and dependency are under a `cfg`. A dependent's manifest would need no
+  `cfg`, but the install would need Rust to compile nothing, and each
+  dependent would carry one more library to compile and link.
+- **`spec.extensions` chosen as the gemspec loads.** It works for a git
+  source, whose gemspec Bundler loads on the machine that installs. A
+  packaged gem has the list of the machine that built it, and CI builds
+  every source gem on Linux.
+- **Two source gems for a release,** one for every platform with no
+  extension and one for `universal-darwin` that has it. Each release would
+  have a second source gem to build, check, and publish, and a git source
+  would still need one gemspec for both.
+- **A Makefile whose targets do nothing.** It works, but the install then
+  needs `make`, which a Windows machine without RubyInstaller's DevKit
+  doesn't have.
+- **A class in ferro-std for the check of the system,** as
+  `FerroStdToolchain` is for rustc's. `extconf.rb` would have to find
+  ferro-std before it could tell that it needs nothing, to share one
+  comparison.
+- **A condition in each dependent,** such as a `require` under a check of
+  the system. The gem would still have to install everywhere, and each
+  dependent would repeat the list of systems that this gem already has.
+
 ### Window handles between gems
 
 A window handle reaches a gem that takes one, such as ferro-rfd
@@ -194,7 +263,7 @@ that depends on another gem"). Each gem whose `needs.yml` lists ferro-std
 builds with ferro-std's `FerroStdToolchain` in its `extconf.rb`, and adds
 its extension's folder to Windows' DLL search in its Ruby with ferro-std's
 `DllFolders`, unless its crate compiles to no code, so that no DLL imports
-its library
+its library, or doesn't build on Windows
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "A gem that uses ferro-std"). Each whose `needs.yml` lists gems besides
 ferro-std also finds them with ferro-std's `FerroStdNeeds`, and copies the
@@ -276,7 +345,8 @@ with only magnus fixed, a gem passes Ruby 32-bit lengths where it reads
 from ferro-magnus, and carries the Makefile's half. ferro-rb_sys and
 ferro-bytes call Ruby's C API through rb-sys alone, so they carry only the
 Makefile's half, which rb-sys's bindings need in every gem. ferro-std
-builds neither crate, and needs neither half. Both go when magnus and
+builds neither crate, and needs neither half, and a gem that doesn't build
+on Windows, as ferro-objc2 doesn't, leaves out the Makefile's half. Both go when magnus and
 rb-sys release the fix.
 
 ### Long paths on Windows
@@ -284,7 +354,8 @@ rb-sys release the fix.
 Each gem's `extconf.rb` moves the build to a short folder when its
 target folder is long, as its comment explains, because rb-sys's MinGW
 archiver fails on long paths, and Windows doesn't start Cargo's build
-script from one. Each gem holds a copy of the change ("Builds").
+script from one. Each gem that builds on Windows holds a copy of the change
+("Builds").
 
 ### Precompiled gems
 
