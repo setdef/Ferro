@@ -100,10 +100,17 @@ binding decides
 tao locks the dpi that ferro-dpi binds, and `test/test_gem.rb` fails when
 the two differ.
 
-The extension still links its own copy of dpi, inside tao, since it links
-every crate its program uses (#564), and none of dpi's values cross it: a
-`MouseScrollDelta::PixelDelta`'s position is built in Ruby from two
-Floats.
+tao, inside the extension, uses dpi from ferro-dpi's library. None of
+dpi's values cross the extension: a `MouseScrollDelta::PixelDelta`'s
+position is built in Ruby from two Floats.
+
+## The rwh_06 module
+
+tao re-exports raw-window-handle 0.6 as `tao::rwh_06` (`src/lib.rs:155-156`),
+so `Ferro::Tao::Rwh06` is a constant that names ferro-raw_window_handle's
+module, as `Ferro::Tao::Dpi` names ferro-dpi's. The name is tao's in Ruby's
+case, as `FormUrlencoded` is form_urlencoded's. ferro-tao binds no window
+yet, so no handle crosses its extension.
 
 ## The keyboard
 
@@ -200,9 +207,26 @@ nothing happened.
 `ext/ferro_tao` is the extension Ruby loads, and `ext/ferro_tao_core` the
 Rust it links that calls nothing in Ruby: catching panics, the table of
 thread-bound values, and the texts and numbers that cross to Ruby.
-`extconf.rb` copies into `ext/` the library crates of the gems `needs.yml`
-lists, and into `vendor/magnus_magnus` the patched magnus, and the gem
-carries none of their libraries. The split is for the tests. An extension on magnus's shared library can't build
+tao and the crates that only tao uses, such as GTK's on Linux and
+core-graphics on macOS, are compiled into the extension. Every other crate
+of tao's program comes from the shared library of its gem: the extension
+depends on the library crates and refers to each, so that rustc links
+against the library instead of building a copy. `extconf.rb` copies into
+`ext/` the library crates of the gems `needs.yml` lists, and into
+`vendor/magnus_magnus` the patched magnus, and the gem carries none of
+their libraries. `needs.yml` lists the gems for every system, since a
+gemspec has one list of dependencies, and on a system that doesn't use a
+crate its gem loads nothing
+([`repository.md`](../../../../docs/contributors/design/repository.md),
+"A crate that only some systems use"). The `Cargo.toml` of the extension
+gives each library the systems whose tao uses its crate, and `build.rs`
+says why Linux links with LLD.
+
+smallvec is the crate whose features tao's program changes: glib asks for
+`const_new` and `union`, which ferro-smallvec's library builds, so tao uses
+that library as ferro-idna does (#504).
+
+The split is for the tests. An extension on magnus's shared library can't build
 a Rust test binary (#554), so every Rust test is in `ferro_tao_core`, which
 links tao and no Ruby and so drives tao's real panics. Test hooks,
 the other way to keep the tests, lost as they did for ferro-idna.

@@ -2957,7 +2957,7 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Tao",
     platform_sigs: {},
     platform_probe: %(require "ferro/tao"; print Ferro::Tao.const_get(:Native)::PLATFORM),
-    needs: %w[std rb_sys bytes magnus dpi],
+    needs: %w[std rb_sys bytes magnus percent_encoding form_urlencoded stable_deref_trait writeable zerofrom libc smallvec bitflags cfg_if log once_cell crossbeam_utils crossbeam_channel pin_project_lite futures_core windows_link windows_core futures_io parking windows_version windows parking_lot litemap yoke utf8_iter icu_properties_data zerovec zerotrie tinystr potential_utf memchr icu_locale_core icu_collections icu_provider icu_properties objc2 block2 dispatch2 objc2_core_foundation objc2_foundation objc2_core_graphics objc2_uniform_type_identifiers objc2_app_kit core_foundation_sys raw_window_handle dpi idna url],
     smoke: <<~RUBY),
       require "ferro/tao"
       # The extension loads and names the platform tao was compiled for.

@@ -100,15 +100,16 @@ anything: every Ferro gem is built with that one release, since a Rust
 library built by one release of rustc can't be used by code another release
 built.
 
-ferro-tao runs on five other Ferro gems, and requires each at one exact
-version. {ferro-dpi}[https://github.com/setdef/Ferro/tree/trunk/gems/dpi]
-holds the positions and sizes of tao's +dpi+ module, and the other four
-carry what it runs on:
-{ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std],
-{ferro-rb_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/rb_sys],
-{ferro-bytes}[https://github.com/setdef/Ferro/tree/trunk/gems/bytes], and
-{ferro-magnus}[https://github.com/setdef/Ferro/tree/trunk/gems/magnus].
-<tt>require "ferro/tao"</tt> loads them first.
+ferro-tao runs on fifty-two other Ferro gems, and requires each at one
+exact version. Each binds a Rust crate that tao, or ferro-tao, shares
+with other gems, so that a process holds one copy of it. You reach two of
+them through ferro-tao's own names:
+{ferro-dpi}[https://github.com/setdef/Ferro/tree/trunk/gems/dpi] holds
+the positions and sizes of tao's +dpi+ module, and
+{ferro-raw_window_handle}[https://github.com/setdef/Ferro/tree/trunk/gems/raw_window_handle]
+the window handles of its +rwh_06+ module, which is Ferro::Tao::Rwh06.
+"Installation" lists all of them, and <tt>require "ferro/tao"</tt> loads
+them first.
 
 On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
 code in parallel with objects that are not shared, can hang in a garbage
@@ -151,13 +152,60 @@ SPDX-License-Identifier: MIT-0
 ++
 
   git "https://github.com/setdef/Ferro", tag: "ferro-tao/v0.1.0",
-    glob: "gems/{bytes,dpi,magnus,rb_sys,std,tao}/*.gemspec", submodules: true do
+    glob: "gems/{bitflags,block2,bytes,cfg_if,core_foundation_sys,crossbeam_channel,crossbeam_utils,dispatch2,dpi,form_urlencoded,futures_core,futures_io,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,libc,litemap,log,magnus,memchr,objc2,objc2_app_kit,objc2_core_foundation,objc2_core_graphics,objc2_foundation,objc2_uniform_type_identifiers,once_cell,parking,parking_lot,percent_encoding,pin_project_lite,potential_utf,raw_window_handle,rb_sys,smallvec,stable_deref_trait,std,tao,tinystr,url,utf8_iter,windows,windows_core,windows_link,windows_version,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
+    gem "ferro-bitflags"
+    gem "ferro-block2"
     gem "ferro-bytes"
+    gem "ferro-cfg_if"
+    gem "ferro-core_foundation_sys"
+    gem "ferro-crossbeam_channel"
+    gem "ferro-crossbeam_utils"
+    gem "ferro-dispatch2"
     gem "ferro-dpi"
+    gem "ferro-form_urlencoded"
+    gem "ferro-futures_core"
+    gem "ferro-futures_io"
+    gem "ferro-icu_collections"
+    gem "ferro-icu_locale_core"
+    gem "ferro-icu_properties"
+    gem "ferro-icu_properties_data"
+    gem "ferro-icu_provider"
+    gem "ferro-idna"
+    gem "ferro-libc"
+    gem "ferro-litemap"
+    gem "ferro-log"
     gem "ferro-magnus"
+    gem "ferro-memchr"
+    gem "ferro-objc2"
+    gem "ferro-objc2_app_kit"
+    gem "ferro-objc2_core_foundation"
+    gem "ferro-objc2_core_graphics"
+    gem "ferro-objc2_foundation"
+    gem "ferro-objc2_uniform_type_identifiers"
+    gem "ferro-once_cell"
+    gem "ferro-parking"
+    gem "ferro-parking_lot"
+    gem "ferro-percent_encoding"
+    gem "ferro-pin_project_lite"
+    gem "ferro-potential_utf"
+    gem "ferro-raw_window_handle"
     gem "ferro-rb_sys"
+    gem "ferro-smallvec"
+    gem "ferro-stable_deref_trait"
     gem "ferro-std"
     gem "ferro-tao"
+    gem "ferro-tinystr"
+    gem "ferro-url"
+    gem "ferro-utf8_iter"
+    gem "ferro-windows"
+    gem "ferro-windows_core"
+    gem "ferro-windows_link"
+    gem "ferro-windows_version"
+    gem "ferro-writeable"
+    gem "ferro-yoke"
+    gem "ferro-zerofrom"
+    gem "ferro-zerotrie"
+    gem "ferro-zerovec"
   end
 
 --
@@ -193,11 +241,13 @@ the repository, with a change for Ruby 4.1 applied. Without it,
 
 Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
 also has the gem file, and a <tt>SHA256SUMS</tt> file that lists its
-SHA-256. To install from files, download ferro-tao's, and those of the
-five gems it requires, each of the version ferro-tao requires from that
-gem's release, into one folder, and check that each file's SHA-256 matches
-its line in its release's <tt>SHA256SUMS</tt>. On Linux and macOS, this
-prints a file's SHA-256:
+SHA-256. To install from files, download ferro-tao's into a folder of its
+own, and those of the fifty-two gems it requires into the same folder, each
+at the version <tt>gem specification ferro-tao-0.1.0.gem dependencies</tt>
+lists, from that gem's release. Take each gem file that has no platform in
+its name, which compiles from source. Check that each file's SHA-256
+matches its line in its release's <tt>SHA256SUMS</tt>. On Linux and macOS,
+this prints a file's SHA-256:
 
   shasum -a 256 ferro-tao-0.1.0.gem
 

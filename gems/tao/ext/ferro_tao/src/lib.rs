@@ -23,8 +23,55 @@ mod raw;
 
 // rustc takes a crate from its shared library only where the code refers to
 // the library's crate, and would otherwise build it into the extension.
+use ferro_bitflags_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_block2_dylib as _;
+#[cfg(any(target_os = "linux", windows))]
+use ferro_cfg_if_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_core_foundation_sys_dylib as _;
+use ferro_crossbeam_channel_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_dispatch2_dylib as _;
+use ferro_dpi_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_futures_core_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_futures_io_dylib as _;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use ferro_libc_dylib as _;
+use ferro_log_dylib as _;
 use ferro_magnus_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_memchr_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_app_kit_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_core_foundation_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_foundation_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_once_cell_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_parking_dylib as _;
+#[cfg(any(target_os = "linux", windows))]
+use ferro_parking_lot_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_pin_project_lite_dylib as _;
+use ferro_raw_window_handle_dylib as _;
 use ferro_rb_sys_dylib as _;
+use ferro_smallvec_dylib as _;
+use ferro_url_dylib as _;
+#[cfg(windows)]
+use ferro_windows_core_dylib as _;
+#[cfg(windows)]
+use ferro_windows_dylib as _;
+#[cfg(windows)]
+use ferro_windows_link_dylib as _;
+#[cfg(windows)]
+use ferro_windows_version_dylib as _;
 use magnus::{prelude::*, Error, Ruby};
 
 /// The platform this extension was built for, as tao's `cfg` decides it.

@@ -8,4 +8,51 @@ dependencies:
   - name: ferro-rb_sys
   - name: ferro-bytes
   - name: ferro-magnus
+  - name: ferro-percent_encoding
+  - name: ferro-form_urlencoded
+  - name: ferro-stable_deref_trait
+  - name: ferro-writeable
+  - name: ferro-zerofrom
+  - name: ferro-libc
+  - name: ferro-smallvec
+  - name: ferro-bitflags
+  - name: ferro-cfg_if
+  - name: ferro-log
+  - name: ferro-once_cell
+  - name: ferro-crossbeam_utils
+  - name: ferro-crossbeam_channel
+  - name: ferro-pin_project_lite
+  - name: ferro-futures_core
+  - name: ferro-windows_link
+  - name: ferro-windows_core
+  - name: ferro-futures_io
+  - name: ferro-parking
+  - name: ferro-windows_version
+  - name: ferro-windows
+  - name: ferro-parking_lot
+  - name: ferro-litemap
+  - name: ferro-yoke
+  - name: ferro-utf8_iter
+  - name: ferro-icu_properties_data
+  - name: ferro-zerovec
+  - name: ferro-zerotrie
+  - name: ferro-tinystr
+  - name: ferro-potential_utf
+  - name: ferro-memchr
+  - name: ferro-icu_locale_core
+  - name: ferro-icu_collections
+  - name: ferro-icu_provider
+  - name: ferro-icu_properties
+  - name: ferro-objc2
+  - name: ferro-block2
+  - name: ferro-dispatch2
+  - name: ferro-objc2_core_foundation
+  - name: ferro-objc2_foundation
+  - name: ferro-objc2_core_graphics
+  - name: ferro-objc2_uniform_type_identifiers
+  - name: ferro-objc2_app_kit
+  - name: ferro-core_foundation_sys
+  - name: ferro-raw_window_handle
   - name: ferro-dpi
+  - name: ferro-idna
+  - name: ferro-url

@@ -6,11 +6,6 @@
 #++
 
 require "test_helper"
-require "open3"
-# ferro-std's toolchain, as ext/ferro_tao/extconf.rb loads it, for the
-# target the libraries build for.
-require File.join(File.dirname(TaoSuite.lib_of("ferro/std")), "ext", "ferro_std", "toolchain")
-
 # An extension built against another gem's shared library imports its
 # symbols by names that Cargo's hash of the crate's build makes, which takes
 # in the crate's version and features, those of every crate below it, proc
@@ -18,19 +13,25 @@ require File.join(File.dirname(TaoSuite.lib_of("ferro/std")), "ext", "ferro_std"
 # (gems/rb_sys/docs/contributors/design.md, "A gem that uses ferro-rb_sys"),
 # and, for the patched magnus, its path in the workspace
 # (gems/magnus/docs/contributors/design.md, "magnus's path"). So this gem
-# locks and builds the crate of each library it uses as that library's gem
-# does.
+# locks the crate of each library it uses as that library's gem does.
+# The test of tasks/library_builds.rb compares the features.
 class TestLockfile < Minitest::Test
   include TaoSuite
 
-  # The crates whose names hold a hyphen, by their gems' features.
-  HYPHENATED = { "ferro/rb_sys" => "rb-sys" }.freeze
-
   # The crate of each gem whose library the extension uses, by the gem's
-  # feature. ferro-std's std comes with rustc, and no lockfile lists it.
+  # feature: the gem's name, with a hyphen for each underscore where the
+  # gem's lockfile lists that. ferro-std's std comes with rustc, and no
+  # lockfile lists it.
   CRATES = (NEEDED_FEATURES - ["ferro/std"]).to_h do |feature|
-    [feature, HYPHENATED.fetch(feature) { feature.delete_prefix("ferro/") }]
+    lockfile = File.read(File.join(File.dirname(TaoSuite.lib_of(feature)), "Cargo.lock"))
+    name = feature.delete_prefix("ferro/")
+    [feature, lockfile.include?(%(name = "#{name}"\n)) ? name : name.tr("_", "-")]
   end.freeze
+
+  # The crates tao's lockfile lists for which Ferro has a gem that ferro-tao
+  # doesn't require. Only build scripts, macros, or systems Ferro doesn't
+  # build for reach them.
+  NOT_IN_THE_PROGRAM = %w[either proc-macro2 regex serde serde_core thiserror unicode-ident windows-sys winnow].freeze
 
   # A [[package]] block of a lockfile: its name, its version, and its
   # dependencies, each a name, and a version where the lockfile locks two.
@@ -58,33 +59,6 @@ class TestLockfile < Minitest::Test
     found.keys.sort
   end
 
-  # The crate +name+ and each crate below it that +dir+'s workspace builds for
-  # this system, each with the features it builds them with: what Cargo's
-  # tree lists for the newest version the workspace locks, less the paths.
-  def self.features_below(dir, name)
-    version = File.read(File.join(dir, "Cargo.lock")).scan(/^name = "#{name}"\nversion = "([^"]+)"$/).flatten
-      .max_by { |each| Gem::Version.new(each) }
-    target = FerroStdToolchain.of.target
-    command = %W[cargo tree --offline --locked -p #{name}@#{version} -e normal,build --prefix none -f {p}|{f}]
-    command.push("--target", target) if target
-    output, errors, status = Open3.capture3(UNBUNDLED, *command, chdir: dir)
-    raise "cargo tree failed in #{dir}:\n#{errors}" unless status.success?
-
-    output.lines(chomp: true).grep_v(/\A(?:\[|\z)/).map { |line| line.delete_suffix(" (*)").sub(%r{ \((?:/|[A-Z]:)[^)]*\)}, "") }.uniq.sort
-  end
-
-  # Each library's crate that this system's build of the gem has, as its own
-  # gem builds it and as this one does. Asked as the file loads, not inside a
-  # test: Cargo waits for its package cache, which another build may hold
-  # past the test watchdog's limit.
-  FEATURES = CRATES.filter_map do |feature, name|
-    ours = locked_below(File.join(ROOT, "Cargo.lock"), name)
-    next if ours.empty?
-
-    owner = File.dirname(TaoSuite.lib_of(feature))
-    [name, [features_below(owner, name), features_below(ROOT, name)]]
-  end.to_h.freeze
-
   # The lockfile of the gem whose feature is +feature+.
   private def lockfile_of(feature)
     File.join(File.dirname(TaoSuite.lib_of(feature)), "Cargo.lock")
@@ -99,11 +73,14 @@ class TestLockfile < Minitest::Test
     end
   end
 
-  def test_each_librarys_crate_and_those_below_it_build_as_its_gem_builds_them
-    refute_empty FEATURES
-    FEATURES.each do |name, (theirs, ours)|
-      assert_equal theirs, ours, "#{name}'s gem builds it, or a crate below it, otherwise"
-    end
+  # A crate that gets a gem, or that tao comes to use, fails this until the
+  # gem requires it, so that a process holds one copy.
+  def test_every_crate_of_taos_that_has_a_gem_is_one_the_gem_requires
+    gems = Dir.children(File.dirname(ROOT))
+    locked = File.read(File.join(ROOT, "Cargo.lock")).scan(/^name = "([^"]+)"$/).flatten.uniq
+    held = locked.select { |name| name != "tao" && gems.include?(name.tr("-", "_")) }
+
+    assert_empty held - CRATES.values - NOT_IN_THE_PROGRAM
   end
 
   def test_the_gem_takes_the_patched_magnus_from_ferro_magnuss_path

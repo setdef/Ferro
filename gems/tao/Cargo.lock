@@ -326,10 +326,207 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferro_bitflags_dylib"
+version = "0.0.0"
+dependencies = [
+ "bitflags",
+]
+
+[[package]]
+name = "ferro_block2_dylib"
+version = "0.0.0"
+dependencies = [
+ "block2",
+ "ferro_objc2_dylib",
+]
+
+[[package]]
 name = "ferro_bytes_dylib"
 version = "0.0.0"
 dependencies = [
  "bytes",
+]
+
+[[package]]
+name = "ferro_cfg_if_dylib"
+version = "0.0.0"
+dependencies = [
+ "cfg-if",
+]
+
+[[package]]
+name = "ferro_core_foundation_sys_dylib"
+version = "0.0.0"
+dependencies = [
+ "core-foundation-sys",
+]
+
+[[package]]
+name = "ferro_crossbeam_channel_dylib"
+version = "0.0.0"
+dependencies = [
+ "crossbeam-channel",
+ "ferro_crossbeam_utils_dylib",
+]
+
+[[package]]
+name = "ferro_crossbeam_utils_dylib"
+version = "0.0.0"
+dependencies = [
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "ferro_dispatch2_dylib"
+version = "0.0.0"
+dependencies = [
+ "dispatch2",
+ "ferro_bitflags_dylib",
+ "ferro_block2_dylib",
+ "ferro_libc_dylib",
+ "ferro_objc2_dylib",
+]
+
+[[package]]
+name = "ferro_dpi_core"
+version = "0.0.0"
+dependencies = [
+ "dpi",
+]
+
+[[package]]
+name = "ferro_dpi_dylib"
+version = "0.0.0"
+dependencies = [
+ "dpi",
+ "ferro_dpi_core",
+ "ferro_magnus_dylib",
+ "rb-sys",
+]
+
+[[package]]
+name = "ferro_form_urlencoded_core"
+version = "0.0.0"
+dependencies = [
+ "form_urlencoded",
+]
+
+[[package]]
+name = "ferro_form_urlencoded_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_form_urlencoded_core",
+ "ferro_magnus_dylib",
+ "ferro_percent_encoding_dylib",
+ "form_urlencoded",
+ "rb-sys",
+]
+
+[[package]]
+name = "ferro_futures_core_dylib"
+version = "0.0.0"
+dependencies = [
+ "futures-core",
+]
+
+[[package]]
+name = "ferro_futures_io_dylib"
+version = "0.0.0"
+dependencies = [
+ "futures-io",
+]
+
+[[package]]
+name = "ferro_icu_collections_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_potential_utf_dylib",
+ "ferro_utf8_iter_dylib",
+ "ferro_yoke_dylib",
+ "ferro_zerofrom_dylib",
+ "ferro_zerovec_dylib",
+ "icu_collections",
+]
+
+[[package]]
+name = "ferro_icu_locale_core_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_litemap_dylib",
+ "ferro_tinystr_dylib",
+ "ferro_writeable_dylib",
+ "ferro_zerovec_dylib",
+ "icu_locale_core",
+]
+
+[[package]]
+name = "ferro_icu_properties_data_dylib"
+version = "0.0.0"
+dependencies = [
+ "icu_properties_data",
+]
+
+[[package]]
+name = "ferro_icu_properties_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_icu_collections_dylib",
+ "ferro_icu_locale_core_dylib",
+ "ferro_icu_properties_data_dylib",
+ "ferro_icu_provider_dylib",
+ "ferro_zerotrie_dylib",
+ "ferro_zerovec_dylib",
+ "icu_properties",
+]
+
+[[package]]
+name = "ferro_icu_provider_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_icu_locale_core_dylib",
+ "ferro_stable_deref_trait_dylib",
+ "ferro_writeable_dylib",
+ "ferro_yoke_dylib",
+ "ferro_zerofrom_dylib",
+ "ferro_zerotrie_dylib",
+ "ferro_zerovec_dylib",
+ "icu_provider",
+]
+
+[[package]]
+name = "ferro_idna_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_icu_collections_dylib",
+ "ferro_icu_properties_dylib",
+ "ferro_icu_provider_dylib",
+ "ferro_magnus_dylib",
+ "ferro_smallvec_dylib",
+ "ferro_utf8_iter_dylib",
+ "ferro_zerovec_dylib",
+ "idna",
+ "rb-sys",
+]
+
+[[package]]
+name = "ferro_libc_dylib"
+version = "0.0.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "ferro_litemap_dylib"
+version = "0.0.0"
+dependencies = [
+ "litemap",
+]
+
+[[package]]
+name = "ferro_log_dylib"
+version = "0.0.0"
+dependencies = [
+ "log",
 ]
 
 [[package]]
@@ -339,6 +536,162 @@ dependencies = [
  "ferro_bytes_dylib",
  "ferro_rb_sys_dylib",
  "magnus",
+ "rb-sys",
+]
+
+[[package]]
+name = "ferro_memchr_dylib"
+version = "0.0.0"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
+name = "ferro_objc2_app_kit_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_bitflags_dylib",
+ "ferro_block2_dylib",
+ "ferro_dispatch2_dylib",
+ "ferro_libc_dylib",
+ "ferro_objc2_core_foundation_dylib",
+ "ferro_objc2_core_graphics_dylib",
+ "ferro_objc2_dylib",
+ "ferro_objc2_foundation_dylib",
+ "ferro_objc2_uniform_type_identifiers_dylib",
+ "objc2-app-kit",
+]
+
+[[package]]
+name = "ferro_objc2_core_foundation_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_bitflags_dylib",
+ "ferro_block2_dylib",
+ "ferro_dispatch2_dylib",
+ "ferro_libc_dylib",
+ "ferro_objc2_dylib",
+ "objc2-core-foundation",
+]
+
+[[package]]
+name = "ferro_objc2_core_graphics_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_bitflags_dylib",
+ "ferro_block2_dylib",
+ "ferro_dispatch2_dylib",
+ "ferro_libc_dylib",
+ "ferro_objc2_core_foundation_dylib",
+ "ferro_objc2_dylib",
+ "objc2-core-graphics",
+]
+
+[[package]]
+name = "ferro_objc2_dylib"
+version = "0.0.0"
+dependencies = [
+ "objc2",
+]
+
+[[package]]
+name = "ferro_objc2_foundation_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_bitflags_dylib",
+ "ferro_block2_dylib",
+ "ferro_dispatch2_dylib",
+ "ferro_libc_dylib",
+ "ferro_objc2_core_foundation_dylib",
+ "ferro_objc2_dylib",
+ "objc2-foundation",
+]
+
+[[package]]
+name = "ferro_objc2_uniform_type_identifiers_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_bitflags_dylib",
+ "ferro_block2_dylib",
+ "ferro_dispatch2_dylib",
+ "ferro_libc_dylib",
+ "ferro_objc2_core_foundation_dylib",
+ "ferro_objc2_dylib",
+ "ferro_objc2_foundation_dylib",
+ "objc2-uniform-type-identifiers",
+]
+
+[[package]]
+name = "ferro_once_cell_dylib"
+version = "0.0.0"
+dependencies = [
+ "once_cell",
+]
+
+[[package]]
+name = "ferro_parking_dylib"
+version = "0.0.0"
+dependencies = [
+ "parking",
+]
+
+[[package]]
+name = "ferro_parking_lot_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_cfg_if_dylib",
+ "ferro_libc_dylib",
+ "ferro_smallvec_dylib",
+ "ferro_windows_link_dylib",
+ "parking_lot",
+]
+
+[[package]]
+name = "ferro_percent_encoding_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_magnus_dylib",
+ "percent-encoding",
+ "rb-sys",
+]
+
+[[package]]
+name = "ferro_pin_project_lite_dylib"
+version = "0.0.0"
+dependencies = [
+ "pin-project-lite",
+]
+
+[[package]]
+name = "ferro_potential_utf_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_writeable_dylib",
+ "ferro_zerovec_dylib",
+ "potential_utf",
+]
+
+[[package]]
+name = "ferro_raw_window_handle_core"
+version = "0.0.0"
+dependencies = [
+ "dispatch2",
+ "objc2",
+ "raw-window-handle",
+]
+
+[[package]]
+name = "ferro_raw_window_handle_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_bitflags_dylib",
+ "ferro_block2_dylib",
+ "ferro_dispatch2_dylib",
+ "ferro_libc_dylib",
+ "ferro_magnus_dylib",
+ "ferro_objc2_dylib",
+ "ferro_raw_window_handle_core",
+ "raw-window-handle",
  "rb-sys",
 ]
 
@@ -353,12 +706,53 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferro_smallvec_dylib"
+version = "0.0.0"
+dependencies = [
+ "smallvec",
+]
+
+[[package]]
+name = "ferro_stable_deref_trait_dylib"
+version = "0.0.0"
+dependencies = [
+ "stable_deref_trait",
+]
+
+[[package]]
 name = "ferro_tao"
 version = "0.1.0"
 dependencies = [
+ "ferro_bitflags_dylib",
+ "ferro_block2_dylib",
+ "ferro_cfg_if_dylib",
+ "ferro_core_foundation_sys_dylib",
+ "ferro_crossbeam_channel_dylib",
+ "ferro_dispatch2_dylib",
+ "ferro_dpi_dylib",
+ "ferro_futures_core_dylib",
+ "ferro_futures_io_dylib",
+ "ferro_libc_dylib",
+ "ferro_log_dylib",
  "ferro_magnus_dylib",
+ "ferro_memchr_dylib",
+ "ferro_objc2_app_kit_dylib",
+ "ferro_objc2_core_foundation_dylib",
+ "ferro_objc2_dylib",
+ "ferro_objc2_foundation_dylib",
+ "ferro_once_cell_dylib",
+ "ferro_parking_dylib",
+ "ferro_parking_lot_dylib",
+ "ferro_pin_project_lite_dylib",
+ "ferro_raw_window_handle_dylib",
  "ferro_rb_sys_dylib",
+ "ferro_smallvec_dylib",
  "ferro_tao_core",
+ "ferro_url_dylib",
+ "ferro_windows_core_dylib",
+ "ferro_windows_dylib",
+ "ferro_windows_link_dylib",
+ "ferro_windows_version_dylib",
  "magnus",
  "objc2",
  "rb-sys",
@@ -371,6 +765,119 @@ version = "0.0.0"
 dependencies = [
  "bitflags",
  "tao",
+]
+
+[[package]]
+name = "ferro_tinystr_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_zerovec_dylib",
+ "tinystr",
+]
+
+[[package]]
+name = "ferro_url_core"
+version = "0.0.0"
+dependencies = [
+ "ferro_form_urlencoded_core",
+ "form_urlencoded",
+ "url",
+]
+
+[[package]]
+name = "ferro_url_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_form_urlencoded_dylib",
+ "ferro_idna_dylib",
+ "ferro_magnus_dylib",
+ "ferro_percent_encoding_dylib",
+ "ferro_url_core",
+ "rb-sys",
+ "url",
+]
+
+[[package]]
+name = "ferro_utf8_iter_dylib"
+version = "0.0.0"
+dependencies = [
+ "utf8_iter",
+]
+
+[[package]]
+name = "ferro_windows_core_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_windows_link_dylib",
+ "windows-core",
+]
+
+[[package]]
+name = "ferro_windows_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_windows_core_dylib",
+ "ferro_windows_link_dylib",
+ "windows",
+]
+
+[[package]]
+name = "ferro_windows_link_dylib"
+version = "0.0.0"
+dependencies = [
+ "windows-link",
+]
+
+[[package]]
+name = "ferro_windows_version_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_windows_link_dylib",
+ "windows-version",
+]
+
+[[package]]
+name = "ferro_writeable_dylib"
+version = "0.0.0"
+dependencies = [
+ "writeable",
+]
+
+[[package]]
+name = "ferro_yoke_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_stable_deref_trait_dylib",
+ "ferro_zerofrom_dylib",
+ "yoke",
+]
+
+[[package]]
+name = "ferro_zerofrom_dylib"
+version = "0.0.0"
+dependencies = [
+ "syn 3.0.10",
+ "zerofrom",
+]
+
+[[package]]
+name = "ferro_zerotrie_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_litemap_dylib",
+ "ferro_yoke_dylib",
+ "ferro_zerofrom_dylib",
+ "ferro_zerovec_dylib",
+ "zerotrie",
+]
+
+[[package]]
+name = "ferro_zerovec_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_yoke_dylib",
+ "ferro_zerofrom_dylib",
+ "zerovec",
 ]
 
 [[package]]
@@ -727,6 +1234,7 @@ checksum = "fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd"
 dependencies = [
  "displaydoc",
  "potential_utf",
+ "serde",
  "utf8_iter",
  "yoke",
  "zerofrom",
@@ -741,6 +1249,7 @@ checksum = "25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0"
 dependencies = [
  "displaydoc",
  "litemap",
+ "serde",
  "tinystr",
  "writeable",
  "zerovec",
@@ -795,6 +1304,8 @@ checksum = "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514"
 dependencies = [
  "displaydoc",
  "icu_locale_core",
+ "serde",
+ "stable_deref_trait",
  "writeable",
  "yoke",
  "zerofrom",
@@ -1057,9 +1568,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d49e936b501e5c5bf01fda3a9452ff86dc3ea98ad5f283e1455153142d97518c"
 dependencies = [
  "bitflags",
+ "block2",
  "objc2",
  "objc2-core-foundation",
+ "objc2-core-graphics",
  "objc2-foundation",
+ "objc2-uniform-type-identifiers",
 ]
 
 [[package]]
@@ -1090,7 +1604,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536"
 dependencies = [
  "bitflags",
+ "block2",
  "dispatch2",
+ "libc",
  "objc2",
 ]
 
@@ -1152,6 +1668,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272"
 dependencies = [
  "bitflags",
+ "block2",
+ "libc",
  "objc2",
  "objc2-core-foundation",
 ]
@@ -1198,6 +1716,16 @@ dependencies = [
  "objc2-foundation",
  "objc2-quartz-core",
  "objc2-user-notifications",
+]
+
+[[package]]
+name = "objc2-uniform-type-identifiers"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7902ac02859fc1f7045f8b598c63f1ae0cc7efeaa06a9bc9f3d9a3c955974fa4"
+dependencies = [
+ "objc2",
+ "objc2-foundation",
 ]
 
 [[package]]
@@ -1292,6 +1820,8 @@ version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661"
 dependencies = [
+ "serde_core",
+ "writeable",
  "zerovec",
 ]
 
@@ -1451,6 +1981,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]
@@ -1643,6 +2174,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a"
 dependencies = [
  "displaydoc",
+ "serde_core",
  "zerovec",
 ]
 
@@ -1696,6 +2228,12 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
+
+[[package]]
+name = "twox-hash"
+version = "2.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
 
 [[package]]
 name = "unicode-ident"
@@ -2064,8 +2602,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f"
 dependencies = [
  "displaydoc",
+ "litemap",
  "yoke",
  "zerofrom",
+ "zerovec",
 ]
 
 [[package]]
@@ -2074,6 +2614,8 @@ version = "0.11.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40"
 dependencies = [
+ "serde",
+ "twox-hash",
  "yoke",
  "zerofrom",
  "zerovec-derive",

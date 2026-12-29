@@ -47,7 +47,8 @@ class TestGem < Minitest::Test
 
     assert_equal needs.transform_values { |version| "= #{version}" }, required.slice(*needs.keys)
     assert_includes needs.keys, "ferro-dpi"
-    assert_includes needs.keys, "ferro-magnus"
+    assert_includes needs.keys, "ferro-raw_window_handle"
+    assert_includes needs.keys, "ferro-url"
   end
 
   # The tree of the gem's own tag holds the gems this release was made with
@@ -65,15 +66,22 @@ class TestGem < Minitest::Test
   end
 
   # A gem's lockfile may lag the crate's release that ferro-dpi binds, and
-  # Ferro::Tao::Dpi would then stand for another dpi than tao's.
-  def test_tao_locks_the_dpi_that_ferro_dpi_binds
-    dpi = Gem::Specification.find_by_name("ferro-dpi", "= #{Ferro::Dpi::VERSION}")
+  # Ferro::Tao::Dpi would then stand for another dpi than tao's, and the
+  # same for Ferro::Tao::Rwh06.
+  def test_tao_locks_the_releases_that_the_modules_it_names_bind
+    { "ferro-dpi" => "dpi", "ferro-raw_window_handle" => "raw-window-handle" }.each do |name, crate|
+      gem = Gem.loaded_specs.fetch(name)
 
-    assert_equal dpi.metadata.fetch("dpi_version"), locked("dpi")
+      assert_equal gem.metadata.fetch("#{crate.tr('-', '_')}_version"), locked(crate), crate
+    end
   end
 
   def test_dpi_is_ferro_dpis_module
     assert_same Ferro::Dpi, Ferro::Tao::Dpi
+  end
+
+  def test_rwh_06_is_ferro_raw_window_handles_module
+    assert_same Ferro::RawWindowHandle, Ferro::Tao::Rwh06
   end
 
   def test_the_version_is_semantic

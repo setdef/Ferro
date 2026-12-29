@@ -54,7 +54,7 @@ end
 gem_dir = File.expand_path("../..", __dir__)
 require File.join(needed_dirs.fetch("rb_sys"), "ext", "ferro_rb_sys", "library_crate")
 library_crates = needed_dirs.to_h { |name, dir| [File.join(dir, "ext", "ferro_#{name}_dylib"), "ext/ferro_#{name}_dylib"] }
-%w[dpi].each do |name|
+%w[dpi form_urlencoded raw_window_handle url].each do |name|
   library_crates[File.join(needed_dirs.fetch(name), "ext", "ferro_#{name}_core")] = "ext/ferro_#{name}_core"
 end
 library_crates[File.join(needed_dirs.fetch("magnus"), "vendor", "magnus_magnus")] = "vendor/magnus_magnus"
