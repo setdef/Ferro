@@ -125,6 +125,8 @@ packages:
   changelog: gems/winnow/CHANGELOG.md
 - prefix: ferro-unicode_width/
   changelog: gems/unicode_width/CHANGELOG.md
+- prefix: ferro-rustix/
+  changelog: gems/rustix/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the

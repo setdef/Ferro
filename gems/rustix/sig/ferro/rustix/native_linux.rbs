@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+
+module Ferro
+  module Rustix
+    # What the extension defines, on Linux alone: nothing yet, since
+    # the gem doesn't bind any item of rustix yet.
+    module Native
+    end
+  end
+end

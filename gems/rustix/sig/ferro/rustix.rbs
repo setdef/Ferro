@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+
+# The top-level namespace of ferro-rustix.
+#
+# ferro-rustix adds one module to it, Ferro::Rustix.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # rustix, the Rust crate of safe bindings to Unix and Linux system calls,
+  # as one shared library that Ferro gems build against on Linux.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain rustix. ferro-rustix carries rustix 1.1.7 as
+  # a shared library: on Linux, `require "ferro/rustix"` loads it, after
+  # ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-bitflags.
+  #
+  # No Ferro gem uses rustix on macOS or Windows, so there
+  # `require "ferro/rustix"` defines this module and loads nothing else.
+  #
+  # The gem doesn't bind any item of rustix yet, so you can't make a system
+  # call from Ruby with it. It is to bind the whole crate.
+  module Rustix
+    # The version of the gem. The version of rustix it carries is in the
+    # gemspec's metadata, as `rustix_version`.
+    VERSION: String
+  end
+end

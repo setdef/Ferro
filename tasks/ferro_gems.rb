@@ -863,6 +863,38 @@ FERRO_GEMS = [
       puts "ferro-thiserror \#{Ferro::Thiserror::VERSION} loads, with thiserror's \#{dylib} beside it"
     RUBY
   FerroGem.new(
+    short_name: "rustix",
+    name: "ferro-rustix",
+    record_number: 96,
+    display: false,
+    built_on: %w[linux],
+    crate: "ext/ferro_rustix",
+    extension: "lib/ferro/rustix/ferro_rustix",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Rustix",
+    platform_sigs: { "linux" => "sig/ferro/rustix/native_linux.rbs" },
+    platform_probe: %(print RbConfig::CONFIG["host_os"].include?("linux") ? "linux" : "any"),
+    needs: %w[std rb_sys bytes magnus bitflags],
+    library_crates: { "ext/ferro_rustix_dylib" => "ext/ferro_rustix_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/rustix"
+      # The gem has an extension on Linux alone, which carries
+      # rustix's shared library beside it
+      # (gems/rustix/test/test_linux_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.(?:bundle|so)\\z/)
+      if RbConfig::CONFIG["host_os"].match?(/linux/)
+        extension = native.find { |path| File.basename(path).start_with?("ferro_rustix.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\Alibferro_rustix_dylib\\.(?:so|dylib)\\z/) }
+        abort "no shared library of rustix beside \#{extension}" unless dylib
+        puts "ferro-rustix \#{Ferro::Rustix::VERSION} loads, with rustix's \#{dylib} beside it"
+      else
+        abort "loaded an extension where no Ferro gem uses rustix: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-rustix \#{Ferro::Rustix::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,
