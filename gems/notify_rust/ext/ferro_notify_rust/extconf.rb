@@ -16,9 +16,8 @@ require "yaml"
 # whose shared library ferro-magnus carries, on the shared libraries of
 # rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. It takes each
 # crate notify-rust shares with another gem from the library of that crate's
-# gem but image, which stays inside the extension
-# (gems/notify_rust/docs/contributors/design.md, "The crates it shares"). So
-# it compiles against the library crates of those gems and the patched magnus
+# gem (gems/notify_rust/docs/contributors/design.md, "The crates it
+# shares"). So it compiles against the library crates of those gems and the patched magnus
 # that ferro-magnus holds. Each gem needs.yml lists is the release it lists,
 # beside this gem in a checkout of the repository, as Bundler makes of a git
 # source, or else installed, as RubyGems installs a dependency before the gem

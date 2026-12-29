@@ -49,12 +49,12 @@ use ferro_futures_core_dylib as _;
     all(target_os = "macos", feature = "preview-macos-un")
 ))]
 use ferro_futures_io_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_image_dylib as _;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use ferro_libc_dylib as _;
 use ferro_log_dylib as _;
 use ferro_magnus_dylib as _;
-#[cfg(target_os = "linux")]
-use ferro_memchr_dylib as _;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use ferro_num_traits_dylib as _;
 #[cfg(target_os = "macos")]
@@ -84,13 +84,7 @@ use ferro_serde_core_dylib as _;
 use ferro_serde_dylib as _;
 #[cfg(target_os = "linux")]
 use ferro_smallvec_dylib as _;
-#[cfg(target_os = "linux")]
-use ferro_stable_deref_trait_dylib as _;
-#[cfg(any(
-    target_os = "linux",
-    all(target_os = "macos", feature = "preview-macos-un"),
-    windows
-))]
+#[cfg(any(all(target_os = "macos", feature = "preview-macos-un"), windows))]
 use ferro_thiserror_dylib as _;
 #[cfg(target_os = "macos")]
 use ferro_time_dylib as _;

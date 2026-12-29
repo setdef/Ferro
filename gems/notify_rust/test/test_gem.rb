@@ -29,7 +29,7 @@ class TestGem < Minitest::Test
     assert_equal "4.19.0", locked_notify_rust
   end
 
-  # notify-rust with images and chrono built in, by the core, and its default
+  # notify-rust with images_no_default_features and chrono built in, by the core, and its default
   # z kept by the extension's own default, which hands it to the core, so
   # --no-default-features leaves it out;
   # gems/notify_rust/docs/contributors/design.md, "Cargo features and
@@ -40,7 +40,7 @@ class TestGem < Minitest::Test
     [extension, core].each do |manifest|
       assert_includes manifest[/^notify-rust = .*$/], %(version = "=#{locked_notify_rust}", default-features = false)
     end
-    assert_includes core[/^notify-rust = .*$/], %(features = ["images", "chrono"])
+    assert_includes core[/^notify-rust = .*$/], %(features = ["images_no_default_features", "chrono"])
     assert_includes core, %(\nz = ["notify-rust/z"]\n)
     assert_includes extension, %(\ndefault = ["z"]\n)
     assert_includes extension[/^z = \[[^\]]*\]/], %("ferro_notify_rust_core/z")

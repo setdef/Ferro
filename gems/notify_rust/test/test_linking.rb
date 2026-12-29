@@ -50,7 +50,7 @@ class TestLinking < Minitest::Test
   when /mingw/
     %w[magnus windows windows_core] + RB_SYS_FALLBACKS
   else
-    %w[magnus] + ZBUS_LIBRARIES + RB_SYS_FALLBACKS
+    %w[image magnus] + ZBUS_LIBRARIES + RB_SYS_FALLBACKS
   end.freeze
 
   private def extension

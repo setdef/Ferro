@@ -14,9 +14,8 @@ dependencies:
   - name: ferro-num_traits
   - name: ferro-crossbeam_utils
   - name: ferro-either
-  - name: ferro-memchr
   - name: ferro-smallvec
-  - name: ferro-stable_deref_trait
+  - name: ferro-image
   - name: ferro-thiserror
   - name: ferro-unicode_ident
   - name: ferro-proc_macro2

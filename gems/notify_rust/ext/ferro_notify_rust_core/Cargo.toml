@@ -23,13 +23,17 @@ d = ["notify-rust/d", "dep:futures-channel", "dep:futures-lite"]
 d_vendored = ["notify-rust/d_vendored", "dep:futures-channel", "dep:futures-lite"]
 
 [dependencies]
-# notify-rust's images and chrono, which are built in. Its default z, and
+# notify-rust's images_no_default_features and chrono, which are built in.
+# Its images feature would ask the image crate for its default formats, avif
+# among them, so the formats are those ferro-image's library is built with,
+# which the extension links (gems/image/docs/contributors/design.md, "image's
+# features"). Its default z, and
 # preview-macos-un, d, and d_vendored, are offered at install, above, so
 # --no-default-features leaves z out. tokio, z-with-tokio, debug_namespace,
 # and env_logger are dropped, as docs/contributors/design/cargo-features.md
 # sorts them and gems/notify_rust/docs/contributors/design.md, "Cargo features
 # and dependencies", says why.
-notify-rust = { version = "=4.19.0", default-features = false, features = ["images", "chrono"] }
+notify-rust = { version = "=4.19.0", default-features = false, features = ["images_no_default_features", "chrono"] }
 
 # notify-rust's own crates behind preview-macos-un, at the versions Cargo.lock
 # pins for it: its settings types and errors are mac-usernotifications's, one

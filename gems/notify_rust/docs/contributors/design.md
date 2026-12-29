@@ -73,17 +73,15 @@ A process holds one copy of each crate
 each crate of notify-rust's program that has a gem from that gem's shared
 library, and builds as each of those gems' design documents lists for a gem
 that uses it. `needs.yml` lists the gems. What is left in the extension is
-notify-rust, the crates that only its program uses, such as zbus and
-mac-notification-sys, and `image`.
+notify-rust and the crates that only its program uses, such as zbus and
+mac-notification-sys.
 
-- **`image` stays inside the extension,** on Linux, the one system whose
-  notify-rust uses it, with the crates only it uses, until ferro-notify_rust
-  takes them from ferro-image
-  ([#562](https://github.com/setdef/Ferro/issues/562)). With notify-rust's
-  `images` feature, `image` there has `avif`, so the extension holds rav1e, an
-  AV1 encoder that notify-rust never calls.
-  `test/test_image_formats.rb` holds what each format opens as, whichever
-  copy the extension uses.
+- **`image` comes from ferro-image's library,** which the extension links on
+  Linux, the one system whose notify-rust uses it. `Image.open` reads the
+  formats that the library is built with
+  ([ferro-image's design](../../../image/docs/contributors/design.md),
+  "image's features"), and `test/test_image_formats.rb` holds what each one
+  opens as.
 - **The gem requires every gem in every build,** since a gemspec's
   dependencies are fixed when the gem is built. What the extension links
   follows the build: zbus alone brings proc-macro2, rustix, serde,
@@ -167,8 +165,8 @@ notify-rust's features sort as
 [`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)
 sorts every crate's.
 
-- **Built in:** `images` with `images_no_default_features`, and
-  `chrono`, which `schedule` needs.
+- **Built in:** `images_no_default_features`, and `chrono`, which
+  `schedule` needs.
 - **Offered:** `z`, the default, which the gem keeps as its default;
   `preview-macos-un`, which replaces the macOS backend and its API; and
   `d` and `d_vendored`, which add dbus-rs beside zbus on Linux, or, with
@@ -181,6 +179,13 @@ sorts every crate's.
   (`src/xdg/mod.rs:394-399`), and elsewhere it changes only `FEATURES`.
 - **Dropped:** `tokio` and `z-with-tokio`, `env_logger`, and
   `debug_namespace`.
+
+notify-rust's `images` feature adds `image`'s `rayon` and default formats to
+`images_no_default_features`, and nothing of notify-rust's own. The gem
+doesn't ask for it, since the default formats include `avif`, which brings in
+rav1e, an AV1 encoder, and only writes AVIF, where notify-rust only opens
+images. ferro-image's library has `rayon` and the other default formats, so
+`Image.open` reads every format that it reads with `images`.
 
 `tokio` and `z-with-tokio` change zbus alone: no file under notify-rust's
 `src/` or `tests/` mentions tokio. They choose the runtime that runs a

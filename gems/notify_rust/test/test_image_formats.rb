@@ -11,7 +11,7 @@ return unless NotifySuite::PLATFORM == :linux
 
 # Image.open reads a file of each format that notify-rust's images feature
 # asks the image crate for (image 0.25.10 Cargo.toml, default-formats),
-# whichever copy of image the extension uses. The image crate wrote each file
+# which ferro-image's library, whose image the extension uses, is built with. The image crate wrote each file
 # here from the same two pixels, red and blue, but the DDS file, a header and
 # one DXT1 block of red, since the crate only reads that format.
 class TestImageFormats < Minitest::Test

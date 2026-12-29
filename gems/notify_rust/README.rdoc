@@ -91,8 +91,9 @@ macOS, under Usage).
 [Windows] Toasts, through the Windows Runtime. Toasts come from PowerShell
           unless you give an app's ID (see Windows).
 
-The releases of ferro-notify_rust have precompiled gems for macOS on arm64
-and for Windows on x64 and arm64, which install with no Rust, and no compiler.
+The releases of ferro-notify_rust have precompiled gems for Linux on x86_64 and
+arm64 with glibc 2.28 or newer, for macOS on arm64, and for Windows on x64 and
+arm64, which install with no Rust, and no compiler.
 Each holds the default build for Ruby 4.0 and for Ruby 4.1, compiled with
 Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and installs with the
 precompiled gems of the gems it runs on, for the same system. Anywhere else,
@@ -112,19 +113,14 @@ one compiled with GCC from Ruby's source, loads it without an error, and the
 extension then reads wrong String and Array lengths. Install from source
 there.
 
-There is no precompiled ferro-notify_rust for Linux. There the extension
-contains {rav1e}[https://github.com/xiph/rav1e], an AV1 encoder, which comes
-under the Alliance for Open Media Patent License 1.0 as well as BSD-2-Clause.
-The patent license asks whoever distributes a build of rav1e to license their
-own patents that AV1 needs on its terms, and Ferro doesn't distribute a build
-of it.
-
-ferro-notify_rust runs on thirty-six other Ferro gems, and requires each at
+ferro-notify_rust runs on thirty-five other Ferro gems, and requires each at
 one exact version. Each carries one Rust crate, the one in its name, as a
 shared library that every Ferro gem in a Ruby process uses, so that a
 process holds each once:
 {ferro-time}[https://github.com/setdef/Ferro/tree/trunk/gems/time] carries
-the time crate, and
+the time crate,
+{ferro-image}[https://github.com/setdef/Ferro/tree/trunk/gems/image] the image
+crate, and
 {ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std] Rust's
 standard library. All of them install on every system, and one whose crate a
 system doesn't use compiles nothing there. On macOS, the extension builds to
@@ -149,7 +145,9 @@ Two limits to know:
 
 == Install
 
-Install the gem. On Linux, first follow "Install from source":
+Install the gem. Where "Compatibility" lists a precompiled gem for your system
+and Ruby, you need nothing else. Anywhere else, first follow "Install from
+source":
 
   gem install ferro-notify_rust
 
@@ -189,7 +187,7 @@ need nothing more.
 
 === Install from source
 
-Follow these steps on Linux, on a Ruby that no precompiled gem is for, or for
+Follow these steps on a system or a Ruby that no precompiled gem is for, or for
 a build other than the default one. The machine you install on needs:
 
 * rustc 1.100.1, with {Cargo}[https://doc.rust-lang.org/cargo/]. An install

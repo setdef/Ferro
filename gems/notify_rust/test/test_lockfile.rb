@@ -15,7 +15,7 @@ require "open3"
 # ferro-rb_sys"), and, for the patched magnus, its path in the workspace
 # (gems/magnus/docs/contributors/design.md, "magnus's path"). So this gem
 # locks and builds the crate of each library it uses as that library's gem
-# does, and takes every crate its program shares from such a gem but image
+# does, and takes every crate its program shares from such a gem
 # (gems/notify_rust/docs/contributors/design.md, "The crates it
 # shares").
 class TestLockfile < Minitest::Test
@@ -89,6 +89,22 @@ class TestLockfile < Minitest::Test
     [[target, set], names - %w[notify-rust ferro_notify_rust ferro_notify_rust_core]]
   end.freeze
 
+  # For each build, the crates whose libraries the extension links, by its
+  # own dependencies, and the names of the crates of its program without any
+  # of those libraries, so that a crate that only its library brings is not
+  # in the program.
+  TAKEN = SETS.to_h do |target, set|
+    taken = tree(ROOT, "-p", "ferro_notify_rust", "-e", "normal", "--depth", "1", "--target", target, *set)
+      .filter_map { |line| line[/\Aferro_(\w+)_dylib /, 1] }.map { |name| CRATES.fetch("ferro/#{name}") }
+    [[target, set], taken]
+  end.freeze
+  UNAIDED = SETS.to_h do |target, set|
+    libraries = PROGRAMS.fetch([target, set]).grep(/\Aferro_\w+_dylib\z/)
+    without = libraries.flat_map { |library| ["--prune", library] }
+    lines = tree(ROOT, "-p", "ferro_notify_rust", "-e", "normal,no-proc-macro", "--target", target, *set, *without)
+    [[target, set], lines.map { |line| line[/\A\S+/] }]
+  end.freeze
+
   # Each library's crate on each system and option set whose program holds
   # it, as its own gem builds it and the crates below it.
   OWNERS = CRATES.to_a.product(SETS).filter_map do |(feature, name), (target, set)|
@@ -97,14 +113,30 @@ class TestLockfile < Minitest::Test
     [[name, target, set], features_below(NotifySuite.dir_of(feature), name, target)]
   end.to_h.freeze
 
-  # image, which only Linux's programs hold, stays inside the extension, with
-  # the crates only it uses, none of which has a gem.
-  def test_every_crate_of_the_program_that_has_a_gem_comes_from_that_gem_but_image
+  def test_every_crate_of_the_program_that_has_a_gem_comes_from_that_gem
     PROGRAMS.each do |(target, set), program|
       shared = program.grep_v(/\Aferro_/) & GEM_CRATES
 
-      assert_equal (target.include?("linux") ? ["image"] : []), shared - CRATES.values, "#{target} #{set}"
+      assert_empty shared - CRATES.values, "#{target} #{set}"
     end
+  end
+
+  def test_the_extension_links_no_library_whose_crate_its_program_lacks
+    TAKEN.each do |(target, set), taken|
+      refute_empty taken
+      assert_empty taken - UNAIDED.fetch([target, set]), "#{target} #{set}"
+    end
+  end
+
+  def test_the_gem_needs_no_gem_whose_crate_every_program_lacks
+    assert_empty CRATES.values - UNAIDED.values.flatten
+  end
+
+  # notify-rust's images feature asks image for avif, which brings in rav1e,
+  # an AV1 encoder, and ferro-image's library is built without it
+  # (gems/image/docs/contributors/design.md, "image's features").
+  def test_no_build_holds_the_av1_encoder
+    BUILDS.each { |(target, set), lines| assert_empty lines.grep(/\A(?:ravif|rav1e) v/), "#{target} #{set}" }
   end
 
   def test_each_librarys_crate_and_those_below_it_build_as_its_gem_builds_them

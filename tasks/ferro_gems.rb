@@ -2761,7 +2761,7 @@ FERRO_GEMS = [
     short_name: "notify_rust",
     name: "ferro-notify_rust",
     record_number: 24,
-    precompiled: %w[arm64-darwin x64-mingw-ucrt aarch64-mingw-ucrt],
+    precompiled: FerroGem::PRECOMPILED_PLATFORMS,
     crate: "ext/ferro_notify_rust",
     extension: "lib/ferro/notify_rust/ferro_notify_rust",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -2777,9 +2777,8 @@ FERRO_GEMS = [
       num_traits
       crossbeam_utils
       either
-      memchr
       smallvec
-      stable_deref_trait
+      image
       thiserror
       unicode_ident
       proc_macro2

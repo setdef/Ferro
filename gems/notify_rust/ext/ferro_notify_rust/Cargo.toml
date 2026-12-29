@@ -18,12 +18,13 @@ doctest = false
 
 [dependencies]
 # ferro_notify_rust_core is the Rust that calls nothing in Ruby. It takes
-# each feature below, and builds in notify-rust's images and chrono.
+# each feature below, and builds in notify-rust's images_no_default_features
+# and chrono.
 ferro_notify_rust_core = { path = "../ferro_notify_rust_core", default-features = false }
-# Each crate of notify-rust's program that has a gem of its own, but image,
-# comes from that gem's library crate, which extconf.rb, and the Rakefile in
-# the repository, copy into ext/, so that rustc links its code from that
-# library rather than into this one
+# Each crate of notify-rust's program that has a gem of its own comes from
+# that gem's library crate, which extconf.rb, and the Rakefile in the
+# repository, copy into ext/, so that rustc links its code from that library
+# rather than into this one
 # (gems/notify_rust/docs/contributors/design.md, "The crates it shares").
 # magnus and rb-sys are ferro-magnus's and ferro-rb_sys's the same way, and
 # bytes, which magnus's library uses, is ferro-bytes's.
@@ -43,8 +44,8 @@ ferro_crossbeam_utils_dylib = { path = "../ferro_crossbeam_utils_dylib" }
 ferro_either_dylib = { path = "../ferro_either_dylib" }
 ferro_futures_core_dylib = { path = "../ferro_futures_core_dylib" }
 ferro_futures_io_dylib = { path = "../ferro_futures_io_dylib" }
+ferro_image_dylib = { path = "../ferro_image_dylib" }
 ferro_libc_dylib = { path = "../ferro_libc_dylib" }
-ferro_memchr_dylib = { path = "../ferro_memchr_dylib" }
 ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
 ferro_parking_dylib = { path = "../ferro_parking_dylib" }
 ferro_pin_project_lite_dylib = { path = "../ferro_pin_project_lite_dylib" }
@@ -53,8 +54,6 @@ ferro_rustix_dylib = { path = "../ferro_rustix_dylib", optional = true }
 ferro_serde_dylib = { path = "../ferro_serde_dylib", optional = true }
 ferro_serde_core_dylib = { path = "../ferro_serde_core_dylib", optional = true }
 ferro_smallvec_dylib = { path = "../ferro_smallvec_dylib" }
-ferro_stable_deref_trait_dylib = { path = "../ferro_stable_deref_trait_dylib" }
-ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib" }
 ferro_unicode_ident_dylib = { path = "../ferro_unicode_ident_dylib", optional = true }
 ferro_winnow_dylib = { path = "../ferro_winnow_dylib", optional = true }
 

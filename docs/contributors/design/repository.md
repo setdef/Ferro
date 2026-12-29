@@ -445,9 +445,7 @@ in every release, unless a license or a system library prevents it on
 that platform, and a new gem has them from its first release. A gem that
 lacks one on some platform says so in its README, with the reason and
 what a source install takes there. A gem's README, CHANGELOG, and what
-CI builds agree about which precompiled gems there are. ferro-notify_rust
-has none for Linux while its extension holds rav1e
-([#562](https://github.com/setdef/Ferro/issues/562)).
+CI builds agree about which precompiled gems there are.
 
 A gem's `precompiled:`, in its entry in `FERRO_GEMS`, lists the platforms
 that CI builds its precompiled gems for. Every gem states the list, empty

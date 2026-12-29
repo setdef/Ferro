@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-4.0
 ferro-thiserror binds thiserror 2, the crate of the `derive(Error)` macro,
 so that Ferro holds the crate once
 ([ADR 008](../../../../docs/contributors/adr/008.md), #604). global-hotkey,
-notify-rust's crates, rav1e below it among them, usage-lib, and, in
+notify-rust's crates on macOS and Windows, usage-lib, and, in
 ferro-arboard's `wayland-data-control` build, wl-clipboard-rs use it. This
 document holds what spans its files: why a crate with no compiled code is a
 shared library, when a system loads it, which features it is built with,

@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Precompiled gems for Linux on x86_64 and arm64 with glibc 2.28 or newer, which install without Rust or libclang, each holding the default build, with an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system.
+
+### Changed
+
+- Requires ferro-image at one exact version, on every system, and no longer requires ferro-memchr or ferro-stable_deref_trait. On Linux, `Image.open` reads with ferro-image's copy of the `image` crate, which every Ferro gem in a process uses, where the extension held its own. Each format opens as before.
+
 ## [0.12.0] - 2026-12-29
 
 ### Added
