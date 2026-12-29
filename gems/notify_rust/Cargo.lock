@@ -435,12 +435,23 @@ name = "ferro_notify_rust"
 version = "0.11.6"
 dependencies = [
  "chrono",
+ "ferro_notify_rust_core",
  "futures-channel",
  "futures-lite",
  "mac-usernotifications",
  "magnus",
  "notify-rust",
  "rb-sys",
+]
+
+[[package]]
+name = "ferro_notify_rust_core"
+version = "0.0.0"
+dependencies = [
+ "futures-channel",
+ "futures-lite",
+ "mac-usernotifications",
+ "notify-rust",
  "zbus",
 ]
 

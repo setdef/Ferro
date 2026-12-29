@@ -23,6 +23,10 @@ pub enum Slot<T> {
 impl<T> Slot<T> {
     /// Takes the value out for the consuming call `by`, or answers the
     /// name of the call that already did.
+    ///
+    /// # Errors
+    ///
+    /// The name of the call that took the value before.
     pub fn take(&mut self, by: &'static str) -> Result<T, &'static str> {
         match std::mem::replace(self, Self::Spent(by)) {
             Self::Live(value) => Ok(value),
@@ -40,6 +44,10 @@ impl<T> Slot<T> {
     }
 
     /// The value, or the name of the call that used it up.
+    ///
+    /// # Errors
+    ///
+    /// The name of the call that used the value up.
     pub const fn get_mut(&mut self) -> Result<&mut T, &'static str> {
         match self {
             Self::Live(value) => Ok(value),

@@ -29,17 +29,21 @@ class TestGem < Minitest::Test
     assert_equal "4.19.0", locked_notify_rust
   end
 
-  # notify-rust with images and chrono built in, and its default z kept
-  # by the extension's own default, so --no-default-features leaves it out;
+  # notify-rust with images and chrono built in, by the core, and its default
+  # z kept by the extension's own default, which hands it to the core, so
+  # --no-default-features leaves it out;
   # gems/notify_rust/docs/contributors/design.md, "Cargo features and
   # dependencies", sorts the other features.
-  def test_the_manifest_pins_that_notify_rust_with_its_features
-    manifest = File.read(File.join(ROOT, "ext/ferro_notify_rust/Cargo.toml"))
-    notify_rust = manifest[/^notify-rust = .*$/]
+  def test_the_manifests_pin_that_notify_rust_with_its_features
+    extension, core = %w[ferro_notify_rust ferro_notify_rust_core].map { |crate| File.read(File.join(ROOT, "ext", crate, "Cargo.toml")) }
 
-    assert_includes notify_rust, %(version = "=#{locked_notify_rust}")
-    assert_includes notify_rust, %(default-features = false, features = ["images", "chrono"])
-    assert_includes manifest, %(\ndefault = ["z"]\nz = ["notify-rust/z"]\n)
+    [extension, core].each do |manifest|
+      assert_includes manifest[/^notify-rust = .*$/], %(version = "=#{locked_notify_rust}", default-features = false)
+    end
+    assert_includes core[/^notify-rust = .*$/], %(features = ["images", "chrono"])
+    assert_includes core, %(\nz = ["notify-rust/z"]\n)
+    assert_includes extension, %(\ndefault = ["z"]\n)
+    assert_includes extension[/^z = \[[^\]]*\]/], %("ferro_notify_rust_core/z")
   end
 
   def test_the_readme_names_that_notify_rust

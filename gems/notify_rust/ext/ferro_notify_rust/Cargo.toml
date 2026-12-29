@@ -10,32 +10,31 @@ publish = false
 
 [lib]
 crate-type = ["cdylib"]
+# The Rust that calls nothing in Ruby is ferro_notify_rust_core, which holds
+# the Rust tests; the gem's Ruby tests load the extension as built.
+test = false
+doctest = false
 
 [dependencies]
-# notify-rust's images and chrono, which are built in. Its default z, and
-# preview-macos-un, d, and d_vendored, are offered at install, below, so
-# --no-default-features leaves z out. tokio, z-with-tokio, debug_namespace,
-# and env_logger are dropped, as docs/contributors/design/cargo-features.md
-# sorts them and gems/notify_rust/docs/contributors/design.md, "Cargo features
-# and dependencies", says why.
-notify-rust = { version = "=4.19.0", default-features = false, features = ["images", "chrono"] }
+# ferro_notify_rust_core is the Rust that calls nothing in Ruby. It takes
+# each feature below, and builds in notify-rust's images and chrono.
+ferro_notify_rust_core = { path = "../ferro_notify_rust_core", default-features = false }
+notify-rust = { version = "=4.19.0", default-features = false }
 magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "0.9.130"
 
 # chrono, notify-rust's own, to build the DateTime `schedule` takes.
 [target.'cfg(target_os = "macos")'.dependencies]
 chrono = "0.4"
-# notify-rust's own crates behind preview-macos-un, at the versions Cargo.lock
-# pins for it: notify-rust returns mac-usernotifications's settings types
-# without exporting their names, and one of its errors holds futures-channel's
-# Canceled, so the native layer names them through their crates to build the
-# values Ruby holds. futures-channel goes by a name of its own here: the
-# Linux table below takes it for d and d_vendored, and Cargo builds a
-# feature's dependency on every system whose table names it, so with one
-# name d would build it on macOS, and preview-macos-un on Linux, where
-# nothing uses it and Cargo warns of an unused dependency.
+# notify-rust's own crate behind preview-macos-un, at the version Cargo.lock
+# pins for it: notify-rust returns its settings types without exporting their
+# names, so the native layer names them through it to build the values Ruby
+# holds.
 mac-usernotifications = { version = "0.3.1", optional = true }
-un-futures-channel = { package = "futures-channel", version = "0.3.34", optional = true }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+futures-channel = { version = "0.3.34", optional = true }
+futures-lite = { version = "2.6.1", optional = true }
 
 [features]
 # Hooks the gem's own tests read inside the native layer, such as how many
@@ -51,19 +50,19 @@ test-hooks = []
 # notify-rust refuses a build with neither (src/xdg/mod.rs:394-399).
 # Elsewhere it builds nothing more, as zbus is a Linux dependency.
 default = ["z"]
-z = ["notify-rust/z"]
+z = ["ferro_notify_rust_core/z"]
 # notify-rust's UNUserNotificationCenter backend for macOS, which replaces its
 # NSUserNotificationCenter one and its API, offered at install with
 # `--features=preview-macos-un`. Elsewhere it builds nothing more, as
 # notify-rust gates it to macOS.
-preview-macos-un = ["notify-rust/preview-macos-un", "dep:mac-usernotifications", "dep:un-futures-channel"]
+preview-macos-un = ["ferro_notify_rust_core/preview-macos-un", "dep:mac-usernotifications"]
 # notify-rust's dbus-rs transport, offered at install, beside zbus or, with
 # --no-default-features, alone: d links the system's libdbus-1, d_vendored
 # compiles libdbus from the source libdbus-sys ships. With either, the handle
 # lives on a thread of its own, which futures-channel and futures-lite,
 # notify-rust's own, answer from and run.
-d = ["notify-rust/d", "dep:futures-channel", "dep:futures-lite"]
-d_vendored = ["notify-rust/d_vendored", "dep:futures-channel", "dep:futures-lite"]
+d = ["ferro_notify_rust_core/d", "dep:futures-channel", "dep:futures-lite"]
+d_vendored = ["ferro_notify_rust_core/d_vendored", "dep:futures-channel", "dep:futures-lite"]
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.
@@ -79,12 +78,3 @@ undocumented_unsafe_blocks = "deny"
 # "Security").
 [lints.rust]
 unsafe_code = "deny"
-
-[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
-futures-channel = { version = "0.3.34", optional = true }
-futures-lite = { version = "2.6.1", optional = true }
-
-# zbus, notify-rust's own (6, since notify-rust 4.19.0), so a test can
-# build the error it returns.
-[target.'cfg(all(unix, not(target_os = "macos")))'.dev-dependencies]
-zbus = { version = "6", default-features = false }

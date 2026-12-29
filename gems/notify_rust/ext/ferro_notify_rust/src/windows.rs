@@ -12,13 +12,13 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 
+use ferro_notify_rust_core::slot::Slot;
 use magnus::{
     method, prelude::*, typed_data::Obj, Error, RArray, RModule, Ruby, Symbol, TypedData, Value,
 };
 use notify_rust::NotificationResponse;
 
 use crate::notification::{plain_set, Holds};
-use crate::slot::Slot;
 use crate::{error, gvl, panic_of, values, wait_thread};
 
 /// The platform's name, as `Ferro::NotifyRust::PLATFORM` reports it.

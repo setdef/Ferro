@@ -19,8 +19,12 @@
 use std::future::Future;
 use std::pin::pin;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError, TryLockError};
+use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 
+use ferro_notify_rust_core::bundle::{record_bundle, refusal, refused_show};
+use ferro_notify_rust_core::durations::schedule_delay;
+use ferro_notify_rust_core::slot::Slot;
+use ferro_notify_rust_core::un_values::{mac_os_error_named, settings_names};
 use magnus::rb_sys::{AsRawValue, FromRawValue};
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, Ruby, Symbol,
@@ -30,51 +34,10 @@ use notify_rust::error::MacOsError;
 use notify_rust::{InterruptionLevel, NotificationResponse, Urgency};
 
 use crate::notification::{plain_set, Holds, Notification};
-use crate::slot::Slot;
 use crate::{error, gvl, panic_of, values};
 
 /// The platform's name, as `Ferro::NotifyRust::PLATFORM` reports it.
 pub const NAME: &str = "macos";
-
-// The bundle check that mac-notification-sys's set_application defeats
-
-/// Whether the process had no bundle identifier when it first called
-/// `set_application`, recorded before that call. mac-notification-sys's
-/// `set_application` swaps `NSBundle`'s `bundleIdentifier` for the main
-/// bundle's, even when it fails (mac-notification-sys 0.6.15
-/// `objc/notify.m:17-30`, `objc/notify.h:26-45`), so afterwards notify-rust's
-/// `check_bundle` passes in a process with no bundle, and
-/// `UNUserNotificationCenter` then throws an Objective-C exception that aborts
-/// the process. Once this is `true`, every call that would reach the center is
-/// refused with `NoBundleIdentifier`, what `check_bundle` reported before the
-/// swap.
-static UNBUNDLED_BEFORE_SWAP: OnceLock<bool> = OnceLock::new();
-
-/// Whether a call that reaches `UNUserNotificationCenter` must be refused.
-fn swapped_outside_bundle() -> bool {
-    UNBUNDLED_BEFORE_SWAP.get().copied().unwrap_or(false)
-}
-
-/// `MacOsError::NoBundleIdentifier`, as notify-rust's `check_bundle`
-/// returns it (mac-usernotifications `src/lib.rs:236-244`), when
-/// [`swapped_outside_bundle`] refuses a call.
-fn refusal() -> Result<(), MacOsError> {
-    if swapped_outside_bundle() {
-        Err(MacOsError::NoBundleIdentifier)
-    } else {
-        Ok(())
-    }
-}
-
-/// [`refusal`] as notify-rust's own error, as its `show` returns
-/// `ErrorKind::MacUserNotifications` (`src/error.rs:37-38`).
-fn refused_show() -> notify_rust::error::Result<()> {
-    refusal().map_err(|failure| {
-        notify_rust::error::Error::from(notify_rust::error::ErrorKind::MacUserNotifications(
-            failure,
-        ))
-    })
-}
 
 // The handle
 
@@ -408,7 +371,7 @@ pub fn schedule_raw<T: Holds + TypedData>(
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs_f64();
-    values::schedule_delay(timestamp, now)
+    schedule_delay(timestamp, now)
         .map_err(|message| Error::new(ruby.exception_arg_error(), message))?;
     shown(ruby, || copy.schedule_raw(timestamp))
 }
@@ -627,19 +590,6 @@ fn check_bundle(ruby: &Ruby) -> Result<(), Error> {
     crate::settle(ruby, outcome)?.map_err(|failure| mac_os_error(ruby, &failure))
 }
 
-/// The six names of `NotificationSettings`'s fields' values, in order
-/// (mac-usernotifications `src/settings.rs:70-84`).
-fn settings_names(settings: mac_usernotifications::NotificationSettings) -> [String; 6] {
-    [
-        format!("{:?}", settings.authorization_status),
-        format!("{:?}", settings.alert_enabled),
-        format!("{:?}", settings.badge_enabled),
-        format!("{:?}", settings.sound_enabled),
-        format!("{:?}", settings.lock_screen_enabled),
-        format!("{:?}", settings.notification_center_enabled),
-    ]
-}
-
 /// [`settings_names`] as the Symbols a settings tag holds.
 fn settings_tag(ruby: &Ruby, settings: mac_usernotifications::NotificationSettings) -> RArray {
     let names = settings_names(settings);
@@ -701,7 +651,7 @@ fn get_notification_settings(ruby: &Ruby) -> Result<RArray, Error> {
 /// failed.
 fn set_application(ruby: &Ruby, bundle_ident: String) -> Result<Option<(String, String)>, Error> {
     let outcome = crate::capture(move || {
-        UNBUNDLED_BEFORE_SWAP.get_or_init(|| notify_rust::check_bundle().is_err());
+        record_bundle();
         #[allow(deprecated)]
         notify_rust::set_application(&bundle_ident)
     });
@@ -811,27 +761,6 @@ fn notification_settings_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error
     ))
 }
 
-/// mac-usernotifications's error of variant `name`, as a Ruby-made
-/// `MacOsError` stands for it: each variant holds nothing a Ruby value
-/// stands for, `ResponseDeliveryInterupted` futures-channel's `Canceled`,
-/// a unit struct (mac-usernotifications `src/error.rs:1-20`). `None` for a
-/// name that is no variant, such as the base class's.
-fn mac_os_error_named(name: &str) -> Option<MacOsError> {
-    Some(match name {
-        "NoBundleIdentifier" => MacOsError::NoBundleIdentifier,
-        "NotificationRejected" => MacOsError::NotificationRejected,
-        "ResponseDeliveryInterupted" => {
-            // A receiver whose sender is gone reports `Canceled`, the unit
-            // struct this variant holds.
-            let (sender, mut receiver) = un_futures_channel::oneshot::channel::<()>();
-            drop(sender);
-            MacOsError::from(receiver.try_recv().err()?)
-        }
-        "MainThreadNotRunning" => MacOsError::MainThreadNotRunning,
-        _ => return None,
-    })
-}
-
 /// `Native.mac_os_error_debug`: the `Debug` text of the error a Ruby-made
 /// `MacOsError` stands for, or `nil`.
 fn mac_os_error_debug(name: Symbol) -> Result<Option<String>, Error> {
@@ -911,92 +840,3 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     native.define_singleton_method("un_error_message", function!(mac_os_error_message, 1))?;
     Ok(())
 }
-
-// SPDX-SnippetBegin
-// SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-// SPDX-License-Identifier: MIT OR Apache-2.0
-// SPDX-SnippetComment: mac-usernotifications 0.3.1's error and settings
-//   variants and their Display and derived Debug texts (src/error.rs:1-20,
-//   src/settings.rs:1-84, src/interrupt.rs:7-20), which these tests pin
-
-#[cfg(test)]
-mod tests {
-    use super::{mac_os_error_named, settings_names, swapped_outside_bundle};
-    use notify_rust::error::MacOsError;
-
-    #[test]
-    fn each_error_variant_keeps_its_display_and_debug_text() {
-        let cases = [
-            (
-                "NoBundleIdentifier",
-                "No bundle identifier found. UNUserNotificationCenter requires a valid .app bundle.",
-                "NoBundleIdentifier",
-            ),
-            (
-                "NotificationRejected",
-                "macOS rejected the notification request",
-                "NotificationRejected",
-            ),
-            (
-                "ResponseDeliveryInterupted",
-                "Response delivery was interrupted",
-                "ResponseDeliveryInterupted(Canceled)",
-            ),
-            (
-                "MainThreadNotRunning",
-                "Mainthread not running",
-                "MainThreadNotRunning",
-            ),
-        ];
-        for (name, display, debug) in cases {
-            let failure = mac_os_error_named(name).expect(name);
-            assert_eq!(failure.to_string(), display);
-            assert_eq!(format!("{failure:?}"), debug);
-        }
-        assert!(mac_os_error_named("MacOsError").is_none());
-        assert_eq!(
-            mac_os_error_named("MainThreadNotRunning"),
-            Some(MacOsError::MainThreadNotRunning)
-        );
-    }
-
-    #[test]
-    fn nothing_is_refused_before_set_application() {
-        assert!(!swapped_outside_bundle());
-    }
-
-    #[test]
-    fn settings_debug_as_mac_usernotifications_derives() {
-        use mac_usernotifications::{
-            AuthorizationStatus, NotificationSettingStatus, NotificationSettings,
-        };
-
-        let settings = NotificationSettings {
-            authorization_status: AuthorizationStatus::Denied,
-            alert_enabled: NotificationSettingStatus::Enabled,
-            badge_enabled: NotificationSettingStatus::NotSupported,
-            sound_enabled: NotificationSettingStatus::Enabled,
-            lock_screen_enabled: NotificationSettingStatus::Disabled,
-            notification_center_enabled: NotificationSettingStatus::Unknown,
-        };
-        assert_eq!(
-            settings_names(settings),
-            [
-                "Denied",
-                "Enabled",
-                "NotSupported",
-                "Enabled",
-                "Disabled",
-                "Unknown"
-            ]
-        );
-        assert_eq!(
-            format!("{settings:?}"),
-            "NotificationSettings { authorization_status: Denied, alert_enabled: Enabled, \
-             badge_enabled: NotSupported, sound_enabled: Enabled, lock_screen_enabled: Disabled, \
-             notification_center_enabled: Unknown }"
-        );
-    }
-}
-
-// SPDX-SnippetEnd

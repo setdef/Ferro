@@ -40,7 +40,7 @@
 //! with the name of the call that retired the lock.
 //!
 //! This module is ferro-arboard's `lock.rs`
-//! (`gems/arboard/ext/ferro_arboard/src/lock.rs`), grown
+//! (`gems/arboard/ext/ferro_arboard_core/src/lock.rs`), grown
 //! from one turn to a reader-writer lock.
 
 use std::sync::atomic::{AtomicBool, Ordering};

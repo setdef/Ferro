@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_notify_rust_core"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# The native layer's Rust that calls nothing in Ruby. The extension links
+# it, and its unit tests build a test binary of their own, which links
+# notify-rust and no Ruby (gems/notify_rust/docs/contributors/design.md, "The
+# crates").
+[lib]
+doctest = false
+
+# The extension's features, which its Cargo.toml explains and hands on.
+[features]
+default = ["z"]
+z = ["notify-rust/z"]
+preview-macos-un = ["notify-rust/preview-macos-un", "dep:mac-usernotifications", "dep:un-futures-channel"]
+d = ["notify-rust/d", "dep:futures-channel", "dep:futures-lite"]
+d_vendored = ["notify-rust/d_vendored", "dep:futures-channel", "dep:futures-lite"]
+
+[dependencies]
+# notify-rust's images and chrono, which are built in. Its default z, and
+# preview-macos-un, d, and d_vendored, are offered at install, above, so
+# --no-default-features leaves z out. tokio, z-with-tokio, debug_namespace,
+# and env_logger are dropped, as docs/contributors/design/cargo-features.md
+# sorts them and gems/notify_rust/docs/contributors/design.md, "Cargo features
+# and dependencies", says why.
+notify-rust = { version = "=4.19.0", default-features = false, features = ["images", "chrono"] }
+
+# notify-rust's own crates behind preview-macos-un, at the versions Cargo.lock
+# pins for it: its settings types and errors are mac-usernotifications's, one
+# of which holds futures-channel's Canceled. futures-channel goes by a name of
+# its own here: the Linux table below takes it for d and d_vendored, and Cargo
+# builds a feature's dependency on every system whose table names it, so with
+# one name d would build it on macOS, and preview-macos-un on Linux, where
+# nothing uses it and Cargo warns of an unused dependency.
+[target.'cfg(target_os = "macos")'.dependencies]
+mac-usernotifications = { version = "0.3.1", optional = true }
+un-futures-channel = { package = "futures-channel", version = "0.3.34", optional = true }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+futures-channel = { version = "0.3.34", optional = true }
+futures-lite = { version = "2.6.1", optional = true }
+
+# zbus, notify-rust's own (6, since notify-rust 4.19.0), so a test can
+# build the error it returns.
+[target.'cfg(all(unix, not(target_os = "macos")))'.dev-dependencies]
+zbus = { version = "6", default-features = false }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

@@ -48,6 +48,24 @@ Steep checks every platform's code in every build, so leaving
 `async.rbs` out of the build without `z` would leave UN's `Future`
 undeclared, and a build without `z` only lacks what the others declare.
 
+## The crates
+
+`ext/ferro_notify_rust` is the extension Ruby loads, and
+`ext/ferro_notify_rust_core` holds the Rust that calls nothing in Ruby:
+catching a panic, the class each of notify-rust's errors raises, the inputs
+the gem refuses, a Linux handle's lock and the thread one lives on with `d`,
+what runs on either side of the call that releases the GVL, and the thread a
+wait for the person runs on. An extension that links magnus's shared library
+can't build a Rust test binary, since that library leaves Ruby's C API for
+the process to supply (#554), so the Rust tests are all the core's, which
+doesn't link magnus. Test hooks, the other way to keep them, would put a
+native function and a Ruby test behind each. A file of one name in both
+crates holds the halves of one part, and this document names a file without
+its crate.
+
+The features an installer chooses are the extension's, whose `Cargo.toml`
+hands each on to the core, and the core's asks notify-rust for them.
+
 ## Notification is a native object
 
 ferro-rfd's builders are Ruby objects that hold their settings until a
@@ -84,13 +102,13 @@ notify-rust keeps its error's kind private, so the gem depends on the
 exact text of the crate's output in several files, and a release can
 change any of them:
 
-- `error.rs` reads the variant from the `Debug` text of notify-rust's
+- `failure.rs` reads the variant from the `Debug` text of notify-rust's
   `Error`, and each error class in `lib/` copies the variant's `Display`
   text.
 - `descriptors.rs` recognizes a connection that ran out of file
   descriptors by the `Debug` shapes of zbus's and dbus-rs's errors, and
   by the text of `handle_action`'s panic.
-- `linux_home_handle.rs` raises `NotImplementedError` with the text of
+- `response.rs` holds the text of the `NotImplementedError` the gem raises,
   the panic notify-rust's async methods raise on a dbus-rs handle.
 
 The RDoc and the SPDX snippets cite notify-rust's source by line, and

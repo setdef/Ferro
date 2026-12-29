@@ -112,6 +112,10 @@ impl Home {
     /// Starts a home thread, which runs `make` to show the notification
     /// and keeps the handle it returns. The receiver answers once `make`
     /// returned: the home, or notify-rust's error.
+    ///
+    /// # Errors
+    ///
+    /// The system could not start the thread.
     pub fn show(
         make: impl FnOnce() -> notify_rust::error::Result<notify_rust::NotificationHandle>
             + Send

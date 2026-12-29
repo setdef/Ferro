@@ -15,6 +15,8 @@
 
 use std::hash::{Hash, Hasher};
 
+use ferro_notify_rust_core::failure::std_answers;
+use ferro_notify_rust_core::image_source::os_code;
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, RString, Ruby,
     Symbol, TypedData, Value,
@@ -31,11 +33,7 @@ use crate::{
 mod handle;
 
 // With dbus-rs built, notify-rust's handle is neither Send nor Sync, so it
-// lives on a thread of its own (linux_home.rs).
-#[cfg(any(feature = "d", feature = "d_vendored"))]
-#[path = "linux_home.rs"]
-mod home;
-
+// lives on a thread of its own (the core's linux_home.rs).
 #[cfg(any(feature = "d", feature = "d_vendored"))]
 #[path = "linux_home_handle.rs"]
 mod handle;
@@ -121,7 +119,7 @@ fn image_error(ruby: &Ruby, failure: &ImageError) -> Error {
 /// The image crate's `source` for its `IoError` skips the `io::Error`
 /// (image 0.25.9 `src/error.rs:372-383`), and its type is another crate's,
 /// so the variant is read from the `Debug` text, `IoError(..)`, as this
-/// gem reads notify-rust's own variants (`error.rs`), and the OS code from
+/// gem reads notify-rust's own variants (`failure.rs`), and the OS code from
 /// the `(os error N)` that `io::Error`'s `Display` ends with.
 fn held_source(ruby: &Ruby, failure: &ImageError) -> Option<Value> {
     use std::error::Error as _;
@@ -146,16 +144,6 @@ fn held_source(ruby: &Ruby, failure: &ImageError) -> Option<Value> {
     Some(tag.as_value())
 }
 
-/// The OS error code that an `io::Error`'s `Display` text ends with,
-/// `(os error N)`.
-fn os_code(text: &str) -> Option<i32> {
-    text.strip_suffix(')')?
-        .rsplit_once("(os error ")?
-        .1
-        .parse()
-        .ok()
-}
-
 /// `Native.image_error_std`: what std's `Error` answers for notify-rust's
 /// `ImageError`: `description`, and `nil` for `source`, which the variants
 /// that hold nothing answer `None` for (`src/image.rs:139-146`).
@@ -163,8 +151,7 @@ fn os_code(text: &str) -> Option<i32> {
 /// included, which holds a value no Ruby value can rebuild, so the answer
 /// is read from a variant that holds nothing.
 fn image_error_std(ruby: &Ruby) -> Result<RArray, Error> {
-    let (description, source, _) =
-        settle(ruby, capture(|| error::std_answers(&ImageError::TooBig)))?;
+    let (description, source, _) = settle(ruby, capture(|| std_answers(&ImageError::TooBig)))?;
     if let Some(held) = source {
         return Err(error::base(
             ruby,
@@ -529,18 +516,4 @@ pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), 
     native.define_singleton_method("image_error_debug", function!(image_error_debug, 1))?;
     native.define_singleton_method("image_error_std", function!(image_error_std, 0))?;
     Ok(())
-}
-
-#[cfg(test)]
-mod image_source_tests {
-    use super::os_code;
-
-    /// `io::Error`'s `Display` ends an OS error with `(os error N)`.
-    #[test]
-    fn the_os_code_is_read_from_ios_display_text() {
-        let text = std::io::Error::from_raw_os_error(2).to_string();
-        assert_eq!(os_code(&text), Some(2));
-        assert_eq!(os_code("custom"), None);
-        assert_eq!(os_code("odd (os error x)"), None);
-    }
 }

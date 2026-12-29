@@ -9,7 +9,7 @@
 //! with private methods that run notify-rust's own calls, and the conversions
 //! on `Ferro::NotifyRust::Native`, a private module
 //! (`docs/contributors/design/repository.md`, "The public API and the native
-//! layer").
+//! layer"). `ferro_notify_rust_core` holds what calls nothing in Ruby.
 //!
 //! Two rules hold for every function:
 //!
@@ -30,12 +30,7 @@ mod gvl;
     not(all(target_os = "macos", feature = "preview-macos-un"))
 ))]
 mod held_wait;
-#[cfg(any(test, all(unix, not(target_os = "macos"))))]
-mod lock;
-#[cfg(all(target_os = "macos", not(feature = "preview-macos-un")))]
-mod main_run_loop;
 mod notification;
-mod slot;
 mod values;
 #[cfg(not(all(target_os = "macos", feature = "preview-macos-un")))]
 mod wait_thread;
@@ -56,29 +51,13 @@ mod platform;
 #[path = "windows.rs"]
 mod platform;
 
-use std::any::Any;
-use std::panic::{self, AssertUnwindSafe};
-
+use ferro_notify_rust_core::{capture, panic_of, Panic, FEATURES};
 use magnus::{function, prelude::*, Error, Ruby};
 
 #[cfg(all(unix, not(target_os = "macos")))]
 use magnus::Value;
 #[cfg(all(unix, not(target_os = "macos")))]
 use std::path::PathBuf;
-
-/// The features an app chooses at install, each with whether this
-/// extension was built with it.
-///
-/// They are the gem's `[features]` table (`Cargo.toml`), `test-hooks`
-/// and `default` aside, for `Ferro::NotifyRust::FEATURES`
-/// (`docs/contributors/design/cargo-features.md`, "What the design
-/// accepts"). A test checks the names against the table.
-pub const FEATURES: [(&str, bool); 4] = [
-    ("z", cfg!(feature = "z")),
-    ("preview-macos-un", cfg!(feature = "preview-macos-un")),
-    ("d", cfg!(feature = "d")),
-    ("d_vendored", cfg!(feature = "d_vendored")),
-];
 
 /// `Native.features`: the names of the features this extension was built
 /// with.
@@ -88,30 +67,6 @@ fn features() -> Vec<&'static str> {
         .filter(|(_, built)| *built)
         .map(|(name, _)| *name)
         .collect()
-}
-
-/// A panic inside notify-rust, with its message.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Panic(pub String);
-
-/// Runs `operation`, catching a panic.
-pub(crate) fn capture<T>(operation: impl FnOnce() -> T) -> Result<T, Panic> {
-    panic::catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| panic_of(&payload))
-}
-
-/// The panic a caught payload carries.
-pub(crate) fn panic_of(payload: &Box<dyn Any + Send>) -> Panic {
-    Panic(panic_message(payload.as_ref()))
-}
-
-/// The message a panic carried, worded as Rust's default panic hook words
-/// a payload that is not a string.
-fn panic_message(payload: &(dyn Any + Send)) -> String {
-    payload
-        .downcast_ref::<&str>()
-        .map(|message| (*message).to_owned())
-        .or_else(|| payload.downcast_ref::<String>().cloned())
-        .unwrap_or_else(|| "Box<dyn Any>".to_owned())
 }
 
 /// The value of `outcome`, or `Ferro::NotifyRust::Error` for the panic it
@@ -274,63 +229,4 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     notification::define(ruby, notify_rust)?;
     platform::define(ruby, notify_rust, native)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{capture, error::panic_text, Panic};
-
-    #[test]
-    fn capture_passes_values_through() {
-        assert_eq!(capture(|| 7), Ok(7));
-    }
-
-    #[test]
-    fn capture_turns_panics_into_their_messages() {
-        assert_eq!(
-            capture::<()>(|| panic!("boom")),
-            Err(Panic("boom".to_owned()))
-        );
-
-        // A message built at run time is a String payload; literal
-        // arguments would be folded into a &'static str.
-        let built = capture::<()>(|| {
-            panic!(
-                "{} {}",
-                std::hint::black_box("bad"),
-                std::hint::black_box(7)
-            )
-        });
-        assert_eq!(built, Err(Panic("bad 7".to_owned())));
-
-        let other = capture::<()>(|| std::panic::panic_any(7_u8));
-        assert_eq!(other, Err(Panic("Box<dyn Any>".to_owned())));
-    }
-
-    /// `FEATURES` names exactly the features of the `[features]` table in
-    /// the crate's `Cargo.toml`, `test-hooks` and `default` aside, so a
-    /// feature added there cannot be missing from
-    /// `Ferro::NotifyRust::FEATURES`.
-    #[test]
-    fn features_name_the_cargo_feature_table() {
-        let manifest = include_str!("../Cargo.toml");
-        let table: Vec<&str> = manifest
-            .lines()
-            .skip_while(|line| line.trim() != "[features]")
-            .skip(1)
-            .take_while(|line| !line.starts_with('['))
-            .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim()))
-            .filter(|name| !name.starts_with('#') && !["test-hooks", "default"].contains(name))
-            .collect();
-        let names: Vec<&str> = super::FEATURES.iter().map(|(name, _)| *name).collect();
-        assert_eq!(names, table);
-    }
-
-    #[test]
-    fn a_panic_reads_as_notify_rusts() {
-        assert_eq!(
-            panic_text(&Panic("boom".to_owned())),
-            "notify-rust panicked: boom"
-        );
-    }
 }

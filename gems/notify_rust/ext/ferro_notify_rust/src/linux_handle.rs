@@ -8,6 +8,9 @@ use std::future::Future;
 use std::pin::pin;
 use std::sync::{Mutex, PoisonError};
 
+use ferro_notify_rust_core::lock::{Lock, Owner, ReadGuard, Retired};
+use ferro_notify_rust_core::response::action_of;
+use ferro_notify_rust_core::slot::Slot;
 use magnus::rb_sys::{AsRawValue, FromRawValue};
 use magnus::{
     method, prelude::*, typed_data::Obj, Error, RArray, RModule, RString, Ruby, Symbol, TypedData,
@@ -16,9 +19,7 @@ use magnus::{
 use notify_rust::NotificationResponse;
 
 use super::blocking;
-use crate::lock::{Lock, Owner, ReadGuard, Retired};
 use crate::notification::Holds;
-use crate::slot::Slot;
 use crate::{descriptors, error, gvl, panic_of, values};
 
 /// The Ruby `Ferro::NotifyRust::NotificationHandle` on Linux
@@ -335,25 +336,6 @@ impl Holds for Handle {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-// SPDX-License-Identifier: MIT OR Apache-2.0
-// SPDX-SnippetComment: the response-to-string mapping of
-//   notify-rust 4.19.0 src/xdg/mod.rs:119-124
-
-/// The string `wait_for_action` passes its closure for `response`, or
-/// `None` for a reply, which XDG never sends (`src/xdg/mod.rs:119-124`).
-fn action_of(response: &NotificationResponse) -> Option<String> {
-    match response {
-        NotificationResponse::Default => Some("default".to_owned()),
-        NotificationResponse::Action(action) => Some(action.clone()),
-        NotificationResponse::Reply(_) => None,
-        NotificationResponse::Closed(_) => Some("__closed".to_owned()),
-    }
-}
-
-// SPDX-SnippetEnd
-
 /// Polls the future `make` builds, which shows a notification, and wraps
 /// its handle. A show that failed because the process had no descriptor
 /// left to open its connection builds and polls the future once more after
@@ -454,27 +436,4 @@ pub fn define(ruby: &Ruby, notify_rust: RModule) -> Result<(), Error> {
     handle.define_private_method("native_update", method!(Handle::update, 0))?;
     handle.define_private_method("native_handle_id", method!(Handle::id, 0))?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::action_of;
-    use notify_rust::{CloseReason, NotificationResponse};
-
-    #[test]
-    fn wait_for_action_passes_the_strings_notify_rust_does() {
-        assert_eq!(
-            action_of(&NotificationResponse::Default).as_deref(),
-            Some("default")
-        );
-        assert_eq!(
-            action_of(&NotificationResponse::Action("ok".into())).as_deref(),
-            Some("ok")
-        );
-        assert_eq!(action_of(&NotificationResponse::Reply("hi".into())), None);
-        assert_eq!(
-            action_of(&NotificationResponse::Closed(CloseReason::Expired)).as_deref(),
-            Some("__closed")
-        );
-    }
 }

@@ -60,6 +60,7 @@ extern "C" {
 /// runs on that native thread in the `ruby` executable, but a Ruby thread
 /// can move between native threads between two releases of the GVL, under
 /// the M:N scheduler, so the caller asks inside each release.
+#[must_use]
 pub fn is_main_thread() -> bool {
     // SAFETY: `pthread_main_np` takes nothing and only reads the calling
     // thread's identity; it is declared in macOS's `<pthread.h>` with this
@@ -74,7 +75,9 @@ pub fn is_main_thread() -> bool {
 }
 
 /// Runs the calling thread's run loop, in its default mode, for one slice
-/// at most. Answers `false` when the mode had nothing to run, so it
+/// at most.
+///
+/// Answers `false` when the mode had nothing to run, so it
 /// returned at once and the caller should wait some other way before
 /// asking again.
 ///
@@ -82,6 +85,7 @@ pub fn is_main_thread() -> bool {
 /// default mode is never empty, since it carries the main dispatch queue
 /// (CF-1153.18 `CFRunLoop.c:831-838`), unless a run loop is already running
 /// on the thread in a way that keeps that queue off it.
+#[must_use]
 pub fn run_slice() -> bool {
     // SAFETY: `DEFAULT_MODE` is CoreFoundation's exported constant string,
     // which is set before any code in the process runs and never changes,
