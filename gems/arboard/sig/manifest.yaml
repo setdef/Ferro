@@ -17,6 +17,9 @@ dependencies:
   - name: ferro-thiserror
   - name: ferro-libc
   - name: ferro-smallvec
+  - name: ferro-crossbeam_utils
+  - name: ferro-either
+  - name: ferro-image
   - name: ferro-windows_link
   - name: ferro-windows_sys
   - name: ferro-rustix

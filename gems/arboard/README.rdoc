@@ -101,7 +101,7 @@ Linux code.
 
 A precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
 compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and
-installs with the precompiled gems of the twenty-six gems it runs on, for the
+installs with the precompiled gems of the twenty-nine gems it runs on, for the
 same system. An install from source compiles the extension. This is what
 each way of installing needs:
 
@@ -151,7 +151,7 @@ there, with Bundler, as "Installation" shows.
 On Linux with musl, as on Alpine, no precompiled gem applies. Install from
 source.
 
-ferro-arboard runs on twenty-six other Ferro gems, and requires each at one
+ferro-arboard runs on twenty-nine other Ferro gems, and requires each at one
 exact version. Each carries one Rust crate as a shared library, which every
 Ferro gem in a Ruby process uses, so that a process holds each once. The
 crate of each gem is the one in its name:
@@ -165,6 +165,11 @@ through which the extension reaches Ruby;
 {ferro-bitflags}[https://github.com/setdef/Ferro/tree/trunk/gems/bitflags],
 {ferro-cfg_if}[https://github.com/setdef/Ferro/tree/trunk/gems/cfg_if],
 {ferro-num_traits}[https://github.com/setdef/Ferro/tree/trunk/gems/num_traits],
+{ferro-smallvec}[https://github.com/setdef/Ferro/tree/trunk/gems/smallvec],
+{ferro-crossbeam_utils}[https://github.com/setdef/Ferro/tree/trunk/gems/crossbeam_utils],
+{ferro-either}[https://github.com/setdef/Ferro/tree/trunk/gems/either],
+{ferro-image}[https://github.com/setdef/Ferro/tree/trunk/gems/image], for
+the image crate, which arboard uses for pictures,
 and, with Wayland support,
 {ferro-memchr}[https://github.com/setdef/Ferro/tree/trunk/gems/memchr] and
 {ferro-thiserror}[https://github.com/setdef/Ferro/tree/trunk/gems/thiserror];
@@ -173,7 +178,6 @@ on Linux and Windows,
 {ferro-parking_lot}[https://github.com/setdef/Ferro/tree/trunk/gems/parking_lot];
 on Linux,
 {ferro-percent_encoding}[https://github.com/setdef/Ferro/tree/trunk/gems/percent_encoding],
-{ferro-smallvec}[https://github.com/setdef/Ferro/tree/trunk/gems/smallvec],
 {ferro-rustix}[https://github.com/setdef/Ferro/tree/trunk/gems/rustix], and
 {ferro-x11rb}[https://github.com/setdef/Ferro/tree/trunk/gems/x11rb];
 on Windows,
@@ -191,8 +195,8 @@ and
 {ferro-objc2_app_kit}[https://github.com/setdef/Ferro/tree/trunk/gems/objc2_app_kit];
 and, on Linux and macOS,
 {ferro-libc}[https://github.com/setdef/Ferro/tree/trunk/gems/libc].
-All of them install on every system. The image crate, which arboard uses for
-pictures, is compiled into ferro-arboard's extension.
+All of them install on every system. An install from source compiles each
+of them, ferro-image's among them with every image format it holds.
 
 To run:
 
@@ -242,7 +246,7 @@ installs it:
 
   bundle add ferro-arboard
 
-The twenty-six other Ferro gems that ferro-arboard requires come with it. On
+The twenty-nine other Ferro gems that ferro-arboard requires come with it. On
 a system and Ruby that "Compatibility" lists for the precompiled gem, you
 need nothing else: no Rust, and no compiler. Anywhere else, the same
 commands compile the gem, so follow "Install from source" first.

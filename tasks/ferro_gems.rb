@@ -2365,6 +2365,9 @@ FERRO_GEMS = [
       thiserror
       libc
       smallvec
+      crossbeam_utils
+      either
+      image
       windows_link
       windows_sys
       rustix

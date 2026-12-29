@@ -30,8 +30,11 @@ use ferro_bitflags_dylib as _;
 use ferro_block2_dylib as _;
 use ferro_bytes_dylib as _;
 use ferro_cfg_if_dylib as _;
+use ferro_crossbeam_utils_dylib as _;
 #[cfg(target_os = "macos")]
 use ferro_dispatch2_dylib as _;
+use ferro_either_dylib as _;
+use ferro_image_dylib as _;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use ferro_libc_dylib as _;
 #[cfg(any(target_os = "linux", windows))]
@@ -59,7 +62,6 @@ use ferro_percent_encoding_dylib as _;
 use ferro_rb_sys_dylib as _;
 #[cfg(target_os = "linux")]
 use ferro_rustix_dylib as _;
-#[cfg(target_os = "linux")]
 use ferro_smallvec_dylib as _;
 #[cfg(feature = "wayland-data-control")]
 use ferro_thiserror_dylib as _;

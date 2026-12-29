@@ -16,7 +16,6 @@ require "yaml"
 # whose shared library ferro-magnus carries, on the shared libraries of
 # rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. It takes each
 # crate arboard shares with another gem from the library of that crate's gem
-# but image, which stays inside the extension
 # (gems/arboard/docs/contributors/design.md, "The crates"). So it compiles
 # against the library crates of those gems and the patched magnus that
 # ferro-magnus holds. Each gem needs.yml lists is the release it lists, beside

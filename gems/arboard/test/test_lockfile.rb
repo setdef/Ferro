@@ -15,7 +15,7 @@ require "open3"
 # ferro-rb_sys"), and, for the patched magnus, its path in the workspace
 # (gems/magnus/docs/contributors/design.md, "magnus's path"). So this gem
 # locks and builds the crate of each library it uses as that library's gem
-# does, and takes every crate its program shares from such a gem but image
+# does, and takes every crate its program shares from such a gem
 # (gems/arboard/docs/contributors/design.md, "The crates").
 class TestLockfile < Minitest::Test
   include ClipboardSuite
@@ -33,6 +33,7 @@ class TestLockfile < Minitest::Test
     objc2_uniform_type_identifiers
     objc2_app_kit
     cfg_if
+    crossbeam_utils
   ].to_h { |name| ["ferro/#{name}", name.tr("_", "-")] }.freeze
 
   # Each gem this one requires, by its feature, with its crate's name. std's
@@ -120,14 +121,12 @@ class TestLockfile < Minitest::Test
     [[target, set], names - %w[arboard ferro_arboard ferro_arboard_core]]
   end.freeze
 
-  # image stays inside the extension, with the crates only it uses, none of
-  # which has a gem.
-  def test_every_crate_of_the_program_that_has_a_gem_comes_from_that_gem_but_image
+  def test_every_crate_of_the_program_that_has_a_gem_comes_from_that_gem
     PROGRAMS.each do |(target, set), program|
       shared = program.grep_v(/\Aferro_/) & GEM_CRATES
 
       assert_includes shared, "image", "#{target} #{set}"
-      assert_empty shared - CRATES.values - ["image"], "#{target} #{set}"
+      assert_empty shared - CRATES.values, "#{target} #{set}"
     end
   end
 

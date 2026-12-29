@@ -32,6 +32,7 @@ class TestLinking < Minitest::Test
       bytes
       cfg_if
       dispatch2
+      image
       libc
       magnus
       num_traits
@@ -44,9 +45,9 @@ class TestLinking < Minitest::Test
       rb_sys
     ]
   when /mingw/
-    %w[log magnus] + RB_SYS_FALLBACKS
+    %w[image log magnus] + RB_SYS_FALLBACKS
   else
-    %w[log magnus parking_lot percent_encoding x11rb] + RB_SYS_FALLBACKS
+    %w[image log magnus parking_lot percent_encoding x11rb] + RB_SYS_FALLBACKS
   end.freeze
 
   private def extension

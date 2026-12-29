@@ -66,10 +66,16 @@ so the extension depends on their libraries only then, though the gem
 requires both gems in every build, since a gemspec's dependencies are fixed
 when it is built.
 
-`image`, and the crates only it uses, stay inside the extension, with the
-formats arboard asks for, until ferro-arboard takes them from ferro-image
-([#558](https://github.com/setdef/Ferro/issues/558)). nom, which the Wayland build
-reaches below `image` and through tree_magic_mini, has no gem (#602).
+`image` comes from ferro-image's library, with the crates below it that
+have gems, crossbeam-utils, either, and smallvec among them, from theirs.
+arboard asks `image` for `png`, `bmp`, or `tiff`, by system, and the
+extension builds it with every feature ferro-image's library has, which
+hold those, so arboard's image code is the same
+([ferro-image's design](../../../image/docs/contributors/design.md),
+"image's features"). Cargo adds `image`'s other codecs to `Cargo.lock` at
+the versions ferro-image's lock has, and `test/test_lockfile.rb` fails
+where one of them builds another way. nom, which the Wayland build reaches
+through tree_magic_mini, has no gem (#602).
 
 arboard itself stays inside the extension too: no other gem's Rust uses it
 yet.

@@ -19,19 +19,25 @@ doctest = false
 [dependencies]
 # ferro_arboard_core is the Rust that calls nothing in Ruby.
 ferro_arboard_core = { path = "../ferro_arboard_core" }
-# Each crate of arboard's program that has a gem of its own, but image, comes
-# from that gem's library crate, which extconf.rb, and the Rakefile in the
-# repository, copy into ext/, so that rustc links its code from that library
-# rather than into this one (gems/arboard/docs/contributors/design.md, "The
+# Each crate of arboard's program that has a gem of its own comes from that
+# gem's library crate, which extconf.rb, and the Rakefile in the repository,
+# copy into ext/, so that rustc links its code from that library rather than
+# into this one (gems/arboard/docs/contributors/design.md, "The
 # crates"). magnus and rb-sys are ferro-magnus's and ferro-rb_sys's the same
 # way, and bytes, which magnus's library uses, is ferro-bytes's. memchr and
-# thiserror are in arboard's program only with wayland-data-control.
+# thiserror are in arboard's program only with wayland-data-control. image is
+# ferro-image's, built with the features of its library, which hold the formats
+# arboard asks for.
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 ferro_bytes_dylib = { path = "../ferro_bytes_dylib" }
 ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
 ferro_cfg_if_dylib = { path = "../ferro_cfg_if_dylib" }
 ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
+ferro_smallvec_dylib = { path = "../ferro_smallvec_dylib" }
+ferro_crossbeam_utils_dylib = { path = "../ferro_crossbeam_utils_dylib" }
+ferro_either_dylib = { path = "../ferro_either_dylib" }
+ferro_image_dylib = { path = "../ferro_image_dylib" }
 ferro_memchr_dylib = { path = "../ferro_memchr_dylib", optional = true }
 ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib", optional = true }
 # image-data, arboard's default, adds ImageData and the image methods, and
@@ -58,7 +64,6 @@ ferro_libc_dylib = { path = "../ferro_libc_dylib" }
 ferro_parking_lot_dylib = { path = "../ferro_parking_lot_dylib" }
 ferro_percent_encoding_dylib = { path = "../ferro_percent_encoding_dylib" }
 ferro_rustix_dylib = { path = "../ferro_rustix_dylib" }
-ferro_smallvec_dylib = { path = "../ferro_smallvec_dylib" }
 ferro_x11rb_dylib = { path = "../ferro_x11rb_dylib" }
 
 [target.'cfg(windows)'.dependencies]
