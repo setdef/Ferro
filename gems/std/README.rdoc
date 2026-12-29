@@ -70,6 +70,8 @@ installing needs:
                                                                                                           with the standard library of
                                                                                                           x86_64-pc-windows-gnullvm; llvm-mingw
                                                                                                           20261202
+  From source      4.0 or newer                      Windows on arm64                                     rustc 1.100.1 for
+                                                                                                          aarch64-pc-windows-gnullvm
   Precompiled gem  4.0 and 4.1                       Linux on x86_64 or arm64 with glibc 2.28 or newer;   nothing
                                                      macOS on arm64
   Precompiled gem  4.0, and Outfit's build of        Windows on x64 or arm64                              nothing
@@ -91,11 +93,13 @@ On Linux with musl, as on Alpine, no precompiled gem applies. Install
 the source gem, which needs what the table's "From source" rows list.
 
 On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with
-its MSYS2 DevKit. Its Ruby is a MinGW build, so Rust needs its
+its MSYS2 DevKit. Its Ruby is a MinGW build, so on x64 Rust needs its
 <tt>x86_64-pc-windows-gnu</tt> toolchain. ferro-std builds for Rust's
 <tt>x86_64-pc-windows-gnullvm</tt> target there, whose std doesn't
 import GCC's runtime DLL, and
 {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang links it.
+On arm64, Rust needs its
+<tt>aarch64-pc-windows-gnullvm</tt> toolchain.
 
 On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
 code in parallel with objects that are not shared, can hang in a garbage
@@ -132,12 +136,16 @@ First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 
   rustup toolchain install 1.100.1
 
-On Windows, in PowerShell, install the toolchain of the GNU target
+On Windows on x64, in PowerShell, install the toolchain of the GNU target
 instead, with the standard library of the gnullvm target:
 
   rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
 
-Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt>
+On Windows on arm64, install the toolchain of the gnullvm target instead:
+
+  rustup toolchain install 1.100.1-aarch64-pc-windows-gnullvm
+
+Then, on Windows on x64, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt>
 from llvm-mingw's
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
 unpack it, and put its +bin+ folder on +PATH+.
@@ -148,10 +156,16 @@ precompiled ones, and install, in bash or zsh:
   bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
-Or in PowerShell:
+Or in PowerShell, on x64:
 
   bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+In PowerShell on arm64:
+
+  bundle config set --local force_ruby_platform true
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-aarch64-pc-windows-gnullvm"
   bundle install
 
 The setting covers every gem of the app, the ones from other projects too.

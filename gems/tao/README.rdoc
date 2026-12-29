@@ -86,14 +86,15 @@ macOS the script shows in the Dock while it runs.
 On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with
 its MSYS2 DevKit. Get Rust and Cargo from {rustup}[https://rustup.rs/].
 libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
-command-line tools on macOS, and LLVM's libclang on Windows.
-RubyInstaller's Ruby is a MinGW build, so on Windows Rust needs its
+command-line tools on macOS, and LLVM's libclang on x64 Windows.
+RubyInstaller's Ruby is a MinGW build, so on x64 Windows Rust needs its
 <tt>x86_64-pc-windows-gnu</tt> toolchain, which "Installation" installs.
 On Windows on x64, ferro-tao and the gems it runs on build for Rust's
 <tt>x86_64-pc-windows-gnullvm</tt> target, so "Installation" installs that
 target's standard library too, and
 {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang, which links
-them. On Debian and Ubuntu, the development packages of GTK 3
+them. On arm64, Rust needs its <tt>aarch64-pc-windows-gnullvm</tt>
+toolchain, and the build reads Ruby's headers with the DevKit's libclang. On Debian and Ubuntu, the development packages of GTK 3
 and D-Bus are <tt>libgtk-3-dev</tt> and <tt>libdbus-1-dev</tt>.
 
 On Linux, ferro-tao links the system's GTK 3 and D-Bus libraries, and
@@ -190,6 +191,10 @@ instead, with the standard library of the gnullvm target:
 
   rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
 
+On Windows on arm64, install the toolchain of the gnullvm target instead:
+
+  rustup toolchain install 1.100.1-aarch64-pc-windows-gnullvm
+
 Then, on Windows on x64, download
 <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from llvm-mingw's
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
@@ -211,6 +216,16 @@ Or in PowerShell, on x64:
 libclang from LLVM 23 refuses the name of the gnullvm target, which the
 build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
 headers for the GNU target.
+
+In PowerShell on arm64, with libclang and the C headers from the MSYS2
+DevKit of RubyInstaller's Ruby:
+
+  bundle config set --local force_ruby_platform true
+  $sysroot = ruby -e 'm = RubyInstaller::Runtime.msys2_installation; print File.join(m.msys_path, m.mingw_prefix).tr(92.chr, 47.chr)'
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-aarch64-pc-windows-gnullvm"
+  $env:LIBCLANG_PATH = "$sysroot/bin"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=aarch64-w64-mingw32 --sysroot=$sysroot"
+  bundle install
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.

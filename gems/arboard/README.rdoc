@@ -113,7 +113,9 @@ each way of installing needs:
                                                                                                      with the standard library of
                                                                                                      x86_64-pc-windows-gnullvm; llvm-mingw
                                                                                                      20261202; LLVM's libclang
-  From source      4.0 or newer                  Windows on arm64                                    rustc 1.100.1, LLVM's libclang
+  From source      4.0 or newer                  Windows on arm64                                    rustc 1.100.1 for
+                                                                                                     aarch64-pc-windows-gnullvm; the
+                                                                                                     libclang of RubyInstaller's DevKit
   Precompiled gem  4.0 and 4.1                   Linux on x86_64 or arm64 with glibc 2.28 or newer   the precompiled gems it runs on
   Precompiled gem  4.0 and 4.1                   macOS on arm64                                      the precompiled gems it runs on
   Precompiled gem  4.0, and Outfit's build of    Windows on x64 or arm64                             the precompiled gems it runs on
@@ -266,6 +268,10 @@ instead, with the standard library of the gnullvm target:
 
   rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
 
+On Windows on arm64, install the toolchain of the gnullvm target instead:
+
+  rustup toolchain install 1.100.1-aarch64-pc-windows-gnullvm
+
 Then, on Windows on x64, download
 <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from llvm-mingw's
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
@@ -287,6 +293,16 @@ Or in PowerShell, on x64:
 libclang from LLVM 23 refuses the name of the gnullvm target, which the
 build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
 headers for the GNU target.
+
+In PowerShell on arm64, with libclang and the C headers from the MSYS2
+DevKit of RubyInstaller's Ruby:
+
+  bundle config set --local force_ruby_platform true
+  $sysroot = ruby -e 'm = RubyInstaller::Runtime.msys2_installation; print File.join(m.msys_path, m.mingw_prefix).tr(92.chr, 47.chr)'
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-aarch64-pc-windows-gnullvm"
+  $env:LIBCLANG_PATH = "$sysroot/bin"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=aarch64-w64-mingw32 --sysroot=$sysroot"
+  bundle install
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.

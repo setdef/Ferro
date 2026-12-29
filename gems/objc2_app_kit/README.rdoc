@@ -173,7 +173,7 @@ precompiled ones, and install, in bash or zsh:
   bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
-Or in PowerShell:
+Or in PowerShell, on x64:
 
   bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
@@ -183,6 +183,16 @@ Or in PowerShell:
 libclang from LLVM 23 refuses the name of the gnullvm target, which the
 build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
 headers for the GNU target.
+
+In PowerShell on arm64, with libclang and the C headers from the MSYS2
+DevKit of RubyInstaller's Ruby:
+
+  bundle config set --local force_ruby_platform true
+  $sysroot = ruby -e 'm = RubyInstaller::Runtime.msys2_installation; print File.join(m.msys_path, m.mingw_prefix).tr(92.chr, 47.chr)'
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-aarch64-pc-windows-gnullvm"
+  $env:LIBCLANG_PATH = "$sysroot/bin"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=aarch64-w64-mingw32 --sysroot=$sysroot"
+  bundle install
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.

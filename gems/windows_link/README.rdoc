@@ -90,6 +90,9 @@ same system. This is what each way of installing needs:
                                                                                                      standard library of
                                                                                                      x86_64-pc-windows-gnullvm;
                                                                                                      llvm-mingw 20261202; libclang
+  From source      4.0 or newer                  Windows on arm64                                    rustc 1.100.1 for
+                                                                                                     aarch64-pc-windows-gnullvm; the
+                                                                                                     libclang of RubyInstaller's DevKit
   From source      4.0 or newer                  Linux and macOS                                     what the gems it requires need,
                                                                                                      and nothing for itself
   Precompiled gem  4.0, and Outfit's build of    Windows on x64 or arm64                             the precompiled gems it requires
@@ -101,13 +104,16 @@ same system. This is what each way of installing needs:
 On Windows, an install from source stops with an error for any rustc but
 1.100.1, before it builds anything: every Ferro gem is built with that
 one release, since a Rust library built by one release of rustc can't be
-used by code another release built. libclang is LLVM's. Use
+used by code another release built. libclang is LLVM's on x64. Use
 {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with its MSYS2
-DevKit. Its Ruby is a MinGW build, so Rust needs its
+DevKit. Its Ruby is a MinGW build, so on x64 Rust needs its
 <tt>x86_64-pc-windows-gnu</tt> toolchain. ferro-windows_link builds for
 Rust's <tt>x86_64-pc-windows-gnullvm</tt> target there, as ferro-std
 does, and {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang
 links it.
+On arm64, Rust needs its
+<tt>aarch64-pc-windows-gnullvm</tt> toolchain, and the build reads Ruby's
+headers with the DevKit's libclang.
 
 On Linux and macOS, an install compiles nothing of ferro-windows_link, but it
 compiles the gems it requires. ferro-magnus's
@@ -159,12 +165,16 @@ macOS:
 
   rustup toolchain install 1.100.1
 
-On Windows, in PowerShell, install the toolchain of the GNU target instead,
+On Windows on x64, in PowerShell, install the toolchain of the GNU target instead,
 with the standard library of the gnullvm target:
 
   rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
 
-Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from
+On Windows on arm64, install the toolchain of the gnullvm target instead:
+
+  rustup toolchain install 1.100.1-aarch64-pc-windows-gnullvm
+
+Then, on Windows on x64, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from
 llvm-mingw's
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
 unpack it, and put its +bin+ folder on +PATH+.
@@ -175,7 +185,7 @@ precompiled ones, and install, in bash or zsh:
   bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
-Or in PowerShell:
+Or in PowerShell, on x64:
 
   bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
@@ -185,6 +195,16 @@ Or in PowerShell:
 libclang from LLVM 23 refuses the name of the gnullvm target, which the
 build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
 headers for the GNU target.
+
+In PowerShell on arm64, with libclang and the C headers from the MSYS2
+DevKit of RubyInstaller's Ruby:
+
+  bundle config set --local force_ruby_platform true
+  $sysroot = ruby -e 'm = RubyInstaller::Runtime.msys2_installation; print File.join(m.msys_path, m.mingw_prefix).tr(92.chr, 47.chr)'
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-aarch64-pc-windows-gnullvm"
+  $env:LIBCLANG_PATH = "$sysroot/bin"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=aarch64-w64-mingw32 --sysroot=$sysroot"
+  bundle install
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.

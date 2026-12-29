@@ -196,7 +196,8 @@ a build other than the default one. The machine you install on needs:
   release of rustc can't be used by code another release built.
 * {libclang}[https://clang.llvm.org/docs/LibClang.html], which the build reads
   Ruby's C headers with: <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
-  command-line tools on macOS, LLVM's libclang on Windows.
+  command-line tools on macOS, LLVM's libclang on x64 Windows, and on arm64
+  Windows the libclang of the MSYS2 DevKit of RubyInstaller's Ruby.
 * On Windows, {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with its
   MSYS2 DevKit.
 * On Windows on x64, {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]
@@ -211,6 +212,10 @@ since RubyInstaller's Ruby is a MinGW build, with the standard library of the
 gnullvm target, which the gem builds for:
 
   rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+On Windows on arm64, install the toolchain of the gnullvm target instead:
+
+  rustup toolchain install 1.100.1-aarch64-pc-windows-gnullvm
 
 Then, on Windows on x64, download
 <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from llvm-mingw's
@@ -228,9 +233,15 @@ Or in PowerShell, on x64:
 
 libclang from LLVM 23 refuses the name of the gnullvm target, which the
 build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
-headers for the GNU target. In PowerShell on arm64, set
-<tt>$env:RUSTUP_TOOLCHAIN</tt> to <tt>1.100.1</tt> instead, and leave out
-+BINDGEN_EXTRA_CLANG_ARGS+.
+headers for the GNU target.
+
+In PowerShell on arm64, with libclang and the C headers from the MSYS2
+DevKit of RubyInstaller's Ruby:
+
+  $sysroot = ruby -e 'm = RubyInstaller::Runtime.msys2_installation; print File.join(m.msys_path, m.mingw_prefix).tr(92.chr, 47.chr)'
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-aarch64-pc-windows-gnullvm"
+  $env:LIBCLANG_PATH = "$sysroot/bin"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=aarch64-w64-mingw32 --sysroot=$sysroot"
 
 Then have Bundler compile the gems of your app in place of taking
 precompiled ones, and install:
