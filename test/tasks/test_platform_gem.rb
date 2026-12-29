@@ -1062,9 +1062,6 @@ class TestPlatformGem < Minitest::Test
     assert_includes @out.string, "✅ fixture: native 7"
   end
 
-  # ferro-rb_sys's precompiled gem depends on ferro-std's at an exact
-  # version, so its check installs that gem with it, and the smoke script
-  # loads both.
   def test_a_precompiled_gem_with_no_extension_installs_and_runs_its_smoke_script
     package = PlatformGem.new(source:, extension: nil, out: @out).build(File.join(@root, "pkg"))
     checked = PackageCheck::Target.new(name: "fixture", dir: "fixture", packaged: %w[lib ext], generated: [], crate: nil,
@@ -1075,6 +1072,9 @@ class TestPlatformGem < Minitest::Test
     assert_includes @out.string, "fixture: 42"
   end
 
+  # ferro-rb_sys's precompiled gem depends on ferro-std's at an exact
+  # version, so its check installs that gem with it, and the smoke script
+  # loads both.
   def test_a_precompiled_gem_installs_with_the_precompiled_gems_it_needs
     loadable_extension
     gemspec = File.read(File.join(@root, "fixture/fixture.gemspec"))
