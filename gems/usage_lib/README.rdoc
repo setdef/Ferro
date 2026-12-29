@@ -288,11 +288,12 @@ or <tt>--no-default-features --features=manpage</tt>:
 
 To change the choice later:
 
-1. Change the setting with the <tt>bundle config</tt> or <tt>gem install</tt>
-   command that chose it.
-2. Run <tt>bundle pristine ferro-usage_lib</tt>, since Bundler treats a
-   gem it installed as done and compiles it again only then.
-3. Read Ferro::UsageLib::FEATURES, which lists what your copy was
+1. With Bundler, change the setting with the <tt>bundle config</tt> command
+   that chose it, then run <tt>bundle pristine ferro-usage_lib</tt>, since
+   Bundler treats a gem it installed as done and compiles it again only
+   then. With RubyGems alone, run the <tt>gem install</tt> command again
+   with the new flags, which compiles the gem again.
+2. Read Ferro::UsageLib::FEATURES, which lists what your copy was
    compiled with. The entry for it says what each build leaves out.
 
 With Bundler's +global_gem_cache+ setting on, one app can receive
