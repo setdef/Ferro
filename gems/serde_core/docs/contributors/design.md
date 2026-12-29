@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC-BY-4.0
 ferro-serde_core binds serde_core, the crate that holds the traits of serde,
 so that a process holds one copy of it
 ([ADR 008](../../../../docs/contributors/adr/008.md), #604). kdl,
-notify-rust, url, urlpattern, usage-lib, and the crates below them reach it,
+notify-rust, urlpattern, usage-lib, and the crates below them reach it,
 most of them through serde. This document holds what spans its files: what
 the shared library is, which features it is built with, how the extension
 reaches Ruby, how each system's loader finds the library, and what another

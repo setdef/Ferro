@@ -25,7 +25,7 @@ deserializing data: +Serialize+, +Deserialize+, +Serializer+, and
 depend on it rather than on serde. Gems of the
 {Ferro project}[https://github.com/setdef/Ferro] run Rust crates inside
 Ruby, and more than one of those crates uses it, among them
-{url}[https://docs.rs/url] and {urlpattern}[https://docs.rs/urlpattern].
+{kdl}[https://docs.rs/kdl] and {urlpattern}[https://docs.rs/urlpattern].
 The Rust compiler, rustc, refuses to build a program from two shared
 libraries that each contain the same crate, so this gem holds the one copy
 of serde_core for Ferro gems to share.
