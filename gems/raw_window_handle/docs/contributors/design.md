@@ -185,14 +185,6 @@ each what its design document lists. For raw-window-handle it:
 - requires ferro-raw_window_handle at its exact version, and requires
   `ferro/raw_window_handle` before its extension.
 
-## Precompiled gems
-
-The gem has none. ferro-rfd and ferro-tao, whose programs use
-raw-window-handle, ship none either; a gem that does and comes to require
-this one needs them first
-([`repository.md`](../../../../docs/contributors/design/repository.md),
-"Precompiled gems").
-
 ## What the gem does not bind
 
 The gem binds every other public item of raw-window-handle 0.6.2.
