@@ -33,8 +33,16 @@ module Ferro
       end
 
       def value
+        Future.__send__(:answer, use_up { @native.__send__(:native_value) })
+      end
+
+      private def wait
+        use_up { @native.__send__(:native_wait) }
+      end
+
+      private def use_up(&wait)
         lock = @lock
-        answer(lock ? lock.synchronize { await } : await)
+        lock ? lock.synchronize { await(&wait) } : await(&wait)
       end
 
       private def await
@@ -43,10 +51,12 @@ module Ferro
         # The native future keeps what rfd's future finished with and answers
         # it at every call, so an interrupt that discards this reply loses
         # nothing.
-        @native.__send__(:native_value).tap { @consumed = true unless frozen? }
+        outcome = yield
+        @consumed = true unless frozen?
+        outcome
       end
 
-      private def answer(outcome)
+      def self.answer(outcome) # :nodoc:
         case outcome
         in [:handle, path] then path && FileHandle.from(path)
         in [:handles, paths] then paths&.map { |path| FileHandle.from(path) }
@@ -55,6 +65,7 @@ module Ferro
         in [_, payload] then payload
         end
       end
+      private_class_method :answer
     end
   end
 end

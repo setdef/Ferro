@@ -18,7 +18,9 @@ use crate::future::{Output, Pending};
 use crate::handles::{Parent, ParentSpec};
 use crate::platform;
 
-/// A file dialog's settings, converted to Rust values.
+/// A file dialog's settings, converted to Rust values. The default is rfd's
+/// `FileDialog::new()`.
+#[derive(Clone, Debug, Default)]
 pub struct FileSettings {
     pub filters: Vec<(String, Vec<String>)>,
     pub directory: Option<PathBuf>,
@@ -220,7 +222,9 @@ pub fn start(op: FileOp, dialog: AsyncFileDialog) -> Pending {
     }
 }
 
-/// A message dialog's settings, converted to Rust values.
+/// A message dialog's settings, converted to Rust values. The default is rfd's
+/// `MessageDialog::new()`.
+#[derive(Clone, Debug, Default)]
 pub struct MessageSettings {
     pub level: MessageLevel,
     pub title: Option<String>,

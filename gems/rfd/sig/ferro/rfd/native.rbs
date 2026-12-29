@@ -34,6 +34,7 @@ module Ferro
 
       class Future
         private def native_value: () -> native_outcome
+        private def native_wait: () -> nil
       end
 
       class NoClone

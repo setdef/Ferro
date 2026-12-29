@@ -64,12 +64,20 @@ module Ferro
 
       def show
         consume("AsyncMessageDialog#show")
-        Future.__send__(:new, Native.async_message_dialog(@message_dialog.__send__(:settings)))
+        Future.__send__(:new, Native.async_message_dialog(settings))
       end
 
       def debug
         live!
-        Native.async_message_dialog_debug(@message_dialog.__send__(:settings))
+        Native.async_message_dialog_debug(settings)
+      end
+
+      private def settings
+        @message_dialog.__send__(:settings)
+      end
+
+      private def keep(settings)
+        @message_dialog.__send__(:keep, settings)
       end
     end
 

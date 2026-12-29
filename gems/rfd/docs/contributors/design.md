@@ -32,10 +32,10 @@ with no Marshal hook.
 
 `ext/ferro_rfd_dylib`, the library, is a Rust `dylib` that depends on rfd from
 crates.io, re-exports it, and holds what another gem's Rust needs to use rfd as
-this gem does: the calls that show a dialog, and the Ruby object that holds one
-of rfd's futures and the wait on it. `ext/ferro_rfd` is the extension Ruby
-loads, a `cdylib`, for the reasons ferro-rb_sys's design document gives for the
-same pair
+this gem does: the calls that show a dialog, the Ruby object that holds one of
+rfd's futures and the wait on it, and the conversions of rfd's values to and
+from Ruby's. `ext/ferro_rfd` is the extension Ruby loads, a `cdylib`, for the
+reasons ferro-rb_sys's design document gives for the same pair
 ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
 "Two crates"). `ext/ferro_rfd_core` holds the Rust that calls nothing in Ruby:
 rfd's builders and calls, its futures and the polls that threads share, the
@@ -62,7 +62,7 @@ program takes every crate that another Ferro gem holds from that gem's shared
 library. `needs.yml` lists the gems, and rustc links what is left into rfd's
 library: rfd and the crates that only rfd's program uses, such as Wayland's and
 pollster. ferro-tao's program contains GTK's crates too, and no gem holds them
-(#602), so a process with the GTK3 build of ferro-rfd has a second copy of
+(#602), so a process with a GTK build of ferro-rfd has a second copy of
 them beside ferro-tao's.
 
 The list is one for every build. A gemspec's dependencies can't follow an
@@ -96,6 +96,92 @@ changes the names of rb-sys's and magnus's symbols, as GTK4's macros do
 Beside a library it wasn't built against, the extension imports names the
 library lacks, and Ruby raises `LoadError` as it requires the gem, on every
 system: on macOS because `build.rs` links the extension with `-bind_at_load`.
+
+## Values in another gem
+
+`RubyValue` (`values.rs`) gives each of rfd's types `from_ruby` and
+`into_ruby`, which carry every field across, as ferro-global_hotkey's does
+([its design](../../../global_hotkey/docs/contributors/design.md), "Plain Ruby
+objects", has the ways that lost). They rest on the functions the extension
+reads and writes the same values with (`parts.rs`).
+
+- **A dialog crosses as its settings:** a `FileDialog` as the core's
+  `FileSettings`, a `MessageDialog` as `MessageSettings`, and each async one as
+  those in a type of its own. `from_ruby` copies the settings, and the Ruby
+  dialog stays usable. `Dialog::take` uses it up, under the name the caller
+  gives, unless it is frozen, for a function that shows the dialog, as rfd's
+  terminal methods take `self`. Both refuse a dialog already used up with the
+  gem's `IOError`. `into_ruby` answers a dialog that nothing has used.
+- **A parent is in those settings,** as the numbers its handles hold
+  (`handles::parent_of`), so it is looked up as the dialog runs ("AppKit
+  windows by number").
+- **A future crosses as itself:** `Future::into_ruby` gives Ruby a
+  `Ferro::Rfd::Future`. `Future::value_of` waits on one as `Future#value` does
+  and uses it up as that does, under its lock, once it has the answer, so an
+  interrupt leaves it pending. A gem that keeps a future in Rust waits with
+  `Future::answer`. Each answers what rfd's future finished with, or raises
+  rfd's panic.
+
+Another gem shows a dialog with the functions of `dialogs.rs`, which take the
+settings. The library sees every field, so it refuses what rfd would panic on,
+looks the parent up, releases the GVL, checks the thread, and raises a panic,
+and the other gem's author writes none of it (#470).
+
+Other ways for a gem to show a dialog lost:
+
+- **A closure that runs rfd's builder,** which the library would call with the
+  parent looked up, the GVL released, and panics caught. rfd's builders keep
+  their fields to the crate (`src/file_dialog.rs:20-30`), so the library
+  couldn't see a title or a filter, and each author would write the refusals
+  again. In the GTK3 build, a NUL byte that one missed would end the process
+  ("Inputs rfd is known to panic on").
+- **The settings, and that closure for a gem whose crate calls rfd itself.** It
+  has the closure's fault, and no Ferro gem binds such a crate, so nothing
+  shows what one would need.
+
+Other ways for a dialog to cross lost:
+
+- **As rfd's `FileDialog`.** Its parent would be a pointer, copied before the
+  dialog runs, and no refusal could read its fields.
+- **Not at all.** Another gem's method couldn't take a dialog that a Rubyist
+  built.
+
+And one for a future lost: **a wait that leaves the Ruby `Future` usable.** A
+second gem would get an answer that rfd's `.await` gives once.
+
+`test/through_another_gem.rb` runs the gem's tests again with each method that
+reaches rfd replaced by a fixture's, which stands for another gem's, so a test
+of a promise in the reference is a test of what that gem's users get.
+
+## A gem that uses ferro-rfd
+
+Another gem's Rust uses this library when its build matches the library's.
+`test/fixtures/dependent` stands for such an extension, and
+`test/test_sharing.rb` builds it and loads it with ferro-rfd and without it.
+Such a gem uses every gem `needs.yml` lists, and does for each what its design
+document lists. For rfd it:
+
+- holds `ferro_rfd_dylib` at `ext/ferro_rfd_dylib` and `ferro_rfd_core` at
+  `ext/ferro_rfd_core`, the paths they have here, since Cargo hashes a path
+  into the names of their symbols, both copied from the ferro-rfd it requires
+  with ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- depends on `ferro_rfd_dylib` and refers to it in its code;
+- takes and makes rfd's values, shows its dialogs, and waits on its futures as
+  "Values in another gem" says, and never calls a terminal method of rfd's
+  itself;
+- asks rfd for no feature the library lacks;
+- has a feature for each of the library's, which turns that one on, since its
+  `Cargo.lock` lists only the crates its features can reach;
+- locks rfd and every crate below it at the versions this gem's `Cargo.lock`
+  locks;
+- builds with this gem's release profile, gives every crate
+  `-C prefer-dynamic`, and uses ferro-std's toolchain;
+- builds with the features the installed ferro-rfd was built with, and records
+  them ("Backends and Cargo features");
+- requires ferro-rfd at its exact version, and requires `ferro/rfd` before its
+  extension; and
+- checks its record against `Ferro::Rfd::FEATURES` before it requires its
+  extension.
 
 ## Replay
 

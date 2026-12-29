@@ -117,6 +117,9 @@ module Ferro
       # else, a stranger that includes this module among them, raises
       # `TypeError`, as Rust's type checker would refuse it.
       private def self.variant: (Object buttons) -> Array[Symbol | String]
+      # The set a tagged Array of the native layer's names, as `variant` answers
+      # one, whose labels are frozen.
+      private def self.from_native: (Array[Symbol | String] tuple) -> MessageButtons
       # A custom set's labels, each refused unless it is a String.
       private def self.labels: (OkCustom | OkCancelCustom | YesNoCancelCustom buttons) -> Array[String]
 

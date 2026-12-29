@@ -99,6 +99,13 @@ module Ferro
       end
       private_class_method :variant
 
+      def self.from_native(tuple) # :nodoc:
+        name, *labels = (_ = tuple)
+        found = const_get(name, false)
+        labels.empty? ? found : found.new(*labels)
+      end
+      private_class_method :from_native
+
       def self.labels(buttons) # :nodoc:
         buttons.deconstruct.map { |text| Rfd.__send__(:string, text) }
       end

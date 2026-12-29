@@ -66,7 +66,8 @@ module Ferro
       def self.to_native(result) # :nodoc:
         case result
         when Custom then [:Custom, *result.deconstruct]
-        else [(_ = result).__send__(:name)]
+        when Value then [result.__send__(:name)]
+        else raise TypeError, "wrong argument type #{result.class} (expected #{self})"
         end
       end
       private_class_method :to_native

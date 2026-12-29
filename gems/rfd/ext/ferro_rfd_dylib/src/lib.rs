@@ -3,8 +3,8 @@
 
 //! rfd as a Rust shared library, the one copy that every Ferro gem's
 //! extension in a process uses, with the Ruby object that holds one of its
-//! futures, and its dialogs' calls (`gems/rfd/docs/contributors/design.md`,
-//! "The crates").
+//! futures, the conversions of its values to and from Ruby's, and its dialogs'
+//! calls (`gems/rfd/docs/contributors/design.md`, "The crates").
 //!
 //! rustc links rfd, and the crates that only rfd uses, into this library, and
 //! exports their public symbols. A crate that depends on this one, and on rfd,
@@ -33,8 +33,10 @@ mod gvl;
 pub mod handles;
 pub mod memory;
 pub mod parts;
+pub mod values;
 
-pub use future::Future;
+pub use future::{Answer, Future};
+pub use values::{AsyncFileSettings, AsyncMessageSettings, Dialog, RubyValue};
 
 use std::path::PathBuf;
 

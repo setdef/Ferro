@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! The class of the native future that a `Ferro::Rfd::Future` holds, and its
-//! one method (`gems/rfd/docs/contributors/design.md`, "Futures"). The
+//! methods (`gems/rfd/docs/contributors/design.md`, "Futures"). The
 //! library wraps the future and waits for it.
 
 use ferro_rfd_dylib::future::outcome_to_ruby;
@@ -25,6 +25,13 @@ fn native_value(ruby: &Ruby, rb_self: &Future) -> Result<RArray, Error> {
     outcome_to_ruby(ruby, &outcome)
 }
 
+/// `Native::Future#native_wait` (private): waits as `native_value` does, and
+/// answers `nil`. The library reads what rfd's future finished with from the
+/// future (`values.rs` there), so no Ruby object is made of it.
+fn native_wait(ruby: &Ruby, rb_self: &Future) -> Result<(), Error> {
+    rb_self.wait(ruby).map(drop)
+}
+
 /// Defines `Ferro::Rfd::Native::Future` under `native`.
 pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     let class = native.define_class("Future", ruby.class_object())?;
@@ -35,5 +42,6 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     // library's, so this resolves it for every gem.
     let _ = <Future as magnus::TypedData>::class(ruby);
     class.define_private_method("native_value", method!(native_value, 0))?;
+    class.define_private_method("native_wait", method!(native_wait, 0))?;
     Ok(())
 }

@@ -89,6 +89,12 @@ module Ferro
           @parent,
 ]
       end
+
+      private def keep(settings)
+        level, @title, @description, buttons, @parent = settings
+        @level = MessageLevel.__send__(:from_native, level)
+        @buttons = MessageButtons.__send__(:from_native, buttons)
+      end
     end
 
     #--

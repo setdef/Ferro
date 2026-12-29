@@ -14,9 +14,12 @@ require "test_helper"
 # that uses ferro-rb_sys"), and, for the patched magnus, its path in the
 # workspace (gems/magnus/docs/contributors/design.md, "magnus's path"). So
 # this gem locks and builds each crate whose library another gem carries as
-# that gem does.
+# that gem does, and the fixture that stands for a gem that uses this one
+# locks and builds rfd and the crates below it as this gem does.
 class TestLockfile < Minitest::Test
   include RfdSuite
+
+  FIXTURE = File.join(ROOT, "test", "fixtures", "dependent")
 
   # Each gem this one requires that carries a crate's library, by its
   # feature, with that crate's name. std's crate comes with rustc, so no
@@ -65,21 +68,39 @@ class TestLockfile < Minitest::Test
     end
   end
 
+  # rfd's crates are those of every option set, since a lockfile locks each
+  # feature's.
+  def test_the_fixture_locks_rfd_and_the_crates_below_it_as_the_gem_does
+    ours = TestLockfile.locked_below(File.join(ROOT, "Cargo.lock"), "rfd")
+
+    assert_includes ours.map(&:first), "gtk4"
+    assert_equal ours, TestLockfile.locked_below(File.join(FIXTURE, "Cargo.lock"), "rfd")
+  end
+
+  def test_the_fixture_locks_rb_sys_and_the_crates_below_it_as_the_gem_does
+    ours = TestLockfile.locked_below(File.join(ROOT, "Cargo.lock"), "rb-sys")
+
+    assert_operator ours.size, :>, 1
+    assert_equal ours, TestLockfile.locked_below(File.join(FIXTURE, "Cargo.lock"), "rb-sys")
+  end
+
   def test_the_gem_takes_the_patched_magnus_from_ferro_magnus_s_path
     patch = /^\[patch\.crates-io\]\nmagnus = \{ path = "([^"]+)" \}$/
     theirs = File.read(File.join(File.dirname(RfdSuite.lib_of("ferro/magnus")), "Cargo.toml"))[patch, 1]
 
     assert_equal "vendor/magnus_magnus", theirs
     assert_equal theirs, File.read(File.join(ROOT, "Cargo.toml"))[patch, 1]
+    assert_equal theirs, File.read(File.join(FIXTURE, "Cargo.toml"))[patch, 1]
   end
 
   def test_the_release_profile_is_ferro_rb_sys_s
     rb_sys = File.dirname(RfdSuite.lib_of("ferro/rb_sys"))
-    theirs, ours = [rb_sys, ROOT].map do |dir|
+    theirs, ours, fixture = [rb_sys, ROOT, FIXTURE].map do |dir|
       File.read(File.join(dir, "Cargo.toml"))[/^\[profile\.release\]\n(?:[^\[\n].*\n)+/]
     end
 
     refute_nil theirs
     assert_equal theirs, ours
+    assert_equal theirs, fixture
   end
 end

@@ -23,10 +23,10 @@ use std::task::Poll;
 
 use ferro_rfd_core::future::{Outcome, Output, Pending, Shared};
 use ferro_rfd_core::{panic_of, panic_text, platform};
-use magnus::{prelude::*, Error, Exception, RArray, RString, Ruby, Value};
+use magnus::{prelude::*, Error, Exception, RArray, RClass, RString, Ruby, Value};
 use rfd::FileHandle;
 
-use crate::{error_class, gvl, memory, path_to_ruby};
+use crate::{error_class, gem, gvl, memory, path_to_ruby, rfd_error};
 
 /// The tagged Array Ruby's `Future#value` turns into its value:
 /// `[:handle, path]`, `[:handles, paths]`, `[:result, result]`,
@@ -94,6 +94,35 @@ pub fn outcome_to_ruby(ruby: &Ruby, outcome: &Outcome) -> Result<RArray, Error> 
     }
 }
 
+/// What one of rfd's futures finished with, as `Output` has it.
+pub struct Answer(Arc<Outcome>);
+
+impl Answer {
+    /// What rfd's future finished with.
+    ///
+    /// # Panics
+    ///
+    /// Never: [`Future::answer`] makes an `Answer` of an output alone.
+    #[must_use]
+    pub fn output(&self) -> &Output {
+        self.0.as_ref().as_ref().unwrap_or_else(|_| unreachable!())
+    }
+
+    /// What `Future#value` answers for it: a `FileHandle`, an Array of them, a
+    /// `MessageDialogResult`, a binary String of a file's bytes, or `nil`.
+    ///
+    /// # Errors
+    ///
+    /// The exception `Future#value` raises for a write that failed, or one
+    /// raised as Ruby makes the value.
+    pub fn into_ruby(self, ruby: &Ruby) -> Result<Value, Error> {
+        let outcome = outcome_to_ruby(ruby, &self.0)?;
+        gem(ruby)?
+            .const_get::<_, RClass>("Future")?
+            .funcall("answer", (outcome,))
+    }
+}
+
 /// The Ruby `Ferro::Rfd::Native::Future`, which `Ferro::Rfd::Future` holds.
 ///
 /// rfd's futures are `Send` (rfd `src/backend.rs:64-65`), and a Ruby
@@ -151,5 +180,20 @@ impl Future {
                 panic_text(&panic_of(&payload)),
             )),
         }
+    }
+
+    /// Waits as [`Future::wait`] does, and answers what rfd's future finished
+    /// with.
+    ///
+    /// # Errors
+    ///
+    /// What [`Future::wait`] raises, and `Ferro::Rfd::Error` where rfd's
+    /// future panicked, as a read of a file that is missing does.
+    pub fn answer(&self, ruby: &Ruby) -> Result<Answer, Error> {
+        let outcome = self.wait(ruby)?;
+        if let Err(panic) = outcome.as_ref() {
+            return Err(rfd_error(ruby, panic_text(panic)));
+        }
+        Ok(Answer(outcome))
     }
 }

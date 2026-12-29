@@ -14,7 +14,7 @@
 
 use std::path::PathBuf;
 
-use ferro_rfd_core::dialogs::{FileSettings, MessageSettings, Picked};
+use ferro_rfd_core::dialogs::{labels, FileSettings, MessageSettings, Picked};
 use magnus::{value::ReprValue, Error, RArray, RString, Ruby, Symbol, Value};
 use rfd::{MessageButtons, MessageDialogResult, MessageLevel};
 
@@ -106,6 +106,74 @@ pub fn file_settings(ruby: &Ruby, args: FileArgs) -> Result<FileSettings, Error>
     })
 }
 
+/// `value` as Ruby holds it, or `nil`.
+fn or_nil<T>(
+    ruby: &Ruby,
+    value: Option<T>,
+    write: impl FnOnce(T) -> Result<Value, Error>,
+) -> Result<Value, Error> {
+    value.map_or_else(|| Ok(ruby.qnil().as_value()), write)
+}
+
+/// A frozen String of `text`.
+fn text_to_ruby(ruby: &Ruby, text: &str) -> Result<Value, Error> {
+    let text = memory::utf8_str(ruby, text)?;
+    text.freeze();
+    Ok(text.as_value())
+}
+
+/// A frozen Array of what `write` makes of each of `items`.
+fn list_to_ruby<T>(
+    ruby: &Ruby,
+    items: &[T],
+    write: impl Fn(&T) -> Result<Value, Error>,
+) -> Result<Value, Error> {
+    let list = memory::array(ruby, &[])?;
+    for item in items {
+        list.push(write(item)?)?;
+    }
+    list.freeze();
+    Ok(list.as_value())
+}
+
+/// `true` or `false`, or `nil` where the setting is unset.
+fn bool_to_ruby(ruby: &Ruby, value: Option<bool>) -> Value {
+    match value {
+        Some(true) => ruby.qtrue().as_value(),
+        Some(false) => ruby.qfalse().as_value(),
+        None => ruby.qnil().as_value(),
+    }
+}
+
+/// The Array that [`file_settings`] reads these settings from.
+///
+/// # Errors
+///
+/// An exception raised as Ruby makes the values.
+pub fn file_settings_to_ruby(ruby: &Ruby, settings: &FileSettings) -> Result<RArray, Error> {
+    let text =
+        |text: &Option<String>| or_nil(ruby, text.as_deref(), |text| text_to_ruby(ruby, text));
+    let filters = list_to_ruby(ruby, &settings.filters, |(name, extensions)| {
+        let extensions = list_to_ruby(ruby, extensions, |each| text_to_ruby(ruby, each))?;
+        let filter = memory::array(ruby, &[text_to_ruby(ruby, name)?, extensions])?;
+        filter.freeze();
+        Ok(filter.as_value())
+    })?;
+    let values = [
+        filters,
+        or_nil(ruby, settings.directory.as_deref(), |path| {
+            path_to_ruby(ruby, path).map(ReprValue::as_value)
+        })?,
+        text(&settings.file_name)?,
+        text(&settings.title)?,
+        or_nil(ruby, settings.parent, |parent| handles::pair(ruby, parent))?,
+        bool_to_ruby(ruby, settings.can_create_directories),
+        bool_to_ruby(ruby, settings.show_hidden_files),
+        text(&settings.format_label)?,
+    ];
+    memory::array(ruby, &values)
+}
+
 /// The path, Array of paths, or `nil` a sync file dialog answers.
 ///
 /// # Errors
@@ -182,6 +250,61 @@ pub fn message_settings(ruby: &Ruby, args: MessageArgs) -> Result<MessageSetting
         buttons,
         parent: parent.map(handles::parent).transpose()?,
     })
+}
+
+/// The Array that [`message_settings`] reads these settings from.
+///
+/// # Errors
+///
+/// An exception raised as Ruby makes the values.
+pub fn message_settings_to_ruby(ruby: &Ruby, settings: &MessageSettings) -> Result<RArray, Error> {
+    let text =
+        |text: &Option<String>| or_nil(ruby, text.as_deref(), |text| text_to_ruby(ruby, text));
+    let values = [
+        level_to_ruby(ruby, settings.level)?.as_value(),
+        text(&settings.title)?,
+        text(&settings.description)?,
+        buttons_to_ruby(ruby, &settings.buttons)?.as_value(),
+        or_nil(ruby, settings.parent, |parent| handles::pair(ruby, parent))?,
+    ];
+    memory::array(ruby, &values)
+}
+
+/// The name that [`level`] reads `level` from.
+///
+/// # Errors
+///
+/// An exception raised as Ruby makes the Symbol.
+pub fn level_to_ruby(ruby: &Ruby, level: MessageLevel) -> Result<Symbol, Error> {
+    let name = match level {
+        MessageLevel::Info => "Info",
+        MessageLevel::Warning => "Warning",
+        MessageLevel::Error => "Error",
+    };
+    memory::symbol(ruby, name)
+}
+
+/// The tagged Array that [`buttons`] reads `buttons` from, with each label
+/// frozen.
+///
+/// # Errors
+///
+/// An exception raised as Ruby makes the Array.
+pub fn buttons_to_ruby(ruby: &Ruby, buttons: &MessageButtons) -> Result<RArray, Error> {
+    let name = match buttons {
+        MessageButtons::Ok => "Ok",
+        MessageButtons::OkCancel => "OkCancel",
+        MessageButtons::YesNo => "YesNo",
+        MessageButtons::YesNoCancel => "YesNoCancel",
+        MessageButtons::OkCustom(_) => "OkCustom",
+        MessageButtons::OkCancelCustom(..) => "OkCancelCustom",
+        MessageButtons::YesNoCancelCustom(..) => "YesNoCancelCustom",
+    };
+    let tuple = memory::array(ruby, &[memory::symbol(ruby, name)?.as_value()])?;
+    for label in labels(buttons) {
+        tuple.push(text_to_ruby(ruby, label)?)?;
+    }
+    Ok(tuple)
 }
 
 /// The result a tagged Array names: `[:Yes]`, or `[:Custom, text]`

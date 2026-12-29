@@ -26,6 +26,11 @@ class TestFuture < Minitest::Test
     FileUtils.remove_entry(@dir) if @dir
   end
 
+  # The native future's method that #value waits in.
+  private def native_wait
+    :native_value
+  end
+
   private def read_source
     Ferro::Rfd::FileHandle.from(@source.path).read
   end
@@ -134,7 +139,7 @@ class TestFuture < Minitest::Test
     future = Ferro::Rfd::FileHandle.from(path).read
     raised = false
     trace = TracePoint.new(:c_return) do |point|
-      next if raised || point.method_id != :native_value
+      next if raised || point.method_id != native_wait
 
       raised = true
       raise Interrupt

@@ -14,6 +14,8 @@ use ferro_rfd_core::handles::ParentSpec;
 use ferro_rfd_core::platform;
 use magnus::{prelude::*, Error, Ruby, Value};
 
+use crate::gem;
+
 /// What `value` stands for, or `None` for `nil`.
 fn read<T: RubyValue>(value: Option<Value>) -> Result<Option<T>, Error> {
     value.map(T::from_ruby).transpose()
@@ -93,4 +95,17 @@ pub fn pair(ruby: &Ruby, spec: ParentSpec) -> Result<Value, Error> {
     let pair = crate::memory::array(ruby, &[or_nil(window), or_nil(display)])?;
     pair.freeze();
     Ok(pair.as_value())
+}
+
+/// The parent that `given`, any object `set_parent` takes, describes, for a
+/// dialog's settings.
+///
+/// It answers `window_handle` and `display_handle`, and one that raises
+/// ferro-raw_window_handle's `HandleError` is no handle.
+///
+/// # Errors
+///
+/// What `set_parent` raises.
+pub fn parent_of(ruby: &Ruby, given: Value) -> Result<ParentSpec, Error> {
+    parent(gem(ruby)?.funcall("parent_pair", (given,))?)
 }

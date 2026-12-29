@@ -66,6 +66,8 @@ module Ferro
       # MessageLevel; otherwise raises `TypeError` as Ruby does for a wrong
       # argument type. rfd's enum has no such method, so it stays private.
       private def self.variant: (Object level) -> Symbol
+      # The level the native layer names `name`.
+      private def self.from_native: (Symbol name) -> MessageLevel
 
       # The level a dialog has until you set one: Info.
       #

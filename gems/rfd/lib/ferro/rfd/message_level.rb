@@ -60,6 +60,11 @@ module Ferro
         end
       end
       private_class_method :variant
+
+      def self.from_native(name) # :nodoc:
+        const_get(name, false)
+      end
+      private_class_method :from_native
     end
 
     #--

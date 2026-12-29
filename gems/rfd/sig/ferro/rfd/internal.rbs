@@ -55,6 +55,28 @@ module Ferro
       private def live!: () -> void
     end
 
+    # What ferro-rfd's library, and no Ruby of the gem's, calls on a fresh
+    # dialog, to keep in it the settings another gem's extension made,
+    # each frozen (gems/rfd/docs/contributors/design.md, "Values in another
+    # gem"). The two async dialogs hold their settings in the sync one inside.
+    class FileDialog
+      private def keep: (native_file_settings settings) -> void
+    end
+
+    class AsyncFileDialog
+      private def settings: () -> native_file_settings
+      private def keep: (native_file_settings settings) -> void
+    end
+
+    class MessageDialog
+      private def keep: (native_message_settings settings) -> void
+    end
+
+    class AsyncMessageDialog
+      private def settings: () -> native_message_settings
+      private def keep: (native_message_settings settings) -> void
+    end
+
     interface _Parent
       def window_handle: () -> Object?
       def display_handle: () -> Object?
@@ -166,6 +188,16 @@ module Ferro
       # between Ractors, and a frozen Future is never used up, so needs none
       # (gems/rfd/docs/contributors/design.md, "Futures").
       def freeze: () -> self
+      # Waits as `value` does, uses this Future up as it does, and answers
+      # nothing: ferro-rfd's library calls it for another gem that takes the
+      # Future, and reads the answer from the native future.
+      private def wait: () -> nil
+      # Runs the block, which waits for the native future, one thread at a
+      # time, and uses this Future up once the block returns, unless it is
+      # frozen. An interrupt that ends the wait leaves the Future as it was.
+      # Raises `IOError` for a Future already used up.
+      private def use_up: [T] () { () -> T } -> T
+      private def await: [T] () { () -> T } -> T
     end
 
     class MessageLevel

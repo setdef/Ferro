@@ -119,6 +119,12 @@ module Ferro
       private def settings
         [@filters, @directory, @file_name, @title, @parent, @can_create_directories, @show_hidden_files, @format_label]
       end
+
+      private def keep(settings)
+        @filters, directory, @file_name, @title, @parent, @can_create_directories, @show_hidden_files, @format_label = settings
+        # A path from Rust may hold a NUL byte, which no Ruby path may.
+        @directory = directory && Rfd.__send__(:path, directory)
+      end
     end
 
     #--

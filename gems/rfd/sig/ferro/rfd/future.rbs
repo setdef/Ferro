@@ -137,14 +137,9 @@ module Ferro
       #     # raises Ferro::Rfd::Error: rfd panicked: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
       def value: () -> value
 
-      # Raises `IOError` if #value used this Future up, and else answers the
-      # native layer's tagged outcome, using the Future up unless it is
-      # frozen.
-      private def await: () -> native_outcome
-
       # The Ruby value for a tagged outcome the native layer answered, or
       # raises the exception it carries.
-      private def answer: (native_outcome outcome) -> value
+      private def self.answer: (native_outcome outcome) -> value
     end
   end
 end

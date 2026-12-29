@@ -102,12 +102,20 @@ module Ferro
 
       def debug
         live!
-        Native.async_file_dialog_debug(@file_dialog.__send__(:settings))
+        Native.async_file_dialog_debug(settings)
       end
 
       private def start(call)
         consume("AsyncFileDialog##{call}")
-        Future.__send__(:new, Native.async_file_dialog(call, @file_dialog.__send__(:settings)))
+        Future.__send__(:new, Native.async_file_dialog(call, settings))
+      end
+
+      private def settings
+        @file_dialog.__send__(:settings)
+      end
+
+      private def keep(settings)
+        @file_dialog.__send__(:keep, settings)
       end
     end
 
