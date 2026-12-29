@@ -32,8 +32,12 @@ FERRO_GEMS.each do |gem|
   # the crates are in place before extconf.rb or make reads them (Rakefile).
   task extension.extconf => "crates:#{gem.short_name}"
 
+  # The gems it needs come first, since its extconf.rb may read the record of
+  # the features that a needed gem's library was built with, which that gem's
+  # compile writes (gems/std/docs/contributors/design.md, "The features a
+  # library was built with").
   desc "Compile #{gem.name}'s native extension"
-  task "compile:#{gem.short_name}" => ["compile:#{gem.extension_name}", *gem.needs.map { |need| "compile:#{need}" }]
+  task "compile:#{gem.short_name}" => [*gem.needs.map { |need| "compile:#{need}" }, "compile:#{gem.extension_name}"]
 end
 
 require_relative "cargo_output"
