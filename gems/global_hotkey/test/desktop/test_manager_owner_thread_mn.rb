@@ -30,12 +30,13 @@ class TestManagerOwnerThreadMn < Minitest::Test
       mods::CONTROL | mods::ALT | mods::SHIFT | mods::META, Ferro::GlobalHotkey::Hotkey::Code::F19
     )
     klass = Ferro::GlobalHotkey::GlobalHotKeyManager
+    native = Ferro::GlobalHotkey.const_get(:Native)::Manager
     Thread.new { klass.new.register(hotkey); nil }.join
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     collected = false
     until collected || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       GC.start(full_mark: true, immediate_sweep: true)
-      collected = ObjectSpace.each_object(klass).none?
+      collected = [klass, native].all? { |kind| ObjectSpace.each_object(kind).none? }
     end
     if !collected
       "not collected"
@@ -58,6 +59,7 @@ class TestManagerOwnerThreadMn < Minitest::Test
   def test_macos_a_manager_whose_ractor_ended_and_was_freed_makes_room_for_a_new_one
     result, = in_child(<<~RUBY)
       klass = Ferro::GlobalHotkey::GlobalHotKeyManager
+      native = Ferro::GlobalHotkey.const_get(:Native)::Manager
       Ractor.new do
         g = Ferro::GlobalHotkey
         m = g::Hotkey::Modifiers
@@ -73,7 +75,7 @@ class TestManagerOwnerThreadMn < Minitest::Test
       collected = false
       until collected || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
         GC.start(full_mark: true, immediate_sweep: true)
-        collected = ObjectSpace.each_object(klass).none?
+        collected = [klass, native].all? { |kind| ObjectSpace.each_object(kind).none? }
       end
       if !collected
         "not collected"

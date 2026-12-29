@@ -19,6 +19,12 @@ return unless HotkeySuite::PLATFORM == :macos
 # manager at the next native call on any thread (`Binding::Deferred`),
 # whether or not its owner thread has ended. Only on Windows, whose window
 # ends with its thread, does a manager whose owner has ended never drop.
+#
+# The collector takes any word on a running thread's stack that looks like an
+# object for a reference, and a call can leave one there, so a manager made on
+# the main thread is made in a fiber, whose stack goes when the fiber ends.
+# The Ruby manager holds a native one, which the collector can keep after
+# it, so each test waits for both.
 class TestManagerOwnerThread < Minitest::Test
   include HotkeySuite
 
@@ -31,13 +37,13 @@ class TestManagerOwnerThread < Minitest::Test
         mods::CONTROL | mods::ALT | mods::SHIFT | mods::META, Ferro::GlobalHotkey::Hotkey::Code::F19
       )
       klass = Ferro::GlobalHotkey::GlobalHotKeyManager
-      def make(klass, hotkey) = klass.new.register(hotkey) && nil
-      make(klass, hotkey)
+      native = Ferro::GlobalHotkey.const_get(:Native)::Manager
+      Fiber.new { klass.new.register(hotkey); nil }.resume
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
       collected = false
       until collected || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
         GC.start(full_mark: true, immediate_sweep: true)
-        collected = ObjectSpace.each_object(klass).none?
+        collected = [klass, native].all? { |kind| ObjectSpace.each_object(kind).none? }
       end
       if !collected
         "not collected"
@@ -61,12 +67,13 @@ class TestManagerOwnerThread < Minitest::Test
         mods::CONTROL | mods::ALT | mods::SHIFT | mods::META, Ferro::GlobalHotkey::Hotkey::Code::F19
       )
       klass = Ferro::GlobalHotkey::GlobalHotKeyManager
+      native = Ferro::GlobalHotkey.const_get(:Native)::Manager
       Thread.new { klass.new.register(hotkey); nil }.join
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
       collected = false
       until collected || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
         GC.start(full_mark: true, immediate_sweep: true)
-        collected = ObjectSpace.each_object(klass).none?
+        collected = [klass, native].all? { |kind| ObjectSpace.each_object(kind).none? }
       end
       if !collected
         "not collected"
@@ -112,7 +119,7 @@ class TestManagerOwnerThread < Minitest::Test
       outcome = "ok"
       5.times do |round|
         failure = Thread.new { make.call }.value
-        failure ||= (collect.call ? make.call : "not collected")
+        failure ||= (collect.call ? Fiber.new(&make).resume : "not collected")
         failure ||= (collect.call ? nil : "not collected")
         if failure
           outcome = failure == "not collected" ? failure : "round " + round.to_s + ": " + failure
