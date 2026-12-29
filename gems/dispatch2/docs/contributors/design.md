@@ -9,9 +9,10 @@ SPDX-License-Identifier: CC-BY-4.0
 ferro-dispatch2 binds dispatch2, the crate through which Rust uses Grand
 Central Dispatch, so that a process holds one copy of it ([ADR
 008](../../../../docs/contributors/adr/008.md), #605). The programs of
-ferro-rfd and ferro-tao use it, and ferro-notify_rust's with
-`preview-macos-un`, on macOS alone. No other system's Ferro gems use it, so
-the gem has the shape
+ferro-rfd and ferro-tao use it, ferro-notify_rust's with
+`preview-macos-un`, and ferro-global_hotkey's through
+ferro-objc2_app_kit's library, on macOS alone. No other system's Ferro gems
+use it, so the gem has the shape
 [`repository.md`](../../../../docs/contributors/design/repository.md), "A
 crate that only some systems use", describes, and is built as ferro-objc2 is
 ([`gems/objc2/docs/contributors/design.md`](../../../objc2/docs/contributors/design.md)):

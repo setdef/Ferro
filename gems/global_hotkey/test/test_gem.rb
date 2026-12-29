@@ -48,15 +48,11 @@ class TestGem < Minitest::Test
   def test_the_gem_requires_the_gems_beside_it_exactly
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_global_hotkey", "needs.yml"))
 
-    assert_equal(
-      {
-        "ferro-std" => Ferro::Std::VERSION,
-        "ferro-rb_sys" => Ferro::RbSys::VERSION,
-        "ferro-bytes" => Ferro::Bytes::VERSION,
-        "ferro-magnus" => Ferro::Magnus::VERSION,
-      },
-      needs
-    )
+    versions = needs.to_h do |name, _|
+      constant = name.delete_prefix("ferro-").split("_").map(&:capitalize).join
+      [name, Ferro.const_get(constant).const_get(:VERSION)]
+    end
+    assert_equal versions, needs
     needs.each do |name, version|
       assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
     end

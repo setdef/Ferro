@@ -6,13 +6,30 @@
 #++
 
 # The extension and global-hotkey's shared library run on the shared library
-# of std that ferro-std puts in the process, and on the ones of rb-sys,
-# bytes, and magnus that ferro-rb_sys, ferro-bytes, and ferro-magnus put
-# there.
+# of std that ferro-std puts in the process, and on those of rb-sys, bytes,
+# magnus, and each crate global-hotkey shares with another gem, which the gem
+# of that crate puts there, each after the ones it is built on. The gem of a
+# crate that only some systems use loads nothing on the others.
 require "ferro/std"
 require "ferro/rb_sys"
 require "ferro/bytes"
 require "ferro/magnus"
+require "ferro/bitflags"
+require "ferro/crossbeam_utils"
+require "ferro/crossbeam_channel"
+require "ferro/once_cell"
+require "ferro/thiserror"
+require "ferro/rustix"
+require "ferro/x11rb"
+require "ferro/objc2"
+require "ferro/block2"
+require "ferro/libc"
+require "ferro/dispatch2"
+require "ferro/objc2_core_foundation"
+require "ferro/objc2_foundation"
+require "ferro/objc2_core_graphics"
+require "ferro/objc2_uniform_type_identifiers"
+require "ferro/objc2_app_kit"
 require_relative "global_hotkey/version"
 
 module Ferro

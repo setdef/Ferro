@@ -14,15 +14,25 @@ require "test_helper"
 # that uses ferro-rb_sys"), and, for the patched magnus, its path in the
 # workspace (gems/magnus/docs/contributors/design.md, "magnus's path"). So
 # this gem locks and builds each crate whose library another gem carries as
-# that gem does, and the fixture that stands for a gem that uses this one
+# that gem does, with the same features on each system that builds it, and the
+# fixture that stands for a gem that uses this one
 # locks and builds global-hotkey and the crates below it as this gem does.
 class TestLockfile < Minitest::Test
   include HotkeySuite
 
   FIXTURE = File.join(ROOT, "test", "fixtures", "dependent")
 
-  # The crate whose name has a hyphen, by its gem's feature.
-  HYPHENATED = { "ferro/rb_sys" => "rb-sys" }.freeze
+  # The crates whose names have hyphens, by their gems' features.
+  HYPHENATED = %w[
+    rb_sys
+    crossbeam_utils
+    crossbeam_channel
+    objc2_core_foundation
+    objc2_foundation
+    objc2_core_graphics
+    objc2_uniform_type_identifiers
+    objc2_app_kit
+  ].to_h { |name| ["ferro/#{name}", name.tr("_", "-")] }.freeze
 
   # Each gem this one requires that carries a crate's library, by its
   # feature, with that crate's name. std's crate comes with rustc, so no
@@ -30,6 +40,10 @@ class TestLockfile < Minitest::Test
   CRATES = NEEDED_FEATURES.drop(1).to_h do |feature|
     [feature, HYPHENATED.fetch(feature) { feature.delete_prefix("ferro/") }]
   end.freeze
+
+  # The systems' targets, so that each is asked about the same way wherever
+  # the test runs: cargo tree reads a lockfile and builds nothing.
+  TARGETS = %w[x86_64-unknown-linux-gnu aarch64-apple-darwin x86_64-pc-windows-gnullvm].freeze
 
   # A [[package]] block of a lockfile: its name, its version, and its
   # dependencies, each a name, and a version where the lockfile locks two.
@@ -55,6 +69,40 @@ class TestLockfile < Minitest::Test
         end
     end
     found.keys.sort
+  end
+
+  # The crate +name+ and each crate below it that the workspace in +dir+
+  # builds for +target+, each with the features it builds them with, as
+  # Cargo's tree lists them, less the paths; nothing where the workspace
+  # builds no such crate for +target+.
+  def self.features_below(dir, name, target)
+    versions = File.read(File.join(dir, "Cargo.lock")).scan(/^name = "#{name}"\nversion = "([^"]+)"$/).flatten
+    version = versions.max_by { |each| Gem::Version.new(each) }
+    command = %W[cargo tree --offline --locked -p #{name}@#{version} -e normal,build --prefix none -f {p}|{f} --target #{target}]
+    output, errors, status = Open3.capture3(HotkeySuite::UNBUNDLED, *command, chdir: dir)
+    raise "cargo tree failed in #{dir}:\n#{errors}" unless status.success?
+
+    output.lines(chomp: true).grep_v(/\A(?:\[|\z)/).map { |line| line.delete_suffix(" (*)").sub(%r{ \((?:/|[A-Z]:)[^)]*\)}, "") }.uniq.sort
+  end
+
+  # Each library's crate on each system, as its own gem builds it and as this
+  # one does. Asked as the file loads, not inside a test: Cargo waits for its
+  # package cache, which another build may hold past the test watchdog's
+  # limit.
+  FEATURES = CRATES.to_a.product(TARGETS).to_h do |(feature, name), target|
+    dir = File.dirname(HotkeySuite.lib_of(feature))
+    [[name, target], [features_below(dir, name, target), features_below(HotkeySuite::ROOT, name, target)]]
+  end.freeze
+
+  # A crate that this gem's program doesn't build for a system is one whose
+  # gem's library isn't there either.
+  def test_each_library_s_crate_and_those_below_it_build_as_its_gem_builds_them
+    FEATURES.each do |(name, target), (theirs, ours)|
+      next assert_empty(ours, "#{name} on #{target}") if ours.empty?
+
+      assert_equal theirs, ours, "#{name}'s gem builds it, or a crate below it, otherwise on #{target}"
+    end
+    assert_empty CRATES.values.reject { |name| TARGETS.any? { |target| FEATURES.fetch([name, target]).last.any? } }
   end
 
   # The lockfile of the gem whose feature is +feature+.

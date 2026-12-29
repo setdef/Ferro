@@ -2405,7 +2405,7 @@ FERRO_GEMS = [
         sig/ferro/notify_rust/async.rbs
         sig/ferro/notify_rust/internal_async.rbs
         sig/ferro/notify_rust/zbus.rbs
-],
+    ],
       "linux-d" => %w[
         sig/ferro/notify_rust/linux.rbs
         sig/ferro/notify_rust/internal_linux.rbs
@@ -2416,7 +2416,7 @@ FERRO_GEMS = [
         sig/ferro/notify_rust/internal_async.rbs
         sig/ferro/notify_rust/zbus.rbs
         sig/ferro/notify_rust/dbus.rbs
-],
+    ],
       "linux-d-only" => %w[
         sig/ferro/notify_rust/linux.rbs
         sig/ferro/notify_rust/internal_linux.rbs
@@ -2424,7 +2424,7 @@ FERRO_GEMS = [
         sig/ferro/notify_rust/deref.rbs
         sig/ferro/notify_rust/linux_un.rbs
         sig/ferro/notify_rust/dbus.rbs
-],
+    ],
       "macos" => %w[sig/ferro/notify_rust/apple.rbs sig/ferro/notify_rust/native_apple.rbs sig/ferro/notify_rust/apple_ns.rbs sig/ferro/notify_rust/native_apple_ns.rbs],
       "macos-un" => %w[
         sig/ferro/notify_rust/apple.rbs
@@ -2435,7 +2435,7 @@ FERRO_GEMS = [
         sig/ferro/notify_rust/linux_un.rbs
         sig/ferro/notify_rust/async.rbs
         sig/ferro/notify_rust/internal_async.rbs
-],
+    ],
       "windows" => %w[sig/ferro/notify_rust/windows.rbs sig/ferro/notify_rust/deref.rbs],
     },
     platform_probe: <<~RUBY,
@@ -2505,7 +2505,28 @@ FERRO_GEMS = [
     native_namespace: "Ferro::GlobalHotkey",
     platform_sigs: {},
     platform_probe: %(require "ferro/global_hotkey"; print Ferro::GlobalHotkey.const_get(:PLATFORM)),
-    needs: %w[std rb_sys bytes magnus],
+    needs: %w[
+      std
+      rb_sys
+      bytes
+      magnus
+      bitflags
+      crossbeam_utils
+      crossbeam_channel
+      once_cell
+      thiserror
+      rustix
+      x11rb
+      objc2
+      block2
+      libc
+      dispatch2
+      objc2_core_foundation
+      objc2_foundation
+      objc2_core_graphics
+      objc2_uniform_type_identifiers
+      objc2_app_kit
+    ],
     # The library holds the wrapped manager, and links
     # ferro_global_hotkey_core, whose symbols' names Cargo hashes with each
     # crate's path in a workspace, so a gem that uses the library holds both

@@ -25,6 +25,22 @@ exclude = [
   "ext/ferro_rb_sys_dylib",
   "ext/ferro_bytes_dylib",
   "ext/ferro_magnus_dylib",
+  "ext/ferro_bitflags_dylib",
+  "ext/ferro_crossbeam_utils_dylib",
+  "ext/ferro_crossbeam_channel_dylib",
+  "ext/ferro_once_cell_dylib",
+  "ext/ferro_thiserror_dylib",
+  "ext/ferro_rustix_dylib",
+  "ext/ferro_x11rb_dylib",
+  "ext/ferro_objc2_dylib",
+  "ext/ferro_block2_dylib",
+  "ext/ferro_libc_dylib",
+  "ext/ferro_dispatch2_dylib",
+  "ext/ferro_objc2_core_foundation_dylib",
+  "ext/ferro_objc2_foundation_dylib",
+  "ext/ferro_objc2_core_graphics_dylib",
+  "ext/ferro_objc2_uniform_type_identifiers_dylib",
+  "ext/ferro_objc2_app_kit_dylib",
 ]
 resolver = "2"
 

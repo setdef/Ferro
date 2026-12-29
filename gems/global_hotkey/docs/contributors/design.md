@@ -52,6 +52,27 @@ ferro-percent_encoding's does
 ([`gems/percent_encoding/docs/contributors/design.md`](../../../percent_encoding/docs/contributors/design.md),
 "How the libraries are linked").
 
+global-hotkey's library takes each crate in its program that has a gem of
+its own from that gem's library: bitflags, crossbeam-channel,
+crossbeam-utils, once_cell, and thiserror on every system, rustix and
+x11rb on Linux, and on macOS objc2, block2, objc2-app-kit,
+objc2-core-foundation, objc2-foundation, and what those libraries are built
+on: libc, dispatch2, objc2-core-graphics, and
+objc2-uniform-type-identifiers. global-hotkey's program doesn't ask for
+those last four. ferro-objc2_app_kit's library brings them, since it is
+built with the features of every program that uses it
+([`gems/objc2_app_kit/docs/contributors/design.md`](../../../objc2_app_kit/docs/contributors/design.md),
+"objc2-app-kit's features"). Each library crate the gem depends on, its
+code refers to, since rustc links a crate only where code refers to it, and
+`lib/ferro/global_hotkey.rb` requires each gem before the extension, so the
+loader answers with the copy that gem loaded.
+
+The other crates of global-hotkey's program that have code stay inside its
+library: global-hotkey, keyboard-types, xkeysym, and windows-sys 0.59,
+which Cargo treats as incompatible with the 0.61 that ferro-windows_sys
+holds. So do x11rb-protocol and gethostname, inside ferro-x11rb's library,
+and linux-raw-sys, inside ferro-rustix's.
+
 ## One channel and one handler
 
 global-hotkey keeps its event channel and its handler in statics
@@ -300,10 +321,11 @@ before you build" asks of a new dependency.
   does not bind"). Cargo hashes a crate's features into the names of its
   symbols, so the library that other gems use could offer none
   ([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)).
-- crossbeam-channel 0.5, the channel crate global-hotkey already uses.
-  The event wait selects over the crate's channel and a cancel channel
-  (`gvl.rs`), since a crossbeam `recv` can't be canceled from outside,
-  and the handler forwards events on a channel of its own (`events.rs`).
+- crossbeam-channel 0.5, the channel crate global-hotkey already uses, from
+  ferro-crossbeam_channel's library. The event wait selects over the
+  crate's channel and a cancel channel (`gvl.rs`), since a crossbeam `recv`
+  can't be canceled from outside, and the handler forwards events on a
+  channel of its own (`events.rs`).
 - magnus with its `rb-sys` feature, for `protect`, which catches the
   `longjmp` an interrupt makes out of `rb_thread_call_without_gvl`
   (`gvl.rs`). The feature doesn't add a crate.

@@ -9,3 +9,19 @@ dependencies:
   - name: ferro-rb_sys
   - name: ferro-bytes
   - name: ferro-magnus
+  - name: ferro-bitflags
+  - name: ferro-crossbeam_utils
+  - name: ferro-crossbeam_channel
+  - name: ferro-once_cell
+  - name: ferro-thiserror
+  - name: ferro-rustix
+  - name: ferro-x11rb
+  - name: ferro-objc2
+  - name: ferro-block2
+  - name: ferro-libc
+  - name: ferro-dispatch2
+  - name: ferro-objc2_core_foundation
+  - name: ferro-objc2_foundation
+  - name: ferro-objc2_core_graphics
+  - name: ferro-objc2_uniform_type_identifiers
+  - name: ferro-objc2_app_kit

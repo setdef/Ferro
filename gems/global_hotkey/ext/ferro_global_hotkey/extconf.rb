@@ -15,8 +15,10 @@ require "yaml"
 # of std that ferro-std carries, so they build with ferro-std's toolchain.
 # Both reach Ruby through magnus, whose shared library ferro-magnus carries,
 # on the shared libraries of rb-sys and bytes that ferro-rb_sys and
-# ferro-bytes carry. So they compile against the library crates of those
-# gems and the patched magnus that ferro-magnus holds
+# ferro-bytes carry, and global-hotkey's library takes each crate it shares
+# with another gem from the library of that crate's gem. So they compile
+# against the library crates of those gems and the patched magnus that
+# ferro-magnus holds
 # (gems/global_hotkey/docs/contributors/design.md, "The crates"). Each gem
 # needs.yml lists is the release it lists, beside this gem in a checkout of
 # the repository, as Bundler makes of a git source, or else installed, as
@@ -34,6 +36,22 @@ begin
   rb_sys_dir = needs.dir("ferro-rb_sys")
   bytes_dir = needs.dir("ferro-bytes")
   magnus_dir = needs.dir("ferro-magnus")
+  bitflags_dir = needs.dir("ferro-bitflags")
+  crossbeam_utils_dir = needs.dir("ferro-crossbeam_utils")
+  crossbeam_channel_dir = needs.dir("ferro-crossbeam_channel")
+  once_cell_dir = needs.dir("ferro-once_cell")
+  thiserror_dir = needs.dir("ferro-thiserror")
+  rustix_dir = needs.dir("ferro-rustix")
+  x11rb_dir = needs.dir("ferro-x11rb")
+  objc2_dir = needs.dir("ferro-objc2")
+  block2_dir = needs.dir("ferro-block2")
+  libc_dir = needs.dir("ferro-libc")
+  dispatch2_dir = needs.dir("ferro-dispatch2")
+  objc2_core_foundation_dir = needs.dir("ferro-objc2_core_foundation")
+  objc2_foundation_dir = needs.dir("ferro-objc2_foundation")
+  objc2_core_graphics_dir = needs.dir("ferro-objc2_core_graphics")
+  objc2_uniform_type_identifiers_dir = needs.dir("ferro-objc2_uniform_type_identifiers")
+  objc2_app_kit_dir = needs.dir("ferro-objc2_app_kit")
 rescue FerroStdNeeds::Missing => e
   abort e.message
 end
@@ -55,6 +73,22 @@ FerroRbSysLibraryCrate.new.write(gem_dir)
   File.join(bytes_dir, "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
   File.join(magnus_dir, "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
   File.join(magnus_dir, "vendor", "magnus_magnus") => "vendor/magnus_magnus",
+  File.join(bitflags_dir, "ext", "ferro_bitflags_dylib") => "ext/ferro_bitflags_dylib",
+  File.join(crossbeam_utils_dir, "ext", "ferro_crossbeam_utils_dylib") => "ext/ferro_crossbeam_utils_dylib",
+  File.join(crossbeam_channel_dir, "ext", "ferro_crossbeam_channel_dylib") => "ext/ferro_crossbeam_channel_dylib",
+  File.join(once_cell_dir, "ext", "ferro_once_cell_dylib") => "ext/ferro_once_cell_dylib",
+  File.join(thiserror_dir, "ext", "ferro_thiserror_dylib") => "ext/ferro_thiserror_dylib",
+  File.join(rustix_dir, "ext", "ferro_rustix_dylib") => "ext/ferro_rustix_dylib",
+  File.join(x11rb_dir, "ext", "ferro_x11rb_dylib") => "ext/ferro_x11rb_dylib",
+  File.join(objc2_dir, "ext", "ferro_objc2_dylib") => "ext/ferro_objc2_dylib",
+  File.join(block2_dir, "ext", "ferro_block2_dylib") => "ext/ferro_block2_dylib",
+  File.join(libc_dir, "ext", "ferro_libc_dylib") => "ext/ferro_libc_dylib",
+  File.join(dispatch2_dir, "ext", "ferro_dispatch2_dylib") => "ext/ferro_dispatch2_dylib",
+  File.join(objc2_core_foundation_dir, "ext", "ferro_objc2_core_foundation_dylib") => "ext/ferro_objc2_core_foundation_dylib",
+  File.join(objc2_foundation_dir, "ext", "ferro_objc2_foundation_dylib") => "ext/ferro_objc2_foundation_dylib",
+  File.join(objc2_core_graphics_dir, "ext", "ferro_objc2_core_graphics_dylib") => "ext/ferro_objc2_core_graphics_dylib",
+  File.join(objc2_uniform_type_identifiers_dir, "ext", "ferro_objc2_uniform_type_identifiers_dylib") => "ext/ferro_objc2_uniform_type_identifiers_dylib",
+  File.join(objc2_app_kit_dir, "ext", "ferro_objc2_app_kit_dylib") => "ext/ferro_objc2_app_kit_dylib",
 }.each { |source, folder| FerroRbSysLibraryCrate.new(source:, folder:).write(gem_dir) }
 
 # --locked: build against the Cargo.lock shipped with the gem, the versions

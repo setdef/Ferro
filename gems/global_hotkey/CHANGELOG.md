@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with global-hotkey's shared library beside each. Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.
+
+### Changed
+
+- **Breaking:** Requires ferro-bitflags 0.1.0, ferro-crossbeam_utils 0.1.0, ferro-crossbeam_channel 0.1.0, ferro-once_cell 0.1.0, ferro-thiserror 0.1.0, ferro-rustix 0.1.0, ferro-x11rb 0.1.0, ferro-objc2 0.1.0, ferro-block2 0.1.0, ferro-libc 0.1.1, ferro-dispatch2 0.1.0, ferro-objc2_core_foundation 0.1.0, ferro-objc2_foundation 0.1.0, ferro-objc2_core_graphics 0.1.0, ferro-objc2_uniform_type_identifiers 0.1.0, and ferro-objc2_app_kit 0.1.0, each at that exact version, and loads them before its extension, beside the four gems it already required. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-global_hotkey's extension held a copy of each crate it shares. So installing with Bundler takes one `git` block that lists ferro-global_hotkey and these twenty gems, as the README shows.
+- The gem builds with rustix 1.1.7 and thiserror 2.0.27, where it built with 1.1.5 and 2.0.21.
+
 ## [0.12.1] - 2026-12-29
 
 ### Added

@@ -38,6 +38,16 @@ global-hotkey = "=0.11.0"
 # dependencies").
 crossbeam-channel = "0.5"
 ferro_global_hotkey_core = { path = "../ferro_global_hotkey_core" }
+# Each crate below global-hotkey that has a gem of its own comes from that
+# gem's library crate, which extconf.rb, and the Rakefile in the repository,
+# copy into ext/, so that rustc links its code from that library rather than
+# into this one (gems/global_hotkey/docs/contributors/design.md, "The
+# crates").
+ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
+ferro_crossbeam_utils_dylib = { path = "../ferro_crossbeam_utils_dylib" }
+ferro_crossbeam_channel_dylib = { path = "../ferro_crossbeam_channel_dylib" }
+ferro_once_cell_dylib = { path = "../ferro_once_cell_dylib" }
+ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib" }
 # magnus is ferro-magnus's, through that gem's library crate, which
 # extconf.rb, and the Rakefile in the repository, copy into ext/. Cargo hands
 # rb-sys's report of Ruby's library to the build script of each crate that
@@ -46,6 +56,21 @@ ferro_global_hotkey_core = { path = "../ferro_global_hotkey_core" }
 # Windows, as ferro-magnus's library does.
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ferro_rustix_dylib = { path = "../ferro_rustix_dylib" }
+ferro_x11rb_dylib = { path = "../ferro_x11rb_dylib" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferro_objc2_dylib = { path = "../ferro_objc2_dylib" }
+ferro_block2_dylib = { path = "../ferro_block2_dylib" }
+ferro_libc_dylib = { path = "../ferro_libc_dylib" }
+ferro_dispatch2_dylib = { path = "../ferro_dispatch2_dylib" }
+ferro_objc2_core_foundation_dylib = { path = "../ferro_objc2_core_foundation_dylib" }
+ferro_objc2_foundation_dylib = { path = "../ferro_objc2_foundation_dylib" }
+ferro_objc2_core_graphics_dylib = { path = "../ferro_objc2_core_graphics_dylib" }
+ferro_objc2_uniform_type_identifiers_dylib = { path = "../ferro_objc2_uniform_type_identifiers_dylib" }
+ferro_objc2_app_kit_dylib = { path = "../ferro_objc2_app_kit_dylib" }
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

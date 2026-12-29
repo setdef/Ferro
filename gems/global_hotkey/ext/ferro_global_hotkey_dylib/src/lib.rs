@@ -14,6 +14,36 @@
 //! and one lock around Carbon, `ferro_global_hotkey_core`'s, which this
 //! library links too.
 
+// rustc links a library crate only where code refers to it, and it is each of
+// these that keeps its crate's code out of this library.
+use ferro_bitflags_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_block2_dylib as _;
+use ferro_crossbeam_channel_dylib as _;
+use ferro_crossbeam_utils_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_dispatch2_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_libc_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_app_kit_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_core_foundation_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_core_graphics_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_foundation_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_uniform_type_identifiers_dylib as _;
+use ferro_once_cell_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_rustix_dylib as _;
+use ferro_thiserror_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_x11rb_dylib as _;
+
 pub use ferro_global_hotkey_core;
 pub use global_hotkey;
 

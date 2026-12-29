@@ -11,7 +11,9 @@ the crate through which Rust uses Apple's file types, so that a process
 holds one copy of it ([ADR 008](../../../../docs/contributors/adr/008.md),
 #605). ferro-rfd's program uses it, on macOS alone, and objc2-app-kit is
 built on it, so ferro-objc2_app_kit's library would otherwise contain it
-too. No other system's Ferro gems use it, so the gem has the shape
+too, and every program that uses that library, ferro-global_hotkey's among
+them, uses this one. No other system's Ferro gems use it, so the gem has the
+shape
 [`repository.md`](../../../../docs/contributors/design/repository.md), "A
 crate that only some systems use", describes, and is built as ferro-objc2 is
 ([`gems/objc2/docs/contributors/design.md`](../../../objc2/docs/contributors/design.md)):
