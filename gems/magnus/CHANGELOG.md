@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-magnus/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires the releases of ferro-rb_sys, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
+
 ## [0.1.1] - 2026-12-29
 
 ### Changed

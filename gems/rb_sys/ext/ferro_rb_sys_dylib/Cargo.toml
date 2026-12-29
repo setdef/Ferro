@@ -39,9 +39,12 @@ rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-depreca
 # below usage-lib's validation asks for these features, so every gem's
 # build asks for them here, and rb-sys's names are the same in each
 # (gems/rb_sys/docs/contributors/design.md, "Crates that only a build uses").
+# So is proc-macro2 with span-locations, which gtk4-macros, a macro in
+# ferro-rfd's GTK4 build, asks for.
 [build-dependencies]
 libc = "=0.2.192"
 memchr = "=2.8.4"
+proc-macro2 = { version = "=1.0.112", features = ["span-locations"] }
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

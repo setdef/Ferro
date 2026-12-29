@@ -170,8 +170,10 @@ feature, pest_derive, asks for the default features of both, so in that
 build rb-sys's build script had libc and memchr with those features, and
 rb-sys and magnus had symbols of other names than their libraries export.
 `ferro_rb_sys_dylib` therefore asks for both crates' default features as
-build dependencies of its own. Every gem on this library holds the crate, so
-every gem's build has them. A gem whose macro or build script asks one of
+build dependencies of its own. ferro-rfd's GTK4 build brought a third:
+gtk4-macros asks proc-macro2, which bindgen uses, for its `span-locations`
+feature, so the crate asks for that too. Every gem on this library holds the
+crate, so every gem's build has them. A gem whose macro or build script asks one of
 the crates below rb-sys for another feature adds it here, and every gem's
 lockfile and release moves with it.
 

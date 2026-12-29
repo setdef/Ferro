@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-rb_sys/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- The shared library of rb-sys is built so that a gem whose build asks proc-macro2 for its `span-locations` feature, as ferro-rfd's GTK4 build does, can use it. Its symbols have other names than before, so a gem built against the library of an earlier release doesn't load with this one.
+
 ## [0.1.1] - 2026-12-29
 
 ### Changed

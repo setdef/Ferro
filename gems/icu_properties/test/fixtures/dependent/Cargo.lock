@@ -181,6 +181,7 @@ version = "0.0.0"
 dependencies = [
  "libc",
  "memchr",
+ "proc-macro2",
  "rb-sys",
 ]
 
