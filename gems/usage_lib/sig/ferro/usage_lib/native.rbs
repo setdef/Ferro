@@ -14,6 +14,10 @@ module Ferro
 
       class NoClone
       end
+
+      # Holds a `UsageErr` that Ruby's fields can't rebuild.
+      class UsageErr
+      end
     end
 
     module Native

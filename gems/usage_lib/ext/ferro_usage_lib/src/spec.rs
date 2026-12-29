@@ -9,52 +9,20 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Arc;
 
+use ferro_usage_lib_core::Panic;
+use ferro_usage_lib_dylib::from_ruby::FromRuby;
+use ferro_usage_lib_dylib::held::unwrap_or_clone;
+use ferro_usage_lib_dylib::native::owned_as;
+use ferro_usage_lib_dylib::spec::RSpec;
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, Ruby, Value,
 };
 use usage::Spec;
 
 use crate::failure::{classify, Failure};
-use crate::from_ruby::FromRuby;
-use crate::held::{unwrap_or_clone, Held, Named};
 use crate::include_cycle::{self, Root};
-use crate::model::{owned, owned_as, value_of, Wraps};
 use crate::stack::{self, Nested};
-use crate::Panic;
 use crate::{gvl, settle};
-
-/// `Ferro::UsageLib::Spec`, holding a `usage::Spec`
-/// (`gems/usage_lib/docs/contributors/design.md`, "Owned values"; `held.rs`). A
-/// frozen one is shareable, and its writers raise `FrozenError`.
-#[derive(Default)]
-#[magnus::wrap(
-    class = "Ferro::UsageLib::Spec",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct RSpec(pub Held<Spec>);
-
-impl Named for Spec {
-    const CLASS: &'static str = "Ferro::UsageLib::Spec";
-}
-
-impl Wraps for RSpec {
-    type Value = Spec;
-
-    fn held(&self) -> &Held<Spec> {
-        &self.0
-    }
-
-    fn wrap(value: Held<Spec>) -> Self {
-        Self(value)
-    }
-}
-
-/// A `Spec` object holding `spec`, the caller's own.
-pub fn wrap_spec(ruby: &Ruby, spec: Spec) -> Value {
-    owned::<RSpec>(ruby, spec)
-}
 
 /// An object of `class`, a subclass of `Spec` or `Spec` itself, holding `spec`,
 /// the caller's own.
@@ -172,12 +140,6 @@ fn spec_parse_spec(ruby: &Ruby, class: RClass, text: String) -> Result<RArray, E
         #[allow(deprecated)]
         checked(&root, None, || Spec::parse_spec(&text))
     })
-}
-
-impl FromRuby for Spec {
-    fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error> {
-        value_of::<RSpec>(ruby, value)
-    }
 }
 
 /// Runs `change` on a copy of the spec `rb_self` holds, under

@@ -50,18 +50,19 @@ module Ferro
 
       private def from_native(message, debug, fields)
         error = allocate
-        report = nil
+        report = kept = nil
         values = field_kinds.each_value.zip(fields).map do |kind, field|
           # A field with no Ruby value reads nil, and the native layer sends
           # what the error's Diagnostic methods answered in its place, for an
-          # error it cannot rebuild.
+          # error it cannot rebuild, with a native object that keeps the
+          # error for another gem's Rust.
           if kind == :none && field
-            report = field
+            _, report, kept = _ = field
             next
           end
           ErrorVariant.decode(kind, (_ = field))
         end
-        error.__send__(:hold, field_kinds.keys.zip(values).to_h, debug, report)
+        error.__send__(:hold, field_kinds.keys.zip(values).to_h, debug, report, kept)
         Exception.instance_method(:initialize).bind_call(error, message)
         error
       end
@@ -196,14 +197,19 @@ module Ferro
           [description, source && [:other, source]]
         end
 
+        private def kept
+          @kept
+        end
+
         private def native_fields
           (_ = self.class).__send__(:field_kinds).map { |name, kind| ErrorVariant.encode(kind, @fields.fetch(name)) }
         end
 
-        private def hold(fields, debug, report = nil)
+        private def hold(fields, debug, report = nil, kept = nil)
           @fields = fields.freeze
           @debug = debug.freeze
           @report = report
+          @kept = kept
         end
       end
 

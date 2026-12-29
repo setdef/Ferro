@@ -2695,6 +2695,14 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/usage_lib"; print "any"),
     needs: %w[std rb_sys bytes magnus libc memchr regex bitflags either cfg_if log num_traits serde_core thiserror serde winnow unicode_width miette],
+    # A gem that uses usage-lib's library holds it, and ferro_usage_lib_core,
+    # which its native objects use, at the paths they have here
+    # (gems/usage_lib/docs/contributors/design.md, "A gem that uses
+    # ferro-usage_lib").
+    library_crates: {
+      "ext/ferro_usage_lib_core" => "ext/ferro_usage_lib_core",
+      "ext/ferro_usage_lib_dylib" => "ext/ferro_usage_lib_dylib",
+    },
     test_hooks: true,
     # usage-lib's features that change what a parse accepts, and its
     # default renderers left out, all of them, or all but cli-help, the
@@ -2771,6 +2779,13 @@ FERRO_GEMS = [
         "manpage" => %w[manpage cli-help],
       }.fetch(set)
       abort "built with \#{Ferro::UsageLib::FEATURES}, not \#{chosen}" unless Ferro::UsageLib::FEATURES == chosen
+      # An installed gem's build records its features beside the extension,
+      # where a gem that uses usage-lib's library reads them; the fast check's
+      # unpacked gem has had no build.
+      if (installed = Gem.loaded_specs["ferro-usage_lib"])
+        recorded = Ferro::Std.const_get(:LibraryFeatures).installed("ferro-usage_lib", installed.full_gem_path).names
+        abort "recorded \#{recorded}, not \#{chosen}" unless recorded == chosen
+      end
       # The package is built without the hooks the repository's tests
       # read; a build with them defines Native::TEST_HOOKS.
       abort "the package has test hooks" if Ferro::UsageLib.const_get(:Native).const_defined?(:TEST_HOOKS)

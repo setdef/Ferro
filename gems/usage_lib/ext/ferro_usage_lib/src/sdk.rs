@@ -8,6 +8,7 @@
 
 use std::path::PathBuf;
 
+use ferro_usage_lib_dylib::options::Constant;
 use magnus::{function, prelude::*, Error, RArray, RModule, RString, Ruby, Value};
 use usage::sdk::{self, SdkFile, SdkLanguage, SdkOptions, SdkOutput};
 
@@ -19,22 +20,10 @@ use crate::stack::Nested;
 /// the package name, and the source file.
 type Options = (String, Option<String>, Option<String>);
 
-/// The `SdkLanguage` variant named `name`.
-fn language(ruby: &Ruby, name: &str) -> Result<SdkLanguage, Error> {
-    match name {
-        "TypeScript" => Ok(SdkLanguage::TypeScript),
-        "Python" => Ok(SdkLanguage::Python),
-        _ => Err(Error::new(
-            ruby.exception_arg_error(),
-            format!("SdkLanguage has no variant {name}"),
-        )),
-    }
-}
-
 /// The `SdkOptions` Ruby's members stand for.
 fn options(ruby: &Ruby, (name, package_name, source_file): Options) -> Result<SdkOptions, Error> {
     Ok(SdkOptions {
-        language: language(ruby, &name)?,
+        language: SdkLanguage::named(ruby, &name)?,
         package_name,
         source_file,
     })
@@ -86,7 +75,7 @@ fn typescript(ruby: &Ruby, spec: Value, members: Options) -> Result<RArray, Erro
 /// The derived `Debug` texts of `SdkLanguage`, `SdkOptions`, `SdkFile`,
 /// and `SdkOutput` (`src/sdk/mod.rs:15-37`), from their members.
 fn language_debug(ruby: &Ruby, name: RString) -> Result<String, Error> {
-    let value = language(ruby, &name.to_string()?)?;
+    let value = SdkLanguage::named(ruby, &name.to_string()?)?;
     on(ruby, move || format!("{value:?}"))
 }
 

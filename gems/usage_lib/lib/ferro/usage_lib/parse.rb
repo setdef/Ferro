@@ -282,6 +282,11 @@ module Ferro
           super
         end
 
+        private def parts
+          usable!
+          [@spec, @env, @mount_outputs, @run_commands]
+        end
+
         private def initialize_copy(_original)
           raise TypeError, "can't copy #{self.class}"
         end

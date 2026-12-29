@@ -6,6 +6,8 @@
 //! Ruby object holds the renderer as `markdown.rs` holds its own.
 
 use ferro_usage_lib_core::renderer::Rendering;
+use ferro_usage_lib_dylib::manpage::RManpage;
+use ferro_usage_lib_dylib::native::wrap_in;
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, Ruby,
     TryConvert, Value,
@@ -13,21 +15,9 @@ use magnus::{
 use usage::docs::manpage::ManpageRenderer;
 
 use crate::failure::classify;
-use crate::model::wrap_in;
 use crate::read::spec_of;
 use crate::settle;
 use crate::stack::Nested;
-
-/// `Ferro::UsageLib::Docs::Manpage::ManpageRenderer`, holding usage's
-/// renderer; shareable when frozen, as `RMarkdown` is.
-#[derive(Default)]
-#[magnus::wrap(
-    class = "Ferro::UsageLib::Docs::Manpage::ManpageRenderer",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct RManpage(Rendering<ManpageRenderer>);
 
 /// `ManpageRenderer::new` (`src/docs/manpage/renderer.rs:14-20`), with a
 /// copy of the spec, as Rust's takes the spec by value.

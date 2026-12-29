@@ -55,6 +55,21 @@ module UsageSuite
     .native_folder(File.join(ROOT, "lib", "ferro", "usage_lib"), "ferro_usage_lib",
       $LOAD_PATH.resolve_feature_path("ferro/usage_lib/ferro_usage_lib"))
 
+  # The name of usage-lib's shared library as the gem carries it, which Cargo
+  # gives a path package's dylib on each system.
+  def self.dylib
+    "#{'lib' unless Gem.win_platform?}ferro_usage_lib_dylib.#{RbConfig::CONFIG['SOEXT']}"
+  end
+
+  # PATH without the extension's folder. On a Windows Ruby without
+  # RubyInstaller, loading the gem here put that folder first on PATH, where
+  # a child would find usage-lib's shared library whatever the child loads.
+  def self.path_without_native
+    native = NATIVE.tr("\\", "/")
+    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
+      .join(File::PATH_SEPARATOR)
+  end
+
   # The -I arguments that put LIBS on a child's load path.
   INCLUDES = LIBS.flat_map { |lib| ["-I", lib] }.freeze
 

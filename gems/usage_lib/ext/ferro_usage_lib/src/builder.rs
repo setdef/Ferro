@@ -11,8 +11,9 @@
 //! The registrations below are written from the crate's source by the
 //! plan's generator, one per builder method, in the crate's order.
 
-use std::sync::{Mutex, PoisonError};
-
+use ferro_usage_lib_dylib::builder::{Builder, RArgBuilder, RCommandBuilder, RFlagBuilder, Slot};
+use ferro_usage_lib_dylib::from_ruby::FromRuby;
+use ferro_usage_lib_dylib::native::{owned_as, wrap_in, RArg, RCommand, RFlag, Wraps};
 use magnus::{
     method, prelude::*, typed_data::Obj, Error, Object, RClass, RModule, Ruby, TypedData, Value,
 };
@@ -21,8 +22,6 @@ use usage::{
     SpecDefaultIf, SpecDoubleDashChoices, SpecFlag, SpecFlagAction, SpecFlagBuilder,
 };
 
-use crate::from_ruby::FromRuby;
-use crate::model::{owned_as, wrap_in, RArg, RCommand, RFlag, Wraps};
 use crate::on;
 
 /// The instance variable a builder made by `Sub.builder` keeps `Sub` in, so
@@ -54,123 +53,6 @@ fn kept(builder: impl Object) -> Result<Option<RClass>, Error> {
     builder.ivar_get(BUILT)
 }
 
-/// Where a builder is: made, used up by `build`, or allocated by Ruby and
-/// never made (`dup`'s copy before `initialize_copy`).
-#[derive(Default)]
-enum Slot<B> {
-    #[default]
-    Empty,
-    Ready(B),
-    Built,
-}
-
-/// A builder of usage's, as a Ruby object holds it.
-pub struct Builder<B>(Mutex<Slot<B>>);
-
-impl<B> Default for Builder<B> {
-    fn default() -> Self {
-        Self(Mutex::new(Slot::Empty))
-    }
-}
-
-impl<B: Clone> Builder<B> {
-    const fn ready(builder: B) -> Self {
-        Self(Mutex::new(Slot::Ready(builder)))
-    }
-
-    /// The builder, taken out, or the error its state raises.
-    fn take(&self, ruby: &Ruby, class: &str) -> Result<B, Error> {
-        let taken = std::mem::take(&mut *self.0.lock().unwrap_or_else(PoisonError::into_inner));
-        match taken {
-            Slot::Ready(builder) => Ok(builder),
-            other => {
-                let error = Self::refusal(ruby, class, &other);
-                self.put(other);
-                Err(error)
-            }
-        }
-    }
-
-    /// A copy of the builder, which stays as it is, or the error its state
-    /// raises. The lock is held throughout, so a thread or a Ractor that
-    /// copies at the same time never finds the slot empty, as it would
-    /// between a `take` and a `put`.
-    fn copy(&self, ruby: &Ruby, class: &str) -> Result<B, Error> {
-        match &*self.0.lock().unwrap_or_else(PoisonError::into_inner) {
-            Slot::Ready(builder) => Ok(builder.clone()),
-            other => Err(Self::refusal(ruby, class, other)),
-        }
-    }
-
-    fn refusal(ruby: &Ruby, class: &str, slot: &Slot<B>) -> Error {
-        match slot {
-            Slot::Built => Error::new(
-                ruby.exception_io_error(),
-                format!("{class} consumed by build"),
-            ),
-            _ => Error::new(
-                ruby.exception_type_error(),
-                format!("uninitialized {class}"),
-            ),
-        }
-    }
-
-    /// The builder `build` turns into a value. An unfrozen builder is taken,
-    /// so `build` uses it up. A frozen one is copied and stays as it was,
-    /// since a frozen object cannot record that it was used
-    /// (`docs/contributors/design/translation.md`, the consumed-value row).
-    fn finish(&self, ruby: &Ruby, class: &str, frozen: bool) -> Result<B, Error> {
-        if frozen {
-            return self.copy(ruby, class);
-        }
-        let builder = self.take(ruby, class)?;
-        self.put(Slot::Built);
-        Ok(builder)
-    }
-
-    fn put(&self, slot: Slot<B>) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = slot;
-    }
-
-    /// Runs one of the builder's methods, under `catch_unwind`. A panic
-    /// leaves the builder as it was.
-    fn run(&self, ruby: &Ruby, class: &str, method: impl FnOnce(B) -> B) -> Result<(), Error> {
-        let builder = self.take(ruby, class)?;
-        let kept = builder.clone();
-        match on(ruby, move || method(builder)) {
-            Ok(next) => {
-                self.put(Slot::Ready(next));
-                Ok(())
-            }
-            Err(error) => {
-                self.put(Slot::Ready(kept));
-                Err(error)
-            }
-        }
-    }
-}
-
-/// `Ferro::UsageLib::SpecFlagBuilder` (src/spec/builder.rs:47-514).
-#[derive(Default)]
-#[magnus::wrap(
-    class = "Ferro::UsageLib::SpecFlagBuilder",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct RFlagBuilder(Builder<SpecFlagBuilder>);
-
-impl RFlagBuilder {
-    /// Runs one builder method; a frozen builder raises `FrozenError`.
-    fn step(
-        &self,
-        ruby: &Ruby,
-        method: impl FnOnce(SpecFlagBuilder) -> SpecFlagBuilder,
-    ) -> Result<(), Error> {
-        self.0.run(ruby, "Ferro::UsageLib::SpecFlagBuilder", method)
-    }
-}
-
 /// `SpecFlagBuilder::new`, `SpecFlag::builder`, and `build`.
 mod specflagbuilder_terminals {
     use super::*;
@@ -188,11 +70,9 @@ mod specflagbuilder_terminals {
     }
 
     pub fn build(ruby: &Ruby, rb_self: Obj<RFlagBuilder>) -> Result<Value, Error> {
-        let builder = rb_self.0.finish(
-            ruby,
-            "Ferro::UsageLib::SpecFlagBuilder",
-            rb_self.is_frozen(),
-        )?;
+        let builder = rb_self
+            .0
+            .finish(ruby, RFlagBuilder::CLASS, rb_self.is_frozen())?;
         let value = on(ruby, move || builder.build())?;
         owned_as::<RFlag>(ruby, value, built_class::<RFlag>(ruby, rb_self)?)
     }
@@ -205,7 +85,7 @@ mod specflagbuilder_terminals {
         rb_self.check_frozen()?;
         let from = Obj::<RFlagBuilder>::try_convert(other)?;
         let other = <&RFlagBuilder>::try_convert(other)?;
-        let builder = other.0.copy(ruby, "Ferro::UsageLib::SpecFlagBuilder")?;
+        let builder = other.0.copy(ruby, RFlagBuilder::CLASS)?;
         rb_self.0.put(Slot::Ready(builder));
         if let Some(class) = kept(from)? {
             rb_self.ivar_set(BUILT, class)?;
@@ -214,30 +94,9 @@ mod specflagbuilder_terminals {
     }
 
     pub fn debug(ruby: &Ruby, rb_self: Obj<RFlagBuilder>) -> Result<String, Error> {
-        let builder = rb_self.0.copy(ruby, "Ferro::UsageLib::SpecFlagBuilder")?;
+        let builder = rb_self.0.copy(ruby, RFlagBuilder::CLASS)?;
         let text = format!("{builder:?}");
         Ok(text)
-    }
-}
-
-/// `Ferro::UsageLib::SpecArgBuilder` (src/spec/builder.rs:522-851).
-#[derive(Default)]
-#[magnus::wrap(
-    class = "Ferro::UsageLib::SpecArgBuilder",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct RArgBuilder(Builder<SpecArgBuilder>);
-
-impl RArgBuilder {
-    /// Runs one builder method; a frozen builder raises `FrozenError`.
-    fn step(
-        &self,
-        ruby: &Ruby,
-        method: impl FnOnce(SpecArgBuilder) -> SpecArgBuilder,
-    ) -> Result<(), Error> {
-        self.0.run(ruby, "Ferro::UsageLib::SpecArgBuilder", method)
     }
 }
 
@@ -258,10 +117,9 @@ mod specargbuilder_terminals {
     }
 
     pub fn build(ruby: &Ruby, rb_self: Obj<RArgBuilder>) -> Result<Value, Error> {
-        let builder =
-            rb_self
-                .0
-                .finish(ruby, "Ferro::UsageLib::SpecArgBuilder", rb_self.is_frozen())?;
+        let builder = rb_self
+            .0
+            .finish(ruby, RArgBuilder::CLASS, rb_self.is_frozen())?;
         let value = on(ruby, move || builder.build())?;
         owned_as::<RArg>(ruby, value, built_class::<RArg>(ruby, rb_self)?)
     }
@@ -274,7 +132,7 @@ mod specargbuilder_terminals {
         rb_self.check_frozen()?;
         let from = Obj::<RArgBuilder>::try_convert(other)?;
         let other = <&RArgBuilder>::try_convert(other)?;
-        let builder = other.0.copy(ruby, "Ferro::UsageLib::SpecArgBuilder")?;
+        let builder = other.0.copy(ruby, RArgBuilder::CLASS)?;
         rb_self.0.put(Slot::Ready(builder));
         if let Some(class) = kept(from)? {
             rb_self.ivar_set(BUILT, class)?;
@@ -283,31 +141,9 @@ mod specargbuilder_terminals {
     }
 
     pub fn debug(ruby: &Ruby, rb_self: Obj<RArgBuilder>) -> Result<String, Error> {
-        let builder = rb_self.0.copy(ruby, "Ferro::UsageLib::SpecArgBuilder")?;
+        let builder = rb_self.0.copy(ruby, RArgBuilder::CLASS)?;
         let text = format!("{builder:?}");
         Ok(text)
-    }
-}
-
-/// `Ferro::UsageLib::SpecCommandBuilder` (src/spec/builder.rs:859-1155).
-#[derive(Default)]
-#[magnus::wrap(
-    class = "Ferro::UsageLib::SpecCommandBuilder",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct RCommandBuilder(Builder<SpecCommandBuilder>);
-
-impl RCommandBuilder {
-    /// Runs one builder method; a frozen builder raises `FrozenError`.
-    fn step(
-        &self,
-        ruby: &Ruby,
-        method: impl FnOnce(SpecCommandBuilder) -> SpecCommandBuilder,
-    ) -> Result<(), Error> {
-        self.0
-            .run(ruby, "Ferro::UsageLib::SpecCommandBuilder", method)
     }
 }
 
@@ -328,11 +164,9 @@ mod speccommandbuilder_terminals {
     }
 
     pub fn build(ruby: &Ruby, rb_self: Obj<RCommandBuilder>) -> Result<Value, Error> {
-        let builder = rb_self.0.finish(
-            ruby,
-            "Ferro::UsageLib::SpecCommandBuilder",
-            rb_self.is_frozen(),
-        )?;
+        let builder = rb_self
+            .0
+            .finish(ruby, RCommandBuilder::CLASS, rb_self.is_frozen())?;
         let value = on(ruby, move || builder.build())?;
         owned_as::<RCommand>(ruby, value, built_class::<RCommand>(ruby, rb_self)?)
     }
@@ -345,7 +179,7 @@ mod speccommandbuilder_terminals {
         rb_self.check_frozen()?;
         let from = Obj::<RCommandBuilder>::try_convert(other)?;
         let other = <&RCommandBuilder>::try_convert(other)?;
-        let builder = other.0.copy(ruby, "Ferro::UsageLib::SpecCommandBuilder")?;
+        let builder = other.0.copy(ruby, RCommandBuilder::CLASS)?;
         rb_self.0.put(Slot::Ready(builder));
         if let Some(class) = kept(from)? {
             rb_self.ivar_set(BUILT, class)?;
@@ -354,9 +188,7 @@ mod speccommandbuilder_terminals {
     }
 
     pub fn debug(ruby: &Ruby, rb_self: Obj<RCommandBuilder>) -> Result<String, Error> {
-        let builder = rb_self
-            .0
-            .copy(ruby, "Ferro::UsageLib::SpecCommandBuilder")?;
+        let builder = rb_self.0.copy(ruby, RCommandBuilder::CLASS)?;
         let text = format!("{builder:?}");
         Ok(text)
     }

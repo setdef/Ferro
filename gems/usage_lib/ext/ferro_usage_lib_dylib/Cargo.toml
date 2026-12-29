@@ -1,0 +1,88 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "ferro_usage_lib_dylib"
+edition = "2021"
+license = "MIT"
+publish = false
+build = "build.rs"
+
+# usage-lib as a Rust dylib: the one copy every Ferro gem's extension links,
+# which the gem carries beside its extension, with the crates that only
+# usage-lib uses, the Ruby objects that hold usage's values, and the
+# conversions of its values to and from Ruby's
+# (gems/usage_lib/docs/contributors/design.md, "The crates"). A dylib carries
+# Rust's metadata, so a crate that depends on it compiles against the
+# usage-lib inside it and imports usage-lib's code from it.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package has
+# no test target: ferro_usage_lib_core's tests and the gem's Ruby tests check
+# what it holds.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# usage-lib's features, which an installer chooses as ferro-usage_lib installs
+# (docs/contributors/design/cargo-features.md). A gem that uses the library
+# builds it with the features the installed ferro-usage_lib records
+# (gems/usage_lib/docs/contributors/design.md, "Cargo features"). usage-lib's
+# Markdown renderer uses bitflags, and its validation libc, so those features
+# also turn on the crates of their libraries.
+[features]
+default = []
+docs = ["usage-lib/docs", "ferro_usage_lib_core/docs", "markdown", "manpage", "roff"]
+markdown = ["usage-lib/markdown", "ferro_usage_lib_core/markdown", "cli-help", "dep:ferro_bitflags_dylib"]
+manpage = ["usage-lib/manpage", "ferro_usage_lib_core/manpage", "cli-help"]
+roff = ["usage-lib/roff", "ferro_usage_lib_core/roff", "manpage"]
+cli-help = ["usage-lib/cli-help", "ferro_usage_lib_core/cli-help"]
+validation = ["usage-lib/validation", "ferro_usage_lib_core/validation", "dep:ferro_libc_dylib"]
+unstable_choices_env = ["usage-lib/unstable_choices_env", "ferro_usage_lib_core/unstable_choices_env"]
+
+[dependencies]
+ferro_usage_lib_core = { path = "../ferro_usage_lib_core" }
+# The library crates of the gems of the crates usage-lib shares with other
+# gems, which extconf.rb, and the Rakefile in the repository, copy into ext/.
+# regex's library brings memchr's, miette's brings those of cfg-if and
+# unicode-width, and serde's brings serde_core's.
+ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib", optional = true }
+ferro_either_dylib = { path = "../ferro_either_dylib" }
+ferro_libc_dylib = { path = "../ferro_libc_dylib", optional = true }
+ferro_log_dylib = { path = "../ferro_log_dylib" }
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_miette_dylib = { path = "../ferro_miette_dylib" }
+ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
+ferro_regex_dylib = { path = "../ferro_regex_dylib" }
+ferro_serde_dylib = { path = "../ferro_serde_dylib" }
+ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib" }
+ferro_winnow_dylib = { path = "../ferro_winnow_dylib" }
+# usage-lib and miette as the core asks for them, and indexmap, by which
+# usage-lib keys what the conversions build
+# (gems/usage_lib/docs/contributors/design.md, "Dependencies").
+indexmap = "=2.14.2"
+magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+miette = { version = "=7.6.0", default-features = false }
+# Cargo hands rb-sys's report of Ruby's library to the build script of each
+# crate that depends on rb-sys by name, so this one does, with the features
+# ferro-rb_sys's library asks for, and build.rs links Ruby's library on
+# Windows.
+rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
+usage-lib = { version = "=7.6.0", default-features = false, features = ["miette"] }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

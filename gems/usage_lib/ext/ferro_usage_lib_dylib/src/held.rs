@@ -1,17 +1,17 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! How a Ruby object holds one of usage's values, in a `held::Cell`
-//! (`ferro_usage_lib_core`). Reading a value an object doesn't hold yet
+//! How a Ruby object holds one of usage's values.
+//!
+//! It does in a `held::Cell` (`ferro_usage_lib_core`). Reading a value an object doesn't hold yet
 //! raises `TypeError`, `uninitialized Ferro::UsageLib::SpecFlag`, as
 //! `Time.allocate.year` raises `uninitialized Time`.
 
 use std::sync::Arc;
 
 use ferro_usage_lib_core::held::Cell;
+use ferro_usage_lib_core::stack::Nested;
 use magnus::{Error, Ruby};
-
-use crate::stack::Nested;
 
 /// A usage type's Ruby class, by name, and how it nests.
 pub trait Named: Nested + Send + Sync {
@@ -42,6 +42,10 @@ impl<T: Named> Held<T> {
     }
 
     /// The value, as it is now.
+    ///
+    /// # Errors
+    ///
+    /// `TypeError` for an object Ruby allocated and never gave a value.
     pub fn get(&self, ruby: &Ruby) -> Result<Arc<T>, Error> {
         self.0.get().ok_or_else(|| uninitialized::<T>(ruby))
     }
@@ -55,6 +59,10 @@ impl<T: Named> Held<T> {
 impl<T: Named + Clone> Held<T> {
     /// Runs `change` on the value, which it may change in place: the
     /// value's own, or a copy when anything else holds its `Arc`.
+    ///
+    /// # Errors
+    ///
+    /// `TypeError` for an object Ruby allocated and never gave a value.
     pub fn change<R>(&self, ruby: &Ruby, change: impl FnOnce(&mut T) -> R) -> Result<R, Error> {
         self.0
             .change(|value| cloned(ruby, value), change)?
@@ -64,12 +72,20 @@ impl<T: Named + Clone> Held<T> {
 
 /// A copy of `value`, made on a stack large enough for its levels
 /// (`stack.rs`).
+///
+/// # Errors
+///
+/// `Ferro::UsageLib::Error` for a panic in usage's `Clone`.
 pub fn cloned<T: Named + Clone>(ruby: &Ruby, value: &T) -> Result<T, Error> {
-    crate::over(ruby, value.levels(), || value.clone())
+    crate::raise::over(ruby, value.levels(), || value.clone())
 }
 
 /// The value `value` points to, taken when nothing else holds it and copied
 /// otherwise, as `Arc::unwrap_or_clone` does.
+///
+/// # Errors
+///
+/// As `cloned`'s.
 pub fn unwrap_or_clone<T: Named + Clone>(ruby: &Ruby, value: Arc<T>) -> Result<T, Error> {
     match Arc::try_unwrap(value) {
         Ok(value) => Ok(value),

@@ -34,10 +34,8 @@ mod diagnostic;
 #[cfg(feature = "cli-help")]
 mod docs;
 mod failure;
-mod from_ruby;
 mod go;
 mod gvl;
-mod held;
 mod help_template;
 mod macros;
 #[cfg(feature = "manpage")]
@@ -56,51 +54,15 @@ mod std_error;
 
 // rustc takes a crate from its shared library only where the code refers to
 // the library's crate, and would otherwise build it into the extension.
-#[cfg(feature = "markdown")]
-use ferro_bitflags_dylib as _;
-use ferro_either_dylib as _;
-#[cfg(feature = "validation")]
-use ferro_libc_dylib as _;
-use ferro_log_dylib as _;
 use ferro_magnus_dylib as _;
-use ferro_miette_dylib as _;
-use ferro_num_traits_dylib as _;
 use ferro_rb_sys_dylib as _;
-use ferro_regex_dylib as _;
-use ferro_serde_dylib as _;
-use ferro_thiserror_dylib as _;
-use ferro_usage_lib_core::{capture, include_cycle, stack, Panic, FEATURES};
-use ferro_winnow_dylib as _;
+use ferro_usage_lib_core::{capture, include_cycle, stack, FEATURES};
+use ferro_usage_lib_dylib::native::{resolve_classes, NativeUsageErr};
+use ferro_usage_lib_dylib::raise::{base_error, on, over, panic_error};
 
-use magnus::{prelude::*, Error, ExceptionClass, RArray, RModule, RString, Ruby, Value};
+use magnus::{prelude::*, Error, RArray, RString, Ruby, Value};
 
 use crate::failure::{Failure, Tagged};
-
-/// Runs `work` under `catch_unwind`, raising the gem's base `Error`,
-/// `usage panicked: ...`, for a panic: for a call that usage cannot fail.
-pub(crate) fn on<T>(ruby: &Ruby, work: impl FnOnce() -> T) -> Result<T, Error> {
-    capture(work).map_err(|panic| panic_error(ruby, &panic))
-}
-
-/// Runs `work`, which recurses once for each of `levels` levels, as
-/// `stack::over` does, raising the gem's base `Error`, `usage panicked: ...`,
-/// for a panic. The work touches no Ruby API.
-pub(crate) fn over<T: Send>(
-    ruby: &Ruby,
-    levels: usize,
-    work: impl FnOnce() -> T + Send,
-) -> Result<T, Error> {
-    stack::over(levels, work).map_err(|panic| panic_error(ruby, &panic))
-}
-
-/// The gem's base `Error` for a caught panic, `usage panicked: ...`.
-pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
-    let failure = Failure::panicked(panic);
-    match base_error(ruby) {
-        Ok(class) => Error::new(class, failure.message),
-        Err(error) => error,
-    }
-}
 
 /// `Native.binary_copy`: a new binary String with the bytes of `bytes`,
 /// for Ruby to freeze. Ruby's own copies of a whole String (`String.new`
@@ -149,20 +111,12 @@ fn gvl_hold(held: bool) -> bool {
 /// `Native::TEST_HOOKS` marks such a build, so the packaging check refuses
 /// any package that has it.
 #[cfg(feature = "test-hooks")]
-fn define_test_hooks(native: RModule) -> Result<(), Error> {
+fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
     native.const_set("TEST_HOOKS", true)?;
     let hooks = native.singleton_class()?;
     hooks.define_private_method("gvl_releases", magnus::function!(gvl_releases, 0))?;
     hooks.define_private_method("gvl_hold", magnus::function!(gvl_hold, 1))?;
     Ok(())
-}
-
-/// `Ferro::UsageLib::Error`, the class a caught panic raises.
-fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
-    ruby.class_object()
-        .const_get::<_, RModule>("Ferro")?
-        .const_get::<_, RModule>("UsageLib")?
-        .const_get("Error")
 }
 
 /// `[:ok, value]`.
@@ -194,6 +148,13 @@ struct NoClone;
 const fn no_clone() -> NoClone {
     NoClone
 }
+
+/// `Native::UsageErr#_dump_data`, which `Marshal.dump` calls: nothing.
+const fn dump_error(_native: &NativeUsageErr) {}
+
+/// `Native::UsageErr#_load_data`, which `Marshal.load` calls on the object it
+/// allocated, and which leaves it empty.
+const fn load_error(_native: &NativeUsageErr, _data: Value) {}
 
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
@@ -237,6 +198,12 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_class("NoClone", ruby.class_object())?
         .undef_default_alloc_func();
     native.define_singleton_method("no_clone", magnus::function!(no_clone, 0))?;
+    // Marshal makes an empty one, since a `KdlError` or a `TeraError` has no
+    // serialized form: the copy of an exception keeps what Ruby reads of it.
+    let error = native.define_class("UsageErr", ruby.class_object())?;
+    error.define_alloc_func::<NativeUsageErr>();
+    error.define_private_method("_dump_data", magnus::method!(dump_error, 0))?;
+    error.define_private_method("_load_data", magnus::method!(load_error, 1))?;
     failure::init(ruby, native)?;
     diagnostic::init(native)?;
     source_code::init(native)?;
@@ -260,29 +227,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     go::init(native)?;
     macros::init(native)?;
     resolve_classes(ruby);
+    // The extension's own wrapped type, which the library doesn't hold.
+    let _ = <NoClone as magnus::TypedData>::class(ruby);
     Ok(())
-}
-
-/// Resolves magnus's lazy class lookup for each wrapped type, on the main
-/// Ractor. It is a `OnceLock`: two Ractors wrapping their first object at once
-/// would race to fill it, and the loser would block in the lock, holding its
-/// Ractor's GVL, while the winner looks the class up, which allocates and may
-/// wait at a GC barrier for that same Ractor. Filled here, it never blocks
-/// again. A wrapped type that is not listed here fails the test that first
-/// wraps one (`tasks/class_lookups.rb`).
-fn resolve_classes(ruby: &Ruby) {
-    use magnus::TypedData;
-    let _ = <NoClone as TypedData>::class(ruby);
-    let _ = <spec::RSpec as TypedData>::class(ruby);
-    let _ = <model::RFlag as TypedData>::class(ruby);
-    let _ = <model::RArg as TypedData>::class(ruby);
-    model::resolve_wrapped_classes(ruby);
-    let _ = <builder::RFlagBuilder as TypedData>::class(ruby);
-    let _ = <builder::RArgBuilder as TypedData>::class(ruby);
-    let _ = <builder::RCommandBuilder as TypedData>::class(ruby);
-    let _ = <parse::ROutput as TypedData>::class(ruby);
-    #[cfg(feature = "markdown")]
-    let _ = <markdown::RMarkdown as TypedData>::class(ruby);
-    #[cfg(feature = "manpage")]
-    let _ = <manpage::RManpage as TypedData>::class(ruby);
 }

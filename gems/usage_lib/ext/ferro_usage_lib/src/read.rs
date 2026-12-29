@@ -10,14 +10,13 @@
 
 use std::sync::Arc;
 
+#[cfg(feature = "markdown")]
+use ferro_usage_lib_dylib::native::{RArg, RCommand, RFlag};
+use ferro_usage_lib_dylib::spec::RSpec;
 use magnus::{prelude::*, Error, Ruby, Value};
 use usage::Spec;
 #[cfg(feature = "markdown")]
 use usage::{SpecArg, SpecCommand, SpecFlag};
-
-#[cfg(feature = "markdown")]
-use crate::model::{RArg, RCommand, RFlag};
-use crate::spec::RSpec;
 
 /// The spec `value` holds, or `TypeError`.
 pub fn spec_of(ruby: &Ruby, value: Value) -> Result<Arc<Spec>, Error> {

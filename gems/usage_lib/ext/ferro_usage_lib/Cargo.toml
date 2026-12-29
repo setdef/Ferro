@@ -9,9 +9,10 @@ license = "MIT"
 publish = false
 build = "build.rs"
 
-# The extension Ruby loads. It links the shared libraries of magnus, rb-sys,
-# Rust's standard library, and the crates usage-lib shares with other gems,
-# which those crates' gems carry
+# The extension Ruby loads. It links usage-lib's shared library,
+# ferro_usage_lib_dylib, which the gem carries beside it, and the shared
+# libraries of magnus, rb-sys, and Rust's standard library, which
+# ferro-magnus, ferro-rb_sys, and ferro-std carry
 # (gems/usage_lib/docs/contributors/design.md, "The crates").
 [lib]
 crate-type = ["cdylib"]
@@ -38,59 +39,39 @@ test-hooks = []
 # renderers under it build help, Markdown, and man pages, and cli-help, which
 # both renderers need, the help a parse answers --help with. validation
 # evaluates an argument's validate= expression, and unstable_choices_env reads
-# choices from the environment. usage-lib's Markdown renderer uses bitflags,
-# and its validation libc, so those two also turn on the crates of their
-# libraries.
+# choices from the environment.
 default = ["docs"]
-docs = ["usage-lib/docs", "markdown", "manpage", "roff", "ferro_usage_lib_core/docs"]
-markdown = ["usage-lib/markdown", "cli-help", "ferro_usage_lib_core/markdown", "dep:ferro_bitflags_dylib"]
-manpage = ["usage-lib/manpage", "cli-help", "ferro_usage_lib_core/manpage"]
-roff = ["usage-lib/roff", "manpage", "ferro_usage_lib_core/roff"]
-cli-help = ["usage-lib/cli-help", "ferro_usage_lib_core/cli-help"]
-validation = ["usage-lib/validation", "ferro_usage_lib_core/validation", "dep:ferro_libc_dylib"]
+docs = ["usage-lib/docs", "markdown", "manpage", "roff", "ferro_usage_lib_core/docs", "ferro_usage_lib_dylib/docs"]
+markdown = ["usage-lib/markdown", "cli-help", "ferro_usage_lib_core/markdown", "ferro_usage_lib_dylib/markdown"]
+manpage = ["usage-lib/manpage", "cli-help", "ferro_usage_lib_core/manpage", "ferro_usage_lib_dylib/manpage"]
+roff = ["usage-lib/roff", "manpage", "ferro_usage_lib_core/roff", "ferro_usage_lib_dylib/roff"]
+cli-help = ["usage-lib/cli-help", "ferro_usage_lib_core/cli-help", "ferro_usage_lib_dylib/cli-help"]
+validation = ["usage-lib/validation", "ferro_usage_lib_core/validation", "ferro_usage_lib_dylib/validation"]
 unstable_choices_env = [
     "usage-lib/unstable_choices_env",
     "ferro_usage_lib_core/unstable_choices_env",
+    "ferro_usage_lib_dylib/unstable_choices_env",
 ]
 
 [dependencies]
 # The native layer's Rust that calls nothing in Ruby, whose tests are Rust
 # tests (gems/usage_lib/docs/contributors/design.md, "The crates").
 ferro_usage_lib_core = { path = "../ferro_usage_lib_core" }
+# usage-lib's shared library, with the Ruby objects that hold usage's values
+# and the conversions of its values to and from Ruby's.
+ferro_usage_lib_dylib = { path = "../ferro_usage_lib_dylib" }
 # The library crates of ferro-magnus and ferro-rb_sys, which extconf.rb, and
 # the Rakefile in the repository, copy from those gems into ext/, with
 # ferro-bytes's, which magnus's library uses. The extension takes magnus and
 # rb-sys from them.
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
-# The library crates of the gems of usage-lib's other shared crates, copied
-# in the same way. regex's library brings memchr's, miette's brings those of
-# cfg-if and unicode-width, and serde's brings serde_core's.
-ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib", optional = true }
-ferro_either_dylib = { path = "../ferro_either_dylib" }
-ferro_libc_dylib = { path = "../ferro_libc_dylib", optional = true }
-ferro_log_dylib = { path = "../ferro_log_dylib" }
-ferro_miette_dylib = { path = "../ferro_miette_dylib" }
-ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
-ferro_regex_dylib = { path = "../ferro_regex_dylib" }
-ferro_serde_dylib = { path = "../ferro_serde_dylib" }
-ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib" }
-ferro_winnow_dylib = { path = "../ferro_winnow_dylib" }
 # usage-lib's default features come from [features] above, so
 # --no-default-features leaves them out. Its miette feature is built in, on
 # the dependency line, so no option leaves it out: it implements miette's
 # Diagnostic for UsageErr, which the gem binds. Its clap feature reads clap's
 # Command, which only Rust reaches (cargo-features.md).
 usage-lib = { version = "=7.6.0", default-features = false, features = ["miette"] }
-# miette's traits and types, to call the Diagnostic methods that usage-lib's
-# miette feature implements. usage-lib re-exports none of them, and the
-# version and features are the ones usage-lib's feature already builds, so
-# the build links no other crate than that feature adds.
-miette = { version = "=7.6.0", default-features = false }
-# usage keys its subcommands, completers, views, and parse values by IndexMap
-# without re-exporting it; the writers build one. The same version usage-lib
-# locks, so no crate is added.
-indexmap = "=2.14.2"
 # bytes is the feature that gives RString::to_bytes, which src/lib.rs calls
 # to copy a String's bytes (magnus 0.9.4, src/r_string.rs:1311-1332).
 # rb-sys is the feature that gives magnus's public protect, which src/gvl.rs

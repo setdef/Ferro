@@ -5,10 +5,10 @@
 # SPDX-License-Identifier: MIT
 #++
 
-# The extension runs on the shared libraries of std, rb-sys, bytes, magnus,
-# and the crates usage-lib shares with other gems, which these gems put in
-# the process. Only a build with validation uses libc, and only one with
-# markdown bitflags.
+# The extension and usage-lib's shared library run on the shared libraries of
+# std, rb-sys, bytes, magnus, and the crates usage-lib shares with other gems,
+# which these gems put in the process. Only a build with validation uses libc,
+# and only one with markdown bitflags.
 require "ferro/std"
 require "ferro/rb_sys"
 require "ferro/bytes"
@@ -28,6 +28,22 @@ require "ferro/winnow"
 require "ferro/unicode_width"
 require "ferro/miette"
 require_relative "usage_lib/version"
+
+module Ferro
+  module UsageLib
+    # Windows finds the DLL the extension imports, usage-lib's, only in a folder
+    # added to its DLL search, so the extension's folder goes there before
+    # Ruby loads the extension, by the means ferro-std uses for its own
+    # (gems/usage_lib/docs/contributors/design.md, "Where the library is found").
+    dll_folders = Ferro::Std.const_get(:DllFolders)
+    dll_folders.for_this_process.add(
+      dll_folders.native_folder(
+        File.join(File.dirname(File.expand_path(__FILE__)), "usage_lib"), "ferro_usage_lib", $LOAD_PATH.resolve_feature_path("ferro/usage_lib/ferro_usage_lib")
+      )
+    )
+  end
+end
+
 require "ferro/usage_lib/ferro_usage_lib"
 
 module Ferro

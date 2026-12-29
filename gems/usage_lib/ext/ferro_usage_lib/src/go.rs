@@ -8,30 +8,13 @@
 use std::collections::BTreeMap;
 use std::str::FromStr;
 
+use ferro_usage_lib_dylib::options::Constant;
 use magnus::{function, prelude::*, Error, RModule, RString, Ruby, Value};
 use usage::go::{self, GoOptions, ValueType};
 
 use crate::on;
 use crate::read::spec_of;
 use crate::stack::Nested;
-
-/// The `ValueType` variant named `name`.
-fn value_type(ruby: &Ruby, name: &str) -> Result<ValueType, Error> {
-    Ok(match name {
-        "Int" => ValueType::Int,
-        "Int64" => ValueType::Int64,
-        "Uint64" => ValueType::Uint64,
-        "Float64" => ValueType::Float64,
-        "Bool" => ValueType::Bool,
-        "Duration" => ValueType::Duration,
-        _ => {
-            return Err(Error::new(
-                ruby.exception_arg_error(),
-                format!("ValueType has no variant {name}"),
-            ))
-        }
-    })
-}
 
 /// The `GoOptions` of its one member, `package`.
 const fn options(package: Option<String>) -> GoOptions {
@@ -57,7 +40,7 @@ fn generate_with_types(
     let spec = spec_of(ruby, spec)?;
     let field_types = field_types
         .into_iter()
-        .map(|(key, name)| Ok((key, value_type(ruby, &name)?)))
+        .map(|(key, name)| Ok((key, ValueType::named(ruby, &name)?)))
         .collect::<Result<BTreeMap<_, _>, Error>>()?;
     crate::over(ruby, spec.levels(), move || {
         match go::generate_with_types(&spec, &options(package), &field_types) {
@@ -96,7 +79,7 @@ fn value_type_from_str(
 
 /// `ValueType`'s derived `Debug` (`src/go/types.rs:9-24`).
 fn value_type_debug(ruby: &Ruby, name: RString) -> Result<String, Error> {
-    let value = value_type(ruby, &name.to_string()?)?;
+    let value = ValueType::named(ruby, &name.to_string()?)?;
     on(ruby, move || format!("{value:?}"))
 }
 

@@ -242,22 +242,11 @@ dependencies = [
 name = "ferro_usage_lib"
 version = "0.13.0"
 dependencies = [
- "ferro_bitflags_dylib",
- "ferro_either_dylib",
- "ferro_libc_dylib",
- "ferro_log_dylib",
  "ferro_magnus_dylib",
- "ferro_miette_dylib",
- "ferro_num_traits_dylib",
  "ferro_rb_sys_dylib",
- "ferro_regex_dylib",
- "ferro_serde_dylib",
- "ferro_thiserror_dylib",
  "ferro_usage_lib_core",
- "ferro_winnow_dylib",
- "indexmap",
+ "ferro_usage_lib_dylib",
  "magnus",
- "miette",
  "rb-sys",
  "usage-lib",
 ]
@@ -268,6 +257,29 @@ version = "0.0.0"
 dependencies = [
  "miette",
  "tera",
+ "usage-lib",
+]
+
+[[package]]
+name = "ferro_usage_lib_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_bitflags_dylib",
+ "ferro_either_dylib",
+ "ferro_libc_dylib",
+ "ferro_log_dylib",
+ "ferro_magnus_dylib",
+ "ferro_miette_dylib",
+ "ferro_num_traits_dylib",
+ "ferro_regex_dylib",
+ "ferro_serde_dylib",
+ "ferro_thiserror_dylib",
+ "ferro_usage_lib_core",
+ "ferro_winnow_dylib",
+ "indexmap",
+ "magnus",
+ "miette",
+ "rb-sys",
  "usage-lib",
 ]
 

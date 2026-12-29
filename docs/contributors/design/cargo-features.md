@@ -43,9 +43,10 @@ leave it unoffered is one of these only:
   says which ones its library is built with, as ferro-rb_sys's does
   ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
   "rb-sys's features"). time's
-  `large-dates` and kdl's `v1` and `v1-fallback` are the exceptions, since
-  each changes what the crate answers, and ferro-time and ferro-kdl offered
-  them before they held their crates for other gems. Each of the two gems
+  `large-dates`, kdl's `v1` and `v1-fallback`, and usage-lib's features are the
+  exceptions, since each changes what the crate answers or has, and
+  ferro-time, ferro-kdl, and ferro-usage_lib offered them before they held
+  their crates for other gems. Each of the three gems
   records the choice its library was built with, a gem that uses the library
   builds the crate with that choice, and requiring that gem raises
   `LoadError` once the library's gem has been installed with another

@@ -1458,6 +1458,9 @@ module Ferro
         private def initialize_copy: (Parser original) -> void
         # Raises `IOError` for a parser a terminal method used.
         private def usable!: () -> void
+        # The spec and the options, which usage-lib's shared library reads for
+        # another gem's Rust. Raises as `usable!` does.
+        private def parts: () -> [Spec, Hash[String, String]?, Hash[String, String]?, bool]
         # Raises `IOError` for a parser a terminal method used, and
         # `FrozenError` for a frozen one.
         private def changeable!: () -> void

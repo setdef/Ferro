@@ -15,68 +15,22 @@
 //! other threads run meanwhile (`gvl.rs`). It calls no Ruby code. The rest
 //! runs no template and holds the GVL.
 
+use std::sync::Arc;
+
 use ferro_usage_lib_core::renderer::Rendering;
+use ferro_usage_lib_dylib::markdown::RMarkdown;
+use ferro_usage_lib_dylib::native::wrap_in;
+use ferro_usage_lib_dylib::options::Constant;
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, RString, Ruby,
     TryConvert, Value,
 };
 use usage::docs::markdown::{MarkdownRenderer, MarkdownTemplate, MarkdownTheme};
 
-use crate::failure::classify;
-use crate::model::wrap_in;
 use crate::read::{arg_of, command_of, flag_of, spec_of};
 use crate::stack::Nested;
 use crate::{gvl, on, settle};
-
-/// `Ferro::UsageLib::Docs::Markdown::MarkdownRenderer`, holding usage's
-/// renderer. A frozen one is shareable: the renderer is `Sync`, and only
-/// its `with_` methods, which Ruby refuses on a frozen object, change it.
-#[derive(Default)]
-#[magnus::wrap(
-    class = "Ferro::UsageLib::Docs::Markdown::MarkdownRenderer",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-pub struct RMarkdown(Rendering<MarkdownRenderer>);
-
-impl RMarkdown {
-    /// Replaces the renderer with what `change` answers for a copy of it.
-    fn change(&self, change: impl FnOnce(MarkdownRenderer) -> MarkdownRenderer) {
-        let mut renderer = self.0.lock();
-        let changed = change(renderer.clone());
-        *renderer = changed;
-    }
-}
-
-/// The `MarkdownTemplate` variant named `name`.
-fn template(ruby: &Ruby, name: &str) -> Result<MarkdownTemplate, Error> {
-    Ok(match name {
-        "Spec" => MarkdownTemplate::Spec,
-        "Index" => MarkdownTemplate::Index,
-        "Command" => MarkdownTemplate::Command,
-        "Argument" => MarkdownTemplate::Argument,
-        "Flag" => MarkdownTemplate::Flag,
-        "Config" => MarkdownTemplate::Config,
-        _ => return Err(no_variant(ruby, "MarkdownTemplate", name)),
-    })
-}
-
-/// The `MarkdownTheme` variant named `name`.
-fn theme(ruby: &Ruby, name: &str) -> Result<MarkdownTheme, Error> {
-    Ok(match name {
-        "Compact" => MarkdownTheme::Compact,
-        "Detailed" => MarkdownTheme::Detailed,
-        _ => return Err(no_variant(ruby, "MarkdownTheme", name)),
-    })
-}
-
-fn no_variant(ruby: &Ruby, enum_name: &str, name: &str) -> Error {
-    Error::new(
-        ruby.exception_arg_error(),
-        format!("{enum_name} has no variant {name}"),
-    )
-}
+use ferro_usage_lib_core::failure::classify_shared;
 
 /// `MarkdownRenderer::new` (`src/docs/markdown/renderer.rs:143-156`), with
 /// a copy of the spec, as Rust's takes the spec by value.
@@ -161,7 +115,7 @@ fn with_replace_pre_with_code_fences(
 }
 
 fn with_theme(ruby: &Ruby, rb_self: &RMarkdown, name: RString) -> Result<(), Error> {
-    let theme = theme(ruby, &name.to_string()?)?;
+    let theme = MarkdownTheme::named(ruby, &name.to_string()?)?;
     crate::over(ruby, rb_self.0.levels(), || {
         rb_self.change(|renderer| renderer.with_theme(theme));
     })
@@ -173,7 +127,7 @@ fn with_template(
     name: RString,
     source: String,
 ) -> Result<(), Error> {
-    let template = template(ruby, &name.to_string()?)?;
+    let template = MarkdownTemplate::named(ruby, &name.to_string()?)?;
     crate::over(ruby, rb_self.0.levels(), move || {
         rb_self.change(|renderer| renderer.with_template(template, source));
     })
@@ -204,7 +158,7 @@ fn rendered(
     let levels = rb_self.0.levels().max(argument_levels);
     let renderer = crate::over(ruby, levels, || rb_self.0.lock().clone())?;
     let page = gvl::released(ruby, levels, move || {
-        render(&renderer).map_err(|error| classify(&error))
+        render(&renderer).map_err(|error| classify_shared(&Arc::new(error)))
     })?;
     settle(ruby, page, |ruby, page| Ok(ruby.str_new(&page).as_value()))
 }
@@ -247,12 +201,12 @@ fn render_flag(ruby: &Ruby, rb_self: &RMarkdown, flag: Value) -> Result<RArray, 
 /// `MarkdownTemplate`'s and `MarkdownTheme`'s derived `Debug`, and the
 /// theme's `Default` (`src/docs/markdown/renderer.rs:14-38`).
 fn template_debug(ruby: &Ruby, name: RString) -> Result<String, Error> {
-    let value = template(ruby, &name.to_string()?)?;
+    let value = MarkdownTemplate::named(ruby, &name.to_string()?)?;
     on(ruby, move || format!("{value:?}"))
 }
 
 fn theme_debug(ruby: &Ruby, name: RString) -> Result<String, Error> {
-    let value = theme(ruby, &name.to_string()?)?;
+    let value = MarkdownTheme::named(ruby, &name.to_string()?)?;
     on(ruby, move || format!("{value:?}"))
 }
 

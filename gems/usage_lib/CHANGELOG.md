@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- ferro-usage_lib carries usage-lib, with the crates only usage-lib uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a spec, a command, a parse's output, or any other value or error of ferro-usage_lib's as the crate's, and it runs with the features you installed ferro-usage_lib with. Where you have since installed ferro-usage_lib with others, requiring that gem raises `LoadError`, which says to install it again from source.
+
 ### Changed
 
 - **Breaking:** Requires ferro-std 0.1.1, ferro-rb_sys 0.1.1, ferro-bytes 0.1.1, ferro-magnus 0.1.1, ferro-libc 0.1.1, ferro-memchr 0.1.1, ferro-regex 0.1.1, ferro-bitflags 0.1.0, ferro-either 0.1.0, ferro-cfg_if 0.1.0, ferro-log 0.1.0, ferro-num_traits 0.1.0, ferro-serde_core 0.1.0, ferro-thiserror 0.1.0, ferro-serde 0.1.0, ferro-winnow 0.1.0, ferro-unicode_width 0.1.0, and ferro-miette 0.1.0, each at that exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-usage_lib's extension held a copy of each crate. So installing with Bundler takes one `git` block that lists ferro-usage_lib and these eighteen gems, as the README shows, and each precompiled gem installs with the precompiled gems of those eighteen.

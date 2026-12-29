@@ -116,9 +116,10 @@ parse fills it in. In a real program, the Array is
 
 ferro-usage_lib needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
 precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
-compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and
-installs with the precompiled gems of the eighteen gems it runs on, for the
-same system. This is what each way of installing needs:
+compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), each
+with the usage-lib crate's shared library beside it, and installs with the
+precompiled gems of the eighteen gems it runs on, for the same system. This
+is what each way of installing needs:
 
   Install          Ruby                              Systems                                              Also needs
   ---------------  --------------------------------  ---------------------------------------------------  -----------------------------------------
@@ -172,6 +173,8 @@ crates, such as regex and serde. ferro-libc carries a crate that only a
 build with +validation+ uses, on Linux and macOS, and ferro-bitflags one
 that only a build with the Markdown renderer uses. Every install brings
 both, since a gem has one list of dependencies for all its builds.
+ferro-usage_lib carries the usage-lib crate the same way, so that another
+Ferro gem can use it and take the specs you read.
 
 Running ferro-usage_lib needs no system library, only +sh+ for a spec's
 <tt>run=</tt> commands.
@@ -261,7 +264,8 @@ Bundler checks out the tag and compiles each gem's Rust extension with
 each gem's <tt>Cargo.lock</tt>. It builds the other eighteen gems before
 ferro-usage_lib, whose build then checks for the rustc ferro-std builds with,
 and compiles against the copies of the crates that their gems carry. The
-+tag+ is the release to install. The repository holds several gems, and
+build puts the shared library of usage-lib in the gem's folder, beside the
+extension. The +tag+ is the release to install. The repository holds several gems, and
 Bundler looks for a gemspec no more than one folder down, so +glob+ gives
 the path to each gemspec.
 
@@ -423,6 +427,12 @@ setting on, one app can receive another's build, since the cache does not
 tell builds apart. And a precompiled gem has the renderers and neither of
 the other two parts; to compile one otherwise, add
 <tt>force_ruby_platform: true</tt> to the gem's line in your Gemfile.
+
+The choice holds for your whole app: another Ferro gem whose Rust uses the
+usage-lib crate runs on the build you chose. Such a gem has to be compiled
+for that build, so after you change the choice, install that gem again from
+source. Until then, requiring it raises +LoadError+, which lists the features
+of both builds.
 
 == Usage
 

@@ -6,22 +6,14 @@
 
 use std::collections::HashMap;
 
+use ferro_usage_lib_dylib::docs::style;
+use ferro_usage_lib_dylib::native::RCommand;
+use ferro_usage_lib_dylib::spec::RSpec;
 use magnus::{function, prelude::*, Error, RArray, RModule, Ruby, Value};
 use usage::docs::cli::{self, Style};
 
-use crate::model::RCommand;
-use crate::spec::RSpec;
 use crate::stack::Nested;
 use crate::{gvl, on, settle};
-
-/// The `Style` a Ruby `Style` stands for: coloured or plain.
-const fn style(coloured: bool) -> Style {
-    if coloured {
-        Style::COLOURED
-    } else {
-        Style::PLAIN
-    }
-}
 
 /// `render_help` and `render_help_styled` (`src/docs/cli/mod.rs:9-20`),
 /// which run nothing, so with the GVL held.

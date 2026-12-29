@@ -45,9 +45,10 @@ class TestExtconf < Minitest::Test
   def test_an_installed_gem_without_its_ferro_rb_sys_says_to_install_it
     Dir.mktmpdir("ferro-usage_lib-installed") do |dir|
       std = File.join(dir, "std")
-      FileUtils.mkdir_p(File.join(std, "ext", "ferro_std"))
-      std_ext = File.join(File.dirname(UsageSuite.lib_of("ferro/std")), "ext", "ferro_std")
-      %w[toolchain.rb needs.rb].each { |file| FileUtils.cp(File.join(std_ext, file), File.join(std, "ext", "ferro_std")) }
+      %w[ext/ferro_std/toolchain.rb ext/ferro_std/needs.rb lib/ferro/std/internal/library_features.rb].each do |file|
+        FileUtils.mkdir_p(File.join(std, File.dirname(file)))
+        FileUtils.cp(File.join(File.dirname(UsageSuite.lib_of("ferro/std")), file), File.join(std, file))
+      end
       File.write(File.join(std, "ferro-std.gemspec"), "")
 
       output, status = configure(dir)

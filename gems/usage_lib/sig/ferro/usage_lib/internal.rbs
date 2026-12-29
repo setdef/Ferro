@@ -302,7 +302,7 @@ module Ferro
 
       # An error the native layer raised, with usage-lib's texts and the fields it
       # gave, read into Ruby values.
-      private def from_native: (String message, String debug, Array[native_field | native_report] fields) -> Exception
+      private def from_native: (String message, String debug, Array[native_field | kept_report] fields) -> Exception
 
       # The Ruby value of an error that std's `source` answered, as the native
       # layer words it: a Miette::MietteError, or `nil` for none.
@@ -422,9 +422,14 @@ module Ferro
         private def std_answers: () -> Native::std_error_answers
         # The fields in the form the native layer takes.
         private def native_fields: () -> Array[native_field]
-        # Keeps `fields`, the `Debug` text, and the report of an error the native
-        # layer cannot rebuild, which the Diagnostic methods read.
-        private def hold: (Hash[Symbol, field_value] fields, String debug, ?native_report? report) -> void
+        # The native object that keeps usage's error, for an error that the
+        # native layer cannot rebuild, or `nil`. usage-lib's shared library reads
+        # it, so that another gem's Rust has the error back whole.
+        private def kept: () -> Native::UsageErr?
+        # Keeps `fields`, the `Debug` text, and, for an error the native layer
+        # cannot rebuild, its report, which the Diagnostic methods read, and the
+        # native object that keeps the error.
+        private def hold: (Hash[Symbol, field_value] fields, String debug, ?native_report? report, ?Native::UsageErr? kept) -> void
       end
 
       # The instance methods of a struct variant's class, which #struct_fields
@@ -592,6 +597,10 @@ module Ferro
     # of the error `source` answered, or `nil`.
     type native_report = [String, String?, Symbol?, String?, String?, String | [Symbol, String, String] | nil,
                           Array[[String?, Integer, Integer, bool]]?, Array[native_report]?, native_report?, [String, String?]]
+
+    # The report of an error that the native layer cannot rebuild, in the place
+    # of the variant's field, with the native object that keeps the error.
+    type kept_report = [:report, native_report, Native::UsageErr?]
 
     # What miette's `Diagnostic` methods answered for one value, read from
     # the native layer's answer, and the Ruby values each gives.

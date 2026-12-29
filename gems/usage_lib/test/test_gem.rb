@@ -43,7 +43,7 @@ class TestGem < Minitest::Test
   def test_roff_turns_on_manpage_as_usage_lib_does
     manifest = File.read(File.join(ROOT, "ext/ferro_usage_lib/Cargo.toml"))
 
-    assert_equal 'roff = ["usage-lib/roff", "manpage", "ferro_usage_lib_core/roff"]', manifest[/^roff = .*$/]
+    assert_equal 'roff = ["usage-lib/roff", "manpage", "ferro_usage_lib_core/roff", "ferro_usage_lib_dylib/roff"]', manifest[/^roff = .*$/]
   end
 
   def test_the_readme_names_that_usage_lib
@@ -65,15 +65,16 @@ class TestGem < Minitest::Test
     end
   end
 
-  # Each of the gem's crates names usage-lib and miette, and Cargo would
-  # build a second copy of one at another version.
+  # The core and the library name usage-lib and miette, and the extension
+  # usage-lib, and Cargo would build a second copy of one at another version.
   def test_the_gem_s_crates_ask_for_the_same_usage_lib_and_miette
-    extension, core = %w[ferro_usage_lib ferro_usage_lib_core].map do |crate|
+    extension, core, library = %w[ferro_usage_lib ferro_usage_lib_core ferro_usage_lib_dylib].map do |crate|
       File.read(File.join(ROOT, "ext", crate, "Cargo.toml")).scan(/^(?:usage-lib|miette) = .*$/).sort
     end
 
     assert_equal 2, core.size
-    assert_equal core, extension
+    assert_equal core, library
+    assert_equal core.grep(/^usage-lib /), extension
   end
 
   def test_the_gem_is_mit_as_usage_lib_is

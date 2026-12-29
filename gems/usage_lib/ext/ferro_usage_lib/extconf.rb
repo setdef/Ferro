@@ -14,10 +14,11 @@ require "yaml"
 # The extension runs on the shared library of std that ferro-std carries,
 # so it builds with ferro-std's toolchain, and reaches Ruby through magnus,
 # whose shared library ferro-magnus carries, on the shared libraries of
-# rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. It takes each
-# crate usage-lib shares with another gem from the library of that crate's
-# gem. So it compiles against the library crates of those gems and the
-# patched magnus that ferro-magnus holds
+# rb-sys and bytes that ferro-rb_sys and ferro-bytes carry, and so does
+# usage-lib's shared library, which takes each crate usage-lib shares with
+# another gem from the library of that crate's gem. So they compile against
+# the library crates of those gems and the patched magnus that ferro-magnus
+# holds
 # (gems/usage_lib/docs/contributors/design.md, "The crates"). Each gem
 # needs.yml lists is the release it lists, beside this gem in a checkout of
 # the repository, as Bundler makes of a git source, or else installed, as
@@ -30,6 +31,7 @@ std_dir = File.expand_path("../../../std", __dir__)
 std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
 require File.join(std_dir, "ext", "ferro_std", "toolchain")
 require File.join(std_dir, "ext", "ferro_std", "needs")
+require File.join(std_dir, "lib", "ferro", "std", "internal", "library_features")
 needs = FerroStdNeeds.new("ferro-usage_lib", __dir__)
 begin
   listed = YAML.safe_load_file(File.join(__dir__, "needs.yml")).keys
@@ -89,6 +91,7 @@ if Gem.win_platform?
 end
 features = arg_config("--features")
 abort "--features takes a comma-separated list, as Cargo's does: --features=validation" if features == true
+features = features.to_s.split(",").map(&:strip).reject(&:empty?)
 # gcc-ar, which archives the C code that rb-sys's build script compiles,
 # fails on a path of 260 characters or more, as MinGW's tools have no
 # long-path support (Git and Rust do). The longest path it gets is 79
@@ -111,7 +114,7 @@ create_rust_makefile("ferro/usage_lib/ferro_usage_lib") do |r|
   r.extra_cargo_args += ["--locked"]
   r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
   r.features += ["test-hooks"] if enable_config("test-hooks", false)
-  r.features += features.split(",").map(&:strip).reject(&:empty?) if features
+  r.features += features
   # rb_sys passes these after its own, to the extension's crate alone,
   # since they follow `cargo rustc --`.
   r.extra_rustc_args += toolchain.rustc_args
@@ -127,4 +130,47 @@ create_rust_makefile("ferro/usage_lib/ferro_usage_lib") do |r|
     r.env["RB_SYS_CARGO_TARGET_DIR"] = short_target
     r.rubygems_clean_dirs += [short_target]
   end
+end
+
+# The system's loader looks for usage-lib's shared library in the extension's
+# folder, so make copies the library beside the extension, and make install
+# puts it where it puts the extension, in a RubyGems install and in the
+# repository's lib/ alike. The copy is in the build folder, which a RubyGems
+# install's clean of Cargo's folders leaves alone. Cargo leaves the library
+# where it leaves the extension, under the name Cargo gives a dylib, since
+# the crate is a path package.
+#
+# A gem that uses the library builds it with the features recorded here
+# (gems/std/docs/contributors/design.md, "The features a library was built
+# with"), as Ferro::UsageLib::FEATURES lists them: the ones chosen, usage-lib's
+# default, docs, unless it's left out, and the ones each of those turns on in
+# Cargo.toml.
+built = arg_config("--no-default-features") ? features : ["docs", *features]
+built |= %w[markdown roff] if built.include?("docs")
+built |= %w[manpage] if built.include?("roff")
+built |= %w[cli-help] if built.intersect?(%w[markdown manpage])
+File.open("Makefile", "a") do |makefile|
+  makefile.puts <<~MAKE
+
+    # usage-lib as a shared library, beside the extension (extconf.rb).
+    FERRO_USAGE_LIB_DYLIB_NAME = $(SOEXT_PREFIX)ferro_usage_lib_dylib.$(SOEXT)
+    FERRO_USAGE_LIB_DYLIB = $(RUSTLIBDIR)/$(FERRO_USAGE_LIB_DYLIB_NAME)
+
+    ferro-usage_lib-dylib: $(DLLIB)
+    \t$(Q) $(COPY) "$(FERRO_USAGE_LIB_DYLIB)" .
+
+    install-so: ferro-usage_lib-dylib
+
+    install-ferro-usage_lib-dylib: install-so
+    \t$(ECHO) installing $(FERRO_USAGE_LIB_DYLIB_NAME) to $(RUBYARCHDIR)
+    \t$(Q) $(MAKEDIRS) $(RUBYARCHDIR)
+    \t$(INSTALL_PROG) $(FERRO_USAGE_LIB_DYLIB_NAME) $(RUBYARCHDIR)
+
+    all: ferro-usage_lib-dylib
+    install: install-ferro-usage_lib-dylib
+  MAKE
+  offered = %w[docs markdown manpage roff cli-help validation unstable_choices_env]
+  record = Ferro::Std.const_get(:LibraryFeatures).new("ferro-usage_lib", offered & built)
+  record.write(Dir.pwd)
+  makefile.puts record.makefile_rules
 end

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! A Ruby value as one of usage's field types, for the writers: the reverse of
-//! `model::ToRuby`.
+//! `ToRuby`.
 //!
 //! Each conversion raises what Ruby raises for the same mistake: a String goes
 //! through the gem's `Arguments.string`, as every String argument does; a wrong
@@ -16,14 +16,21 @@ use std::path::PathBuf;
 use indexmap::IndexMap;
 use magnus::{prelude::*, r_hash::ForEach, Error, RArray, RHash, Ruby, TryConvert, Value};
 
-use crate::model::at;
+use crate::to_ruby::at;
 
 /// A Ruby value as a Rust one.
 pub trait FromRuby: Sized {
+    /// The Rust value `value` stands for.
+    ///
+    /// # Errors
+    ///
+    /// The exception Ruby raises for the same mistake (the module's
+    /// documentation).
     fn from_ruby(ruby: &Ruby, value: Value) -> Result<Self, Error>;
 }
 
 /// The `TypeError` for `value`, which is not `expected`.
+#[must_use]
 pub fn wrong_type(ruby: &Ruby, value: Value, expected: &str) -> Error {
     let class = value.class().inspect();
     Error::new(
@@ -34,6 +41,10 @@ pub fn wrong_type(ruby: &Ruby, value: Value, expected: &str) -> Error {
 
 /// The value of a field of `T`, for the field `_field` picks: lets a
 /// writer convert before taking the lock, with the type its field has.
+///
+/// # Errors
+///
+/// What `F::from_ruby` raises.
 pub fn field_value<T, F: FromRuby>(
     ruby: &Ruby,
     value: Value,
@@ -44,6 +55,10 @@ pub fn field_value<T, F: FromRuby>(
 
 /// `value`, which must be an instance of the class at `path` under
 /// `Ferro::UsageLib`, or `TypeError`.
+///
+/// # Errors
+///
+/// `TypeError` for an object of another class.
 pub fn instance(ruby: &Ruby, value: Value, path: &str) -> Result<Value, Error> {
     let class = at(ruby, path)?;
     if value.funcall::<_, _, bool>("is_a?", (class,))? {
@@ -56,6 +71,10 @@ pub fn instance(ruby: &Ruby, value: Value, path: &str) -> Result<Value, Error> {
 /// The name of `value`'s class in this gem: its own, or its nearest
 /// ancestor's when it is an instance of a subclass, named or anonymous, so
 /// that a subclass's instance is read as the variant it extends.
+///
+/// # Errors
+///
+/// `TypeError` for an object of a class that isn't this gem's.
 pub fn gem_class_name(ruby: &Ruby, value: Value) -> Result<String, Error> {
     let mut class: Option<Value> = Some(value.class().as_value());
     while let Some(current) = class {
@@ -73,6 +92,10 @@ pub fn gem_class_name(ruby: &Ruby, value: Value) -> Result<String, Error> {
 }
 
 /// The member `name` of `value`, a `Data` of this gem's.
+///
+/// # Errors
+///
+/// What `T::from_ruby` raises.
 pub fn member<T: FromRuby>(ruby: &Ruby, value: Value, name: &str) -> Result<T, Error> {
     T::from_ruby(ruby, value.funcall(name, ())?)
 }

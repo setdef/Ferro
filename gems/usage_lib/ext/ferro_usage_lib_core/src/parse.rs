@@ -68,10 +68,29 @@ pub enum Outcome {
 }
 
 /// The parser's options, as Ruby's `Parser` keeps them.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Options {
     pub env: Option<HashMap<String, String>>,
     pub mount_outputs: Option<HashMap<String, String>>,
     pub run_commands: bool,
+}
+
+impl Options {
+    /// usage's parser of `spec` with these options.
+    #[must_use]
+    pub fn parser(self, spec: &Spec) -> usage::Parser<'_> {
+        let mut parser = usage::Parser::new(spec);
+        if let Some(env) = self.env {
+            parser = parser.with_env(env);
+        }
+        if let Some(outputs) = self.mount_outputs {
+            parser = parser.with_mount_outputs(outputs);
+        }
+        if !self.run_commands {
+            parser = parser.without_running_commands();
+        }
+        parser
+    }
 }
 
 /// The panic usage raises for a mount whose `run` is not valid shell words.
@@ -119,16 +138,7 @@ fn parse_in(
     input: &[String],
     mode: Mode,
 ) -> Result<Outcome, Failure> {
-    let mut parser = usage::Parser::new(spec);
-    if let Some(env) = options.env {
-        parser = parser.with_env(env);
-    }
-    if let Some(outputs) = options.mount_outputs {
-        parser = parser.with_mount_outputs(outputs);
-    }
-    if !options.run_commands {
-        parser = parser.without_running_commands();
-    }
+    let parser = options.parser(spec);
     let miette = |error: usage::miette::Error| classify_miette(&error);
     match mode {
         Mode::Parse => parser

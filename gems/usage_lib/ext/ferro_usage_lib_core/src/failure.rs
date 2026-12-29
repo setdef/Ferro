@@ -16,12 +16,31 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use usage::error::{EnumParseError, UsageErr};
 use usage::miette::{self, MietteError, NamedSource, SourceSpan};
 
 use crate::diagnostic::Report;
 use crate::Panic;
+
+/// The error of usage's that a failure stands for, kept because Ruby's fields
+/// can't rebuild it: a `KdlError` or a `TeraError` holds a value only usage
+/// makes. Two are equal when they keep the same error.
+#[derive(Debug, Clone)]
+pub struct Kept(pub Option<Arc<UsageErr>>);
+
+impl PartialEq for Kept {
+    fn eq(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (Some(ours), Some(theirs)) => Arc::ptr_eq(ours, theirs),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for Kept {}
 
 /// One field of an error variant.
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -30,9 +49,9 @@ pub enum Field {
     Nil,
     /// What the `Diagnostic` methods answered for the error that holds a
     /// value only usage makes, tera's or the hidden `kdl` module's
-    /// (`reported`). The Ruby field reads `nil`, and the exception keeps
-    /// the report.
-    Report(Box<Report>),
+    /// (`reported`), and that error. The Ruby field reads `nil`, and the
+    /// exception keeps the report, and the error for another gem's Rust.
+    Report(Box<Report>, Kept),
     /// A `String`.
     Text(String),
     /// A `PathBuf`'s bytes, which a Ruby String holds as they are
@@ -169,19 +188,39 @@ pub fn enum_parse_error(error: &EnumParseError) -> Failure {
 
 /// The report of an error whose field holds a value no Ruby value stands
 /// for, so the native layer cannot rebuild it later, as `error_report`
-/// would: the answers of its `Diagnostic` methods, taken now.
-fn reported(error: &UsageErr) -> Field {
+/// would: the answers of its `Diagnostic` methods, taken now, and the error
+/// itself, `kept`.
+fn reported(error: &UsageErr, kept: Kept) -> Field {
     crate::capture(|| Report::of(error))
         .ok()
         .and_then(Result::ok)
-        .map_or(Field::Nil, |report| Field::Report(Box::new(report)))
+        .map_or(Field::Nil, |report| Field::Report(Box::new(report), kept))
 }
 
 /// Where one of usage's `UsageErr` variants goes (`src/error.rs:20-169`),
 /// with the fields it carries. A variant a later usage adds goes to
 /// `UsageErr` itself, since the enum is `#[non_exhaustive]`.
+///
+/// A borrowed `KdlError` is kept by a copy of it. A `TeraError` has no
+/// `Clone`, so only `classify_shared` keeps one.
 #[must_use]
 pub fn classify(error: &UsageErr) -> Failure {
+    let kept = match error {
+        UsageErr::KdlError(inner) => Some(Arc::new(UsageErr::KdlError(inner.clone()))),
+        _ => None,
+    };
+    classed(error, Kept(kept))
+}
+
+/// `classify` for an error the caller owns, which the failure keeps where
+/// Ruby's fields can't rebuild it.
+#[must_use]
+pub fn classify_shared(error: &Arc<UsageErr>) -> Failure {
+    classed(error, Kept(Some(Arc::clone(error))))
+}
+
+/// The failure `error` is, with `kept` where the failure keeps an error.
+fn classed(error: &UsageErr, kept: Kept) -> Failure {
     use Field::{Int, Text};
     use UsageErr as E;
     let text = |value: &String| Text(value.clone());
@@ -235,8 +274,8 @@ pub fn classify(error: &UsageErr) -> Failure {
         // usage has the variant only with tera, which cli-help brings
         // (src/error.rs:88-90).
         #[cfg(feature = "cli-help")]
-        E::TeraError(_) => ("TeraError", vec![reported(error)]),
-        E::KdlError(_) => ("KdlError", vec![reported(error)]),
+        E::TeraError(_) => ("TeraError", vec![reported(error, kept)]),
+        E::KdlError(_) => ("KdlError", vec![reported(error, kept)]),
         E::FileError(inner, path) => (
             "FileError",
             vec![io_field(inner), Field::Path(path_bytes(path))],
@@ -503,8 +542,12 @@ pub fn named_source_debug(name: String, source: String) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "cli-help")]
+    use super::classify_shared;
     use super::{classify, classify_miette, rebuild, Field};
     use crate::diagnostic::Source;
+    #[cfg(feature = "cli-help")]
+    use std::sync::Arc;
     use usage::error::UsageErr;
 
     // SPDX-SnippetBegin
@@ -621,12 +664,14 @@ mod tests {
         let error = "flag {".parse::<usage::Spec>().unwrap_err();
         let failure = classify(&error);
         assert_eq!(failure.path, "Error::UsageErr::KdlError");
-        let [Field::Report(report)] = failure.fields.as_slice() else {
+        let [Field::Report(report, kept)] = failure.fields.as_slice() else {
             panic!("no report: {:?}", failure.fields);
         };
         let related = report.related.as_ref().unwrap();
         assert_eq!(related[0].message, "No closing '}' for child block");
         assert_eq!(related[0].source, Some(Source::Text("flag {".to_owned())));
+        let kept = kept.0.as_ref().unwrap();
+        assert_eq!(format!("{kept:?}"), format!("{error:?}"));
     }
 
     /// A `TeraError` crosses the same way, with the message tera gave. Only
@@ -635,15 +680,18 @@ mod tests {
     #[cfg(feature = "cli-help")]
     #[test]
     fn a_tera_error_crosses_with_its_report() {
-        let error = UsageErr::TeraError(tera::Error::message("the template failed"));
-        let failure = classify(&error);
+        let error = Arc::new(UsageErr::TeraError(tera::Error::message(
+            "the template failed",
+        )));
+        let failure = classify_shared(&error);
         assert_eq!(failure.path, "Error::UsageErr::TeraError");
         assert_eq!(failure.message, "the template failed");
-        let [Field::Report(report)] = failure.fields.as_slice() else {
+        let [Field::Report(report, kept)] = failure.fields.as_slice() else {
             panic!("no report: {:?}", failure.fields);
         };
         assert_eq!(report.message, "the template failed");
         assert_eq!(report.related, None);
+        assert!(Arc::ptr_eq(kept.0.as_ref().unwrap(), &error));
     }
 
     #[test]
