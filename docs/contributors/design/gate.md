@@ -784,9 +784,9 @@ repository once, in part 0. The parts of one impact, over every gem, run
 what `Impact#tasks` runs and no task twice but the tooling's tests, each
 part its shard (`test/tasks/test_impact.rb`,
 `test/tasks/test_gate_affected.rb`), so a new gem joins a part by its
-place in `FERRO_GEMS`, and `ci.yml` doesn't need a list of gems. The
-Wayland pass on Linux runs the tests of the gems of its part that the
-run tests (`tasks/gate_part.rb`).
+place in `FERRO_GEMS`, and `ci.yml` doesn't need a list of gems. After the
+gate, each Linux part runs its share of the Wayland pass ("The Wayland
+pass").
 
 A part runs each check's per-gem form, as the hook does for a selection,
 and for Steep in every run, where rake's default task runs one RBS
@@ -855,6 +855,38 @@ Five other layouts lost:
 
 A list of gem names in `ci.yml` also lost: a gem added to `FERRO_GEMS`
 would fall out of every part until someone added it there.
+
+## The Wayland pass
+
+The gate's tests run on an X11 display on Linux, and each Linux part then
+runs tests again on a Wayland compositor. The pass takes the gems whose
+tests the run runs and that can reach a display server
+(`FerroGem#display`): ferro-arboard, ferro-global_hotkey,
+ferro-notify_rust, ferro-rfd, and ferro-tao.
+
+For any other gem, the pass would repeat the gate's result. What the pass
+changes for a test is `DISPLAY`, `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`, and
+ferro-arboard's build. A search of the source of every crate each gem
+locks, and of the gems' own code and tests, found `DISPLAY` and
+`WAYLAND_DISPLAY` read only in those five gems and the crates they lock,
+or by the C libraries that ferro-tao links, GTK and GDK. Of the gems left
+out, only ferro-dirs reads `XDG_RUNTIME_DIR`, and its tests set or unset
+that variable themselves (`gems/dirs/test/test_xdg.rb`).
+
+A gem is left out only when its `FerroGem` has `display: false`, so a gem
+nobody has looked at takes the pass. `test/tasks/test_display_reach.rb`
+makes the search again, and fails when a gem left out, or a crate it comes
+to lock, names a display server's variable or links such a library. Other
+ways lost:
+
+- **A list of the gems that take the pass.** A gem added to `FERRO_GEMS`
+  and not to the list would never take it, and nothing would say so.
+- **The search alone, with no `display`.** A crate that reaches a display
+  in a way the search doesn't know would leave its gem out with nobody
+  having looked at it.
+- **The gems with tests in `test/desktop/`.** A gem's core tests reach a
+  display server too, one that the suite starts, as ferro-global_hotkey's
+  do.
 
 ## The macOS job
 

@@ -179,7 +179,7 @@ class TestCiRelease < Minitest::Test
     assert_equal "${{ github.ref == 'refs/heads/trunk' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}",
       step.dig("env", "ON_TRUNK")
     assert_includes step.fetch("run"), "ruby tasks/checked_runs.rb"
-    %w[bases checked tested].each { |name| assert_equal "${{ steps.select.outputs.#{name} }}", job.dig("outputs", name) }
+    %w[bases checked wayland].each { |name| assert_equal "${{ steps.select.outputs.#{name} }}", job.dig("outputs", name) }
   end
 
   # A run on trunk records the gems it checked last in the package job,

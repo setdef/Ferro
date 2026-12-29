@@ -66,6 +66,12 @@ require_relative "../vendor/patched_crates"
 #   +macos+, +windows+): the pre-push hook checks a set there, when a push
 #   changes the gem.
 #
+# [display] Whether the gem's code or its tests can reach a display server,
+#   so that CI's Wayland pass runs its tests again; true by default, so a
+#   gem nobody has looked at takes the pass. TestDisplayReach fails when a
+#   gem with <tt>display: false</tt> can reach one
+#   (docs/contributors/design/gate.md, "The Wayland pass").
+#
 # A gem with test hooks builds them only here
 # (.agents/skills/bind-crate/SKILL.md, Test hooks). Its crate declares the
 # feature, empty, in its Cargo.toml; its extconf.rb adds it to rb_sys's
@@ -84,7 +90,7 @@ require_relative "../vendor/patched_crates"
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
   :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :option_platforms, :feature_sigs,
-  :needs, :library_crates, :record_number)
+  :needs, :library_crates, :record_number, :display)
   # The Cargo feature that gates a gem's test hooks.
   TEST_HOOKS = "test-hooks"
 
@@ -96,11 +102,11 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   PLATFORMS = %w[linux macos windows].freeze
 
   # Creates the description, with the standard libraries of the gem's
-  # manifest, and no test hooks, no option sets, no feature signatures, and
-  # no library crates unless given.
+  # manifest, a display it can reach, and no test hooks, no option sets, no
+  # feature signatures, and no library crates unless given.
   def initialize(short_name:, rbs_libraries: FerroGem.manifest_libraries(short_name), test_hooks: false,
     option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [], library_crates: {}, record_number: nil,
-    **fields
+    display: true, **fields
   )
     super
   end
@@ -380,6 +386,7 @@ FERRO_GEMS = [
     short_name: "std",
     name: "ferro-std",
     record_number: 0,
+    display: false,
     crate: "ext/ferro_std",
     extension: "lib/ferro/std/ferro_std",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -401,6 +408,7 @@ FERRO_GEMS = [
     short_name: "rb_sys",
     name: "ferro-rb_sys",
     record_number: 1,
+    display: false,
     crate: "ext/ferro_rb_sys",
     extension: "lib/ferro/rb_sys/ferro_rb_sys",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -428,6 +436,7 @@ FERRO_GEMS = [
     short_name: "bytes",
     name: "ferro-bytes",
     record_number: 2,
+    display: false,
     crate: "ext/ferro_bytes",
     extension: "lib/ferro/bytes/ferro_bytes",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -451,6 +460,7 @@ FERRO_GEMS = [
     short_name: "magnus",
     name: "ferro-magnus",
     record_number: 3,
+    display: false,
     crate: "ext/ferro_magnus",
     extension: "lib/ferro/magnus/ferro_magnus",
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -480,6 +490,7 @@ FERRO_GEMS = [
     short_name: "percent_encoding",
     name: "ferro-percent_encoding",
     record_number: 4,
+    display: false,
     crate: "ext/ferro_percent_encoding",
     extension: "lib/ferro/percent_encoding/ferro_percent_encoding",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -513,6 +524,7 @@ FERRO_GEMS = [
     short_name: "form_urlencoded",
     name: "ferro-form_urlencoded",
     record_number: 5,
+    display: false,
     crate: "ext/ferro_form_urlencoded",
     extension: "lib/ferro/form_urlencoded/ferro_form_urlencoded",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -550,6 +562,7 @@ FERRO_GEMS = [
     short_name: "stable_deref_trait",
     name: "ferro-stable_deref_trait",
     record_number: 6,
+    display: false,
     crate: "ext/ferro_stable_deref_trait",
     extension: "lib/ferro/stable_deref_trait/ferro_stable_deref_trait",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -573,6 +586,7 @@ FERRO_GEMS = [
     short_name: "writeable",
     name: "ferro-writeable",
     record_number: 7,
+    display: false,
     crate: "ext/ferro_writeable",
     extension: "lib/ferro/writeable/ferro_writeable",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -601,6 +615,7 @@ FERRO_GEMS = [
     short_name: "zerofrom",
     name: "ferro-zerofrom",
     record_number: 8,
+    display: false,
     crate: "ext/ferro_zerofrom",
     extension: "lib/ferro/zerofrom/ferro_zerofrom",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -624,6 +639,7 @@ FERRO_GEMS = [
     short_name: "libc",
     name: "ferro-libc",
     record_number: 36,
+    display: false,
     crate: "ext/ferro_libc",
     extension: "lib/ferro/libc/ferro_libc",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -647,6 +663,7 @@ FERRO_GEMS = [
     short_name: "smallvec",
     name: "ferro-smallvec",
     record_number: 37,
+    display: false,
     crate: "ext/ferro_smallvec",
     extension: "lib/ferro/smallvec/ferro_smallvec",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -670,6 +687,7 @@ FERRO_GEMS = [
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,
+    display: false,
     crate: "ext/ferro_litemap",
     extension: "lib/ferro/litemap/ferro_litemap",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -698,6 +716,7 @@ FERRO_GEMS = [
     short_name: "yoke",
     name: "ferro-yoke",
     record_number: 10,
+    display: false,
     crate: "ext/ferro_yoke",
     extension: "lib/ferro/yoke/ferro_yoke",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -724,6 +743,7 @@ FERRO_GEMS = [
     short_name: "utf8_iter",
     name: "ferro-utf8_iter",
     record_number: 11,
+    display: false,
     crate: "ext/ferro_utf8_iter",
     extension: "lib/ferro/utf8_iter/ferro_utf8_iter",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -752,6 +772,7 @@ FERRO_GEMS = [
     short_name: "unicode_ident",
     name: "ferro-unicode_ident",
     record_number: 34,
+    display: false,
     crate: "ext/ferro_unicode_ident",
     extension: "lib/ferro/unicode_ident/ferro_unicode_ident",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -780,6 +801,7 @@ FERRO_GEMS = [
     short_name: "proc_macro2",
     name: "ferro-proc_macro2",
     record_number: 35,
+    display: false,
     crate: "ext/ferro_proc_macro2",
     extension: "lib/ferro/proc_macro2/ferro_proc_macro2",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -808,6 +830,7 @@ FERRO_GEMS = [
     short_name: "icu_properties_data",
     name: "ferro-icu_properties_data",
     record_number: 12,
+    display: false,
     crate: "ext/ferro_icu_properties_data",
     extension: "lib/ferro/icu_properties_data/ferro_icu_properties_data",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -836,6 +859,7 @@ FERRO_GEMS = [
     short_name: "zerovec",
     name: "ferro-zerovec",
     record_number: 13,
+    display: false,
     crate: "ext/ferro_zerovec",
     extension: "lib/ferro/zerovec/ferro_zerovec",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -862,6 +886,7 @@ FERRO_GEMS = [
     short_name: "zerotrie",
     name: "ferro-zerotrie",
     record_number: 14,
+    display: false,
     crate: "ext/ferro_zerotrie",
     extension: "lib/ferro/zerotrie/ferro_zerotrie",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -889,6 +914,7 @@ FERRO_GEMS = [
     short_name: "tinystr",
     name: "ferro-tinystr",
     record_number: 15,
+    display: false,
     crate: "ext/ferro_tinystr",
     extension: "lib/ferro/tinystr/ferro_tinystr",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -915,6 +941,7 @@ FERRO_GEMS = [
     short_name: "potential_utf",
     name: "ferro-potential_utf",
     record_number: 16,
+    display: false,
     crate: "ext/ferro_potential_utf",
     extension: "lib/ferro/potential_utf/ferro_potential_utf",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -941,6 +968,7 @@ FERRO_GEMS = [
     short_name: "memchr",
     name: "ferro-memchr",
     record_number: 38,
+    display: false,
     crate: "ext/ferro_memchr",
     extension: "lib/ferro/memchr/ferro_memchr",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -969,6 +997,7 @@ FERRO_GEMS = [
     short_name: "regex",
     name: "ferro-regex",
     record_number: 17,
+    display: false,
     crate: "ext/ferro_regex",
     extension: "lib/ferro/regex/ferro_regex",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -995,6 +1024,7 @@ FERRO_GEMS = [
     short_name: "icu_locale_core",
     name: "ferro-icu_locale_core",
     record_number: 18,
+    display: false,
     crate: "ext/ferro_icu_locale_core",
     extension: "lib/ferro/icu_locale_core/ferro_icu_locale_core",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -1021,6 +1051,7 @@ FERRO_GEMS = [
     short_name: "icu_collections",
     name: "ferro-icu_collections",
     record_number: 19,
+    display: false,
     crate: "ext/ferro_icu_collections",
     extension: "lib/ferro/icu_collections/ferro_icu_collections",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -1047,6 +1078,7 @@ FERRO_GEMS = [
     short_name: "icu_provider",
     name: "ferro-icu_provider",
     record_number: 20,
+    display: false,
     crate: "ext/ferro_icu_provider",
     extension: "lib/ferro/icu_provider/ferro_icu_provider",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -1073,6 +1105,7 @@ FERRO_GEMS = [
     short_name: "icu_properties",
     name: "ferro-icu_properties",
     record_number: 21,
+    display: false,
     crate: "ext/ferro_icu_properties",
     extension: "lib/ferro/icu_properties/ferro_icu_properties",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -1340,6 +1373,7 @@ FERRO_GEMS = [
     short_name: "idna",
     name: "ferro-idna",
     record_number: 26,
+    display: false,
     crate: "ext/ferro_idna",
     extension: "lib/ferro/idna/ferro_idna",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -1367,6 +1401,7 @@ FERRO_GEMS = [
     short_name: "url",
     name: "ferro-url",
     record_number: 27,
+    display: false,
     crate: "ext/ferro_url",
     extension: "lib/ferro/url/ferro_url",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -1415,6 +1450,7 @@ FERRO_GEMS = [
     short_name: "time",
     name: "ferro-time",
     record_number: 28,
+    display: false,
     crate: "ext/ferro_time",
     extension: "lib/ferro/time/ferro_time",
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -1478,6 +1514,7 @@ FERRO_GEMS = [
     short_name: "usage_lib",
     name: "ferro-usage_lib",
     record_number: 29,
+    display: false,
     crate: "ext/ferro_usage_lib",
     extension: "lib/ferro/usage_lib/ferro_usage_lib",
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -1576,6 +1613,7 @@ FERRO_GEMS = [
     short_name: "kdl",
     name: "ferro-kdl",
     record_number: 30,
+    display: false,
     crate: "ext/ferro_kdl",
     extension: "lib/ferro/kdl/ferro_kdl",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES NOTICE NOTICE.license],
@@ -1632,6 +1670,7 @@ FERRO_GEMS = [
     short_name: "dirs",
     name: "ferro-dirs",
     record_number: 31,
+    display: false,
     crate: "ext/ferro_dirs",
     extension: "lib/ferro/dirs/ferro_dirs",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
@@ -1664,6 +1703,7 @@ FERRO_GEMS = [
     short_name: "urlpattern",
     name: "ferro-urlpattern",
     record_number: 32,
+    display: false,
     crate: "ext/ferro_urlpattern",
     extension: "lib/ferro/urlpattern/ferro_urlpattern",
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],

@@ -67,8 +67,9 @@ class CheckedRuns
 
   # What the run checks, for the choose_gems job's outputs: +bases+, the
   # argument the gate's tasks take; +checked+, the gems every check runs
-  # for, which the run records once it passes; +tested+, those whose tests
-  # run; and +built+, those whose precompiled gems it builds, each a list
+  # for, which the run records once it passes; +wayland+, those whose tests
+  # run and can reach a display server (FerroGem#display), so run again under
+  # Wayland; and +built+, those whose precompiled gems it builds, each a list
   # of short names; +record+, the bitmap of +checked+ for the name of the
   # run's record (CheckedRuns.record); +macos+, whether the run calls for
   # a check only macOS can show (MacosChecks), and so for a macOS runner.
@@ -79,7 +80,7 @@ class CheckedRuns
     {
       "bases" => argument,
       "checked" => impact.checked_gems,
-      "tested" => impact.tested_gems,
+      "wayland" => impact.tested_gems.select(&:display),
       "built" => impact.precompiled_gems,
     }.transform_values { |value| value.is_a?(String) ? value : value.map(&:short_name).join(" ") }
       .merge("record" => self.class.record(impact.checked_gems), "macos" => MacosChecks.new(impact, gems:).any?.to_s,

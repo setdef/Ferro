@@ -96,11 +96,14 @@ class TestCiGateParts < Minitest::Test
     end
   end
 
-  # The Wayland pass on Linux runs the tests of the gems of its part.
+  # The Wayland pass on Linux runs the tests of the gems of its part that can
+  # reach a display server.
   def test_the_wayland_pass_takes_the_gems_of_its_part
     step = @gate.fetch("steps").find { |candidate| candidate.fetch("name", "").include?("Wayland") }
 
     assert_equal "${{ format('{0}/{1}', matrix.part, matrix.parts) }}", step.dig("env", "PART")
+    assert_equal "${{ needs.choose_gems.outputs.wayland }}", step.dig("env", "TESTED")
+    assert_includes step.fetch("if"), "needs.choose_gems.outputs.wayland != ''"
     assert step.fetch("run").start_with?(%(TESTED=$(bundle exec ruby tasks/gate_part.rb "$PART" $TESTED)\n))
   end
 

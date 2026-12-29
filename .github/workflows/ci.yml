@@ -409,20 +409,21 @@ jobs:
       # connection fails the tests instead of passing on X11. That build
       # replaces the default one in lib, so it runs last.
       - name: Run the gems' tests under Wayland
-        if: env.CHECKS == 'true' && runner.os == 'Linux' && needs.choose_gems.outputs.tested != ''
+        if: env.CHECKS == 'true' && runner.os == 'Linux' && needs.choose_gems.outputs.wayland != ''
         timeout-minutes: 20
         # test:ruby is not the gate, so it runs the desktop tests only
         # with FERRO_DESKTOP=1 (docs/contributors/design/gate.md, "The tasks and the variable").
-        # TESTED names the gems whose tests the run's gate jobs ran, and the
-        # step takes those of its part (tasks/gate_part.rb).
+        # TESTED names the gems whose tests the run's gate jobs ran that can
+        # reach a display server (FerroGem#display), and the step takes those
+        # of its part (tasks/gate_part.rb).
         env:
           A: --verbose
           FERRO_DESKTOP: "1"
-          TESTED: ${{ needs.choose_gems.outputs.tested }}
+          TESTED: ${{ needs.choose_gems.outputs.wayland }}
           PART: ${{ format('{0}/{1}', matrix.part, matrix.parts) }}
         run: |
           TESTED=$(bundle exec ruby tasks/gate_part.rb "$PART" $TESTED)
-          [ -n "$TESTED" ] || { echo "No gem of part $PART had its tests run"; exit 0; }
+          [ -n "$TESTED" ] || { echo "No gem of part $PART had tests to run under Wayland"; exit 0; }
 
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
           mkdir -m 700 "$XDG_RUNTIME_DIR"
@@ -722,10 +723,11 @@ jobs:
   # as it does when a request fails. Any other run checks every gem. The
   # outputs: bases, for the gate's rake task; checked, the gems every check
   # runs for, and record, their bitmap, for the name of the record the
-  # package job keeps; tested, the gems whose tests run, for the Wayland
-  # pass; macos, whether the run calls for a check only macOS can show, which
-  # chooses the macOS job's runner; gems, those whose release files the run
-  # builds; and precompiled, those of them that have precompiled gems.
+  # package job keeps; wayland, the gems whose tests run and can reach a
+  # display server, for the Wayland pass; macos, whether the run calls for a
+  # check only macOS can show, which chooses the macOS job's runner; gems,
+  # those whose release files the run builds; and precompiled, those of them
+  # that have precompiled gems.
   choose_gems:
     name: Choose the gems
     needs: prepare
@@ -740,7 +742,7 @@ jobs:
       bases: ${{ steps.select.outputs.bases }}
       checked: ${{ steps.select.outputs.checked }}
       record: ${{ steps.select.outputs.record }}
-      tested: ${{ steps.select.outputs.tested }}
+      wayland: ${{ steps.select.outputs.wayland }}
       macos: ${{ steps.select.outputs.macos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

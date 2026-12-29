@@ -13,9 +13,10 @@ require_relative "../../tasks/checked_runs"
 # a repository of its own.
 class TestCheckedRuns < Minitest::Test
   # CheckedRuns, Impact, and MacosChecks read only a gem's short name,
-  # record number, name, folder, and option sets on a platform.
-  FakeGem = Data.define(:short_name, :record_number, :needs) do
-    def initialize(short_name:, record_number:, needs: [])
+  # record number, name, folder, option sets on a platform, and whether it
+  # can reach a display server.
+  FakeGem = Data.define(:short_name, :record_number, :display, :needs) do
+    def initialize(short_name:, record_number:, display:, needs: [])
       super
     end
 
@@ -34,7 +35,7 @@ class TestCheckedRuns < Minitest::Test
 
   # The numbers are neither the gems' places nor close together.
   NUMBERS = { "url" => 0, "idna" => 5, "arboard" => 91 }.freeze
-  GEMS = NUMBERS.map { |short_name, record_number| FakeGem.new(short_name:, record_number:) }.freeze
+  GEMS = NUMBERS.map { |short_name, record_number| FakeGem.new(short_name:, record_number:, display: short_name == "arboard") }.freeze
   GIT = { "GIT_CONFIG_GLOBAL" => File::NULL, "GIT_CONFIG_NOSYSTEM" => "1" }.freeze
 
   def setup
@@ -157,7 +158,6 @@ class TestCheckedRuns < Minitest::Test
 
     assert_equal "url=#{second} idna=#{@first} arboard=#{@first}", result.fetch("bases")
     assert_equal "arboard", result.fetch("checked")
-    assert_equal "arboard", result.fetch("tested")
     assert_equal "arboard", result.fetch("built")
     assert_includes result.fetch("summary"), "since each gem's base"
   end
@@ -189,6 +189,18 @@ class TestCheckedRuns < Minitest::Test
     assert_includes result.fetch("summary"), "every check"
   end
 
+  # The Wayland pass runs the tests of a gem the run tests only where they
+  # can reach a display server.
+  def test_the_wayland_pass_takes_the_gems_the_run_tests_that_can_reach_a_display
+    assert_equal "arboard", outputs.fetch("wayland")
+    commit("gems/idna/lib/b.rb" => "two")
+
+    assert_equal "", outputs(record(@first, "url", "idna", "arboard")).fetch("wayland")
+    commit("gems/arboard/lib/c.rb" => "two")
+
+    assert_equal "arboard", outputs(record(@first, "url", "idna", "arboard")).fetch("wayland")
+  end
+
   # A run whose changes reach no check only macOS can show holds no macOS
   # runner (docs/contributors/design/gate.md, "The macOS job").
   def test_a_run_that_reaches_no_macos_check_says_so
@@ -210,6 +222,6 @@ class TestCheckedRuns < Minitest::Test
     printed, status = Open3.capture2e(RbConfig.ruby, "tasks/checked_runs.rb", *listings, chdir: File.expand_path("../..", __dir__))
 
     assert_predicate status, :success?, printed
-    assert_equal %w[bases checked tested built record macos summary], printed.lines.map { |line| line[/\A\w+(?==)/] }
+    assert_equal %w[bases checked wayland built record macos summary], printed.lines.map { |line| line[/\A\w+(?==)/] }
   end
 end
