@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_serde_dylib"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+build = "build.rs"
+
+# serde as a Rust dylib: the one copy every Ferro gem's extension links,
+# which the gem carries beside its extension
+# (gems/serde/docs/contributors/design.md). A dylib carries Rust's metadata,
+# so a crate that depends on it compiles against the serde inside it and
+# imports serde's code from it.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package
+# has no test target: the gem's Ruby tests check the library as built.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# serde with its default feature, std, and derive: the union of the features
+# the crates in Ferro's gems ask of it on Linux, macOS, and Windows. Cargo
+# hashes a crate's features into the names of its symbols, so a gem that
+# uses this library builds serde with these
+# (gems/serde/docs/contributors/design.md, "serde's features").
+# ferro_serde_core_dylib is ferro-serde_core's library crate, from which
+# serde takes serde_core.
+[dependencies]
+ferro_serde_core_dylib = { path = "../ferro_serde_core_dylib" }
+serde = { version = "=1.0.230", features = ["derive"] }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"
