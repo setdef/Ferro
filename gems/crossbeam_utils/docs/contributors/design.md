@@ -112,9 +112,8 @@ wrapping a type in the library leaves that path as it is.
 
 ## Precompiled gems
 
-The gem has none. ferro-global_hotkey, ferro-tao, and ferro-notify_rust,
-whose programs use crossbeam-utils, ship none either; a gem that does and
-comes to require this one needs them first
+The gem has precompiled gems, so that a gem that needs it, such as
+ferro-image or ferro-crossbeam_channel, can have them too
 ([`repository.md`](../../../../docs/contributors/design/repository.md),
 "Precompiled gems").
 

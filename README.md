@@ -261,6 +261,10 @@ install the gem, what it runs on, and how to use it.
   [crossbeam-channel](https://docs.rs/crossbeam-channel), Rust's channels
   between threads: it carries crossbeam-channel as a shared library, which
   Ferro gems build against. You can't make a channel from Ruby with it yet.
+- [ferro-image](gems/image/README.rdoc) binds
+  [image](https://docs.rs/image), Rust's crate that reads, writes, and changes
+  images: it carries image as a shared library, which Ferro gems can build
+  against. You can't open an image from Ruby with it yet.
 - [ferro-thiserror](gems/thiserror/README.rdoc) binds
   [thiserror](https://docs.rs/thiserror), Rust's derive macro for errors: it
   carries thiserror 2 as a shared library, which Ferro gems build against. Its

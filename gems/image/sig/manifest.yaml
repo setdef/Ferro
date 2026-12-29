@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# RBS's docs/gem.md says you don't have to list a gemspec's dependencies
+# here, but rbs 4.2.0 does not load them for `rbs -r
+# ferro-image`.
+dependencies:
+  - name: ferro-std
+  - name: ferro-rb_sys
+  - name: ferro-bytes
+  - name: ferro-magnus
+  - name: ferro-bitflags
+  - name: ferro-cfg_if
+  - name: ferro-crossbeam_utils
+  - name: ferro-either
+  - name: ferro-libc
+  - name: ferro-log
+  - name: ferro-memchr
+  - name: ferro-num_traits
+  - name: ferro-smallvec
+  - name: ferro-stable_deref_trait
+  - name: ferro-thiserror

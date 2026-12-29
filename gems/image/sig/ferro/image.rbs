@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-image.
+#
+# ferro-image adds one module to it, Ferro::Image. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # image, the Rust crate that reads, writes, and changes images, as one
+  # shared library that Ferro gems build against.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain image. ferro-image carries image 0.25.10 as
+  # a shared library, with every format that image's default features
+  # build: `require "ferro/image"` loads it, after the Ferro gems it runs
+  # on.
+  #
+  # The gem doesn't bind any item of image yet, so Ruby code can't open an
+  # image with it. It is to bind the whole crate.
+  module Image
+    # The version of the gem. The version of image it carries is in the
+    # gemspec's metadata, as `image_version`.
+    VERSION: String
+  end
+end

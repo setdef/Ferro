@@ -2193,6 +2193,30 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "image",
+    name: "ferro-image",
+    record_number: 109,
+    display: false,
+    crate: "ext/ferro_image",
+    extension: "lib/ferro/image/ferro_image",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Image",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/image"; print "any"),
+    needs: %w[std rb_sys bytes magnus bitflags cfg_if crossbeam_utils either libc log memchr num_traits smallvec stable_deref_trait thiserror],
+    library_crates: { "ext/ferro_image_dylib" => "ext/ferro_image_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/image"
+      # The extension loads only with the shared library of image beside it
+      # (gems/image/test/test_linking.rb), so the package carries the library
+      # there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_image.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_image_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of image beside \#{extension}" unless dylib
+      puts "ferro-image \#{Ferro::Image::VERSION} loads, with image's \#{dylib} beside it"
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     record_number: 22,
