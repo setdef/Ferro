@@ -947,6 +947,16 @@ then builds the arm64-darwin precompiled gems:
   them (`MacosChecks::STARTERS`), changes. The rest pass the system in and
   show a macOS branch on Linux.
 
+A gem that macOS doesn't build (`FerroGem#built_on?`), as ferro-rustix, takes
+none of these checks there, and a run that reaches no other gem holds no Mac.
+Nothing of it compiles on macOS, so the strict compile and Clippy have nothing
+of it to read, and rustfmt and the check of heap containers read only files
+git tracks. Its tests and RBS parity take the paths they take on Windows,
+which doesn't build it either: its tests of what `extconf.rb` and its Ruby do
+on macOS pass `host_os` in, and its sharing test builds a dependent without
+the crate. The packaging check builds, unpacks, and loads the package without
+running `extconf.rb`, and loads no extension, as on Windows.
+
 Code shows something only on macOS where it takes a path there that it
 takes nowhere else. Eight bound crates, and `std`, have code under a
 macOS cfg: arboard, dirs, global-hotkey, libc, notify-rust, rfd, tao,
@@ -1000,6 +1010,9 @@ Other layouts lost:
   [51853201728](https://github.com/setdef/Ferro/actions/runs/51853201728)
   and 51859414205, three of them waited for a runner until their
   60-minute limit and ended canceled with no step run.
+- **The packaging check of a gem that macOS doesn't build,** as
+  `LINKED_ONLY` gets. The job would hold a Mac, and compile the gems that gem
+  needs, to load a package with no extension, which Windows loads already.
 - **The whole gate on macOS in one job.** Ruby 4.1's gate alone took 95
   minutes in parts, most of it on checks whose result can't differ by
   system.

@@ -13,8 +13,8 @@ require_relative "../../tasks/checked_runs"
 # a repository of its own.
 class TestCheckedRuns < Minitest::Test
   # CheckedRuns, Impact, and MacosChecks read only a gem's short name,
-  # record number, name, folder, option sets on a platform, and whether it
-  # can reach a display server.
+  # record number, name, folder, platforms it builds on, option sets on a
+  # platform, and whether it can reach a display server.
   FakeGem = Data.define(:short_name, :record_number, :display, :needs) do
     def initialize(short_name:, record_number:, display:, needs: [])
       super
@@ -26,6 +26,10 @@ class TestCheckedRuns < Minitest::Test
 
     def dir
       File.join("gems", short_name)
+    end
+
+    def built_on?(_platform)
+      true
     end
 
     def option_sets_on(_platform)

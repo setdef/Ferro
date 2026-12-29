@@ -10,10 +10,14 @@ class TestMacosChecks < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   # MacosChecks and Impact read a gem's short name, name, folder, the gems
-  # it needs, and its option sets on a platform.
-  FakeGem = Data.define(:short_name, :needs, :sets) do
-    def initialize(short_name:, needs: [], sets: {})
+  # it needs, the platforms it builds on, and its option sets on each.
+  FakeGem = Data.define(:short_name, :needs, :sets, :built_on) do
+    def initialize(short_name:, needs: [], sets: {}, built_on: %w[linux macos windows])
       super
+    end
+
+    def built_on?(platform)
+      built_on.include?(platform)
     end
 
     def name
@@ -35,8 +39,8 @@ class TestMacosChecks < Minitest::Test
     FakeGem.new(short_name: "usage_lib", sets: { "macos" => %w[v1], "linux" => %w[v1] }),
   ].freeze
 
-  private def checks(paths, reason: nil)
-    MacosChecks.new(Impact.new(paths:, gems: GEMS, reason:), gems: GEMS)
+  private def checks(paths, reason: nil, gems: GEMS)
+    MacosChecks.new(Impact.new(paths:, gems:, reason:), gems:)
   end
 
   def test_a_run_that_checks_every_gem_runs_each_gem_s_checks_that_differ_by_system
@@ -70,6 +74,17 @@ class TestMacosChecks < Minitest::Test
 
   def test_a_gem_whose_code_takes_no_macos_path_is_only_built_and_loaded
     assert_equal %w[package:check:usage_lib], checks(%w[gems/usage_lib/lib/a.rb]).tasks
+  end
+
+  # A gem that macOS doesn't build has no code there that takes a path of
+  # its own, so a change to it alone holds no Mac, and a change to every gem
+  # gives it no check beside the others'.
+  def test_a_gem_that_macos_does_not_build_takes_no_check_there
+    gems = [FakeGem.new(short_name: "arboard"), FakeGem.new(short_name: "rustix", built_on: %w[linux])]
+
+    refute_predicate checks(%w[gems/rustix/lib/a.rb], gems:), :any?
+    assert_empty checks([], reason: "no gem has a base", gems:).tasks.grep(/rustix/)
+    refute_empty checks([], reason: "no gem has a base", gems:).tasks.grep(/arboard/)
   end
 
   def test_a_change_to_one_gem_runs_that_gem_s_checks

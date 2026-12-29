@@ -8,6 +8,10 @@ require_relative "impact"
 # macOS's runners are the scarcest of an organization's, so a run holds at
 # most one of them, and a run that reaches none of these checks holds none.
 #
+# A gem that macOS doesn't build (FerroGem#built_on?) takes none of them
+# there: nothing of it compiles, and its tests and package take the paths
+# they take on Windows (gate.md, "The macOS job").
+#
 # A check reads macOS only where code takes a path there that it takes on
 # no other system: code under a macOS cfg in a crate or in a gem's Rust, a
 # macOS branch of a build script, a gem's Ruby or tests that branch on the
@@ -68,14 +72,15 @@ class MacosChecks
 
   # [impact] What the run changed, an Impact on +gems+.
   # [gems] Every gem, in the gate's order; each has a +short_name+ and
-  #   answers +option_sets_on+.
+  #   answers +built_on?+ and +option_sets_on+.
   def initialize(impact, gems:)
     @impact = impact
     @gems = gems
   end
 
   # The gate's tasks the job runs, in the gate's order: each of SYSTEM's
-  # (LINKING's for a gem of LINKED_ONLY) that the Impact runs for a gem.
+  # (LINKING's for a gem of LINKED_ONLY, none for a gem macOS doesn't
+  # build) that the Impact runs for a gem.
   def tasks
     allowed = @gems.flat_map { |gem| templates(gem).map { |name| format(name, gem.short_name) } }.to_set
     @impact.tasks_for(@gems, repository: false).select { |name| allowed.include?(name) }
@@ -102,6 +107,8 @@ class MacosChecks
   end
 
   private def templates(gem)
+    return [] unless gem.built_on?(PLATFORM)
+
     LINKED_ONLY.include?(gem.short_name) ? LINKING : SYSTEM
   end
 end

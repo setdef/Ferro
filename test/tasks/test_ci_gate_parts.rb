@@ -157,11 +157,12 @@ class TestCiGateParts < Minitest::Test
   def test_the_macos_job_has_room_for_a_run_that_checks_every_gem_on_a_slow_runner
     sets = FERRO_GEMS.reject { |each| MacosChecks::LINKED_ONLY.include?(each.short_name) }
       .sum { |each| each.option_sets_on(MacosChecks::PLATFORM).size }
-    minutes = minutes_of(FERRO_GEMS, MACOS_MINUTES) + (MACOS_MINUTES.fetch(:set) * sets) + MACOS_MINUTES.fetch(:setup)
+    checked = FERRO_GEMS.select { |each| each.built_on?(MacosChecks::PLATFORM) }
+    minutes = minutes_of(checked, MACOS_MINUTES) + (MACOS_MINUTES.fetch(:set) * sets) + MACOS_MINUTES.fetch(:setup)
     step = @gate.fetch("steps").find { |candidate| candidate["run"].to_s.include?("gate:macos") }
 
     assert_operator minutes * SLOWER, :<=, step.fetch("timeout-minutes"),
-      "the macOS job's #{FERRO_GEMS.size} gems and #{sets} option sets take #{minutes.round(1)} minutes " \
+      "the macOS job's #{checked.size} gems and #{sets} option sets take #{minutes.round(1)} minutes " \
         "(docs/contributors/design/gate.md, \"The macOS job\")"
     assert_includes @gate.fetch("timeout-minutes"), "matrix.os == 'macos-latest' && 180"
   end
