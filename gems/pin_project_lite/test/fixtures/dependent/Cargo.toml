@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# builds it as such a gem would build its own, and loads it from a folder
+# without pin-project-lite's shared library, so where the gem builds it gets the
+# library only if ferro-pin_project_lite has put it in the process. It is a
+# workspace of its own, as another gem's is
+# (gems/pin_project_lite/docs/contributors/design.md, "A gem that uses
+# ferro-pin_project_lite").
+
+[package]
+name = "dependent"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# rb-sys by name, with no feature its library lacks, and its dylib crate, so
+# that rustc takes it from its shared library.
+[dependencies]
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
+rb-sys = "=0.9.130"
+
+# pin-project-lite by name, as a gem whose Rust uses it does, and the dylib
+# crate it needs, on Linux and macOS alone, as the crates that use
+# pin-project-lite depend on it. Cargo reads each dylib crate's manifest on every
+# system, to resolve the lockfile, and compiles none of these anywhere else.
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+pin-project-lite = "=0.2.19"
+ferro_pin_project_lite_dylib = { path = "../../../ext/ferro_pin_project_lite_dylib" }
+
+[workspace]
+
+# ferro-rb_sys's profile, which Cargo hashes into the names of rb-sys's and
+# pin-project-lite's symbols.
+[profile.release]
+debug = false
+strip = false

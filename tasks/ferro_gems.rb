@@ -895,6 +895,38 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "pin_project_lite",
+    name: "ferro-pin_project_lite",
+    record_number: 98,
+    display: false,
+    built_on: %w[linux macos],
+    crate: "ext/ferro_pin_project_lite",
+    extension: "lib/ferro/pin_project_lite/ferro_pin_project_lite",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::PinProjectLite",
+    platform_sigs: { "linux" => "sig/ferro/pin_project_lite/native_unix.rbs", "macos" => "sig/ferro/pin_project_lite/native_unix.rbs" },
+    platform_probe: %(print case RbConfig::CONFIG["host_os"] when /linux/ then "linux" when /darwin/ then "macos" else "any" end),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_pin_project_lite_dylib" => "ext/ferro_pin_project_lite_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/pin_project_lite"
+      # The gem has an extension on Linux and macOS alone, which carries
+      # pin-project-lite's shared library beside it
+      # (gems/pin_project_lite/test/test_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.(?:bundle|so)\\z/)
+      if RbConfig::CONFIG["host_os"].match?(/linux|darwin/)
+        extension = native.find { |path| File.basename(path).start_with?("ferro_pin_project_lite.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\Alibferro_pin_project_lite_dylib\\.(?:so|dylib)\\z/) }
+        abort "no shared library of pin-project-lite beside \#{extension}" unless dylib
+        puts "ferro-pin_project_lite \#{Ferro::PinProjectLite::VERSION} loads, with pin-project-lite's \#{dylib} beside it"
+      else
+        abort "loaded an extension where no Ferro gem uses pin-project-lite: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-pin_project_lite \#{Ferro::PinProjectLite::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,

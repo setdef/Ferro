@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+module Ferro
+  module PinProjectLite
+    # What the extension defines, on Linux and macOS alone: nothing, since
+    # the crate's one item is a macro.
+    module Native
+    end
+  end
+end

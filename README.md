@@ -287,6 +287,11 @@ install the gem, what it runs on, and how to use it.
   [miette](https://docs.rs/miette), Rust's diagnostic errors: it carries
   miette as a shared library, which Ferro gems can use. You can't print a
   diagnostic from Ruby with it yet.
+- [ferro-pin_project_lite](gems/pin_project_lite/README.rdoc) binds
+  [pin-project-lite](https://docs.rs/pin-project-lite), Rust's `pin_project!`
+  macro, which Ferro gems use on Linux and macOS: it carries it as a shared
+  library, which Ferro gems build against. Its one item is a macro, so there
+  is nothing to call from Ruby.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries
