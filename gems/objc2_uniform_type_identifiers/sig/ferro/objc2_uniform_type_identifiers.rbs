@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Zlib OR Apache-2.0 OR MIT
+
+# The top-level namespace of ferro-objc2_uniform_type_identifiers.
+#
+# ferro-objc2_uniform_type_identifiers adds one module to it,
+# Ferro::Objc2UniformTypeIdentifiers. Other gems of the [Ferro
+# project](https://github.com/setdef/Ferro) each add a module beside it,
+# binding another Rust library.
+module Ferro
+  # objc2-uniform-type-identifiers, the Rust crate that asks Apple's Uniform
+  # Type Identifiers what type a file has, as one shared library that Ferro
+  # gems in the process can use on macOS.
+  #
+  # When each gem holds a copy of objc2-uniform-type-identifiers inside it, a
+  # process holds one copy for each gem, and Rust refuses to build a program
+  # from two shared libraries that each contain it.
+  # ferro-objc2_uniform_type_identifiers carries
+  # objc2-uniform-type-identifiers 0.3.2 as a shared library: on macOS,
+  # `require "ferro/objc2_uniform_type_identifiers"` loads it, after
+  # ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-objc2,
+  # ferro-block2, ferro-libc, ferro-bitflags, ferro-dispatch2,
+  # ferro-objc2_core_foundation, and ferro-objc2_foundation.
+  #
+  # No Ferro gem uses objc2-uniform-type-identifiers on Linux or Windows, so
+  # there `require "ferro/objc2_uniform_type_identifiers"` defines this module
+  # and loads nothing else.
+  #
+  # The gem doesn't bind any item of objc2-uniform-type-identifiers yet, so
+  # Ruby code can't ask for a file's type with it. It is to bind the whole
+  # crate.
+  module Objc2UniformTypeIdentifiers
+    # The version of the gem. The version of objc2-uniform-type-identifiers it
+    # carries is in the gemspec's metadata, as
+    # `objc2_uniform_type_identifiers_version`.
+    VERSION: String
+  end
+end

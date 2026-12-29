@@ -194,6 +194,12 @@ install the gem, what it runs on, and how to use it.
   carries objc2-core-graphics as a shared library, which Ferro gems can
   use, and on Linux and Windows it installs with nothing to compile. You
   can't make a Core Graphics image from Ruby with it yet.
+- [ferro-objc2_uniform_type_identifiers](gems/objc2_uniform_type_identifiers/README.rdoc) binds
+  [objc2-uniform-type-identifiers](https://docs.rs/objc2-uniform-type-identifiers),
+  Rust's interface to Apple's file types, which Ferro gems use on macOS:
+  it carries objc2-uniform-type-identifiers as a shared library, which
+  Ferro gems can use, and on Linux and Windows it installs with nothing to
+  compile. You can't ask for a file's type from Ruby with it yet.
 - [ferro-libc](gems/libc/README.rdoc) binds
   [libc](https://docs.rs/libc), Rust's declarations of each system's C
   library: it carries libc as a shared library, which Ferro gems build

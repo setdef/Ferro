@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Zlib OR Apache-2.0 OR MIT
+
+# RBS's docs/gem.md says you don't have to list a gemspec's dependencies
+# here, but rbs 4.2.0 does not load them for `rbs -r
+# ferro-objc2_uniform_type_identifiers`.
+dependencies:
+  - name: ferro-std
+  - name: ferro-rb_sys
+  - name: ferro-bytes
+  - name: ferro-magnus
+  - name: ferro-objc2
+  - name: ferro-block2
+  - name: ferro-libc
+  - name: ferro-bitflags
+  - name: ferro-dispatch2
+  - name: ferro-objc2_core_foundation
+  - name: ferro-objc2_foundation

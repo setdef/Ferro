@@ -17,6 +17,8 @@ packages:
   changelog: gems/objc2_foundation/CHANGELOG.md
 - prefix: ferro-objc2_core_graphics/
   changelog: gems/objc2_core_graphics/CHANGELOG.md
+- prefix: ferro-objc2_uniform_type_identifiers/
+  changelog: gems/objc2_uniform_type_identifiers/CHANGELOG.md
 - prefix: ferro-bytes/
   changelog: gems/bytes/CHANGELOG.md
 - prefix: ferro-dirs/
