@@ -9,6 +9,68 @@ require "mkmf"
 require "rb_sys/mkmf"
 require "digest"
 require "tmpdir"
+require "yaml"
+
+# The extension runs on the shared library of std that ferro-std carries, so
+# it builds with ferro-std's toolchain, and reaches Ruby through magnus,
+# whose shared library ferro-magnus carries, on the shared libraries of
+# rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. It takes each
+# crate notify-rust shares with another gem from the library of that crate's
+# gem but image, which stays inside the extension
+# (gems/notify_rust/docs/contributors/design.md, "The crates it shares"). So
+# it compiles against the library crates of those gems and the patched magnus
+# that ferro-magnus holds. Each gem needs.yml lists is the release it lists,
+# beside this gem in a checkout of the repository, as Bundler makes of a git
+# source, or else installed, as RubyGems installs a dependency before the gem
+# that needs it. ferro-std's FerroStdNeeds finds a needed gem by that rule, so
+# extconf.rb finds ferro-std by it first, to load the class
+# (gems/std/docs/contributors/design.md, "Finding the gems a gem needs").
+ferro_std = YAML.safe_load_file(File.join(__dir__, "needs.yml")).fetch("ferro-std")
+std_dir = File.expand_path("../../../std", __dir__)
+std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
+require File.join(std_dir, "ext", "ferro_std", "toolchain")
+require File.join(std_dir, "ext", "ferro_std", "needs")
+require File.join(std_dir, "lib", "ferro", "std", "internal", "library_features")
+needs = FerroStdNeeds.new("ferro-notify_rust", __dir__)
+begin
+  listed = YAML.safe_load_file(File.join(__dir__, "needs.yml")).keys
+  needed_dirs = (listed - ["ferro-std"]).to_h { |name| [name.delete_prefix("ferro-"), needs.dir(name)] }
+rescue FerroStdNeeds::Missing => e
+  abort e.message
+end
+
+toolchain = FerroStdToolchain.of
+begin
+  toolchain.check!
+rescue FerroStdToolchain::Refused => e
+  abort "ferro-notify_rust builds with ferro-std #{ferro_std}'s toolchain. #{e.message}"
+end
+
+# Each needed gem carries its crate's library crate at the path this gem's
+# Cargo.toml takes it from. magnus's path in this workspace is hashed into the
+# names of its symbols, so the patched magnus goes where ferro-magnus holds it
+# (gems/magnus/docs/contributors/design.md, "magnus's path"), and so do the
+# Rust that ferro-time's library links and its patched time-macros
+# (gems/time/docs/contributors/design.md, "A gem that uses ferro-time").
+gem_dir = File.expand_path("../..", __dir__)
+require File.join(needed_dirs.fetch("rb_sys"), "ext", "ferro_rb_sys", "library_crate")
+library_crates = needed_dirs.to_h { |name, dir| [File.join(dir, "ext", "ferro_#{name}_dylib"), "ext/ferro_#{name}_dylib"] }
+library_crates[File.join(needed_dirs.fetch("magnus"), "vendor", "magnus_magnus")] = "vendor/magnus_magnus"
+%w[ext/ferro_time_core vendor/time_macros_time].each { |folder| library_crates[File.join(needed_dirs.fetch("time"), folder)] = folder }
+library_crates.each { |source, folder| FerroRbSysLibraryCrate.new(source:, folder:).write(gem_dir) }
+
+# time's library is built with large-dates or without, by its installer's
+# choice, which Cargo hashes into the names this extension imports, so it
+# builds with what the installed ferro-time records
+# (gems/std/docs/contributors/design.md, "The features a library was built
+# with"). Only macOS's extension uses that library.
+if RbConfig::CONFIG["host_os"].include?("darwin")
+  begin
+    time_features = Ferro::Std.const_get(:LibraryFeatures).installed("ferro-time", needed_dirs.fetch("time"))
+  rescue Ferro::Std.const_get(:LibraryFeatures)::Missing => e
+    abort e.message
+  end
+end
 
 # --locked: build against the Cargo.lock shipped with the gem, the versions
 # the repository tested, and fail rather than resolve newer ones.
@@ -61,29 +123,32 @@ if Gem.win_platform? && !ENV.key?("RB_SYS_CARGO_TARGET_DIR") && File.join(Dir.pw
   candidate = File.join(Dir.tmpdir, "ferro-#{Digest::SHA256.hexdigest(Dir.pwd)[0, 8]}")
   short_target = candidate if candidate.size <= 100 && candidate.match?(%r{\A[\w:/.~-]+\z})
 end
-# Cargo takes each crate Ferro patches from the gem's vendor folder,
-# which a packaged gem ships. In a checkout of the repository, as
-# Bundler makes of a git source, vendor/patched_crates.rb writes the
-# folder from the submodules and patches at the checkout's root
-# (docs/contributors/design/repository.md, "A crate patched in vendor/").
-checkout = File.expand_path("../../../..", __dir__)
-patched_crates = File.join(checkout, "vendor", "patched_crates.rb")
-if File.file?(File.join(checkout, ".gitmodules")) && File.file?(patched_crates)
-  require patched_crates
-  begin
-    PatchedCrates.new(root: checkout).write(File.expand_path("../..", __dir__))
-  rescue PatchedCrates::Failure => e
-    abort "#{e.message}\nA Gemfile line that installs the gem from git needs submodules: true."
-  end
-end
 create_rust_makefile("ferro/notify_rust/ferro_notify_rust") do |r|
   r.extra_cargo_args += ["--locked"]
   r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
   r.features += features.split(",").map(&:strip).reject(&:empty?) if features
   r.features += ["test-hooks"] if enable_config("test-hooks", false)
+  r.features += time_features.cargo_features if time_features
+  # rb_sys passes these after its own, to the extension's crate alone,
+  # since they follow `cargo rustc --`.
+  r.extra_rustc_args += toolchain.rustc_args
+  # The shared libraries' crates are crates the extension depends on, which
+  # those arguments don't reach, and rustc links a dylib with std as a
+  # shared library only when told to
+  # (gems/rb_sys/docs/contributors/design.md, "How the libraries are
+  # linked").
+  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.target = toolchain.target if toolchain.target
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
   if short_target
     r.env["RB_SYS_CARGO_TARGET_DIR"] = short_target
     r.rubygems_clean_dirs += [short_target]
   end
+end
+
+# The features the extension built time's library with, beside the extension,
+# where lib/ferro/notify_rust/internal/time_library.rb reads them.
+if time_features
+  time_features.write(Dir.pwd)
+  File.open("Makefile", "a") { |makefile| makefile.puts time_features.makefile_rules }
 end

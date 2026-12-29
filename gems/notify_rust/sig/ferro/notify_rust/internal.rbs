@@ -432,5 +432,16 @@ module Ferro
       # name starts with NAMESPACE, as `Data.new` would.
       def self.resolve: (?Class root) -> void
     end
+
+    # The shared library of time that ferro-time carries, which macOS's
+    # extension uses (`gems/notify_rust/docs/contributors/design.md`, "The
+    # crates it shares"). Private to the gem.
+    module TimeLibrary
+      # Raises `LoadError` where `folder`, the extension's, records other
+      # features of time than `installed`, those of the ferro-time that
+      # loaded. Returns `nil` on a system whose extension doesn't use time,
+      # and where there is no extension.
+      def self.check!: (String? folder, ?host_os: String, ?installed: Array[String]) -> void
+    end
   end
 end

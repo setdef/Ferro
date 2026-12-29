@@ -38,10 +38,8 @@ built on the libraries of the gems it needs: ferro-rb_sys's library of
 rb-sys on ferro-std's `std`, and ferro-magnus's of magnus on that `std`,
 ferro-rb_sys's rb-sys, and ferro-bytes's bytes. The `needs.yml` beside
 a gem's extension crate lists the Ferro gems it requires, among them those
-whose libraries it uses ("A gem that depends on another gem"). A gem other than ferro-std
-whose `needs.yml` doesn't list ferro-std, or that has none, links every
-crate into its extension, so it holds its own copy of `std`, rb-sys, and
-magnus.
+whose libraries it uses ("A gem that depends on another gem"). Every gem but
+ferro-std lists ferro-std there.
 ferro-std's extension holds neither rb-sys nor magnus, and calls Ruby's C
 API through declarations of its own, since the gems that hold them need
 ferro-std

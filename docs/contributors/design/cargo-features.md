@@ -114,7 +114,12 @@ something:
 
 RubyGems hands everything after `--` to `extconf.rb` and records it for
 `gem pristine`, and Bundler hands its `build.<gem>` setting over the
-same way. rb_sys forwards none of `extconf.rb`'s arguments to Cargo, so
+same way. RubyGems hands it to the `extconf.rb` of every gem the command
+installs, dependencies included, where Bundler's setting is for one gem. So
+where a gem that offers features requires another that does, as
+ferro-notify_rust requires ferro-time, its README has the reader install it
+without arguments first, which installs the gems it requires, and then again
+with them: the other gem would refuse a feature it doesn't have. rb_sys forwards none of `extconf.rb`'s arguments to Cargo, so
 each offering gem's `extconf.rb` reads the two flags and hands them to
 rb_sys itself, each from a copy of the same code
 ([`repository.md`](repository.md), "Builds").

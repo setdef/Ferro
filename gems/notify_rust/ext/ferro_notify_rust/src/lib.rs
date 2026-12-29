@@ -21,6 +21,92 @@
 //! - A call that talks to the notification server or waits for the user
 //!   runs with the GVL released, and never with it held (`gvl.rs`).
 
+// rustc links a library crate only where code refers to it, and it is each of
+// these that keeps its crate's code out of the extension
+// (`gems/notify_rust/docs/contributors/design.md`, "The crates it shares").
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use ferro_bitflags_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_block2_dylib as _;
+use ferro_bytes_dylib as _;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use ferro_cfg_if_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_core_foundation_sys_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_crossbeam_utils_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_dispatch2_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_either_dylib as _;
+#[cfg(any(
+    target_os = "linux",
+    all(target_os = "macos", feature = "preview-macos-un")
+))]
+use ferro_futures_core_dylib as _;
+#[cfg(any(
+    target_os = "linux",
+    all(target_os = "macos", feature = "preview-macos-un")
+))]
+use ferro_futures_io_dylib as _;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use ferro_libc_dylib as _;
+use ferro_log_dylib as _;
+use ferro_magnus_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_memchr_dylib as _;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use ferro_num_traits_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_core_foundation_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_foundation_dylib as _;
+#[cfg(any(
+    target_os = "linux",
+    all(target_os = "macos", feature = "preview-macos-un")
+))]
+use ferro_parking_dylib as _;
+#[cfg(any(
+    target_os = "linux",
+    all(target_os = "macos", feature = "preview-macos-un")
+))]
+use ferro_pin_project_lite_dylib as _;
+#[cfg(all(target_os = "linux", feature = "z"))]
+use ferro_proc_macro2_dylib as _;
+use ferro_rb_sys_dylib as _;
+#[cfg(all(target_os = "linux", feature = "z"))]
+use ferro_rustix_dylib as _;
+#[cfg(all(target_os = "linux", feature = "z"))]
+use ferro_serde_core_dylib as _;
+#[cfg(all(target_os = "linux", feature = "z"))]
+use ferro_serde_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_smallvec_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_stable_deref_trait_dylib as _;
+#[cfg(any(
+    target_os = "linux",
+    all(target_os = "macos", feature = "preview-macos-un"),
+    windows
+))]
+use ferro_thiserror_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_time_dylib as _;
+#[cfg(all(target_os = "linux", feature = "z"))]
+use ferro_unicode_ident_dylib as _;
+#[cfg(windows)]
+use ferro_windows_core_dylib as _;
+#[cfg(windows)]
+use ferro_windows_dylib as _;
+#[cfg(windows)]
+use ferro_windows_link_dylib as _;
+#[cfg(windows)]
+use ferro_windows_version_dylib as _;
+#[cfg(all(target_os = "linux", feature = "z"))]
+use ferro_winnow_dylib as _;
+
 #[cfg(all(unix, not(target_os = "macos")))]
 mod descriptors;
 mod error;

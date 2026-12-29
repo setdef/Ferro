@@ -5,7 +5,55 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 #++
 
+# The extension runs on the shared library of std that ferro-std puts in the
+# process, and on those of rb-sys, bytes, magnus, and each crate notify-rust
+# shares with another gem, which the gem of that crate puts there, each after
+# the ones it is built on. The gem of a crate that only some systems use loads
+# nothing on the others.
+require "ferro/std"
+require "ferro/rb_sys"
+require "ferro/bytes"
+require "ferro/magnus"
+require "ferro/log"
+require "ferro/bitflags"
+require "ferro/cfg_if"
+require "ferro/num_traits"
+require "ferro/crossbeam_utils"
+require "ferro/either"
+require "ferro/memchr"
+require "ferro/smallvec"
+require "ferro/stable_deref_trait"
+require "ferro/thiserror"
+require "ferro/unicode_ident"
+require "ferro/proc_macro2"
+require "ferro/serde_core"
+require "ferro/serde"
+require "ferro/winnow"
+require "ferro/libc"
+require "ferro/time"
+require "ferro/futures_core"
+require "ferro/futures_io"
+require "ferro/parking"
+require "ferro/pin_project_lite"
+require "ferro/rustix"
+require "ferro/objc2"
+require "ferro/block2"
+require "ferro/dispatch2"
+require "ferro/core_foundation_sys"
+require "ferro/objc2_core_foundation"
+require "ferro/objc2_foundation"
+require "ferro/windows_link"
+require "ferro/windows_core"
+require "ferro/windows"
+require "ferro/windows_version"
 require_relative "notify_rust/version"
+require_relative "notify_rust/internal/time_library"
+
+Ferro::NotifyRust.const_get(:TimeLibrary).check!(
+  Ferro::Std.const_get(:DllFolders).native_folder(
+    File.join(File.dirname(File.expand_path(__FILE__)), "notify_rust"), "ferro_notify_rust", $LOAD_PATH.resolve_feature_path("ferro/notify_rust/ferro_notify_rust")
+  )
+)
 require "ferro/notify_rust/ferro_notify_rust"
 require_relative "notify_rust/features"
 require_relative "notify_rust/error"

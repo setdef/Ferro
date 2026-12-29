@@ -12,6 +12,7 @@ require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
+require "yaml"
 require "tasks/desktop"
 require "tasks/class_lookups"
 require "tasks/data_members"
@@ -34,11 +35,27 @@ module NotifySuite
   # The platform the extension was built for, as notify-rust's cfg decides.
   PLATFORM = Ferro::NotifyRust.const_get(:PLATFORM)
 
-  # The gem's lib directory, for child processes.
-  LIB = File.expand_path("../lib", __dir__)
+  # The gem's directory.
+  ROOT = File.expand_path("..", __dir__)
 
-  # A child runs outside Bundler: it needs only the gem's lib directory and
-  # Ruby's own libraries.
+  # The features of the gems the gem requires at exact versions, as
+  # <tt>ferro/std</tt> names ferro-std, in the order needs.yml lists them,
+  # which is the order the gem loads them.
+  NEEDED_FEATURES = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_notify_rust", "needs.yml")).keys
+    .map { |name| name.sub("-", "/") }.freeze
+
+  # The directory of the gem whose feature is +feature+, as
+  # <tt>ferro/std</tt>.
+  def self.dir_of(feature)
+    File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last).delete_suffix("/lib")
+  end
+
+  # The lib directories a child needs to load the gem: its own, and those of
+  # the gems it requires.
+  LIBS = [ROOT, *NEEDED_FEATURES.map { |feature| dir_of(feature) }].map { |dir| File.join(dir, "lib") }.freeze
+
+  # A child runs outside Bundler: it needs only the lib directories of the
+  # gem and of those it requires, and Ruby's own libraries.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
     .to_h { |name| [name, nil] }.freeze
 
@@ -98,7 +115,7 @@ module NotifySuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    paths = [LIB, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }
+    paths = [*LIBS, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }
     Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, *paths, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
@@ -315,7 +332,7 @@ module NotifySuite
           result = File.join(dir, "result")
           File.write(File.join(dir, "script.rb"), script)
           File.write(File.join(dir, "runner.rb"), runner(dir, result))
-          paths = [LIB, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }
+          paths = [*LIBS, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }
           launched = system("open", "-n", "-W", "--stdout", File.join(dir, "out"), "--stderr", File.join(dir, "err"),
             app, "--args", *paths, File.join(dir, "runner.rb"))
           report(dir, result, launched)

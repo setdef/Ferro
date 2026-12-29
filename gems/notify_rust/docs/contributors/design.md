@@ -66,6 +66,54 @@ its crate.
 The features an installer chooses are the extension's, whose `Cargo.toml`
 hands each on to the core, and the core's asks notify-rust for them.
 
+## The crates it shares
+
+A process holds one copy of each crate
+([ADR 008](../../../../docs/contributors/adr/008.md)), so the extension takes
+each crate of notify-rust's program that has a gem from that gem's shared
+library, and builds as each of those gems' design documents lists for a gem
+that uses it. `needs.yml` lists the gems. What is left in the extension is
+notify-rust, the crates that only its program uses, such as zbus and
+mac-notification-sys, and `image`.
+
+- **`image` stays inside the extension,** on Linux, the one system whose
+  notify-rust uses it, with the crates only it uses. ferro-image's library
+  holds rav1e, an AV1 encoder that notify-rust never calls, until it is built
+  without `image`'s `avif` feature, and has no precompiled gem until then
+  ([#607](https://github.com/setdef/Ferro/issues/607)). A gem has a
+  precompiled gem for a platform only where every gem it requires has one,
+  and a gemspec has one list of dependencies for every system, so on
+  ferro-image as it is, ferro-notify_rust could ship none for macOS or
+  Windows either. `test/test_image_formats.rb` holds what each format opens
+  as, whichever copy the extension uses.
+- **The gem requires every gem in every build,** since a gemspec's
+  dependencies are fixed when the gem is built. What the extension links
+  follows the build: zbus alone brings proc-macro2, rustix, serde,
+  serde_core, unicode-ident, and winnow into Linux's program, so `z` turns
+  their libraries on, and `preview-macos-un` turns on those that
+  mac-usernotifications brings into macOS's.
+- **ferro-time's library is built with `large-dates` or without,** by
+  whoever installs it, and Cargo hashes the choice into the names the
+  extension imports. mac-notification-sys uses time, so on macOS `extconf.rb`
+  builds with the features ferro-time records and records them beside the
+  extension, and `internal/time_library.rb` compares the two as the gem loads
+  ([`gems/std/docs/contributors/design.md`](../../../std/docs/contributors/design.md),
+  "The features a library was built with"). Linux's and Windows' extensions
+  don't use that library, so there the gem records and compares nothing: a
+  check there would refuse an extension that works.
+- **On Linux, `build.rs` links with rustc's LLD,** which records each library
+  the extension uses, where GNU ld would leave out those that only
+  notify-rust's code calls.
+
+`test/test_lockfile.rb` compares what Cargo builds for each library's crate,
+in each of the six builds, with what that crate's gem builds. It asks Cargo
+and doesn't compare the lockfiles, since a lockfile also lists crates that no
+build compiles: ferro-time's locks a serde_core below time that is another
+release than ferro-serde_core's.
+
+notify-rust itself is inside the extension, so no other gem's Rust can use
+this copy of it yet (#562).
+
 ## Notification is a native object
 
 ferro-rfd's builders are Ruby objects that hold their settings until a

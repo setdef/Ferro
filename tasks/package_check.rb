@@ -271,7 +271,9 @@ class PackageCheck
   # GEM_HOME of the set's own, with the set's arguments after <tt>--</tt>
   # as an installer gives them (<tt>gem install ferro-rfd --
   # --no-default-features --features=gtk3</tt>), and smoke-tests that
-  # build, with FERRO_OPTIONS naming the set.
+  # build, with FERRO_OPTIONS naming the set. The gems it needs are installed
+  # first, with no arguments, since RubyGems gives a command's to every gem
+  # the command installs, and one that offers features refuses another's.
   def full
     Dir.mktmpdir("ferro-package") do |work|
       home = File.join(work, "gems")
@@ -296,12 +298,14 @@ class PackageCheck
         gem.option_sets.each do |label, options|
           set_home = File.join(work, "options", label.tr(":", "-"))
           set_env = isolated_env(set_home).merge(OPTIONS => label)
-          install_dependencies(dependency_closure(gem.name, specs), set_home, set_env, work)
+          closure = dependency_closure(gem.name, specs)
+          install_dependencies(closure, set_home, set_env, work)
+          needed = packages.slice(*closure).except(gem.name).values
+          run!(set_env, Gem.ruby, "-S", "gem", "install", "--local", "--no-document", *needed, chdir: work) unless needed.empty?
           @out.puts "Installing #{File.basename(packages[gem.name])} -- #{options.join(' ')} (#{label})..."
           run!(set_env, Gem.ruby, "-S", "gem", "install", "--local", "--no-document", packages[gem.name], "--",
             *options, chdir: work)
-          smoke(gem, env: set_env, load_paths: [], dir: installed(gem, set_home), mode: "full",
-            allowed: dependency_closure(gem.name, specs), work:)
+          smoke(gem, env: set_env, load_paths: [], dir: installed(gem, set_home), mode: "full", allowed: closure, work:)
         end
       end
     end

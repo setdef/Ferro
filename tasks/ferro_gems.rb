@@ -2539,119 +2539,6 @@ FERRO_GEMS = [
       puts "ferro-rfd \#{Ferro::Rfd::VERSION} loads its extension, built with \#{features.join(", ")}"
     RUBY
   FerroGem.new(
-    short_name: "notify_rust",
-    name: "ferro-notify_rust",
-    record_number: 24,
-    precompiled: [],
-    crate: "ext/ferro_notify_rust",
-    extension: "lib/ferro/notify_rust/ferro_notify_rust",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
-    native_namespace: "Ferro::NotifyRust",
-    # A build with preview-macos-un has another macOS API, so its
-    # signatures are a platform of their own, "macos-un". So are a Linux
-    # build's with dbus-rs, "linux-d", and with dbus-rs and without zbus,
-    # "linux-d-only", which has no async API and no Error::Zbus.
-    platform_sigs: {
-      "linux" => %w[
-        sig/ferro/notify_rust/linux.rbs
-        sig/ferro/notify_rust/internal_linux.rbs
-        sig/ferro/notify_rust/native_linux.rbs
-        sig/ferro/notify_rust/deref.rbs
-        sig/ferro/notify_rust/linux_un.rbs
-        sig/ferro/notify_rust/async.rbs
-        sig/ferro/notify_rust/internal_async.rbs
-        sig/ferro/notify_rust/zbus.rbs
-    ],
-      "linux-d" => %w[
-        sig/ferro/notify_rust/linux.rbs
-        sig/ferro/notify_rust/internal_linux.rbs
-        sig/ferro/notify_rust/native_linux.rbs
-        sig/ferro/notify_rust/deref.rbs
-        sig/ferro/notify_rust/linux_un.rbs
-        sig/ferro/notify_rust/async.rbs
-        sig/ferro/notify_rust/internal_async.rbs
-        sig/ferro/notify_rust/zbus.rbs
-        sig/ferro/notify_rust/dbus.rbs
-    ],
-      "linux-d-only" => %w[
-        sig/ferro/notify_rust/linux.rbs
-        sig/ferro/notify_rust/internal_linux.rbs
-        sig/ferro/notify_rust/native_linux.rbs
-        sig/ferro/notify_rust/deref.rbs
-        sig/ferro/notify_rust/linux_un.rbs
-        sig/ferro/notify_rust/dbus.rbs
-    ],
-      "macos" => %w[sig/ferro/notify_rust/apple.rbs sig/ferro/notify_rust/native_apple.rbs sig/ferro/notify_rust/apple_ns.rbs sig/ferro/notify_rust/native_apple_ns.rbs],
-      "macos-un" => %w[
-        sig/ferro/notify_rust/apple.rbs
-        sig/ferro/notify_rust/native_apple.rbs
-        sig/ferro/notify_rust/user_notifications.rbs
-        sig/ferro/notify_rust/native_user_notifications.rbs
-        sig/ferro/notify_rust/deref.rbs
-        sig/ferro/notify_rust/linux_un.rbs
-        sig/ferro/notify_rust/async.rbs
-        sig/ferro/notify_rust/internal_async.rbs
-    ],
-      "windows" => %w[sig/ferro/notify_rust/windows.rbs sig/ferro/notify_rust/deref.rbs],
-    },
-    platform_probe: <<~RUBY,
-      require "ferro/notify_rust"
-      platform = Ferro::NotifyRust.const_get(:PLATFORM).to_s
-      features = Ferro::NotifyRust::FEATURES
-      platform += "-un" if platform == "macos" && features.include?("preview-macos-un")
-      platform += "-d" if platform == "linux" && features.intersect?(%w[d d_vendored])
-      platform += "-only" if platform == "linux-d" && !features.include?("z")
-      print(platform)
-    RUBY
-    test_hooks: true,
-    # notify-rust's UNUserNotificationCenter backend for macOS
-    # (gems/notify_rust/docs/contributors/design.md, "Cargo features and
-    # dependencies").
-    option_sets: {
-      "preview-macos-un" => %w[--features=preview-macos-un],
-      # notify-rust's dbus-rs transport beside zbus.
-      "d" => %w[--features=d],
-      "d_vendored" => %w[--features=d_vendored],
-      # dbus-rs alone, without notify-rust's default zbus, as its README
-      # builds it (README.md:67-69). A bare --no-default-features is no set:
-      # notify-rust refuses it on Linux (src/xdg/mod.rs:394-399).
-      "d-only" => %w[--no-default-features --features=d],
-      "d_vendored-only" => %w[--no-default-features --features=d_vendored],
-    },
-    option_platforms: {
-      "preview-macos-un" => %w[macos],
-      "d" => %w[linux],
-      "d_vendored" => %w[linux],
-      "d-only" => %w[linux],
-      "d_vendored-only" => %w[linux],
-    },
-    smoke: <<~RUBY),
-      require "ferro/notify_rust"
-      # Showing a notification needs a desktop, so the smoke test shows
-      # none. It checks the features it was built with (FERRO_OPTIONS
-      # names the option set the check installed), builds a notification
-      # through notify-rust and reads a field back, and converts a value
-      # through notify-rust's own rules, which proves the extension loads
-      # and reaches the crate.
-      chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=notify_rust:)[^,]+/]
-      features = {
-        nil => %w[z],
-        "preview-macos-un" => %w[z preview-macos-un],
-        "d" => %w[z d],
-        "d_vendored" => %w[z d_vendored],
-        "d-only" => %w[d],
-        "d_vendored-only" => %w[d_vendored],
-      }.fetch(chosen)
-      abort "built with \#{Ferro::NotifyRust::FEATURES}, not \#{features}" unless Ferro::NotifyRust::FEATURES == features
-      notification = Ferro::NotifyRust::Notification.new.summary("Smoke").action("ok", "OK")
-      abort "notify-rust did not see the summary: \#{notification.inspect}" unless notification.summary == "Smoke"
-      abort "notify-rust did not parse an urgency" unless Ferro::NotifyRust::Urgency.try_from("High") == Ferro::NotifyRust::Urgency::Critical
-      # The package is built without the hooks the repository's tests
-      # read; a build with them defines Native::TEST_HOOKS.
-      abort "the package has test hooks" if Ferro::NotifyRust.const_get(:Native).const_defined?(:TEST_HOOKS)
-      puts "ferro-notify_rust \#{Ferro::NotifyRust::VERSION} loads its extension (\#{notification.class})"
-    RUBY
-  FerroGem.new(
     short_name: "global_hotkey",
     name: "ferro-global_hotkey",
     record_number: 25,
@@ -2864,6 +2751,157 @@ FERRO_GEMS = [
       rescue RangeError
       end
       puts "ferro-time \#{t::VERSION} loads its extension (\#{at})"
+    RUBY
+  FerroGem.new(
+    short_name: "notify_rust",
+    name: "ferro-notify_rust",
+    record_number: 24,
+    precompiled: [],
+    crate: "ext/ferro_notify_rust",
+    extension: "lib/ferro/notify_rust/ferro_notify_rust",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::NotifyRust",
+    needs: %w[
+      std
+      rb_sys
+      bytes
+      magnus
+      log
+      bitflags
+      cfg_if
+      num_traits
+      crossbeam_utils
+      either
+      memchr
+      smallvec
+      stable_deref_trait
+      thiserror
+      unicode_ident
+      proc_macro2
+      serde_core
+      serde
+      winnow
+      libc
+      time
+      futures_core
+      futures_io
+      parking
+      pin_project_lite
+      rustix
+      objc2
+      block2
+      dispatch2
+      core_foundation_sys
+      objc2_core_foundation
+      objc2_foundation
+      windows_link
+      windows_core
+      windows
+      windows_version
+    ],
+    # A build with preview-macos-un has another macOS API, so its
+    # signatures are a platform of their own, "macos-un". So are a Linux
+    # build's with dbus-rs, "linux-d", and with dbus-rs and without zbus,
+    # "linux-d-only", which has no async API and no Error::Zbus.
+    platform_sigs: {
+      "linux" => %w[
+        sig/ferro/notify_rust/linux.rbs
+        sig/ferro/notify_rust/internal_linux.rbs
+        sig/ferro/notify_rust/native_linux.rbs
+        sig/ferro/notify_rust/deref.rbs
+        sig/ferro/notify_rust/linux_un.rbs
+        sig/ferro/notify_rust/async.rbs
+        sig/ferro/notify_rust/internal_async.rbs
+        sig/ferro/notify_rust/zbus.rbs
+    ],
+      "linux-d" => %w[
+        sig/ferro/notify_rust/linux.rbs
+        sig/ferro/notify_rust/internal_linux.rbs
+        sig/ferro/notify_rust/native_linux.rbs
+        sig/ferro/notify_rust/deref.rbs
+        sig/ferro/notify_rust/linux_un.rbs
+        sig/ferro/notify_rust/async.rbs
+        sig/ferro/notify_rust/internal_async.rbs
+        sig/ferro/notify_rust/zbus.rbs
+        sig/ferro/notify_rust/dbus.rbs
+    ],
+      "linux-d-only" => %w[
+        sig/ferro/notify_rust/linux.rbs
+        sig/ferro/notify_rust/internal_linux.rbs
+        sig/ferro/notify_rust/native_linux.rbs
+        sig/ferro/notify_rust/deref.rbs
+        sig/ferro/notify_rust/linux_un.rbs
+        sig/ferro/notify_rust/dbus.rbs
+    ],
+      "macos" => %w[sig/ferro/notify_rust/apple.rbs sig/ferro/notify_rust/native_apple.rbs sig/ferro/notify_rust/apple_ns.rbs sig/ferro/notify_rust/native_apple_ns.rbs],
+      "macos-un" => %w[
+        sig/ferro/notify_rust/apple.rbs
+        sig/ferro/notify_rust/native_apple.rbs
+        sig/ferro/notify_rust/user_notifications.rbs
+        sig/ferro/notify_rust/native_user_notifications.rbs
+        sig/ferro/notify_rust/deref.rbs
+        sig/ferro/notify_rust/linux_un.rbs
+        sig/ferro/notify_rust/async.rbs
+        sig/ferro/notify_rust/internal_async.rbs
+    ],
+      "windows" => %w[sig/ferro/notify_rust/windows.rbs sig/ferro/notify_rust/deref.rbs],
+    },
+    platform_probe: <<~RUBY,
+      require "ferro/notify_rust"
+      platform = Ferro::NotifyRust.const_get(:PLATFORM).to_s
+      features = Ferro::NotifyRust::FEATURES
+      platform += "-un" if platform == "macos" && features.include?("preview-macos-un")
+      platform += "-d" if platform == "linux" && features.intersect?(%w[d d_vendored])
+      platform += "-only" if platform == "linux-d" && !features.include?("z")
+      print(platform)
+    RUBY
+    test_hooks: true,
+    # notify-rust's UNUserNotificationCenter backend for macOS
+    # (gems/notify_rust/docs/contributors/design.md, "Cargo features and
+    # dependencies").
+    option_sets: {
+      "preview-macos-un" => %w[--features=preview-macos-un],
+      # notify-rust's dbus-rs transport beside zbus.
+      "d" => %w[--features=d],
+      "d_vendored" => %w[--features=d_vendored],
+      # dbus-rs alone, without notify-rust's default zbus, as its README
+      # builds it (README.md:67-69). A bare --no-default-features is no set:
+      # notify-rust refuses it on Linux (src/xdg/mod.rs:394-399).
+      "d-only" => %w[--no-default-features --features=d],
+      "d_vendored-only" => %w[--no-default-features --features=d_vendored],
+    },
+    option_platforms: {
+      "preview-macos-un" => %w[macos],
+      "d" => %w[linux],
+      "d_vendored" => %w[linux],
+      "d-only" => %w[linux],
+      "d_vendored-only" => %w[linux],
+    },
+    smoke: <<~RUBY),
+      require "ferro/notify_rust"
+      # Showing a notification needs a desktop, so the smoke test shows
+      # none. It checks the features it was built with (FERRO_OPTIONS
+      # names the option set the check installed), builds a notification
+      # through notify-rust and reads a field back, and converts a value
+      # through notify-rust's own rules, which proves the extension loads
+      # and reaches the crate.
+      chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=notify_rust:)[^,]+/]
+      features = {
+        nil => %w[z],
+        "preview-macos-un" => %w[z preview-macos-un],
+        "d" => %w[z d],
+        "d_vendored" => %w[z d_vendored],
+        "d-only" => %w[d],
+        "d_vendored-only" => %w[d_vendored],
+      }.fetch(chosen)
+      abort "built with \#{Ferro::NotifyRust::FEATURES}, not \#{features}" unless Ferro::NotifyRust::FEATURES == features
+      notification = Ferro::NotifyRust::Notification.new.summary("Smoke").action("ok", "OK")
+      abort "notify-rust did not see the summary: \#{notification.inspect}" unless notification.summary == "Smoke"
+      abort "notify-rust did not parse an urgency" unless Ferro::NotifyRust::Urgency.try_from("High") == Ferro::NotifyRust::Urgency::Critical
+      # The package is built without the hooks the repository's tests
+      # read; a build with them defines Native::TEST_HOOKS.
+      abort "the package has test hooks" if Ferro::NotifyRust.const_get(:Native).const_defined?(:TEST_HOOKS)
+      puts "ferro-notify_rust \#{Ferro::NotifyRust::VERSION} loads its extension (\#{notification.class})"
     RUBY
   FerroGem.new(
     short_name: "usage_lib",

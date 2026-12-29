@@ -91,19 +91,27 @@ macOS, under Usage).
 [Windows] Toasts, through the Windows Runtime. Toasts come from PowerShell
           unless you give an app's ID (see Windows).
 
-Installing compiles a Rust extension from source, which needs Rust 1.89
-or newer, or 1.90 with +preview-macos-un+ (see Choosing notify-rust's
-features).
+Every install compiles the extension, and the Ferro gems it runs on, from
+source, with rustc 1.100.1 and what "Install" lists for the system. On
+Linux, the extension contains {rav1e}[https://github.com/xiph/rav1e], an
+AV1 encoder, which comes under the Alliance for Open Media Patent License
+1.0 as well as BSD-2-Clause. The patent license asks whoever distributes a
+build of rav1e to license their own patents that AV1 needs on its terms, and
+Ferro doesn't distribute a build of it.
 
-There is no precompiled ferro-notify_rust for Linux, macOS, or Windows:
-every install compiles the extension, with what "Install" lists for the
-system. On Linux, the extension contains
-{rav1e}[https://github.com/xiph/rav1e], an AV1 encoder, which comes
-under the Alliance for Open Media Patent License 1.0 as well as
-BSD-2-Clause. The patent license asks whoever distributes a build of
-rav1e to license their own patents that AV1 needs on its terms, and
-Ferro doesn't distribute a build on those terms
-({#653}[https://github.com/setdef/Ferro/issues/653]).
+ferro-notify_rust runs on thirty-six other Ferro gems, and requires each at
+one exact version. Each carries one Rust crate, the one in its name, as a
+shared library that every Ferro gem in a Ruby process uses, so that a
+process holds each once:
+{ferro-time}[https://github.com/setdef/Ferro/tree/trunk/gems/time] carries
+the time crate, and
+{ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std] Rust's
+standard library. All of them install on every system, and one whose crate a
+system doesn't use compiles nothing there. On macOS, the extension builds to
+match the ferro-time that is installed. After you install ferro-time again
+with another choice of its +large-dates+ feature,
+<tt>require "ferro/notify_rust"</tt> raises +LoadError+ until you install
+ferro-notify_rust again too.
 
 Two limits to know:
 
@@ -121,14 +129,40 @@ Two limits to know:
 
 == Install
 
-Installing compiles a Rust extension, so the machine you install on needs:
+Installing compiles Rust, so the machine you install on needs:
 
-* Rust and Cargo, 1.89 or newer (1.90 with +preview-macos-un+). On
-  Windows, use Rust's +x86_64-pc-windows-gnu+ toolchain: RubyInstaller's
-  Ruby is a MinGW build, and rb-sys refuses the MSVC target for it.
-* libclang, which rb-sys's bindgen reads Ruby's headers with
-  (<tt>libclang-dev</tt> on Debian and Ubuntu, +clang+ with the Xcode
-  command line tools on macOS, LLVM on Windows).
+* rustc 1.100.1, with {Cargo}[https://doc.rust-lang.org/cargo/]. An install
+  stops with an error for any other rustc, before it builds anything: every
+  Ferro gem is built with that one release, since a Rust library built by one
+  release of rustc can't be used by code another release built.
+* {libclang}[https://clang.llvm.org/docs/LibClang.html], which the build reads
+  Ruby's C headers with: <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
+  command-line tools on macOS, LLVM's libclang on Windows.
+* On Windows on x64, {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]
+  20261202, whose clang links the extension.
+
+{rustup}[https://rustup.rs/] installs rustc. On Linux and macOS:
+
+  rustup toolchain install 1.100.1
+
+On Windows on x64, in PowerShell, install the toolchain of the GNU target,
+since RubyInstaller's Ruby is a MinGW build, with the standard library of the
+gnullvm target, which the gem builds for:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows on x64, download
+<tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
+
+Have the install use that rustc, in bash or zsh:
+
+  export RUSTUP_TOOLCHAIN=1.100.1
+
+Or in PowerShell, on x64:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
 
 Then install the gem:
 
@@ -163,9 +197,8 @@ For a gem installed with <tt>gem install</tt>, leave out
 <tt>-rbundler/setup</tt>.
 
 The build runs <tt>cargo --locked</tt>, so it compiles exactly the
-dependency versions in the gem's Cargo.lock. To build against newer ones
-anyway, set +RB_SYS_EXTRA_CARGO_ARGS+ (an empty string will do); it
-replaces <tt>--locked</tt>.
+dependency versions in the gem's Cargo.lock, which the Ferro gems it runs on
+are built with too.
 
 At run time, Linux needs a D-Bus session bus and a notification server
 on it, which every desktop runs; without them, +show+ raises
@@ -181,7 +214,7 @@ default feature, +z+, which is on until you leave it out:
 
 [+preview-macos-un+]
   Changes: replaces the macOS backend with +UNUserNotificationCenter+.
-  Needs: macOS, Rust 1.90 or newer, and an app bundle at run time.
+  Needs: macOS, and an app bundle at run time.
 [+d+]
   Changes: adds dbus-rs, Rust bindings to libdbus, as a second way to
   reach the Linux notification server.
@@ -653,8 +686,7 @@ holds the rules for everyone who changes the repository.
 
 == License
 
-ferro-notify_rust's code is MIT OR Apache-2.0, as notify-rust's is. The
-copy of magnus in <tt>vendor/</tt> is MIT, as magnus is. The code
+ferro-notify_rust's code is MIT OR Apache-2.0, as notify-rust's is. The code
 examples in this README are MIT-0, so you can paste them with no notice.
 The README's prose is CC-BY-4.0. The license texts are in LICENSES/.
 
