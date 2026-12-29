@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-once_cell.
+#
+# ferro-once_cell adds one module to it, Ferro::OnceCell. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # once_cell, the Rust crate of cells that are written once and of values
+  # computed on first use, as one shared library that Ferro gems build
+  # against.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain once_cell. ferro-once_cell carries once_cell
+  # 1.21.4 as a shared library: `require "ferro/once_cell"` loads it, after
+  # ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus.
+  #
+  # The gem doesn't bind any item of once_cell yet, so Ruby code can't make a
+  # cell with it. It is to bind the whole crate.
+  module OnceCell
+    # The version of the gem. The version of once_cell it carries is in the
+    # gemspec's metadata, as `once_cell_version`.
+    VERSION: String
+  end
+end

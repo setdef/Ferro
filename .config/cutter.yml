@@ -91,6 +91,8 @@ packages:
   changelog: gems/num_traits/CHANGELOG.md
 - prefix: ferro-log/
   changelog: gems/log/CHANGELOG.md
+- prefix: ferro-once_cell/
+  changelog: gems/once_cell/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the

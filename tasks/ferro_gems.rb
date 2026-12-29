@@ -756,6 +756,30 @@ FERRO_GEMS = [
       puts "ferro-log \#{Ferro::Log::VERSION} loads, with log's \#{dylib} beside it"
     RUBY
   FerroGem.new(
+    short_name: "once_cell",
+    name: "ferro-once_cell",
+    record_number: 52,
+    display: false,
+    crate: "ext/ferro_once_cell",
+    extension: "lib/ferro/once_cell/ferro_once_cell",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::OnceCell",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/once_cell"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_once_cell_dylib" => "ext/ferro_once_cell_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/once_cell"
+      # The extension loads only with the shared library of once_cell beside it
+      # (gems/once_cell/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_once_cell.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_once_cell_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of once_cell beside \#{extension}" unless dylib
+      puts "ferro-once_cell \#{Ferro::OnceCell::VERSION} loads, with once_cell's \#{dylib} beside it"
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,
