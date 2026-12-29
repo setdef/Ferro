@@ -3116,7 +3116,7 @@ FERRO_GEMS = [
     short_name: "tao",
     name: "ferro-tao",
     record_number: 33,
-    precompiled: [],
+    precompiled: %w[arm64-darwin x64-mingw-ucrt aarch64-mingw-ucrt],
     crate: "ext/ferro_tao",
     extension: "lib/ferro/tao/ferro_tao",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],

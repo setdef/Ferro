@@ -449,9 +449,9 @@ lacks one on some platform says so in its README, with the reason and
 what a source install takes there. A gem's README, CHANGELOG, and what
 CI builds agree about which precompiled gems there are. ferro-image has
 none until [#653](https://github.com/setdef/Ferro/issues/653) is
-answered. Of ferro-notify_rust's and ferro-tao's, #653 and
-[#656](https://github.com/setdef/Ferro/issues/656) hold back the Linux
-gems alone.
+answered, and #653 holds back ferro-notify_rust's Linux gems.
+[#656](https://github.com/setdef/Ferro/issues/656) has the requirements for
+ferro-tao's.
 
 A gem's `precompiled:`, in its entry in `FERRO_GEMS`, lists the platforms
 that CI builds its precompiled gems for. Every gem states the list, empty
