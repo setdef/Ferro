@@ -8,6 +8,7 @@
 require "rbconfig"
 require_relative "std/version"
 require_relative "std/internal/dll_folders"
+require_relative "std/internal/library_features"
 
 module Ferro
   module Std

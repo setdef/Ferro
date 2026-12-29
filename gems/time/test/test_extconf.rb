@@ -26,9 +26,6 @@ class TestExtconf < Minitest::Test
     ext = File.join(dir, "time", "ext", "ferro_time")
     FileUtils.mkdir_p(ext)
     %w[extconf.rb needs.yml].each { |file| FileUtils.cp(File.join(ROOT, "ext", "ferro_time", file), ext) }
-    internal = File.join(dir, "time", "lib", "ferro", "time", "internal")
-    FileUtils.mkdir_p(internal)
-    FileUtils.cp(File.join(ROOT, "lib", "ferro", "time", "internal", "features.rb"), internal)
     # The gems rb_sys's mkmf needs are where the bundle put rb_sys, and no
     # Ferro gem is installed there or in the empty GEM_HOME.
     gems = { "GEM_HOME" => File.join(dir, "home"), "GEM_PATH" => Gem.loaded_specs.fetch("rb_sys").base_dir }
@@ -48,9 +45,10 @@ class TestExtconf < Minitest::Test
   def test_an_installed_gem_without_its_ferro_rb_sys_says_to_install_it
     Dir.mktmpdir("ferro-time-installed") do |dir|
       std = File.join(dir, "std")
-      FileUtils.mkdir_p(File.join(std, "ext", "ferro_std"))
-      std_ext = File.join(File.dirname(TimeSuite.lib_of("ferro/std")), "ext", "ferro_std")
-      %w[toolchain.rb needs.rb].each { |file| FileUtils.cp(File.join(std_ext, file), File.join(std, "ext", "ferro_std")) }
+      %w[ext/ferro_std/toolchain.rb ext/ferro_std/needs.rb lib/ferro/std/internal/library_features.rb].each do |file|
+        FileUtils.mkdir_p(File.join(std, File.dirname(file)))
+        FileUtils.cp(File.join(File.dirname(TimeSuite.lib_of("ferro/std")), file), File.join(std, file))
+      end
       File.write(File.join(std, "ferro-std.gemspec"), "")
 
       output, status = configure(dir)

@@ -33,58 +33,6 @@ module Ferro
       def hash: () -> Integer
     end
 
-    # The features ferro-time's shared library of time was built with, which
-    # a gem that uses the library has to build it with too, since Cargo
-    # hashes a crate's features into the names of the symbols the gem's
-    # extension imports (docs/contributors/design/cargo-features.md).
-    # ferro-time's extconf.rb records them, and installs the record beside
-    # the extension. A gem that uses the library reads that record as it
-    # builds, records what it built with the same way, and compares that with
-    # Ferro::Time::FEATURES as it is required
-    # (gems/time/docs/contributors/design.md, "A gem that uses ferro-time").
-    # Private to the gem; such a gem reaches it with +const_get+.
-    class Features
-      # What +installed+ reads from each of RubyGems' installed specs.
-      interface _InstalledSpec
-        def name: () -> String
-        def full_gem_path: () -> String
-        def extension_dir: () -> String
-      end
-
-      # The record's file name.
-      RECORD: String
-
-      # Raised when the record of the installed ferro-time is not beside it.
-      class Missing < StandardError
-      end
-
-      # The features recorded in +folder+.
-      def self.read: (String folder) -> Features
-      # The features of the ferro-time in +time_dir+: recorded beside its
-      # extension, in the folder RubyGems installs extensions to, or in the
-      # lib/ of a checkout.
-      def self.installed: (String time_dir) -> Features
-
-      # The features, by the names ferro-time's Cargo.toml gives them.
-      attr_reader names: Array[String]
-
-      def initialize: (Array[String] names) -> void
-      # What a build of an extension that uses the library hands Cargo as
-      # <tt>--features</tt>.
-      def cargo_features: () -> Array[String]
-      # Records the features in the build folder +folder+.
-      def write: (String folder) -> void
-      # The Makefile rules that install the record beside the extension,
-      # which extconf.rb appends to the Makefile it wrote.
-      def makefile_rules: () -> String
-      # Raises LoadError where the gem +gem_name+, whose build recorded these
-      # features, meets a ferro-time whose library was built with
-      # +installed+.
-      def check!: (String gem_name, Array[String] installed) -> void
-      # The features as a message words them.
-      def description: () -> String
-    end
-
     class Weekday
       #--
       # SPDX-SnippetBegin

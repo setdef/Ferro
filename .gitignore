@@ -10,10 +10,10 @@
 *.dll
 *.dylib
 
-# The record of the features a build of time's shared library was made with,
-# which make installs beside the extension
-# (gems/time/lib/ferro/time/internal/features.rb).
-ferro_time_features
+# The record of the features a gem's shared library was built with, which
+# make installs beside the extension
+# (gems/std/lib/ferro/std/internal/library_features.rb).
+ferro_*_features
 
 # Each patched crate, as vendor/patched_crates.rb writes it into a gem,
 # with the stamp it writes beside it

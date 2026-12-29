@@ -162,9 +162,11 @@ extension's folder, by the extension's name, and where it needs other gems
 besides ferro-std, its `extconf.rb` finds them with `FerroStdNeeds`
 ("Finding the gems a gem needs"). ferro-rb_sys is the first
 ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md)).
-So a change to any of the three is a change to every such gem, and the
-gate checks each gem that needs ferro-std when ferro-std changes
-(`FerroGem#needs`).
+A gem whose library is built with features its installer chooses, and each
+gem that uses that library, take `LibraryFeatures` the same way ("The
+features a library was built with"). So a change to any of the four is a
+change to the gems that use it, and the gate checks each gem that needs
+ferro-std when ferro-std changes (`FerroGem#needs`).
 
 A crate that compiles to no machine code of its own leaves its gem's
 library with nothing to import, so no DLL and no Linux extension imports
@@ -220,6 +222,52 @@ Other places for the class lost:
   need the file in its gemspec, `.gitignore`, and packaging check.
 - **A gem for the build code alone.** Each Ferro gem binds one crate
   (CONTRIBUTING.md, "What the project is"), and this one would bind none.
+
+## The features a library was built with
+
+A gem whose library holds a crate with features that the installer chooses,
+as ferro-time's holds time with `large-dates` or without, builds the
+library with that choice. Cargo hashes a crate's features into the names of
+its symbols, so a gem that uses the library has to build it with the same
+choice, or its extension imports names the library may not export. So the
+gem records the choice, and `LibraryFeatures`
+(`lib/ferro/std/internal/library_features.rb`) writes the record, reads it,
+and compares two:
+
+- The gem's `extconf.rb` writes the record, and `make` installs it beside the
+  extension, where it stays with the build it describes: in the folder
+  RubyGems installs extensions to, in a checkout's `lib/`, or in the folder
+  that a precompiled gem has for a Ruby ABI.
+- A gem that uses the library reads the record in its `extconf.rb`, hands
+  each feature to Cargo as `ferro_<name>_dylib/<feature>`, and records them
+  beside its extension.
+- As that gem is required, it compares its record with the `FEATURES` of the
+  gem that holds the library, before it requires its extension. Where that
+  gem has since been installed with another choice, `check!` raises
+  `LoadError`, which gives both choices and says to install the gem again
+  from source, since a precompiled gem holds the build with the default
+  features alone.
+
+A build needs the class before any Ferro gem is loaded, and a process needs
+it with no build at hand. So it is a file of `lib/`, which an `extconf.rb`
+loads alone, by its path in the ferro-std that `needs.yml` lists. It is a private constant, outside
+ferro-std's public API, as `DllFolders` is, so another gem's Ruby reaches it
+with `const_get`.
+
+Two other places for the record lost. The library crate's folder, which a
+dependent copies, is in the installed gem's folder, and a compiled extension
+that Bundler's global gem cache restores doesn't rewrite that folder.
+Loading the gem from the dependent's `extconf.rb` to read `FEATURES` would
+load every gem it needs into the build.
+
+Two other places for the class lost:
+
+- **Each gem whose library has such features.** Each would carry the same
+  class and its tests, and a dependent of two would load both.
+- **ferro-rb_sys,** beside `FerroRbSysLibraryCrate`. That class is needed
+  only in a build, so it is a file of `ext/`. ferro-rb_sys's `lib/` holds
+  nothing but its loader, where ferro-std's has `DllFolders`, the class other
+  gems already use as they load.
 
 ## Windows x64
 

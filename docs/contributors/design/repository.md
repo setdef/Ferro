@@ -269,14 +269,20 @@ its library, or doesn't build on Windows
 ferro-std also finds them with ferro-std's `FerroStdNeeds`, and copies the
 library crates of those gems with ferro-rb_sys's `FerroRbSysLibraryCrate`
 ([`gems/rb_sys/docs/contributors/design.md`](../../../gems/rb_sys/docs/contributors/design.md),
-"A gem that uses ferro-rb_sys"). Whatever else several gems share in their
-build, each carries a copy of: the patched magnus, which the repository
+"A gem that uses ferro-rb_sys"). A gem whose shared library is built with
+features the installer chooses, and each gem that uses that library, record
+and compare those features with ferro-std's `LibraryFeatures`
+([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
+"The features a library was built with"). Whatever else several gems share in
+their build, each carries a copy of: the patched magnus, which the repository
 holds once ("A crate patched in `vendor/`"), the changes to `extconf.rb`,
 and the code that reads offered features. The `extconf.rb` of each gem
 with a `needs.yml` contains a copy of those changes too, beside what it
 takes from ferro-std. A reader who sees the same copy in every gem will
 want one shared file, and one can be shared only from a gem that each of
-them requires at its exact version.
+them requires at its exact version. Adding one there takes a release of that
+gem and of every gem that requires it: a released gem requires the release
+before, which lacks the file.
 
 ### Exact crate versions
 

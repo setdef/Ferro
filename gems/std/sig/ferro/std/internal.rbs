@@ -53,5 +53,73 @@ module Ferro
       # Puts `path` first on `PATH`, and answers it.
       private def prepend_to_path: (String path) -> String
     end
+
+    # The Cargo features that the shared library of a gem's crate was built
+    # with, where the gem offers some at install, as ferro-time offers time's
+    # `large-dates`. Cargo hashes a crate's features into the names of the
+    # symbols another gem's extension imports, so that gem builds the library
+    # crate with the same ones
+    # (docs/contributors/design/cargo-features.md). The gem's extconf.rb
+    # records them, and `make install` puts the record beside the extension.
+    # A gem that uses the library reads that record as it builds, records
+    # what it built with the same way, and compares that with the gem's
+    # `FEATURES` as it is required
+    # (gems/std/docs/contributors/design.md, "The features a library was
+    # built with"). Each gem's extconf.rb loads this file alone.
+    class LibraryFeatures
+      # What `installed` reads from each of RubyGems' installed specs.
+      interface _InstalledSpec
+        def name: () -> String
+        def full_gem_path: () -> String
+        def extension_dir: () -> String
+      end
+
+      # Raised when an installed gem's record is not beside its extension.
+      class Missing < StandardError
+      end
+
+      # The features of `gem_name`'s library that are recorded in `folder`.
+      def self.read: (String gem_name, String folder) -> LibraryFeatures
+
+      # The features of the library of the gem `gem_name` in `gem_dir`:
+      # recorded beside its extension, which is in the folder RubyGems
+      # installs extensions to, in the folder of a precompiled gem for the
+      # Ruby ABI `abi`, or in the `lib/` of a checkout. `specs` are the
+      # installed gems' specs, RubyGems' by default, and `abi` this Ruby's.
+      def self.installed: (String gem_name, String gem_dir, ?specs: Enumerable[_InstalledSpec], ?abi: String) -> LibraryFeatures
+
+      # The features, by the names the gem's `Cargo.toml` gives them.
+      attr_reader names: Array[String]
+
+      # `gem_name`, the gem whose library has the features, such as
+      # `ferro-time`, and `names`, the features.
+      def initialize: (String gem_name, Array[String] names) -> void
+
+      # The record's file name, such as `ferro_time_features`.
+      def record: () -> String
+
+      # What a build of an extension that uses the library hands Cargo as
+      # `--features`, such as `ferro_time_dylib/large-dates`.
+      def cargo_features: () -> Array[String]
+
+      # Records the features in the build folder `folder`.
+      def write: (String folder) -> void
+
+      # The Makefile rules that install the record beside the extension,
+      # which extconf.rb appends to the Makefile it wrote.
+      def makefile_rules: () -> String
+
+      # Raises LoadError where the gem `dependent`, whose build recorded
+      # these features, meets a library that was built with `installed`. The
+      # message says to install the dependent from source, since a
+      # precompiled gem holds the build with the default features alone.
+      def check!: (String dependent, Array[String] installed) -> void
+
+      # The features as a message words them.
+      def description: () -> String
+
+      # The gem's name as the names of its crates start.
+      private def crate: () -> String
+    end
   end
 end

@@ -10,7 +10,6 @@ require "rb_sys/mkmf"
 require "digest"
 require "tmpdir"
 require "yaml"
-require_relative "../../lib/ferro/time/internal/features"
 
 # The extension and time's shared library run on the shared library of std
 # that ferro-std carries, so they build with ferro-std's toolchain. Both
@@ -31,6 +30,7 @@ std_dir = File.expand_path("../../../std", __dir__)
 std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
 require File.join(std_dir, "ext", "ferro_std", "toolchain")
 require File.join(std_dir, "ext", "ferro_std", "needs")
+require File.join(std_dir, "lib", "ferro", "std", "internal", "library_features")
 needs = FerroStdNeeds.new("ferro-time", __dir__)
 begin
   rb_sys_dir = needs.dir("ferro-rb_sys")
@@ -166,7 +166,10 @@ File.open("Makefile", "a") do |makefile|
     all: ferro-time-dylib
     install: install-ferro-time-dylib
   MAKE
-  record = Ferro::Time.const_get(:Features).new(features)
+  # A gem that uses the library builds it with the features recorded here
+  # (gems/std/docs/contributors/design.md, "The features a library was built
+  # with").
+  record = Ferro::Std.const_get(:LibraryFeatures).new("ferro-time", features)
   record.write(Dir.pwd)
   makefile.puts record.makefile_rules
 end
