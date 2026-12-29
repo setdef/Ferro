@@ -128,8 +128,7 @@ them through ferro-tao's own names:
 the positions and sizes of tao's +dpi+ module, and
 {ferro-raw_window_handle}[https://github.com/setdef/Ferro/tree/trunk/gems/raw_window_handle]
 the window handles of its +rwh_06+ module, which is Ferro::Tao::Rwh06.
-"Installation" lists all of them, and <tt>require "ferro/tao"</tt> loads
-them first.
+<tt>require "ferro/tao"</tt> loads all of them first.
 
 On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
 code in parallel with objects that are not shared, can hang in a garbage
@@ -139,183 +138,74 @@ collection, with or without any gem loaded. Ruby bug
 
 == Installation
 
-ferro-tao is not on RubyGems.org, so <tt>gem install ferro-tao</tt>
-does not find it. On macOS on arm64 and on Windows, you can install its
-precompiled gems from files. Anywhere else, or to use Bundler, install from
-source.
+  gem install ferro-tao
 
-=== Install precompiled gems
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc that Ruby 4.0 includes
+can't build the gem's reference, so without the option the command ends with
+an error, though the gem is installed:
 
-Download into a folder of its own the precompiled file of ferro-tao from
-its release on {GitHub}[https://github.com/setdef/Ferro/releases], and those
-of the fifty-two gems it requires from theirs, each at the version that
-<tt>gem specification FILE dependencies</tt> lists, where +FILE+ is
-ferro-tao's file. Take the files whose names end in your system's platform:
+  gem install --no-document ferro-tao
 
-  System                  Platform in the file's name
-  ----------------------  ---------------------------
-  macOS on arm64          arm64-darwin
-  Windows on x64          x64-mingw-ucrt
-  Windows on arm64        aarch64-mingw-ucrt
+In an app, {Bundler}[https://bundler.io/] adds the gem to your Gemfile and
+installs it:
 
-Check that each file's SHA-256 matches its line in its release's
-<tt>SHA256SUMS</tt>. On macOS, <tt>shasum -a 256</tt> prints a file's
-SHA-256, and in PowerShell <tt>Get-FileHash</tt> does. Then, in that folder,
-install ferro-tao. With <tt>--local</tt>, RubyGems takes it and the gems it
-requires from the folder:
+  bundle add ferro-tao
 
-  gem install --local ferro-tao
+The fifty-two other Ferro gems that ferro-tao requires come with it. On a
+system and Ruby that "Compatibility" lists for the precompiled gem, you need
+nothing else: no Rust, and no compiler. Anywhere else, the same commands
+compile the gem, so follow "Install from source" first.
 
-On Ruby 4.0, add <tt>--no-document</tt>; "Ruby 4.0 and macOS" says why. Then
-<tt>require "ferro/tao"</tt>.
+On Windows with a Ruby 4.1 that isn't Outfit's build, install from source
+too. RubyGems and Bundler take the precompiled gem there, which loads and
+then reads wrong String and Array lengths ("Compatibility" says why).
 
 === Install from source
 
-Bundler installs ferro-tao from its release tag on GitHub, and the gems it
-requires from the same tag, which holds the releases of them that release was
-made with.
-
-First install rustc 1.100.1 with {rustup}[https://rustup.rs/]. On Linux and
-macOS:
+First install what "Compatibility" lists to install from source, and rustc
+1.100.1 with {rustup}[https://rustup.rs/]:
 
   rustup toolchain install 1.100.1
 
-On Windows, in PowerShell, install the toolchain of the GNU target instead.
-On x64:
+On Windows on x64, in PowerShell, install the toolchain of the GNU target
+instead, with the standard library of the gnullvm target:
 
   rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
-
-On arm64:
-
-  rustup toolchain install 1.100.1
 
 Then, on Windows on x64, download
 <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from llvm-mingw's
 {release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
 unpack it, and put its +bin+ folder on +PATH+.
 
-Add this to your Gemfile:
+Then have Bundler compile the gems of your app in place of taking
+precompiled ones, and install, in bash or zsh:
 
---
-SPDX-SnippetBegin
-SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
-SPDX-License-Identifier: MIT-0
-++
-
-  git "https://github.com/setdef/Ferro", tag: "ferro-tao/v0.1.0",
-    glob: "gems/{bitflags,block2,bytes,cfg_if,core_foundation_sys,crossbeam_channel,crossbeam_utils,dispatch2,dpi,form_urlencoded,futures_core,futures_io,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,libc,litemap,log,magnus,memchr,objc2,objc2_app_kit,objc2_core_foundation,objc2_core_graphics,objc2_foundation,objc2_uniform_type_identifiers,once_cell,parking,parking_lot,percent_encoding,pin_project_lite,potential_utf,raw_window_handle,rb_sys,smallvec,stable_deref_trait,std,tao,tinystr,url,utf8_iter,windows,windows_core,windows_link,windows_version,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
-    gem "ferro-bitflags"
-    gem "ferro-block2"
-    gem "ferro-bytes"
-    gem "ferro-cfg_if"
-    gem "ferro-core_foundation_sys"
-    gem "ferro-crossbeam_channel"
-    gem "ferro-crossbeam_utils"
-    gem "ferro-dispatch2"
-    gem "ferro-dpi"
-    gem "ferro-form_urlencoded"
-    gem "ferro-futures_core"
-    gem "ferro-futures_io"
-    gem "ferro-icu_collections"
-    gem "ferro-icu_locale_core"
-    gem "ferro-icu_properties"
-    gem "ferro-icu_properties_data"
-    gem "ferro-icu_provider"
-    gem "ferro-idna"
-    gem "ferro-libc"
-    gem "ferro-litemap"
-    gem "ferro-log"
-    gem "ferro-magnus"
-    gem "ferro-memchr"
-    gem "ferro-objc2"
-    gem "ferro-objc2_app_kit"
-    gem "ferro-objc2_core_foundation"
-    gem "ferro-objc2_core_graphics"
-    gem "ferro-objc2_foundation"
-    gem "ferro-objc2_uniform_type_identifiers"
-    gem "ferro-once_cell"
-    gem "ferro-parking"
-    gem "ferro-parking_lot"
-    gem "ferro-percent_encoding"
-    gem "ferro-pin_project_lite"
-    gem "ferro-potential_utf"
-    gem "ferro-raw_window_handle"
-    gem "ferro-rb_sys"
-    gem "ferro-smallvec"
-    gem "ferro-stable_deref_trait"
-    gem "ferro-std"
-    gem "ferro-tao"
-    gem "ferro-tinystr"
-    gem "ferro-url"
-    gem "ferro-utf8_iter"
-    gem "ferro-windows"
-    gem "ferro-windows_core"
-    gem "ferro-windows_link"
-    gem "ferro-windows_version"
-    gem "ferro-writeable"
-    gem "ferro-yoke"
-    gem "ferro-zerofrom"
-    gem "ferro-zerotrie"
-    gem "ferro-zerovec"
-  end
-
---
-SPDX-SnippetEnd
-++
-
-Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
-
+  bundle config set --local force_ruby_platform true
   RUSTUP_TOOLCHAIN=1.100.1 bundle install
 
 Or in PowerShell, on x64:
 
+  bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
   bundle install
 
-Bundler checks out the tag and compiles each gem's Rust extension from
-source with <tt>cargo --locked</tt>, so the build uses the exact crate
-versions in each gem's <tt>Cargo.lock</tt>. The +tag+ is the release to
-install. The repository holds several gems, and Bundler looks for a
-gemspec no more than one folder down, so +glob+ gives the path to each
-gemspec. Keep the gems in one +git+ block: given two of them on +gem+
-lines of their own, with the same repository and tag, Bundler 4.1.2
-compiles the extension of only one, and the other raises +LoadError+ when
-it loads.
+The setting covers every gem of the app, the ones from other projects too.
+Leave it out where no precompiled gem is for your system or your Ruby.
 
-With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules. The extensions are built on
-{magnus}[https://github.com/matsadler/magnus], a Rust library for
-writing Ruby extensions, and the build takes magnus from a submodule of
-the repository, with a change for Ruby 4.1 applied. Without it,
-<tt>bundle install</tt> stops, saying the Gemfile line needs
-<tt>submodules: true</tt>.
+<tt>bundle install</tt> installs what your Gemfile lists. If it doesn't list
+ferro-tao yet, run <tt>bundle add ferro-tao</tt> in its place, with
++RUSTUP_TOOLCHAIN+ set the same way.
 
-Each release's page on {GitHub}[https://github.com/setdef/Ferro/releases]
-also has the gem file, and a <tt>SHA256SUMS</tt> file that lists its
-SHA-256. To install from files, download ferro-tao's into a folder of its
-own, and those of the fifty-two gems it requires into the same folder, each
-at the version <tt>gem specification ferro-tao-0.1.0.gem dependencies</tt>
-lists, from that gem's release. Take each gem file that has no platform in
-its name, which compiles from source. Check that each file's SHA-256
-matches its line in its release's <tt>SHA256SUMS</tt>. On Linux and macOS,
-this prints a file's SHA-256:
+Without Bundler, <tt>--platform=ruby</tt> does the same for one install,
+here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
 
-  shasum -a 256 ferro-tao-0.1.0.gem
+  RUSTUP_TOOLCHAIN=1.100.1 gem install --platform=ruby ferro-tao
 
-and in PowerShell, this does:
+Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 
-  Get-FileHash ferro-tao-0.1.0.gem
+=== Require it
 
-Then, in that folder, with the toolchain above, install rb_sys, which the
-builds use, from RubyGems.org, and then ferro-tao's file, which compiles the
-extensions from source. With <tt>--local</tt>, RubyGems installs the gems it
-requires from the folder. On Ruby 4.0, add <tt>--no-document</tt> to each
-<tt>gem install</tt>; "Ruby 4.0 and macOS" says why.
-
-  gem install rb_sys
-  gem install --local ./ferro-tao-0.1.0.gem
-
-With either, require it:
+Then require it:
 
   require "ferro/tao"
 

@@ -17,10 +17,7 @@ they name another crate.
 
 ## What the gem binds so far
 
-The gem binds tao a part at a time, and lands each part with no
-CHANGELOG entry until the parts make a release a user can build on
-(`docs/contributors/design/repository.md`, "Releasing through Cutter").
-It binds the event loop: `EventLoop`, `EventLoopBuilder`'s `new` and
+The gem binds tao a part at a time. It binds the event loop: `EventLoop`, `EventLoopBuilder`'s `new` and
 `build`, `EventLoopWindowTarget`, `ControlFlow`, `StartCause`, the
 variants of `Event` that need no window, the device events
 ("Device events"), the `dpi` module ("The dpi module"), and of the

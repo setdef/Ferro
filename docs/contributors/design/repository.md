@@ -544,9 +544,7 @@ The rest of this section is what is particular to Ferro.
 
 The READMEs don't give version numbers of the gems, since RubyGems and
 Bundler find a gem's newest release, and those of the gems it requires, on
-RubyGems.org. ferro-tao's gives its release tag until its first release is
-there. `.config/cutter.yml` has an entry for that line, and one for the
-`needs.yml` files. A line of another shape that gives a gem's version needs
+RubyGems.org. `.config/cutter.yml` has an entry for the `needs.yml` files. A line of another shape that gives a gem's version needs
 an entry too, or it keeps the last release's number. `cutter lint --places`
 lists the lines that the next release changes.
 

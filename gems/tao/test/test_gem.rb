@@ -51,20 +51,6 @@ class TestGem < Minitest::Test
     assert_includes needs.keys, "ferro-url"
   end
 
-  # The tree of the gem's own tag holds the gems this release was made with
-  # and tested against, and the tree of another gem's tag may hold others.
-  def test_the_readme_installs_the_needed_gems_from_the_gems_own_release_tag
-    tag, globbed, listed = File.read(File.join(ROOT, "README.rdoc"))
-      .match(%r!^  git "[^"]+", tag: "([^"]+)",\n    glob: "gems/\{([^}]+)\}/\*\.gemspec", submodules: true do\n(.*?)^  end$!m)
-      &.captures
-    needed = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_tao", "needs.yml")).keys
-    gems = [*needed, "ferro-tao"].sort
-
-    assert_match %r{\Aferro-tao/v\d}, tag
-    assert_equal gems, listed.scan(/gem "([^"]+)"/).flatten.sort
-    assert_equal gems, globbed.split(",").map { |name| "ferro-#{name}" }.sort
-  end
-
   # A gem's lockfile may lag the crate's release that ferro-dpi binds, and
   # Ferro::Tao::Dpi would then stand for another dpi than tao's, and the
   # same for Ferro::Tao::Rwh06.

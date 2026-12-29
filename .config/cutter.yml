@@ -158,8 +158,6 @@ packages:
   changelog: gems/image/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
-# needs.yml of each gem that requires it at its exact version, and in the
-# release tag that ferro-tao's README installs it from.
+# needs.yml of each gem that requires it at its exact version.
 version-files:
 - {paths: gems/*/ext/*/needs.yml, before: '{package}: "', after: '"'}
-- {paths: gems/*/README.rdoc, before: '{package}/v', after: '"'}
