@@ -101,9 +101,10 @@ mac-notification-sys, and `image`.
   "The features a library was built with"). Linux's and Windows' extensions
   don't use that library, so there the gem records and compares nothing: a
   check there would refuse an extension that works.
-- **On Linux, `build.rs` links with rustc's LLD,** which records each library
-  the extension uses, where GNU ld would leave out those that only
-  notify-rust's code calls.
+- **On Linux, ferro-std's toolchain links the extension with LLD** where
+  there is one, so that it records each library it imports from
+  ([ferro-std's design](../../../std/docs/contributors/design.md), "The
+  linker on Linux").
 
 `test/test_lockfile.rb` compares what Cargo builds for each library's crate,
 in each of the six builds, with what that crate's gem builds. It asks Cargo
