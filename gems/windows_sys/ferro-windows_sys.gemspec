@@ -1,0 +1,59 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#++
+
+require "yaml"
+require_relative "lib/ferro/windows_sys/version"
+
+Gem::Specification.new do |spec|
+  spec.name = "ferro-windows_sys"
+  spec.version = Ferro::WindowsSys::VERSION
+  spec.authors = ["Kerrick Long"]
+  spec.email = ["me@kerricklong.com"]
+
+  spec.summary = "windows-sys, Rust's declarations of Windows' API, as one shared library for every Ferro gem"
+  spec.description = <<~DESCRIPTION.tr("\n", " ").strip
+    ferro-windows_sys carries windows-sys, the Rust crate that declares the
+    functions, types, and constants of Windows' API, as a shared library, so
+    Ferro gems whose Rust uses it on Windows build against one copy. It does
+    not yet bind any of windows-sys's items. It binds windows-sys 0.61.2, which
+    isn't the crate's latest release: it is the release the crates in the other
+    Ferro gems build with. On Linux and macOS, where no Ferro gem uses
+    windows-sys, it installs with nothing to compile.
+  DESCRIPTION
+  spec.licenses = ["MIT", "Apache-2.0"]
+  spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/windows_sys"
+  spec.required_ruby_version = ">= 4.0"
+  spec.required_rubygems_version = ">= 3.3.11"
+
+  spec.metadata["allowed_push_host"] = "https://rubygems.org"
+  spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/windows_sys"
+  spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/windows_sys/CHANGELOG.md"
+  spec.metadata["rubygems_mfa_required"] = "true"
+  spec.metadata["windows_sys_version"] = "0.61.2"
+
+  # Ship what an installed app loads, what compiles the native extension
+  # against its pinned dependencies, and the license texts.
+  packaged = %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES]
+  spec.files = IO.popen(["git", "ls-files", "-z", "--", *packaged], chdir: __dir__, err: IO::NULL) do |ls|
+    ls.readlines("\x0", chomp: true)
+  end
+  spec.require_paths = ["lib"]
+  spec.rdoc_options = ["--main", "README.rdoc"]
+  # RDoc 8.1 reads the doc comments on the signatures, all but those of
+  # what Ruby keeps internal.
+  spec.extra_rdoc_files = %w[README.rdoc CHANGELOG.md] +
+    spec.files.grep(%r{\Asig/.*\.rbs\z}).grep_v(%r{/(?:native|internal)(?:_[a-z0-9_]+)?\.rbs\z})
+  spec.extensions = ["ext/ferro_windows_sys/extconf.rb"]
+
+  # Each Ferro gem whose copy of a crate the extension uses, at the exact
+  # version needs.yml lists, which extconf.rb builds against
+  # (docs/contributors/adr/008.md).
+  YAML.safe_load_file(File.join(__dir__, "ext", "ferro_windows_sys", "needs.yml")).each do |name, version|
+    spec.add_dependency name, "= #{version}"
+  end
+  spec.add_dependency "rb_sys", "~> 0.9.129"
+end

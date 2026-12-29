@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-windows_sys.
+#
+# ferro-windows_sys adds one module to it, Ferro::WindowsSys.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # windows-sys, the Rust crate that declares the functions, types, and
+  # constants of Windows' API, as one shared library that Ferro gems build
+  # against on Windows.
+  #
+  # Rust refuses to build a program from two shared libraries that each contain
+  # windows-sys. ferro-windows_sys carries windows-sys 0.61.2 as a shared
+  # library. 0.61.2 isn't windows-sys's latest release: it is the release the
+  # crates in the other Ferro gems build with.
+  #
+  # No Ferro gem uses windows-sys on Linux or macOS, so there
+  # `require "ferro/windows_sys"` defines this module and loads nothing else.
+  #
+  # The gem doesn't bind any item of windows-sys yet, so Ruby code calls
+  # nothing with it. It is to bind the whole crate.
+  module WindowsSys
+    # The version of the gem. The version of windows-sys it carries is in the
+    # gemspec's metadata, as `windows_sys_version`.
+    VERSION: String
+  end
+end
