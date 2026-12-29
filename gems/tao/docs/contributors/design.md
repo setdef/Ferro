@@ -219,8 +219,11 @@ gemspec has one list of dependencies, and on a system that doesn't use a
 crate its gem loads nothing
 ([`repository.md`](../../../../docs/contributors/design/repository.md),
 "A crate that only some systems use"). The `Cargo.toml` of the extension
-gives each library the systems whose tao uses its crate, and `build.rs`
-says why Linux links with LLD.
+gives each library the systems whose tao uses its crate. On Linux
+ferro-std's toolchain links the extension with LLD where there is one, so
+that it records each library it imports from
+([ferro-std's design](../../../std/docs/contributors/design.md), "The
+linker on Linux").
 
 smallvec is the crate whose features tao's program changes: glib asks for
 `const_new` and `union`, which ferro-smallvec's library builds, so tao uses
