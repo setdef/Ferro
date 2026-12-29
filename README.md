@@ -200,6 +200,12 @@ install the gem, what it runs on, and how to use it.
   it carries objc2-uniform-type-identifiers as a shared library, which
   Ferro gems can use, and on Linux and Windows it installs with nothing to
   compile. You can't ask for a file's type from Ruby with it yet.
+- [ferro-objc2_app_kit](gems/objc2_app_kit/README.rdoc) binds
+  [objc2-app-kit](https://docs.rs/objc2-app-kit), Rust's interface to
+  Apple's AppKit, which Ferro gems use on macOS: it carries objc2-app-kit
+  as a shared library, which Ferro gems can use, and on Linux and Windows
+  it installs with nothing to compile. You can't open a window from Ruby
+  with it yet.
 - [ferro-libc](gems/libc/README.rdoc) binds
   [libc](https://docs.rs/libc), Rust's declarations of each system's C
   library: it carries libc as a shared library, which Ferro gems build

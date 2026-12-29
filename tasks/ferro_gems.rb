@@ -1688,6 +1688,43 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "objc2_app_kit",
+    name: "ferro-objc2_app_kit",
+    record_number: 93,
+    display: false,
+    built_on: %w[macos],
+    crate: "ext/ferro_objc2_app_kit",
+    extension: "lib/ferro/objc2_app_kit/ferro_objc2_app_kit",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Objc2AppKit",
+    platform_sigs: { "macos" => "sig/ferro/objc2_app_kit/native_macos.rbs" },
+    platform_probe: %(print RbConfig::CONFIG["host_os"].include?("darwin") ? "macos" : "any"),
+    needs: %w[std rb_sys bytes magnus objc2 block2 libc bitflags dispatch2 objc2_core_foundation objc2_foundation objc2_core_graphics objc2_uniform_type_identifiers],
+    # A wrapped type defined in the library crate would be a symbol whose
+    # name Cargo hashes with the crate's path in a workspace, so a gem that
+    # uses the library holds the crate at the path it has here
+    # (gems/objc2_app_kit/docs/contributors/design.md, "A gem that uses
+    # ferro-objc2_app_kit").
+    library_crates: { "ext/ferro_objc2_app_kit_dylib" => "ext/ferro_objc2_app_kit_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/objc2_app_kit"
+      # The gem has an extension on macOS alone, which loads only with
+      # objc2-app-kit's shared library beside it
+      # (gems/objc2_app_kit/test/test_macos_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.(?:bundle|so)\\z/)
+      if RbConfig::CONFIG["host_os"].include?("darwin")
+        extension = native.find { |path| File.basename(path).start_with?("ferro_objc2_app_kit.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name == "libferro_objc2_app_kit_dylib.dylib" }
+        abort "no shared library of objc2-app-kit beside \#{extension}" unless dylib
+        puts "ferro-objc2_app_kit \#{Ferro::Objc2AppKit::VERSION} loads objc2-app-kit, \#{dylib}"
+      else
+        abort "loaded an extension where no Ferro gem uses objc2-app-kit: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-objc2_app_kit \#{Ferro::Objc2AppKit::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "arboard",
     name: "ferro-arboard",
     record_number: 22,
