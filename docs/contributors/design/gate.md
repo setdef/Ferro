@@ -738,34 +738,56 @@ share of the gate takes under 26.5 minutes, 45 divided by 1.7, at the
 usual speed, and the steps after it leave the job's 60 minutes the same
 room.
 
-The figures come from two runs that checked every gem, 38 at f27fd433
-([52193220076](https://github.com/setdef/Ferro/actions/runs/52193220076))
-and 39 at 79f2bfcd
-([52202502606](https://github.com/setdef/Ferro/actions/runs/52202502606)),
-with four parts on Linux and ten on Windows. The gate step took 7.7 to
-20.2 minutes in a Linux part and 7.3 to 22.6 in a Windows one. A gem
-that only holds a crate for other gems' extensions, as ferro-memchr
-does, took far less than one that binds a crate's items: its tests took
-13 to 18 s on Linux and 44 to 55 s on Windows, where ferro-idna's took
-151 to 189 s and 137 to 255 s. So the figures count the two kinds apart
+The figures come from a run that checked 39 gems, 24 of which only hold a
+crate for other gems' extensions, as ferro-memchr does, at e8d010ab
+([52412046521](https://github.com/setdef/Ferro/actions/runs/52412046521),
+attempt 2), with four parts on Linux and ten on Windows. Its gate step
+took 4.9 to 11.4 minutes in a Linux part and 5.9 to 16.0 in a Windows one.
+A gem that only holds a library took far less than one that binds a
+crate's items, so the figures count the two kinds apart
 (`FerroGem#library_only?`).
 
-`test/tasks/test_ci_gate_parts.rb` adds up each part's minutes from four
+`test/tasks/test_ci_gate_parts.rb` adds up each part's minutes from five
 figures for each system, and fails when a part, times 1.7, passes the
 step's limit:
 
 | Minutes | Linux | Windows |
 | - | - | - |
-| Compiling the gems a part's gems need, which more parts don't shorten | 2.5 | 7.5 |
-| The tooling's tests, which the parts share out | 4.5 | 24.0 |
-| Each gem that only holds a library | 0.7 | 1.5 |
-| Each other gem, or the repository's checks | 3.1 | 5.2 |
+| What a part does once, whichever gems it takes | 1.0 | 2.0 |
+| The tooling's tests, which the parts share out | 3.2 | 18.0 |
+| Compiling and packaging each gem of the part, and each gem those need | 0.05 | 0.12 |
+| The other checks of each gem that only holds a library | 0.25 | 1.0 |
+| The other checks of each other gem, or the repository's | 2.5 | 4.5 |
 
-They are large enough that the sum reaches the minutes of every part in
-both runs. A gem added past the room fails the test, whichever kind it
-is, and a system takes one more part: one more index in `part` that its
-excludes leave, and its `parts` one higher. A gem that comes to bind its
-crate's items counts as the other kind from then on.
+They come from the times in the jobs' logs:
+
+- **The tooling's tests** took 184 s on Linux and 1,050 s on Windows on the
+  slower Ruby, the parts' shards added up.
+- **A gem that only holds a library, where a part compiles it,** took on
+  average about 1 s of Cargo's time on Linux and 3 s on Windows, and as
+  much again of rake's. Its packaging check took about 1 s on Linux; the
+  Windows logs don't show that check's time alone.
+- **A gem that only holds a library** took, after its compile, 4 to 19 s on
+  Linux, but for the first of a part, whose tests compile what the fixtures
+  share. On Windows its tests took 14 s on average, and its other checks
+  about 38 s.
+- **Each other gem** took 4 to 189 s after its compile on Linux, and on
+  Windows its tests took 3 to 136 s.
+
+The figure for the other gems, and for what a part does once, are large
+enough that the sum reaches the minutes of every part on both Rubies. The
+parts of the run that took longest have the least to spare, so a run
+whose parts take longer than these sums calls for new figures.
+
+A gem that needs many others costs each part that takes it a compile of
+each, so the test counts them. By these figures, four parts on Linux and
+ten on Windows have room for 80 gems: 61 that only hold a library, the 37
+added needing 8 gems each, and 19 others, the 4 added needing 60 each. A
+Windows part would then take 26.4 of its 26.5 minutes. A gem
+added past the room fails the test, whichever kind it is, and a system
+takes one more part: one more index in `part` that its excludes leave, and
+its `parts` one higher. A gem that comes to bind its crate's items counts
+as the other kind from then on.
 
 `GatePart` deals the work out as `OptionSetCheck.part` deals out option
 sets, every COUNT-th unit from the INDEX-th, over the repository's
@@ -937,17 +959,17 @@ calls for nothing on (setdef/Fledge#307, requirement 17). The job still
 starts, since Cutter releases nothing from a run with a skipped job.
 
 One job takes a run's every check only macOS can show, so a gem added
-lengthens it. In run 52193220076 that step took 48.6 minutes for 38 gems
-and two option sets: 10.2 to compile, 23.0 for the tests and RBS parity,
-3.5 for Clippy, 7.6 for the packaging checks, and 4.3 for the sets. That
-is about 0.85 minutes for each gem that only holds a library, 1.55 for
-each other gem, and 2.2 for each set. The step's limit is 110 minutes,
-room for a runner 1.7 times slower, and the job's 180 leaves the
-arm64-darwin build 70 ("The precompiled builds").
-`test/tasks/test_ci_gate_parts.rb` fails when a gem or set added leaves
-less. The limit then rises, or the job's work is cut, since a second
-macOS job is what the rule forbids. Such a run takes about an hour of
-wall-clock, longer than the parts on Linux and Windows.
+lengthens it. In run 52412046521, attempt 2, that step took 35.2 minutes
+for 39 gems and four option sets: 4.5 to compile, 7.8 for the sets, and the
+rest for the tests, RBS parity, Clippy, and the packaging checks. A gem
+that only holds a library took about 15 s of it, and each other gem about
+1.5 minutes, so the test counts 0.35 minutes for each library, 1.5 for
+each other gem, 2.2 for each set, and 2 for the setup and the tooling's
+tests. The step's limit is 110 minutes, room for a runner 1.7 times
+slower and for 80 gems, and the job's 180 leaves the arm64-darwin build 70
+("The precompiled builds"). `test/tasks/test_ci_gate_parts.rb` fails when
+a gem or set added leaves less. The limit then rises, or the job's work is
+cut, since a second macOS job is what the rule forbids.
 
 `LINKED_ONLY` rests on the crates' source: for each of its gems Cargo
 resolves the same crates on macOS as on Linux, and no code the gem

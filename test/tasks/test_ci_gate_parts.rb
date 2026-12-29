@@ -14,21 +14,22 @@ require_relative "../../tasks/macos_checks"
 class TestCiGateParts < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
-  # The gate step's minutes in the runs gate.md's "Parts of the gate"
-  # measured, for each system: compiling the gems that a part's gems need,
-  # which more parts do not shorten; the tooling's tests, which the parts
-  # share out; each gem that only holds a library (FerroGem#library_only?);
-  # and each other gem, or the repository's checks.
+  # The gate step's minutes in the run gate.md's "Parts of the gate"
+  # measured, for each system: what a part does once, whichever gems it
+  # takes; the tooling's tests, which the parts share out; compiling and
+  # packaging each gem of the part and each gem those need; and the other
+  # checks of each gem of the part that only holds a library
+  # (FerroGem#library_only?), and of each other gem, or the repository's.
   GATE_MINUTES = {
-    "ubuntu-latest" => { compile: 2.5, tooling: 4.5, library: 0.7, other: 3.1 },
-    "windows-latest" => { compile: 7.5, tooling: 24.0, library: 1.5, other: 5.2 },
+    "ubuntu-latest" => { once: 1.0, tooling: 3.2, compiled: 0.05, library: 0.25, other: 2.5 },
+    "windows-latest" => { once: 2.0, tooling: 18.0, compiled: 0.12, library: 1.0, other: 4.5 },
   }.freeze
 
   # The macOS job's minutes in the run gate.md's "The macOS job" measured:
   # for each gem that only holds a library, its compile, tests, Clippy, and
   # packaging check; for each other gem; for each option set; and for the
   # setup and the tooling's tests.
-  MACOS_MINUTES = { library: 0.85, other: 1.55, set: 2.2, setup: 2.0 }.freeze
+  MACOS_MINUTES = { library: 0.35, other: 1.5, set: 2.2, setup: 2.0 }.freeze
 
   # How much slower than usual a runner may be, and every job still pass
   # (setdef/Ferro#490).
@@ -70,11 +71,13 @@ class TestCiGateParts < Minitest::Test
       os, index, parts = job.values_at("os", "part", "parts")
       part = GatePart.new("#{index}/#{parts}", gems: FERRO_GEMS)
       figures = GATE_MINUTES.fetch(os)
-      minutes = figures.fetch(:compile) + (figures.fetch(:tooling) / parts) + minutes_of(part.gems, figures)
+      compiled = part.gems.flat_map(&:with_needed).uniq.size
+      minutes = figures.fetch(:once) + (figures.fetch(:tooling) / parts) + (figures.fetch(:compiled) * compiled) +
+        minutes_of(part.gems, figures)
       minutes += figures.fetch(:other) if part.repository?
 
       assert_operator minutes * SLOWER, :<=, limit,
-        "#{os}'s part #{index}/#{parts} takes #{part.gems.size} gems, #{minutes.round(1)} minutes: add a part " \
+        "#{os}'s part #{index}/#{parts} takes #{part.gems.size} gems and compiles #{compiled}, #{minutes.round(1)} minutes: add a part " \
           "(docs/contributors/design/gate.md, \"Parts of the gate\")"
     end
   end
