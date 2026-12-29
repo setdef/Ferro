@@ -12,6 +12,8 @@ its own API. Releases are tagged `ferro-raw_window_handle/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `Ferro::RawWindowHandle`, which binds raw-window-handle 0.6.2, with a frozen `Data` class for each of the crate's window and display handles, such as `Win32WindowHandle` and `WaylandDisplayHandle`, on every system. Each has the crate's fields as Integers, and `debug`, the crate's text. `AppKitWindowHandle` holds a macOS window's `windowNumber` where the crate's holds a pointer to its view, and has `debug` on macOS alone.
@@ -21,4 +23,5 @@ its own API. Releases are tagged `ferro-raw_window_handle/vX.Y.Z`.
 - raw-window-handle as one shared library that the gem carries beside its extension. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of raw-window-handle, and takes and makes the gem's handles as the crate's own types. ferro-raw_window_handle loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-objc2, ferro-block2, ferro-libc, ferro-bitflags, and ferro-dispatch2.
 - Installing the gem compiles it from source, which needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/raw_window_handle
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-raw_window_handle/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-raw_window_handle/v0.1.0

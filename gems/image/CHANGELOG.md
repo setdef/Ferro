@@ -12,9 +12,12 @@ own API. Releases are tagged `ferro-image/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `require "ferro/image"`, which loads image 0.25.10, Rust's image reading and writing, as one shared library that the gem carries beside its extension, built with image's default features: `rayon` and every format that `default-formats` lists. ferro-image loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-bitflags, ferro-cfg_if, ferro-crossbeam_utils, ferro-either, ferro-libc, ferro-log, ferro-memchr, ferro-num_traits, ferro-smallvec, ferro-stable_deref_trait, and ferro-thiserror. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of image once ferro-image is loaded. The gem doesn't bind any item of image yet.
 - Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/image
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-image/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-image/v0.1.0

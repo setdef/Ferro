@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-29
+
 ### Changed
 
 - Requires ferro-std 0.1.1, ferro-rb_sys 0.1.1, ferro-bytes 0.1.1, ferro-magnus 0.1.1, ferro-smallvec 0.1.1, ferro-stable_deref_trait 0.1.1, ferro-zerofrom 0.1.1, ferro-yoke 0.1.1, ferro-zerovec 0.1.1, ferro-tinystr 0.1.1, ferro-litemap 0.1.1, ferro-writeable 0.1.1, ferro-zerotrie 0.1.1, ferro-icu_locale_core 0.1.1, ferro-potential_utf 0.1.1, ferro-utf8_iter 0.1.1, ferro-icu_collections 0.1.1, ferro-icu_provider 0.1.1, ferro-icu_properties_data 0.1.1, and ferro-icu_properties 0.1.1, each at that exact version, where it required 0.1.0 of each. A precompiled gem installs with the precompiled gems of those versions, for the same system, which you download from their releases, as the README shows. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -150,7 +152,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The deprecated `Config` and `Idna`, warning as deprecated constants.
 - `Errors` and `Uts46::ProcessingError` with a subclass per variant. A panic inside idna raises `Errors` instead of ending the process, and the inputs idna panics on raise `ArgumentError` with idna's message.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.6.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.6.1...HEAD
+[0.6.1]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.6.1
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.5.0
 [0.4.4]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.4.4

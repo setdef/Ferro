@@ -142,7 +142,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  git "https://github.com/setdef/Ferro", tag: "ferro-rb_sys/v0.1.0",
+  git "https://github.com/setdef/Ferro", tag: "ferro-rb_sys/v0.1.1",
     glob: "gems/{rb_sys,std}/*.gemspec" do
     gem "ferro-rb_sys"
     gem "ferro-std"
@@ -185,7 +185,7 @@ folder.
 
 Download ferro-rb_sys's file for your system and <tt>SHA256SUMS</tt>
 from the
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-rb_sys/v0.1.0]
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-rb_sys/v0.1.1]
 on GitHub, and check that the SHA-256 this prints matches the gem file's
 line in <tt>SHA256SUMS</tt>. On Linux on x86_64:
 
@@ -195,24 +195,24 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  sha256sum ferro-rb_sys-0.1.0-x86_64-linux-gnu.gem
+  sha256sum ferro-rb_sys-0.1.1-x86_64-linux-gnu.gem
 
 On Linux on arm64:
 
-  sha256sum ferro-rb_sys-0.1.0-aarch64-linux-gnu.gem
+  sha256sum ferro-rb_sys-0.1.1-aarch64-linux-gnu.gem
 
 On macOS:
 
-  shasum -a 256 ferro-rb_sys-0.1.0-arm64-darwin.gem
+  shasum -a 256 ferro-rb_sys-0.1.1-arm64-darwin.gem
 
 On Windows, in PowerShell or <tt>cmd.exe</tt>:
 
-  certutil -hashfile ferro-rb_sys-0.1.0-x64-mingw-ucrt.gem SHA256
+  certutil -hashfile ferro-rb_sys-0.1.1-x64-mingw-ucrt.gem SHA256
 
 Then print the version of ferro-std it depends on, in bash, zsh, or
 PowerShell, here for Linux on x86_64:
 
-  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-rb_sys-0.1.0-x86_64-linux-gnu.gem
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-rb_sys-0.1.1-x86_64-linux-gnu.gem
 
 --
 SPDX-SnippetEnd
@@ -234,7 +234,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ./ferro-rb_sys-0.1.0-x86_64-linux-gnu.gem
+  gem install --local ./ferro-rb_sys-0.1.1-x86_64-linux-gnu.gem
 
 --
 SPDX-SnippetEnd

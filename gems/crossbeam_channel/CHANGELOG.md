@@ -12,9 +12,12 @@ its own API. Releases are tagged `ferro-crossbeam_channel/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `require "ferro/crossbeam_channel"`, which loads crossbeam-channel 0.5.17, Rust's channels between threads, which global-hotkey and tao use, as one shared library that the gem carries beside its extension, built with crossbeam-channel's `std` feature. ferro-crossbeam_channel loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-crossbeam_utils. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of crossbeam-channel once ferro-crossbeam_channel is loaded. The gem doesn't bind any item of crossbeam-channel yet.
 - Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/crossbeam_channel
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-crossbeam_channel/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-crossbeam_channel/v0.1.0

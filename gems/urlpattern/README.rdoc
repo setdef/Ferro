@@ -126,7 +126,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  git "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v0.3.0",
+  git "https://github.com/setdef/Ferro", tag: "ferro-urlpattern/v0.3.1",
     glob: "gems/{bytes,form_urlencoded,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,litemap,magnus,memchr,percent_encoding,potential_utf,rb_sys,regex,smallvec,stable_deref_trait,std,tinystr,url,urlpattern,utf8_iter,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-form_urlencoded"
@@ -190,20 +190,20 @@ submodule of the repository, with a change for Ruby 4.1 applied. Without
 it, <tt>bundle install</tt> stops, saying the Gemfile line needs
 <tt>submodules: true</tt>.
 
-Without Bundler, download <tt>ferro-urlpattern-0.3.0.gem</tt> and the
+Without Bundler, download <tt>ferro-urlpattern-0.3.1.gem</tt> and the
 <tt>SHA256SUMS</tt> file beside it from the release's page on
 {GitHub}[https://github.com/setdef/Ferro/releases], and check that the
 file's SHA-256 matches its line there. On Linux and macOS, this prints
 it:
 
-  shasum -a 256 ferro-urlpattern-0.3.0.gem
+  shasum -a 256 ferro-urlpattern-0.3.1.gem
 
 and in PowerShell, this does:
 
-  Get-FileHash ferro-urlpattern-0.3.0.gem
+  Get-FileHash ferro-urlpattern-0.3.1.gem
 
 Do the same for the twenty-six gems it requires, each at the version
-<tt>gem specification ferro-urlpattern-0.3.0.gem dependencies</tt> lists,
+<tt>gem specification ferro-urlpattern-0.3.1.gem dependencies</tt> lists,
 from its release on the
 {releases page}[https://github.com/setdef/Ferro/releases], into the same
 folder. Take each gem file that has no platform in its name, which
@@ -213,7 +213,7 @@ ferro-urlpattern's file. RubyGems installs the Ferro gems it depends on
 from the folder, and {rb_sys}[https://rubygems.org/gems/rb_sys], which
 their builds use, from RubyGems.org:
 
-  gem install ./ferro-urlpattern-0.3.0.gem
+  gem install ./ferro-urlpattern-0.3.1.gem
 
 On Ruby 4.0, add <tt>--no-document</tt> to <tt>gem install</tt>; "Ruby
 4.0 and macOS" says why.

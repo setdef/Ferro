@@ -225,7 +225,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  git "https://github.com/setdef/Ferro", tag: "ferro-time/v0.7.0",
+  git "https://github.com/setdef/Ferro", tag: "ferro-time/v0.7.1",
     glob: "gems/{bytes,libc,magnus,proc_macro2,rb_sys,std,time,unicode_ident}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-libc"
@@ -266,26 +266,26 @@ library for writing Ruby extensions, that ferro-magnus's build changes.
 Without it, <tt>bundle install</tt> stops, saying the Gemfile line needs
 <tt>submodules: true</tt>.
 
-Without Bundler, download <tt>ferro-time-0.7.0.gem</tt> and the
+Without Bundler, download <tt>ferro-time-0.7.1.gem</tt> and the
 <tt>SHA256SUMS</tt> file beside it from the release's page on
-{GitHub}[https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.0],
+{GitHub}[https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.1],
 and check the gem file's SHA-256 against its line in <tt>SHA256SUMS</tt>.
-On Linux and macOS, <tt>shasum -a 256 ferro-time-0.7.0.gem</tt> prints
+On Linux and macOS, <tt>shasum -a 256 ferro-time-0.7.1.gem</tt> prints
 the checksum, and in PowerShell
-<tt>Get-FileHash ferro-time-0.7.0.gem</tt> does. Do the same for the seven
+<tt>Get-FileHash ferro-time-0.7.1.gem</tt> does. Do the same for the seven
 gems it requires, each at the version <tt>gem specification
-ferro-time-0.7.0.gem dependencies</tt> lists, from its release on the
+ferro-time-0.7.1.gem dependencies</tt> lists, from its release on the
 {releases page}[https://github.com/setdef/Ferro/releases], into the same
 folder. Then, in that folder, with <tt>RUSTUP_TOOLCHAIN</tt> set as
 above:
 
-  gem install --local ./ferro-time-0.7.0.gem
+  gem install --local ./ferro-time-0.7.1.gem
 
 On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
 includes cannot build the gems' reference and the install ends with an
 error. The Documentation section says how to build the reference there:
 
-  gem install --local --no-document ./ferro-time-0.7.0.gem
+  gem install --local --no-document ./ferro-time-0.7.1.gem
 
 With either, require it:
 
@@ -302,7 +302,7 @@ before <tt>bundle install</tt>:
 and with RubyGems, on the downloaded files (on Ruby 4.0, with
 <tt>--no-document</tt> before the file name):
 
-  gem install --local ./ferro-time-0.7.0.gem -- --features=large-dates
+  gem install --local ./ferro-time-0.7.1.gem -- --features=large-dates
 
 The <tt>bundle config</tt> command stores the setting as
 +BUNDLE_BUILD__FERRO___TIME+ in your app's <tt>.bundle/config</tt>:

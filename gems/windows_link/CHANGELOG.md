@@ -12,9 +12,12 @@ its own API. Releases are tagged `ferro-windows_link/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `require "ferro/windows_link"`, which on Windows loads windows-link 0.2.1, the Rust crate of the `link!` macro, which arboard, notify-rust, rfd, and tao reach, as one shared library that the gem carries beside its extension. 0.2.1 isn't windows-link's latest release: it is the release the crates in the other Ferro gems build with. ferro-windows_link loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, builds against this copy of windows-link. On Linux and macOS, where no Ferro gem uses windows-link, it defines the `Ferro::WindowsLink` module and loads nothing else. The crate's one item is a macro, so there is nothing to call from Ruby.
 - Installing from source on Windows needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang. On Linux and macOS the gem has nothing to compile, and needs what the gems it requires need.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/windows_link
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-windows_link/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-windows_link/v0.1.0

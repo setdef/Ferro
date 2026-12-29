@@ -217,7 +217,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  git "https://github.com/setdef/Ferro", tag: "ferro-kdl/v0.7.0",
+  git "https://github.com/setdef/Ferro", tag: "ferro-kdl/v0.8.0",
     glob: "gems/{bytes,cfg_if,kdl,magnus,memchr,miette,num_traits,once_cell,rb_sys,serde,serde_core,std,unicode_width}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-cfg_if"
@@ -276,16 +276,16 @@ are not on RubyGems.org, so you download each gem's file from that gem's
 release page on GitHub, thirteen files in all, into one folder.
 
 The
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.7.0]
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.8.0]
 of ferro-kdl on GitHub has a gem file for each system, and a
 <tt>SHA256SUMS</tt> file that lists the SHA-256 of each:
 
   System                       Gem file
-  Linux on x86_64, with glibc  ferro-kdl-0.7.0-x86_64-linux-gnu.gem
-  Linux on arm64, with glibc   ferro-kdl-0.7.0-aarch64-linux-gnu.gem
-  macOS on arm64               ferro-kdl-0.7.0-arm64-darwin.gem
-  Windows on x64               ferro-kdl-0.7.0-x64-mingw-ucrt.gem
-  Windows on arm64             ferro-kdl-0.7.0-aarch64-mingw-ucrt.gem
+  Linux on x86_64, with glibc  ferro-kdl-0.8.0-x86_64-linux-gnu.gem
+  Linux on arm64, with glibc   ferro-kdl-0.8.0-aarch64-linux-gnu.gem
+  macOS on arm64               ferro-kdl-0.8.0-arm64-darwin.gem
+  Windows on x64               ferro-kdl-0.8.0-x64-mingw-ucrt.gem
+  Windows on arm64             ferro-kdl-0.8.0-aarch64-mingw-ucrt.gem
 
 Download the gem file for your system and <tt>SHA256SUMS</tt>, and check
 that the SHA-256 this prints matches the gem file's line in
@@ -297,20 +297,20 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  sha256sum ferro-kdl-0.7.0-x86_64-linux-gnu.gem
+  sha256sum ferro-kdl-0.8.0-x86_64-linux-gnu.gem
 
 On macOS:
 
-  shasum -a 256 ferro-kdl-0.7.0-arm64-darwin.gem
+  shasum -a 256 ferro-kdl-0.8.0-arm64-darwin.gem
 
 On Windows, in PowerShell or <tt>cmd.exe</tt>:
 
-  certutil -hashfile ferro-kdl-0.7.0-x64-mingw-ucrt.gem SHA256
+  certutil -hashfile ferro-kdl-0.8.0-x64-mingw-ucrt.gem SHA256
 
 Then print the gems it depends on, each with its version, in bash, zsh,
 or PowerShell, here for Linux on x86_64 with glibc:
 
-  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-kdl-0.7.0-x86_64-linux-gnu.gem
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-kdl-0.8.0-x86_64-linux-gnu.gem
 
 --
 SPDX-SnippetEnd
@@ -334,7 +334,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ./ferro-kdl-0.7.0-x86_64-linux-gnu.gem
+  gem install --local ./ferro-kdl-0.8.0-x86_64-linux-gnu.gem
 
 --
 SPDX-SnippetEnd
@@ -363,7 +363,7 @@ the source gem of ferro-kdl and of each of the twelve gems into one folder,
 and there, with <tt>RUSTUP_TOOLCHAIN</tt> set as above, run this, with
 <tt>--no-document</tt> on Ruby 4.0:
 
-  gem install --no-document ./ferro-kdl-0.7.0.gem
+  gem install --no-document ./ferro-kdl-0.8.0.gem
 
 === Read KDL version 1
 
@@ -385,7 +385,7 @@ That writes the setting to your app's <tt>.bundle/config</tt>. From the
 source gems, as "Precompiled gems" in "Installation" shows for them, give
 it after <tt>--</tt>:
 
-  gem install ./ferro-kdl-0.7.0.gem -- --features=v1
+  gem install ./ferro-kdl-0.8.0.gem -- --features=v1
 
 To change the choice later:
 
@@ -436,7 +436,7 @@ everything "Read KDL version 1" lists, and Ferro::Kdl::FEATURES lists
 both: <tt>["v1", "v1-fallback"]</tt>. Choose it as you choose +v1+:
 
   bundle config set --local build.ferro-kdl --features=v1-fallback
-  gem install ./ferro-kdl-0.7.0.gem -- --features=v1-fallback
+  gem install ./ferro-kdl-0.8.0.gem -- --features=v1-fallback
 
 It changes +parse+ on Ferro::Kdl::KdlDocument, Ferro::Kdl::KdlNode,
 Ferro::Kdl::KdlEntry, and Ferro::Kdl::KdlIdentifier, and +from_str+ on the

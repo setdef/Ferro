@@ -12,9 +12,12 @@ its own API. Releases are tagged `ferro-futures_io/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `require "ferro/futures_io"`, which on Linux and macOS loads futures-io 0.3.34, Rust's traits for asynchronous input and output, which futures-lite and gio use, as one shared library that the gem carries beside its extension, built with futures-io's `std` feature. ferro-futures_io loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of futures-io once ferro-futures_io is loaded. On Windows, where no Ferro gem uses futures-io, it defines the `Ferro::FuturesIo` module and loads nothing else. The gem doesn't bind any item of futures-io yet.
 - Installing from source on Linux and macOS needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows the gem has nothing to compile, and needs what the gems it requires need.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/futures_io
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-futures_io/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-futures_io/v0.1.0

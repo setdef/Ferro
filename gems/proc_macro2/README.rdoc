@@ -127,7 +127,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  git "https://github.com/setdef/Ferro", tag: "ferro-proc_macro2/v0.1.0",
+  git "https://github.com/setdef/Ferro", tag: "ferro-proc_macro2/v0.1.1",
     glob: "gems/{bytes,magnus,proc_macro2,rb_sys,std,unicode_ident}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-magnus"

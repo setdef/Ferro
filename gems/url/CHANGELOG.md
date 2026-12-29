@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-29
+
 ### Changed
 
 - Requires ferro-std 0.1.1, ferro-rb_sys 0.1.1, ferro-bytes 0.1.1, ferro-magnus 0.1.1, ferro-smallvec 0.1.1, ferro-stable_deref_trait 0.1.1, ferro-zerofrom 0.1.1, ferro-yoke 0.1.1, ferro-zerovec 0.1.1, ferro-tinystr 0.1.1, ferro-litemap 0.1.1, ferro-writeable 0.1.1, ferro-zerotrie 0.1.1, ferro-icu_locale_core 0.1.1, ferro-potential_utf 0.1.1, ferro-utf8_iter 0.1.1, ferro-icu_collections 0.1.1, ferro-icu_provider 0.1.1, ferro-icu_properties_data 0.1.1, ferro-icu_properties 0.1.1, ferro-percent_encoding 0.1.1, ferro-form_urlencoded 0.1.1, and ferro-idna 0.6.1, each at that exact version, where it required ferro-std 0.1.0, ferro-rb_sys 0.1.0, ferro-bytes 0.1.0, ferro-magnus 0.1.0, ferro-smallvec 0.1.0, ferro-stable_deref_trait 0.1.0, ferro-zerofrom 0.1.0, ferro-yoke 0.1.0, ferro-zerovec 0.1.0, ferro-tinystr 0.1.0, ferro-litemap 0.1.0, ferro-writeable 0.1.0, ferro-zerotrie 0.1.0, ferro-icu_locale_core 0.1.0, ferro-potential_utf 0.1.0, ferro-utf8_iter 0.1.0, ferro-icu_collections 0.1.0, ferro-icu_provider 0.1.0, ferro-icu_properties_data 0.1.0, ferro-icu_properties 0.1.0, ferro-percent_encoding 0.1.0, ferro-form_urlencoded 0.1.0, and ferro-idna 0.6.0. A precompiled gem installs with the precompiled gems of those versions, for the same system, which you download from their releases, as the README shows. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -325,7 +327,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.18.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.18.1...HEAD
+[0.18.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.18.1
 [0.18.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.18.0
 [0.17.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.17.1
 [0.17.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.17.0

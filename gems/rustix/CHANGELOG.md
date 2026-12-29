@@ -12,9 +12,12 @@ its own API. Releases are tagged `ferro-rustix/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `require "ferro/rustix"`, which on Linux loads rustix 1.1.7, Rust's safe bindings to Unix and Linux system calls, which x11rb and zbus use, as one shared library that the gem carries beside its extension, built with rustix's `std`, `event`, `fs`, `net`, `pipe`, `process`, `system`, and `time` features. ferro-rustix loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-bitflags. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of rustix once ferro-rustix is loaded. On macOS and Windows, where no Ferro gem uses rustix, it defines the `Ferro::Rustix` module and loads nothing else. The gem doesn't bind any item of rustix yet.
 - Installing from source on Linux needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On macOS and Windows the gem has nothing to compile, and needs what the gems it requires need.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/rustix
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rustix/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rustix/v0.1.0

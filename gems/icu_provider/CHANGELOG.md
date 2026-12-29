@@ -12,6 +12,8 @@ its own API. Releases are tagged `ferro-icu_provider/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-29
+
 ### Changed
 
 - Requires ferro-std 0.1.1, ferro-rb_sys 0.1.1, ferro-bytes 0.1.1, ferro-magnus 0.1.1, ferro-stable_deref_trait 0.1.1, ferro-zerofrom 0.1.1, ferro-yoke 0.1.1, ferro-zerovec 0.1.1, ferro-tinystr 0.1.1, ferro-litemap 0.1.1, ferro-writeable 0.1.1, ferro-zerotrie 0.1.1, and ferro-icu_locale_core 0.1.1, each at that exact version, where it required 0.1.0 of each. A precompiled gem installs with the precompiled gems of those versions, for the same system, which you download from their releases, as the README shows. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -24,5 +26,6 @@ its own API. Releases are tagged `ferro-icu_provider/vX.Y.Z`.
 - Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with icu_provider's shared library beside each. Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-icu_provider/v0.1.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-icu_provider/v0.1.1...HEAD
+[0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-icu_provider/v0.1.1
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-icu_provider/v0.1.0

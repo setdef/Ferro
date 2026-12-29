@@ -249,7 +249,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  git "https://github.com/setdef/Ferro", tag: "ferro-url/v0.18.0",
+  git "https://github.com/setdef/Ferro", tag: "ferro-url/v0.18.1",
     glob: "gems/{bytes,form_urlencoded,icu_collections,icu_locale_core,icu_properties,icu_properties_data,icu_provider,idna,litemap,magnus,percent_encoding,potential_utf,rb_sys,smallvec,stable_deref_trait,std,tinystr,url,utf8_iter,writeable,yoke,zerofrom,zerotrie,zerovec}/*.gemspec", submodules: true do
     gem "ferro-bytes"
     gem "ferro-form_urlencoded"
@@ -322,16 +322,16 @@ file from that gem's release page on GitHub, twenty-four files in all,
 into one folder.
 
 The
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.18.0]
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.18.1]
 of ferro-url on GitHub has a gem file for each system, and a
 <tt>SHA256SUMS</tt> file that lists the SHA-256 of each:
 
   System                       Gem file
-  Linux on x86_64, with glibc  ferro-url-0.18.0-x86_64-linux-gnu.gem
-  Linux on arm64, with glibc   ferro-url-0.18.0-aarch64-linux-gnu.gem
-  macOS on arm64               ferro-url-0.18.0-arm64-darwin.gem
-  Windows on x64               ferro-url-0.18.0-x64-mingw-ucrt.gem
-  Windows on arm64             ferro-url-0.18.0-aarch64-mingw-ucrt.gem
+  Linux on x86_64, with glibc  ferro-url-0.18.1-x86_64-linux-gnu.gem
+  Linux on arm64, with glibc   ferro-url-0.18.1-aarch64-linux-gnu.gem
+  macOS on arm64               ferro-url-0.18.1-arm64-darwin.gem
+  Windows on x64               ferro-url-0.18.1-x64-mingw-ucrt.gem
+  Windows on arm64             ferro-url-0.18.1-aarch64-mingw-ucrt.gem
 
 Download the gem file for your system and <tt>SHA256SUMS</tt>, and check
 that the SHA-256 this prints matches the gem file's line in
@@ -343,20 +343,20 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  sha256sum ferro-url-0.18.0-x86_64-linux-gnu.gem
+  sha256sum ferro-url-0.18.1-x86_64-linux-gnu.gem
 
 On macOS:
 
-  shasum -a 256 ferro-url-0.18.0-arm64-darwin.gem
+  shasum -a 256 ferro-url-0.18.1-arm64-darwin.gem
 
 On Windows, in PowerShell or <tt>cmd.exe</tt>:
 
-  certutil -hashfile ferro-url-0.18.0-x64-mingw-ucrt.gem SHA256
+  certutil -hashfile ferro-url-0.18.1-x64-mingw-ucrt.gem SHA256
 
 Then print the gems it depends on, each with its version, in bash, zsh,
 or PowerShell, here for Linux on x86_64 with glibc:
 
-  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-url-0.18.0-x86_64-linux-gnu.gem
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-url-0.18.1-x86_64-linux-gnu.gem
 
 --
 SPDX-SnippetEnd
@@ -378,7 +378,7 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install --local ./ferro-url-0.18.0-x86_64-linux-gnu.gem
+  gem install --local ./ferro-url-0.18.1-x86_64-linux-gnu.gem
 
 --
 SPDX-SnippetEnd

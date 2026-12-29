@@ -12,9 +12,12 @@ its own API. Releases are tagged `ferro-parking/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `require "ferro/parking"`, which on Linux and macOS loads parking 2.2.1, which parks and unparks threads and which event-listener and futures-lite use, as one shared library that the gem carries beside its extension. ferro-parking loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of parking once ferro-parking is loaded. On Windows, where no Ferro gem uses parking, it defines the `Ferro::Parking` module and loads nothing else. The gem doesn't bind any item of parking yet.
 - Installing from source on Linux and macOS needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows the gem has nothing to compile, and needs what the gems it requires need.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/parking
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-parking/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-parking/v0.1.0
