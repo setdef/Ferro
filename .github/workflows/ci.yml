@@ -793,7 +793,7 @@ jobs:
             case " $BUILT $released " in *" $gem "*) gems="${gems:+$gems }$gem" ;; esac
           done
           precompiled=
-          for gem in std rb_sys bytes magnus percent_encoding form_urlencoded stable_deref_trait writeable zerofrom libc memchr regex either smallvec litemap yoke utf8_iter icu_properties_data zerovec zerotrie tinystr potential_utf icu_locale_core icu_collections icu_provider icu_properties idna url usage_lib kdl dirs; do
+          for gem in std rb_sys bytes magnus percent_encoding form_urlencoded stable_deref_trait writeable zerofrom libc memchr regex bitflags either smallvec litemap yoke utf8_iter icu_properties_data zerovec zerotrie tinystr potential_utf icu_locale_core icu_collections icu_provider icu_properties idna url usage_lib kdl dirs; do
             case " $gems " in *" $gem "*) precompiled="${precompiled:+$precompiled }$gem" ;; esac
           done
           echo "gems=$gems" >> "$GITHUB_OUTPUT"

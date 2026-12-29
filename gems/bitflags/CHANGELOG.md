@@ -1,0 +1,19 @@
+<!--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# Changelog
+
+All notable changes to ferro-bitflags are recorded here. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+gem follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for
+its own API. Releases are tagged `ferro-bitflags/vX.Y.Z`.
+
+## [Unreleased]
+
+### Added
+
+- `require "ferro/bitflags"`, which loads bitflags 2.13.2, Rust's flag types, which arboard, global-hotkey, notify-rust, rfd, tao, and usage-lib reach, as one shared library that the gem carries beside its extension. 2.13.2 isn't bitflags's latest release: it is the release the other Ferro gems are built with. ferro-bitflags loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of bitflags once ferro-bitflags is loaded. The gem doesn't bind any item of bitflags yet.
+- Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with bitflags's shared library beside each. Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.

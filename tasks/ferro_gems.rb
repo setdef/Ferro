@@ -684,6 +684,30 @@ FERRO_GEMS = [
       puts "ferro-smallvec \#{Ferro::Smallvec::VERSION} loads smallvec, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "bitflags",
+    name: "ferro-bitflags",
+    record_number: 40,
+    display: false,
+    crate: "ext/ferro_bitflags",
+    extension: "lib/ferro/bitflags/ferro_bitflags",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Bitflags",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/bitflags"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_bitflags_dylib" => "ext/ferro_bitflags_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/bitflags"
+      # The extension loads only with the shared library of bitflags beside
+      # it (gems/bitflags/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_bitflags.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_bitflags_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of bitflags beside \#{extension}" unless dylib
+      puts "ferro-bitflags \#{Ferro::Bitflags::VERSION} loads, with bitflags's \#{dylib} beside it"
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,

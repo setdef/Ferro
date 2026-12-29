@@ -83,6 +83,8 @@ packages:
   changelog: gems/icu_properties/CHANGELOG.md
 - prefix: ferro-either/
   changelog: gems/either/CHANGELOG.md
+- prefix: ferro-bitflags/
+  changelog: gems/bitflags/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the
