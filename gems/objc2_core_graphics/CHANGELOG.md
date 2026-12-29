@@ -12,10 +12,13 @@ its own API. Releases are tagged `ferro-objc2_core_graphics/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `require "ferro/objc2_core_graphics"`, which on macOS loads objc2-core-graphics 0.3.2, through which Rust uses the images, colors, and displays of Apple's Core Graphics, as one shared library that the gem carries beside its extension. ferro-objc2_core_graphics loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-objc2, ferro-block2, ferro-libc, ferro-bitflags, ferro-dispatch2, and ferro-objc2_core_foundation. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of objc2-core-graphics once ferro-objc2_core_graphics is loaded. On Linux and Windows, where no Ferro gem uses objc2-core-graphics, it defines the `Ferro::Objc2CoreGraphics` module and loads nothing else. The gem doesn't bind any item of objc2-core-graphics yet.
 - Installing from source on macOS needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Linux and Windows the gem has nothing to compile, and needs what the gems it requires need.
 - Precompiled gems, which install without Rust or libclang: macOS on arm64, holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with objc2-core-graphics's shared library beside each; and Linux on x86_64 and arm64 with glibc 2.28 or newer, and Windows on x64 and arm64, holding no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/objc2_core_graphics
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-objc2_core_graphics/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-objc2_core_graphics/v0.1.0

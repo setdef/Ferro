@@ -12,10 +12,13 @@ its own API. Releases are tagged `ferro-objc2_app_kit/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `require "ferro/objc2_app_kit"`, which on macOS loads objc2-app-kit 0.3.2, through which Rust uses the windows, views, and pasteboard of Apple's AppKit, as one shared library that the gem carries beside its extension. ferro-objc2_app_kit loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-objc2, ferro-block2, ferro-libc, ferro-bitflags, ferro-dispatch2, ferro-objc2_core_foundation, ferro-objc2_foundation, ferro-objc2_core_graphics, and ferro-objc2_uniform_type_identifiers. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of objc2-app-kit once ferro-objc2_app_kit is loaded. On Linux and Windows, where no Ferro gem uses objc2-app-kit, it defines the `Ferro::Objc2AppKit` module and loads nothing else. The gem doesn't bind any item of objc2-app-kit yet.
 - Installing from source on macOS needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Linux and Windows the gem has nothing to compile, and needs what the gems it requires need.
 - Precompiled gems, which install without Rust or libclang: macOS on arm64, holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with objc2-app-kit's shared library beside each; and Linux on x86_64 and arm64 with glibc 2.28 or newer, and Windows on x64 and arm64, holding no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/objc2_app_kit
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-objc2_app_kit/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-objc2_app_kit/v0.1.0

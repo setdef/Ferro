@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-29
+
 ### Added
 
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding the default build, without `wayland-data-control`, with an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system. On Windows, use the Ruby 4.1 extension only on Outfit's build: another Ruby 4.1 of the same ABI loads it without an error and then reads wrong String and Array lengths.
@@ -214,7 +216,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.8.4...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.9.0...HEAD
+[0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.9.0
 [0.8.4]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.4
 [0.8.3]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.3
 [0.8.2]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.2

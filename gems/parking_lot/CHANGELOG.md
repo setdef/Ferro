@@ -12,10 +12,13 @@ its own API. Releases are tagged `ferro-parking_lot/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `require "ferro/parking_lot"`, which on Linux and Windows loads parking_lot 0.12.5, Rust's mutexes, reader-writer locks, condition variables, and one-time initialization, which arboard and tao use, as one shared library that the gem carries beside its extension. 0.12.5 isn't the latest release of parking_lot; it is the newest that arboard and tao can build with. ferro-parking_lot loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-cfg_if, ferro-smallvec, ferro-libc, and ferro-windows_link. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of parking_lot once ferro-parking_lot is loaded. On macOS, where no Ferro gem uses parking_lot, it defines the `Ferro::ParkingLot` module and loads nothing else. The gem doesn't bind any item of parking_lot yet.
 - Installing from source on Linux and Windows needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang. On macOS the gem has nothing to compile, and needs what the gems it requires need.
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 or arm64 with glibc 2.28 or newer and Windows on x64 or arm64, holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with parking_lot's shared library beside each; and macOS on arm64, holding no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/parking_lot
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-parking_lot/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-parking_lot/v0.1.0

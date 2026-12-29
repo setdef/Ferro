@@ -218,7 +218,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_arboard"
-version = "0.8.4"
+version = "0.9.0"
 dependencies = [
  "arboard",
  "ferro_arboard_core",
