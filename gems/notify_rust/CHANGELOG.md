@@ -12,6 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Precompiled gems, which install without Rust or libclang: macOS on arm64, and Windows on x64 and arm64, each holding the default build, with an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system. On Windows, use the Ruby 4.1 extension only on Outfit's build: another Ruby 4.1 of the same ABI loads it without an error and then reads wrong String and Array lengths. Linux has none, so an install there compiles the gem.
+
+### Changed
+
+- **Breaking:** Requires ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-log, ferro-bitflags, ferro-cfg_if, ferro-num_traits, ferro-crossbeam_utils, ferro-either, ferro-memchr, ferro-smallvec, ferro-stable_deref_trait, ferro-thiserror, ferro-unicode_ident, ferro-proc_macro2, ferro-serde_core, ferro-serde, ferro-winnow, ferro-libc, ferro-time, ferro-futures_core, ferro-futures_io, ferro-parking, ferro-pin_project_lite, ferro-rustix, ferro-objc2, ferro-block2, ferro-dispatch2, ferro-core_foundation_sys, ferro-objc2_core_foundation, ferro-objc2_foundation, ferro-windows_link, ferro-windows_core, ferro-windows, and ferro-windows_version, each at one exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-notify_rust's extension held a copy of each. The `image` crate stays in the extension on Linux. Update every Ferro gem in an app together, since they require each other at exact versions.
+- **Breaking:** Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc, where Rust 1.89 or newer (1.90 with `preview-macos-un`) built the gem. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
+- **Breaking:** Choosing a feature with `gem install` takes two commands, `gem install --platform=ruby ferro-notify_rust` and then the same command with `-- --features=...`. RubyGems passes the flags to every gem that a command installs, and ferro-time, which the gem now requires, refuses a feature it doesn't have. Bundler's `build.ferro-notify_rust` setting reaches this gem alone.
+- On macOS, `require` raises `LoadError` when ferro-time has been installed with other features than ferro-notify_rust was built with, such as `large-dates` beside a precompiled gem. Install ferro-notify_rust again, from source.
+- The gem builds with bytes 1.12.2, libc 0.2.192, log 0.4.35, memchr 2.8.4, pin-project-lite 0.2.19, rustix 1.1.7, serde 1.0.230, smallvec 1.16.6, thiserror 2.0.27, and winnow 1.0.5, where it built with 1.12.1, 0.2.191, 0.4.34, 2.8.3, 0.2.17, 1.1.5, 1.0.229, 1.16.4, 2.0.21, and 1.0.4.
+
 ## [0.11.6] - 2026-12-29
 
 ### Changed

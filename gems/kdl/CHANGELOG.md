@@ -12,6 +12,15 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- ferro-kdl carries kdl, with the crates only kdl uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. It takes and makes a document, a node, an entry, an identifier, or any other value or error of the gem's as the crate's, and it runs with the features you installed ferro-kdl with, `v1` and `v1-fallback` among them. Where you have since installed ferro-kdl with others, requiring that gem raises `LoadError`, which says to install it again from source.
+
+### Changed
+
+- **Breaking:** Requires ferro-memchr, ferro-cfg_if, ferro-once_cell, ferro-num_traits, ferro-serde_core, ferro-serde, ferro-unicode_width, and ferro-miette, each at one exact version, and loads them before its extension, beside ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-kdl's extension held a copy of each crate. A precompiled gem installs with the precompiled gems of those twelve. Update every Ferro gem in an app together, since they require each other at exact versions.
+- The gem depends on serde 1.0.230, where it depended on 1.0.229.
+
 ## [0.7.0] - 2026-12-29
 
 ### Changed

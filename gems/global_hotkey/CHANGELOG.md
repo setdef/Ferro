@@ -12,6 +12,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- ferro-global_hotkey carries global-hotkey as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate: it reads the same event channel, meets the same event handler, registers hotkeys with a `GlobalHotKeyManager` this gem made, and takes and makes a `HotKey`, `Modifiers`, `Code`, `HotKeyState`, `GlobalHotKeyEvent`, or error as the crate's value.
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system. On Windows, use the Ruby 4.1 extension only on Outfit's build: another Ruby 4.1 of the same ABI loads it without an error and then reads wrong String and Array lengths.
+
+### Changed
+
+- **Breaking:** Requires ferro-bitflags, ferro-crossbeam_utils, ferro-crossbeam_channel, ferro-once_cell, ferro-thiserror, ferro-rustix, ferro-x11rb, ferro-objc2, ferro-block2, ferro-libc, ferro-dispatch2, ferro-objc2_core_foundation, ferro-objc2_foundation, ferro-objc2_core_graphics, ferro-objc2_uniform_type_identifiers, and ferro-objc2_app_kit, each at one exact version, and loads them before its extension, beside ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-global_hotkey's extension held a copy of each crate it shares. Update every Ferro gem in an app together, since they require each other at exact versions.
+- The gem builds with rustix 1.1.7 and thiserror 2.0.27, where it built with 1.1.5 and 2.0.21.
+
+### Fixed
+
+- `GlobalHotKeyEvent.set_event_handler` starts its Ruby thread only when the crate keeps the handler. A first call made after the crate had sent an event, when the crate ignores any handler, left a thread that waited until the process ended.
+
 ## [0.12.0] - 2026-12-29
 
 ### Changed

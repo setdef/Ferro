@@ -12,6 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- ferro-usage_lib carries usage-lib, with the crates only usage-lib uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a spec, a command, a parse's output, or any other value or error of ferro-usage_lib's as the crate's, and it runs with the features you installed ferro-usage_lib with. Where you have since installed ferro-usage_lib with others, requiring that gem raises `LoadError`, which says to install it again from source.
+
+### Changed
+
+- **Breaking:** Requires ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-libc, ferro-memchr, ferro-regex, ferro-bitflags, ferro-either, ferro-cfg_if, ferro-log, ferro-num_traits, ferro-serde_core, ferro-thiserror, ferro-serde, ferro-winnow, ferro-unicode_width, and ferro-miette, each at one exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-usage_lib's extension held a copy of each crate. A precompiled gem installs with the precompiled gems of those eighteen. Update every Ferro gem in an app together, since they require each other at exact versions.
+- **Breaking:** Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc, where any rustc from 1.91 on built the gem. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
+- The gem depends on serde 1.0.230, thiserror 2.0.27, memchr 2.8.4, bytes 1.12.2, and, with `validation`, libc 0.2.192, where it depended on 1.0.229, 2.0.21, 2.8.3, 1.12.1, and 0.2.191.
+
 ## [0.13.0] - 2026-12-29
 
 ### Fixed
