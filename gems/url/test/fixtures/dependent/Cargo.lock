@@ -233,6 +233,8 @@ dependencies = [
 name = "ferro_rb_sys_dylib"
 version = "0.0.0"
 dependencies = [
+ "libc",
+ "memchr",
  "rb-sys",
 ]
 

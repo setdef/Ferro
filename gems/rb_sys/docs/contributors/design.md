@@ -160,6 +160,35 @@ change the names every other gem's extension imports. Whoever binds
 rb-sys's items sorts its features into those the gem builds in and those
 it drops.
 
+## Crates that only a build uses
+
+rb-sys's build script reaches libc and memchr through bindgen, which asks
+for neither crate's default features. Cargo builds a crate once for all the
+build scripts and procedural macros of a workspace, with every feature that
+one of them asks for. The grammar macro below usage-lib's `validation`
+feature, pest_derive, asks for the default features of both, so in that
+build rb-sys's build script had libc and memchr with those features, and
+rb-sys and magnus had symbols of other names than their libraries export.
+`ferro_rb_sys_dylib` therefore asks for both crates' default features as
+build dependencies of its own. Every gem on this library holds the crate, so
+every gem's build has them. A gem whose macro or build script asks one of
+the crates below rb-sys for another feature adds it here, and every gem's
+lockfile and release moves with it.
+
+A gem whose build comes to ask for such a feature compiles, and its extension
+then imports names that the libraries don't export. So every one of the
+gem's tests fails in that build, as Ruby raises `LoadError` for the
+extension, and CI runs the tests of each gem in each of its option sets.
+
+Other ways lost:
+
+- **pest_meta patched,** in the gem that uses usage-lib, to leave memchr out.
+  Each gem that uses that gem's library would hold the patched crate too, at
+  one path.
+- **Another of Cargo's resolvers.** Resolver 2 builds the crates of build
+  scripts and macros apart from those a library links, and none builds one
+  macro's crates apart from another's.
+
 ## A gem that uses ferro-rb_sys
 
 Another gem's extension uses this library when its build matches the

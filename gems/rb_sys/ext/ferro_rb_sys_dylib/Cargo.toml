@@ -32,6 +32,17 @@ doctest = false
 [dependencies]
 rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
 
+# libc and memchr, which rb-sys's build script reaches through bindgen, with
+# their default features. Cargo builds one copy of a crate for every build
+# script and procedural macro of a workspace, with the features any of them
+# asks for, and hashes those into the names of rb-sys's symbols. The macro
+# below usage-lib's validation asks for these features, so every gem's
+# build asks for them here, and rb-sys's names are the same in each
+# (gems/rb_sys/docs/contributors/design.md, "Crates that only a build uses").
+[build-dependencies]
+libc = "=0.2.192"
+memchr = "=2.8.4"
+
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.
 [lints.clippy]

@@ -11,6 +11,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+// The script uses neither crate. The library's build asks for their features
+// (Cargo.toml), and Cargo warns of a build dependency that no code names.
+use libc as _;
+use memchr as _;
+
 /// The newest Ruby rb-sys 0.9.130 has a Rust implementation of its stable
 /// API for (`src/stable_api/ruby_4_0.rs`). For a newer Ruby it compiles its
 /// C fallbacks instead (`build/stable_api_config.rs:66-79, :114-121`), which

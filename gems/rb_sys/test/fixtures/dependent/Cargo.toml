@@ -30,6 +30,14 @@ doctest = false
 ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
 rb-sys = "=0.9.130"
 
+# libc and memchr with their default features, as a crate's build script or
+# macro may ask for them, which Cargo then builds rb-sys's build script with
+# too. The fixture loads because the library's build asks for them as well
+# (gems/rb_sys/docs/contributors/design.md, "Crates that only a build uses").
+[build-dependencies]
+libc = "=0.2.192"
+memchr = "=2.8.4"
+
 [workspace]
 
 # ferro-rb_sys's profile, which Cargo hashes into the names of rb-sys's
