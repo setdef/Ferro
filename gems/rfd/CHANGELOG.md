@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, holding the default build, with an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires, which you download from their releases, as the README shows.
+
+### Changed
+
+- **Breaking:** Requires ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-log, ferro-percent_encoding, ferro-bitflags, ferro-cfg_if, ferro-libc, ferro-rustix, ferro-smallvec, ferro-memchr, ferro-futures_core, ferro-futures_io, ferro-pin_project_lite, ferro-objc2, ferro-block2, ferro-dispatch2, ferro-objc2_core_foundation, ferro-objc2_foundation, ferro-objc2_core_graphics, ferro-objc2_uniform_type_identifiers, ferro-objc2_app_kit, ferro-windows_link, ferro-windows_sys, and ferro-raw_window_handle, each at one exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses. So installing with Bundler takes one `git` block that lists ferro-rfd and these gems, as the README shows.
+- **Breaking:** Installing from source needs rustc 1.100.1 and stops with an error, before it builds anything, for any other rustc, where any rustc from 1.92 on built the gem. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
+
 ## [0.7.10] - 2026-12-29
 
 ### Fixed

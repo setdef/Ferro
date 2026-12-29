@@ -9,6 +9,55 @@ require "mkmf"
 require "rb_sys/mkmf"
 require "digest"
 require "tmpdir"
+require "yaml"
+
+# The extension runs on the shared library of std that ferro-std carries, so
+# it builds with ferro-std's toolchain. It reaches Ruby through magnus, and
+# its program uses each crate needs.yml's gems carry as that gem's shared
+# library, so it compiles against the library crates of those gems, with
+# raw-window-handle's core crate and the patched magnus that ferro-magnus
+# holds (gems/rfd/docs/contributors/design.md, "The crates it shares").
+# Cargo reads the manifest of every path dependency whatever the target, so
+# the crates that only some systems compile are copied on every system
+# (docs/contributors/design/repository.md, "A crate that only some systems
+# use"). Each gem needs.yml lists is the release it lists, beside this gem
+# in a checkout of the repository, as Bundler makes of a git source, or else
+# installed, as RubyGems installs a dependency before the gem that needs
+# it. ferro-std's FerroStdNeeds finds a needed gem by that rule, so
+# extconf.rb finds ferro-std by it first, to load the class
+# (gems/std/docs/contributors/design.md, "Finding the gems a gem needs").
+ferro_std = YAML.safe_load_file(File.join(__dir__, "needs.yml")).fetch("ferro-std")
+std_dir = File.expand_path("../../../std", __dir__)
+std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
+require File.join(std_dir, "ext", "ferro_std", "toolchain")
+require File.join(std_dir, "ext", "ferro_std", "needs")
+needs = FerroStdNeeds.new("ferro-rfd", __dir__)
+begin
+  needed = YAML.safe_load_file(File.join(__dir__, "needs.yml")).keys - ["ferro-std"]
+  dirs = needed.to_h { |name| [name, needs.dir(name)] }
+rescue FerroStdNeeds::Missing => e
+  abort e.message
+end
+
+toolchain = FerroStdToolchain.of
+begin
+  toolchain.check!
+rescue FerroStdToolchain::Refused => e
+  abort "ferro-rfd builds with ferro-std #{ferro_std}'s toolchain. #{e.message}"
+end
+
+# magnus's path in this workspace is hashed into the names of its symbols,
+# so the patched magnus goes where ferro-magnus holds it
+# (gems/magnus/docs/contributors/design.md, "magnus's path"). Each other
+# gem's library crate is at ext/ferro_<name>_dylib, the path it has there,
+# and so is the core crate that raw-window-handle's library links.
+gem_dir = File.expand_path("../..", __dir__)
+require File.join(dirs.fetch("ferro-rb_sys"), "ext", "ferro_rb_sys", "library_crate")
+FerroRbSysLibraryCrate.new.write(gem_dir)
+folders = dirs.except("ferro-rb_sys").map { |name, dir| [dir, "ext/#{name.tr('-', '_')}_dylib"] }
+folders << [dirs.fetch("ferro-raw_window_handle"), "ext/ferro_raw_window_handle_core"]
+folders << [dirs.fetch("ferro-magnus"), "vendor/magnus_magnus"]
+folders.each { |dir, folder| FerroRbSysLibraryCrate.new(source: File.join(dir, folder), folder:).write(gem_dir) }
 
 # --locked: build against the Cargo.lock shipped with the gem, the versions
 # the repository tested, and fail rather than resolve newer ones.
@@ -54,23 +103,18 @@ if Gem.win_platform? && !ENV.key?("RB_SYS_CARGO_TARGET_DIR") && File.join(Dir.pw
   candidate = File.join(Dir.tmpdir, "ferro-#{Digest::SHA256.hexdigest(Dir.pwd)[0, 8]}")
   short_target = candidate if candidate.size <= 100 && candidate.match?(%r{\A[\w:/.~-]+\z})
 end
-# Cargo takes each crate Ferro patches from the gem's vendor folder,
-# which a packaged gem ships. In a checkout of the repository, as
-# Bundler makes of a git source, vendor/patched_crates.rb writes the
-# folder from the submodules and patches at the checkout's root
-# (docs/contributors/design/repository.md, "A crate patched in vendor/").
-checkout = File.expand_path("../../../..", __dir__)
-patched_crates = File.join(checkout, "vendor", "patched_crates.rb")
-if File.file?(File.join(checkout, ".gitmodules")) && File.file?(patched_crates)
-  require patched_crates
-  begin
-    PatchedCrates.new(root: checkout).write(File.expand_path("../..", __dir__))
-  rescue PatchedCrates::Failure => e
-    abort "#{e.message}\nA Gemfile line that installs the gem from git needs submodules: true."
-  end
-end
 create_rust_makefile("ferro/rfd/ferro_rfd") do |r|
   r.extra_cargo_args += ["--locked"]
+  # rb_sys passes these after its own, to the extension's crate alone,
+  # since they follow `cargo rustc --`.
+  r.extra_rustc_args += toolchain.rustc_args
+  # The shared libraries' crates are crates the extension depends on, which
+  # those arguments don't reach, and rustc links a dylib with std as a
+  # shared library only when told to
+  # (gems/rb_sys/docs/contributors/design.md, "How the libraries are
+  # linked").
+  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.target = toolchain.target if toolchain.target
   r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
   r.features += features.split(",").map(&:strip).reject(&:empty?) if features
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }

@@ -35,6 +35,28 @@ extension that links magnus's shared library can't build a Rust test binary
 crates holds the halves of one part, and this document names a file without
 its crate.
 
+## The crates it shares
+
+A process holds one copy of each crate
+([ADR 008](../../../../docs/contributors/adr/008.md)), so ferro-rfd's
+program takes every crate that another Ferro gem holds from that gem's shared
+library. `needs.yml` lists the gems, and what is left in the extension is rfd
+and the crates that only rfd's program uses, such as Wayland's and pollster.
+
+The list is one for every build. A gemspec's dependencies can't follow an
+install's option flags, so the gem requires the gems of memchr, futures-core,
+futures-io, and pin-project-lite, which only the GTK4 build's program
+contains. For the same reason each target's library crates are linked whatever
+the backend: a list per option set would have to follow rfd's dependencies
+through each of them, and a library a build doesn't call is still the one copy
+in the process. objc2-core-graphics is on the list because ferro-objc2_app_kit
+builds objc2-app-kit with it.
+
+A build that asks a crate below rb-sys's build script for another feature
+changes the names of rb-sys's and magnus's symbols, as GTK4's macros do
+([ferro-rb_sys's design](../../../rb_sys/docs/contributors/design.md),
+"Crates that only a build uses").
+
 ## Replay
 
 A Ruby builder keeps the arguments its setters received, and its

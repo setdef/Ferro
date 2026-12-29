@@ -11,7 +11,8 @@ require "test_helper"
 # tool reads (metadata), and two Cargo reads (manifest, lockfile). They
 # must agree.
 class TestGem < Minitest::Test
-  ROOT = File.expand_path("..", __dir__)
+  include RfdSuite
+
   SPEC = Gem::Specification.load(File.join(ROOT, "ferro-rfd.gemspec"))
 
   private def locked_rfd
@@ -79,6 +80,17 @@ class TestGem < Minitest::Test
   def test_features_are_frozen_strings
     assert_predicate Ferro::Rfd::FEATURES, :frozen?
     assert(Ferro::Rfd::FEATURES.all? { |name| name.is_a?(String) && name.frozen? })
+  end
+
+  # Each needed gem's own version, in the repository beside the gem.
+  def test_the_gem_requires_the_gems_beside_it_exactly
+    needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_rfd", "needs.yml"))
+
+    needs.each do |name, version|
+      assert_equal File.read(File.join(RfdSuite.lib_of(name.sub("-", "/")), "ferro", name.delete_prefix("ferro-"), "version.rb"))[/VERSION = "(.+)"/, 1], version, name
+      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
+    end
+    assert_equal needs.keys, SPEC.dependencies.map(&:name).grep(/\Aferro-/)
   end
 
   def test_the_readme_names_that_rfd

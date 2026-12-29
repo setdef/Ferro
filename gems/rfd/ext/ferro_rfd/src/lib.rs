@@ -35,7 +35,30 @@ mod memory;
 use std::path::PathBuf;
 
 use ferro_rfd_core::{capture, panic_text, platform, Panic};
+// rustc links a crate only where the code names it, so naming the library
+// crates is what makes rustc take each of their crates from those shared
+// libraries.
+use ferro_log_dylib as _;
+use ferro_magnus_dylib as _;
+use ferro_raw_window_handle_dylib as _;
+use ferro_rb_sys_dylib as _;
 use magnus::{function, prelude::*, Error, ExceptionClass, RArray, RModule, RString, Ruby, Value};
+#[cfg(target_os = "macos")]
+use {
+    ferro_bitflags_dylib as _, ferro_block2_dylib as _, ferro_dispatch2_dylib as _,
+    ferro_libc_dylib as _, ferro_objc2_app_kit_dylib as _, ferro_objc2_core_foundation_dylib as _,
+    ferro_objc2_core_graphics_dylib as _, ferro_objc2_dylib as _,
+    ferro_objc2_foundation_dylib as _, ferro_objc2_uniform_type_identifiers_dylib as _,
+};
+#[cfg(target_os = "linux")]
+use {
+    ferro_bitflags_dylib as _, ferro_cfg_if_dylib as _, ferro_futures_core_dylib as _,
+    ferro_futures_io_dylib as _, ferro_libc_dylib as _, ferro_memchr_dylib as _,
+    ferro_percent_encoding_dylib as _, ferro_pin_project_lite_dylib as _, ferro_rustix_dylib as _,
+    ferro_smallvec_dylib as _,
+};
+#[cfg(windows)]
+use {ferro_windows_link_dylib as _, ferro_windows_sys_dylib as _};
 
 /// The Ruby `Ferro::Rfd::Native::NoClone`, which a Ruby `MessageDialog`
 /// holds, and so an `AsyncMessageDialog` through the one it holds, because

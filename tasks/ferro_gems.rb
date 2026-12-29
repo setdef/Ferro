@@ -2335,8 +2335,9 @@ FERRO_GEMS = [
     record_number: 23,
     crate: "ext/ferro_rfd",
     extension: "lib/ferro/rfd/ferro_rfd",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Rfd",
+    needs: %w[std rb_sys bytes magnus log percent_encoding bitflags cfg_if libc rustix smallvec memchr futures_core futures_io pin_project_lite objc2 block2 dispatch2 objc2_core_foundation objc2_foundation objc2_core_graphics objc2_uniform_type_identifiers objc2_app_kit windows_link windows_sys raw_window_handle],
     platform_sigs: {
       "macos" => "sig/ferro/rfd/apple.rbs",
     },

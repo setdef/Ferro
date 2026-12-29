@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+# RBS's docs/gem.md says you don't have to list a gemspec's dependencies
+# here, but rbs 4.2.0 does not load them for `rbs -r
+# ferro-rfd`.
+dependencies:
+  - name: ferro-std
+  - name: ferro-rb_sys
+  - name: ferro-bytes
+  - name: ferro-magnus
+  - name: ferro-log
+  - name: ferro-percent_encoding
+  - name: ferro-bitflags
+  - name: ferro-cfg_if
+  - name: ferro-libc
+  - name: ferro-rustix
+  - name: ferro-smallvec
+  - name: ferro-memchr
+  - name: ferro-futures_core
+  - name: ferro-futures_io
+  - name: ferro-pin_project_lite
+  - name: ferro-objc2
+  - name: ferro-block2
+  - name: ferro-dispatch2
+  - name: ferro-objc2_core_foundation
+  - name: ferro-objc2_foundation
+  - name: ferro-objc2_core_graphics
+  - name: ferro-objc2_uniform_type_identifiers
+  - name: ferro-objc2_app_kit
+  - name: ferro-windows_link
+  - name: ferro-windows_sys
+  - name: ferro-raw_window_handle

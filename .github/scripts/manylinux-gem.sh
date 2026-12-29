@@ -33,9 +33,10 @@ if [ "${1:-}" = --inside ]; then
   gems=$2
   tag=${3:-}
   # zlib-devel is for the Rubies tasks/precompiled_rubies.rb builds from
-  # source, whose zlib RubyGems needs to install a gem, and perl-IPC-Cmd and
-  # perl-Time-Piece for the Configure of the OpenSSL it builds for them.
-  dnf install --assumeyes --quiet clang-devel libffi-devel libyaml-devel zlib-devel perl-IPC-Cmd perl-Time-Piece
+  # source, whose zlib RubyGems needs to install a gem, perl-IPC-Cmd and
+  # perl-Time-Piece for the Configure of the OpenSSL it builds for them, and
+  # wayland-devel for the libwayland that ferro-rfd's default build links.
+  dnf install --assumeyes --quiet clang-devel libffi-devel libyaml-devel zlib-devel perl-IPC-Cmd perl-Time-Piece wayland-devel
   # The checkout belongs to another user than the container's root.
   git config --global --add safe.directory '*'
   # The REUSE tool, as the gate installs it (tasks/setup.rb, Setup::REUSE),

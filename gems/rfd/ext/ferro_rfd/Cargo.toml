@@ -38,12 +38,49 @@ common-controls-v6 = ["ferro_rfd_core/common-controls-v6", "dep:embed-resource"]
 embed-resource = { version = "3.0.12", optional = true }
 
 [dependencies]
+# The library crates of the gems whose copies of a crate the extension's
+# program contains (needs.yml), which extconf.rb, and the Rakefile in the
+# repository, copy from those gems into ext/. The extension asks no crate
+# of theirs for a feature its library lacks
+# (gems/rfd/docs/contributors/design.md, "The crates it shares").
+ferro_log_dylib = { path = "../ferro_log_dylib" }
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_raw_window_handle_dylib = { path = "../ferro_raw_window_handle_dylib" }
+ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 # The Rust that calls nothing in Ruby, which takes each of the features.
 ferro_rfd_core = { path = "../ferro_rfd_core", default-features = false }
-magnus = { version = "0.9.4", features = ["bytes", "rb-sys"] }
-rb-sys = "0.9.130"
+magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+rb-sys = "=0.9.130"
 # rfd's features come from ferro_rfd_core, which builds in file-handle-inner.
 rfd = { version = "=0.18.0", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
+ferro_cfg_if_dylib = { path = "../ferro_cfg_if_dylib" }
+ferro_futures_core_dylib = { path = "../ferro_futures_core_dylib" }
+ferro_futures_io_dylib = { path = "../ferro_futures_io_dylib" }
+ferro_libc_dylib = { path = "../ferro_libc_dylib" }
+ferro_memchr_dylib = { path = "../ferro_memchr_dylib" }
+ferro_percent_encoding_dylib = { path = "../ferro_percent_encoding_dylib" }
+ferro_pin_project_lite_dylib = { path = "../ferro_pin_project_lite_dylib" }
+ferro_rustix_dylib = { path = "../ferro_rustix_dylib" }
+ferro_smallvec_dylib = { path = "../ferro_smallvec_dylib" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
+ferro_block2_dylib = { path = "../ferro_block2_dylib" }
+ferro_dispatch2_dylib = { path = "../ferro_dispatch2_dylib" }
+ferro_libc_dylib = { path = "../ferro_libc_dylib" }
+ferro_objc2_dylib = { path = "../ferro_objc2_dylib" }
+ferro_objc2_app_kit_dylib = { path = "../ferro_objc2_app_kit_dylib" }
+ferro_objc2_core_foundation_dylib = { path = "../ferro_objc2_core_foundation_dylib" }
+ferro_objc2_core_graphics_dylib = { path = "../ferro_objc2_core_graphics_dylib" }
+ferro_objc2_foundation_dylib = { path = "../ferro_objc2_foundation_dylib" }
+ferro_objc2_uniform_type_identifiers_dylib = { path = "../ferro_objc2_uniform_type_identifiers_dylib" }
+
+[target.'cfg(windows)'.dependencies]
+ferro_windows_link_dylib = { path = "../ferro_windows_link_dylib" }
+ferro_windows_sys_dylib = { path = "../ferro_windows_sys_dylib" }
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

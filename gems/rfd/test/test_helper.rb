@@ -11,6 +11,7 @@ require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
+require "yaml"
 require "tasks/class_lookups"
 require "tasks/data_members"
 require "tasks/desktop"
@@ -41,8 +42,27 @@ module RfdSuite
   # The platform the extension was built for, as rfd's cfg decides it.
   PLATFORM = Ferro::Rfd.const_get(:PLATFORM)
 
-  # The gem's lib directory, for child processes.
-  LIB = File.expand_path("../lib", __dir__)
+  # The gem's directory.
+  ROOT = File.expand_path("..", __dir__)
+
+  # The features of the gems the gem requires at exact versions, as
+  # <tt>ferro/std</tt> names ferro-std, in the order needs.yml lists them,
+  # which is the order the gem loads them.
+  NEEDED_FEATURES = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_rfd", "needs.yml")).keys
+    .map { |name| name.sub("-", "/") }.freeze
+
+  # The gem's lib directory, and those of the gems it requires at exact
+  # versions, which it loads first, for child processes.
+  LIBS = [
+    File.join(ROOT, "lib"),
+    *NEEDED_FEATURES.map { |feature| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last) },
+  ].freeze
+
+  # The lib directory of the gem whose feature is +feature+, as
+  # <tt>ferro/std</tt>.
+  def self.lib_of(feature)
+    LIBS.fetch(NEEDED_FEATURES.index(feature) + 1)
+  end
 
   # The Cargo features the extension was built with
   # (gems/rfd/docs/contributors/design.md, "Backends and Cargo features").
@@ -136,7 +156,7 @@ module RfdSuite
   NOT_UTF8 = "Caf\xE9".b.freeze
   BROKEN_UTF8 = "Caf\xE9".dup.force_encoding(Encoding::UTF_8).freeze
 
-  # A child runs outside Bundler: it needs only the gem's lib directory and
+  # A child runs outside Bundler: it needs only the gems' lib directories and
   # Ruby's own libraries, so a test may give it a PATH without git.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
     .to_h { |name| [name, nil] }.freeze
@@ -238,7 +258,7 @@ module RfdSuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, "-I", LIB, *BUNDLED_PATHS.flat_map { |path| ["-I", path] }, "-") do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, *[*LIBS, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       output = Thread.new { stdout.binmode.read }

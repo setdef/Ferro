@@ -5,6 +5,37 @@
 # SPDX-License-Identifier: MIT
 #++
 
+# The extension runs on the shared library of std that ferro-std puts in the
+# process, and on the one of each crate its program contains that another
+# Ferro gem holds. A gem whose crate the running system's Ferro gems don't
+# use loads nothing (docs/contributors/design/repository.md, "A crate that
+# only some systems use").
+require "ferro/std"
+require "ferro/rb_sys"
+require "ferro/bytes"
+require "ferro/magnus"
+require "ferro/log"
+require "ferro/percent_encoding"
+require "ferro/bitflags"
+require "ferro/cfg_if"
+require "ferro/libc"
+require "ferro/rustix"
+require "ferro/smallvec"
+require "ferro/memchr"
+require "ferro/futures_core"
+require "ferro/futures_io"
+require "ferro/pin_project_lite"
+require "ferro/objc2"
+require "ferro/block2"
+require "ferro/dispatch2"
+require "ferro/objc2_core_foundation"
+require "ferro/objc2_foundation"
+require "ferro/objc2_core_graphics"
+require "ferro/objc2_uniform_type_identifiers"
+require "ferro/objc2_app_kit"
+require "ferro/windows_link"
+require "ferro/windows_sys"
+require "ferro/raw_window_handle"
 require_relative "rfd/version"
 require "ferro/rfd/ferro_rfd"
 require_relative "rfd/error"

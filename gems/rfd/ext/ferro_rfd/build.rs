@@ -1,6 +1,12 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
+//! On macOS, binds every symbol as Ruby loads the extension, so that a name
+//! one of the shared libraries it links doesn't export is a `LoadError`
+//! there, rather than a crash at the first call
+//! (`gems/rb_sys/docs/contributors/design.md`, "A gem that uses
+//! ferro-rb_sys").
+//!
 //! With `common-controls-v6` on Windows, links the manifest rfd asks its
 //! application for (rfd `src/lib.rs:88-98`) into the extension, so its
 //! import of `TaskDialogIndirect` binds to version 6 of `ComCtl32` when
@@ -12,6 +18,15 @@
 //! executable.
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=CARGO_CFG_TARGET_OS");
+    match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
+        Ok("macos") => {
+            println!("cargo:rustc-link-arg-cdylib=-Wl,-rpath,@loader_path");
+            println!("cargo:rustc-link-arg-cdylib=-Wl,-bind_at_load");
+        }
+        Ok("windows") => {}
+        _ => println!("cargo:rustc-link-arg-cdylib=-Wl,-rpath,$ORIGIN"),
+    }
     #[cfg(feature = "common-controls-v6")]
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         // Naming any file stops Cargo from rescanning the package, and
