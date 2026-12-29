@@ -12,11 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- ferro-rfd carries rfd, with the crates only rfd uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a dialog, a `FileHandle`, a set of buttons, a level, an answer, or a `Future` of ferro-rfd's as rfd's value, and the dialogs it shows keep what this gem's reference says of threads, interrupts, parents, and errors. It runs with the build you chose for ferro-rfd. Where you have since installed ferro-rfd with another, requiring that gem raises `LoadError`, which says to install it again from source.
+
 ## [0.8.0] - 2026-12-29
 
 ### Added
 
-- ferro-rfd carries rfd, with the crates only rfd uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a dialog, a `FileHandle`, a set of buttons, a level, an answer, or a `Future` of ferro-rfd's as rfd's value, and the dialogs it shows keep what this gem's reference says of threads, interrupts, parents, and errors. It runs with the build you chose for ferro-rfd. Where you have since installed ferro-rfd with another, requiring that gem raises `LoadError`, which says to install it again from source.
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding the default build, with an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system. On Windows, use the Ruby 4.1 extension only on Outfit's build: another Ruby 4.1 of the same ABI loads it without an error and then reads wrong String and Array lengths.
 
 ### Changed
