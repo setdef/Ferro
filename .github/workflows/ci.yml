@@ -10,7 +10,7 @@
 # changed can affect, and of each gem it releases.
 #
 # Cutter releases the gems whose CHANGELOGs list something new
-# (https://github.com/setdef/Cutter/blob/v3.0.0/docs/explanation/releases.md):
+# (https://github.com/setdef/Cutter/blob/v3.1.0/docs/explanation/releases.md):
 # its prepare job makes the commit that every other job checks out, and its
 # release job, the last, tags that commit. docs/contributors/design/repository.md,
 # "Releasing through Cutter", says what is particular to Ferro.
@@ -45,7 +45,7 @@ concurrency:
 
 jobs:
   prepare:
-    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.0.0
+    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.1.0
     permissions:
       contents: write
       actions: read
@@ -1181,7 +1181,7 @@ jobs:
   release:
     needs: [prepare, choose_gems, gate, options, precompiled, package, ci]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v3.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v3.1.0
     permissions:
       contents: write
       actions: write
@@ -1195,7 +1195,7 @@ jobs:
   rubygems:
     needs: release
     if: needs.release.outputs.published == 'true'
-    uses: setdef/Cutter/.github/workflows/rubygems.yml@v3.0.0
+    uses: setdef/Cutter/.github/workflows/rubygems.yml@v3.1.0
     permissions:
       contents: read
       id-token: write

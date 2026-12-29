@@ -398,12 +398,13 @@ plain `v0.11.4` tags would collide between gems.
 [Cutter](https://github.com/setdef/Cutter) releases the gems and keeps
 `trunk` green. Its documentation says how:
 
-- [Why it releases the way it does](https://github.com/setdef/Cutter/blob/v3.0.0/docs/explanation/releases.md),
-  and [how it picks a version](https://github.com/setdef/Cutter/blob/v3.0.0/docs/explanation/versions.md)
-- [Several packages in one repository](https://github.com/setdef/Cutter/blob/v3.0.0/docs/how-to/release-packages.md)
-- [How to stop a release](https://github.com/setdef/Cutter/blob/v3.0.0/docs/how-to/stop-a-release.md),
-  and [how to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.0.0/docs/how-to/release-1.0.md)
-- [What to do when `trunk` is red](https://github.com/setdef/Cutter/blob/v3.0.0/docs/how-to/build-cop.md)
+- [Why it releases the way it does](https://github.com/setdef/Cutter/blob/v3.1.0/docs/explanation/releases.md),
+  and [how it picks a version](https://github.com/setdef/Cutter/blob/v3.1.0/docs/explanation/versions.md)
+- [Several packages in one repository](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/release-packages.md)
+- [How a job with nothing to do still lets a release out](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/leave-out-work.md)
+- [How to stop a release](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/stop-a-release.md),
+  and [how to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/release-1.0.md)
+- [What to do when `trunk` is red](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/build-cop.md)
 
 The rest of this section is what is particular to Ferro.
 
@@ -438,7 +439,7 @@ requires others at exact versions ([ADR 008](../adr/008.md)) installs from
 there only when RubyGems.org has each of them. So a version that is missing
 there, such as one released before its gem was set up, keeps each release
 that requires it from installing.
-[Cutter's guide](https://github.com/setdef/Cutter/blob/v3.0.0/docs/how-to/push-gems.md)
+[Cutter's guide](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/push-gems.md)
 says how to set a gem up, and how to push a version by hand.
 
 The job runs in the repository's GitHub environment `rubygems`, which only
