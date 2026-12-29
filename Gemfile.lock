@@ -630,6 +630,16 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/winnow
+  specs:
+    ferro-winnow (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/writeable
   specs:
     ferro-writeable (0.1.0)
@@ -865,6 +875,7 @@ DEPENDENCIES
   ferro-urlpattern!
   ferro-usage_lib!
   ferro-utf8_iter!
+  ferro-winnow!
   ferro-writeable!
   ferro-yoke!
   ferro-zerofrom!
@@ -939,6 +950,7 @@ CHECKSUMS
   ferro-urlpattern (0.3.0)
   ferro-usage_lib (0.13.0)
   ferro-utf8_iter (0.1.0)
+  ferro-winnow (0.1.0)
   ferro-writeable (0.1.0)
   ferro-yoke (0.1.0)
   ferro-zerofrom (0.1.0)

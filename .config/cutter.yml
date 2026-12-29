@@ -117,6 +117,8 @@ packages:
   changelog: gems/thiserror/CHANGELOG.md
 - prefix: ferro-serde/
   changelog: gems/serde/CHANGELOG.md
+- prefix: ferro-winnow/
+  changelog: gems/winnow/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the

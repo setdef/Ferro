@@ -1269,6 +1269,30 @@ FERRO_GEMS = [
       puts "ferro-serde \#{Ferro::Serde::VERSION} loads serde, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "winnow",
+    name: "ferro-winnow",
+    record_number: 92,
+    display: false,
+    crate: "ext/ferro_winnow",
+    extension: "lib/ferro/winnow/ferro_winnow",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Winnow",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/winnow"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_winnow_dylib" => "ext/ferro_winnow_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/winnow"
+      # The extension loads only with the shared library of winnow beside
+      # it (gems/winnow/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_winnow.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_winnow_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of winnow beside \#{extension}" unless dylib
+      puts "ferro-winnow \#{Ferro::Winnow::VERSION} loads winnow, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "regex",
     name: "ferro-regex",
     record_number: 17,

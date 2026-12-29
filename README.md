@@ -257,6 +257,10 @@ install the gem, what it runs on, and how to use it.
   [serde](https://docs.rs/serde), Rust's framework for serializing and
   deserializing data: it carries serde as a shared library, which Ferro gems
   can use. You can't serialize anything from Ruby with it yet.
+- [ferro-winnow](gems/winnow/README.rdoc) binds
+  [winnow](https://docs.rs/winnow), Rust's parser combinators: it carries
+  winnow as a shared library, which Ferro gems can use. You can't parse
+  anything from Ruby with it yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+module Ferro
+  module Winnow
+    # What the extension defines: nothing yet, since the gem binds no item
+    # of winnow yet.
+    module Native
+    end
+  end
+end

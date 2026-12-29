@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT
+
+# The top-level namespace of ferro-winnow.
+#
+# ferro-winnow adds one module to it, Ferro::Winnow.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # winnow, the Rust crate of parser combinators, functions that build a parser
+  # from smaller parsers, as one shared library that Ferro gems in the process
+  # can use.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain winnow. ferro-winnow carries winnow 1.0.5 as a
+  # shared library: `require "ferro/winnow"` loads it, after ferro-std,
+  # ferro-rb_sys, ferro-bytes, and ferro-magnus.
+  #
+  # The gem doesn't bind any item of winnow yet, so Ruby code can't parse
+  # anything with it. It is to bind the whole crate.
+  module Winnow
+    # The version of the gem. The version of winnow it carries is in the
+    # gemspec's metadata, as `winnow_version`.
+    VERSION: String
+  end
+end
