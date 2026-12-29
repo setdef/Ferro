@@ -414,24 +414,31 @@ class TestPackageCheck < Minitest::Test
   end
 
   # Each gem's steps start processes that hold memory, RBS's and REUSE's
-  # above all, so a check of many gems holds that of a few at a time.
+  # above all, so a check of many gems holds that of a few at a time. A gem's
+  # step here blocks until the test lets it go, so once every thread is
+  # blocked, the gems that have started are all that can, however busy the
+  # machine is.
   def test_no_more_gems_are_checked_at_once_than_the_width
     names = %w[one two three four]
-    log = File.join(Dir.mktmpdir("widths"), "log")
-    names.each do |name|
-      write("#{name}/#{name}.gemspec", gemspec(name))
-      write("#{name}/lib/#{name}.rb", "")
+    check = PackageCheck.new(root: @root, gems: names.map { |name| target(name:) }, out: @out, width: 2)
+    started = Queue.new
+    release = Queue.new
+    others = Thread.list
+    step = Thread.new do
+      check.__send__(:each_gem_at_once) do |gem|
+        started << gem.name
+        release.pop
+        gem.name
+      end
     end
-    git("add", ".")
-    smoke = %(File.write(#{log.dump}, "+", mode: "a"); sleep 0.2; File.write(#{log.dump}, "-", mode: "a"); puts "ran")
+    Thread.pass until (Thread.list - others).all?(&:stop?)
 
-    PackageCheck.new(root: @root, gems: names.map { |name| target(name:, smoke:) }, out: @out, width: 2).fast
-
-    running = File.read(log).each_char.reduce([0]) { |counts, mark| counts << (counts.last + ((mark == "+") ? 1 : -1)) }
-    assert_equal 2, running.max
-    assert_equal names, @out.string.scan(/✅ (\w+): ran/).flatten
+    assert_equal 2, started.size
+    release.close
+    assert_equal names, step.value
   ensure
-    FileUtils.remove_entry(File.dirname(log)) if log
+    release&.close
+    step&.join
   end
 
   def test_a_check_takes_a_gem_for_each_processor_and_two_at_least
