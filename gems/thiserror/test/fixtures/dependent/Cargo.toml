@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# builds it as such a gem would build its own, and loads it from a folder
+# without thiserror's shared library. It is a workspace of its own, as another
+# gem's is (gems/thiserror/docs/contributors/design.md, "A gem that uses
+# ferro-thiserror").
+
+[package]
+name = "dependent"
+version = "0.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# thiserror by name, as a gem whose Rust derives Error with it does; rb-sys
+# by name, with no feature its library lacks; and the dylib crates, so that
+# rustc takes each from its shared library.
+[dependencies]
+ferro_thiserror_dylib = { path = "../../../ext/ferro_thiserror_dylib" }
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
+thiserror = "=2.0.27"
+rb-sys = "=0.9.130"
+
+[workspace]
+
+# ferro-rb_sys's profile, which Cargo hashes into the names of rb-sys's
+# symbols.
+[profile.release]
+debug = false
+strip = false

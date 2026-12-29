@@ -839,6 +839,30 @@ FERRO_GEMS = [
       puts "ferro-crossbeam_channel \#{Ferro::CrossbeamChannel::VERSION} loads, with crossbeam-channel's \#{dylib} beside it"
     RUBY
   FerroGem.new(
+    short_name: "thiserror",
+    name: "ferro-thiserror",
+    record_number: 90,
+    display: false,
+    crate: "ext/ferro_thiserror",
+    extension: "lib/ferro/thiserror/ferro_thiserror",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Thiserror",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/thiserror"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_thiserror_dylib" => "ext/ferro_thiserror_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/thiserror"
+      # A gem that uses thiserror's shared library records it on macOS
+      # (gems/thiserror/docs/contributors/design.md, "Where the library is
+      # found"), so the package carries it beside the extension.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_thiserror.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_thiserror_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of thiserror beside \#{extension}" unless dylib
+      puts "ferro-thiserror \#{Ferro::Thiserror::VERSION} loads, with thiserror's \#{dylib} beside it"
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,

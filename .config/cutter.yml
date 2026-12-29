@@ -111,6 +111,8 @@ packages:
   changelog: gems/serde_core/CHANGELOG.md
 - prefix: ferro-crossbeam_channel/
   changelog: gems/crossbeam_channel/CHANGELOG.md
+- prefix: ferro-thiserror/
+  changelog: gems/thiserror/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the
