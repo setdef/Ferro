@@ -14,14 +14,8 @@ its own API. Releases are tagged `ferro-futures_core/vX.Y.Z`.
 
 ### Added
 
-- Precompiled gems, which install without Rust or libclang: Linux on x86_64 or arm64 with glibc 2.28 or newer, and macOS on arm64, holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with futures-core's shared library beside each; and Windows on x64 or arm64, holding no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires, which you download from their releases, as the README shows.
-
-## [0.1.0] - 2026-12-29
-
-### Added
-
 - `require "ferro/futures_core"`, which on Linux and macOS loads futures-core 0.3.34, the core traits of Rust's futures, which futures-util and zbus use, as one shared library that the gem carries beside its extension, built with futures-core's `std` feature. ferro-futures_core loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of futures-core once ferro-futures_core is loaded. On Windows, where no Ferro gem uses futures-core, it defines the `Ferro::FuturesCore` module and loads nothing else. The gem doesn't bind any item of futures-core yet.
 - Installing from source on Linux and macOS needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows the gem has nothing to compile, and needs what the gems it requires need.
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 or arm64 with glibc 2.28 or newer, and macOS on arm64, holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with futures-core's shared library beside each; and Windows on x64 or arm64, holding no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires, which you download from their releases, as the README shows.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-futures_core/v0.1.0...HEAD
-[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-futures_core/v0.1.0
+[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/futures_core

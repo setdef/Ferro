@@ -7,6 +7,6 @@
 
 module Ferro
   module Url
-    VERSION = "0.18.1"
+    VERSION = "0.18.0"
   end
 end

@@ -12,16 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- Precompiled gems, which install without Rust or libclang: Linux on x86_64 or arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 or arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.
-
-### Changed
-
-- **Breaking:** Requires ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-bitflags, ferro-cfg_if, ferro-num_traits, ferro-log, ferro-percent_encoding, ferro-memchr, ferro-thiserror, ferro-libc, ferro-smallvec, ferro-windows_link, ferro-windows_sys, ferro-rustix, ferro-x11rb, ferro-parking_lot, ferro-objc2, ferro-block2, ferro-dispatch2, ferro-objc2_core_foundation, ferro-objc2_foundation, ferro-objc2_core_graphics, ferro-objc2_uniform_type_identifiers, and ferro-objc2_app_kit, each at one exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-arboard's extension held a copy of each. So installing with Bundler takes one `git` block that lists ferro-arboard and these 26 gems, as the README shows. The `image` crate, which arboard uses for pictures, stays in the extension.
-- **Breaking:** A source install needs rustc 1.100.1, and stops with an error for any other, before it builds anything, where it took Rust 1.88 or newer. On Windows x64 it builds for Rust's `x86_64-pc-windows-gnullvm` target, and also needs that target's standard library and llvm-mingw 20261202.
-- The gem builds with libc 0.2.192, log 0.4.35, memchr 2.8.4, rustix 1.1.7, smallvec 1.16.6, and thiserror 2.0.27, where it built with 0.2.191, 0.4.34, 2.8.3, 1.1.5, 1.16.4, and 2.0.21.
-
 ## [0.8.4] - 2026-12-29
 
 ### Changed
