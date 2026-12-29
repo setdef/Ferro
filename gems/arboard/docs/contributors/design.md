@@ -57,8 +57,10 @@ those gems' design documents lists for a gem that uses it. Through
 `objc2-app-kit`'s library, macOS also gets libc, block2, dispatch2, and
 objc2-uniform-type-identifiers, which arboard doesn't ask for. rustc links
 a library crate only where code refers to it, so `lib.rs` refers to each,
-and on Linux `build.rs` links with rustc's LLD, which records each library
-where GNU ld would leave out those that only arboard's code calls. memchr
+and on Linux ferro-std's toolchain links the extension with LLD where
+there is one, so that it records each library it imports from
+([ferro-std's design](../../../std/docs/contributors/design.md), "The
+linker on Linux"). memchr
 and thiserror are in arboard's program only with `wayland-data-control`,
 so the extension depends on their libraries only then, though the gem
 requires both gems in every build, since a gemspec's dependencies are fixed
