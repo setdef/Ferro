@@ -166,6 +166,22 @@ class TestCiGateParts < Minitest::Test
     assert_includes @gate.fetch("timeout-minutes"), "matrix.os == 'macos-latest' && 180"
   end
 
+  # The choose_gems job's list of the gems with precompiled gems, which its
+  # step writes as a loop. A gem's precompiled gem installs only beside those
+  # of the gems it needs, so theirs come first (repository.md, "Precompiled
+  # gems").
+  def test_the_list_of_gems_with_precompiled_gems_has_each_once_after_the_gems_it_needs
+    listed = precompiled_gems
+    known = FERRO_GEMS.to_h { |each| [each.short_name, each] }
+
+    refute_empty listed
+    assert_empty listed.tally.select { |_, times| times > 1 }.keys, "listed more than once"
+    assert_empty listed - known.keys
+    early = listed.each_with_index.flat_map { |name, place| (known.fetch(name).needs - listed.first(place)).map { |need| "#{name} before #{need}" } }
+
+    assert_empty early
+  end
+
   # Every gem the choose_gems job lists builds on every platform when what
   # changed reaches them all, as a change to ferro-std does, so each
   # platform's build has room for all of them on a slow runner: in the
@@ -173,7 +189,7 @@ class TestCiGateParts < Minitest::Test
   # leaves after the step of its checks (gate.md, "The precompiled builds").
   def test_each_precompiled_build_has_room_for_every_listed_gem_on_a_slow_runner
     workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml"))
-    listed = workflow.dig("jobs", "choose_gems", "steps").filter_map { |step| step["run"] }.join[/for gem in (std [^;]+); do/, 1].split
+    listed = precompiled_gems
     job = workflow.dig("jobs", "precompiled")
     assert_match(/\A\$\{\{ startsWith\(matrix\.runner, 'windows'\) && \d+ \|\| \d+ \}\}\z/, job.fetch("timeout-minutes"))
     long, short = job.fetch("timeout-minutes").scan(/\d+/).map(&:to_i)
@@ -192,6 +208,12 @@ class TestCiGateParts < Minitest::Test
         "#{platform}'s build of #{listed.size} gems takes #{needed.round(1)} minutes on a slow runner " \
           "(docs/contributors/design/gate.md, \"The precompiled builds\")"
     end
+  end
+
+  # The short names the choose_gems job's loop lists, in its order.
+  private def precompiled_gems
+    steps = YAML.safe_load_file(File.join(ROOT, ".github/workflows/ci.yml")).dig("jobs", "choose_gems", "steps")
+    steps.filter_map { |step| step["run"] }.join[/for gem in (std [^;]+); do/, 1].split
   end
 
   # The minutes that +gems+ take by +figures+, by the kind of each.
