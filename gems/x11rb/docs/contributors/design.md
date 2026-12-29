@@ -141,11 +141,11 @@ wrapping a type in the library leaves that path as it is.
 
 ## Precompiled gems
 
-The gem has none. ferro-arboard and ferro-global_hotkey, whose programs use
-x11rb, ship none either; a gem that does and
-comes to require this one needs them first
+The gem has precompiled gems, so that a gem that needs it can have them
+too
 ([`repository.md`](../../../../docs/contributors/design/repository.md),
 "Precompiled gems").
+Those for macOS and Windows hold the source gem's files alone.
 
 ## What it doesn't do
 

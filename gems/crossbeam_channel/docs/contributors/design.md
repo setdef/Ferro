@@ -123,9 +123,8 @@ document lists
 
 ## Precompiled gems
 
-The gem has none. ferro-global_hotkey and ferro-tao, whose programs use
-crossbeam-channel, ship none either; a gem that does and comes to require
-this one needs them first
+The gem has precompiled gems, so that a gem that needs it can have them
+too
 ([`repository.md`](../../../../docs/contributors/design/repository.md),
 "Precompiled gems").
 
