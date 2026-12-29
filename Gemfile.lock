@@ -24,6 +24,16 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/either
+  specs:
+    ferro-either (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/form_urlencoded
   specs:
     ferro-form_urlencoded (0.1.0)
@@ -605,6 +615,7 @@ DEPENDENCIES
   ferro-arboard!
   ferro-bytes!
   ferro-dirs!
+  ferro-either!
   ferro-form_urlencoded!
   ferro-global_hotkey!
   ferro-icu_collections!
@@ -661,6 +672,7 @@ CHECKSUMS
   ferro-arboard (0.8.4)
   ferro-bytes (0.1.0)
   ferro-dirs (0.2.0)
+  ferro-either (0.1.0)
   ferro-form_urlencoded (0.1.0)
   ferro-global_hotkey (0.12.0)
   ferro-icu_collections (0.1.0)

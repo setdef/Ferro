@@ -81,6 +81,8 @@ packages:
   changelog: gems/icu_provider/CHANGELOG.md
 - prefix: ferro-icu_properties/
   changelog: gems/icu_properties/CHANGELOG.md
+- prefix: ferro-either/
+  changelog: gems/either/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the

@@ -170,6 +170,10 @@ install the gem, what it runs on, and how to use it.
   [memchr](https://docs.rs/memchr), which searches bytes for a byte or a
   substring: it carries memchr as a shared library, which Ferro gems build
   against. You can't search anything from Ruby with it yet.
+- [ferro-either](gems/either/README.rdoc) binds
+  [either](https://docs.rs/either), whose `Either` type holds a value of one
+  of two types: it carries either as a shared library, which Ferro gems can
+  build against. You can't make an `Either` from Ruby with it yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

@@ -994,6 +994,30 @@ FERRO_GEMS = [
       puts "ferro-memchr \#{Ferro::Memchr::VERSION} loads memchr, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "either",
+    name: "ferro-either",
+    record_number: 39,
+    display: false,
+    crate: "ext/ferro_either",
+    extension: "lib/ferro/either/ferro_either",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Either",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/either"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_either_dylib" => "ext/ferro_either_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/either"
+      # A gem that uses either's shared library records it on macOS
+      # (gems/either/docs/contributors/design.md, "Where the library is
+      # found"), so the package carries it beside the extension.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_either.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_either_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of either beside \#{extension}" unless dylib
+      puts "ferro-either \#{Ferro::Either::VERSION} loads, with either's \#{dylib} beside it"
+    RUBY
+  FerroGem.new(
     short_name: "regex",
     name: "ferro-regex",
     record_number: 17,
