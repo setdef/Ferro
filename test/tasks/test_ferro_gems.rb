@@ -117,8 +117,6 @@ class TestFerroGems < Minitest::Test
   # FerroStdNeeds, which finds the other gems, so each extconf.rb beside a
   # needs.yml that lists ferro-std contains a copy of the lines that do
   # (gems/std/docs/contributors/design.md, "Finding the gems a gem needs").
-  # A needs.yml without it, as ferro-tao's, lists gems that only the gem's
-  # Ruby requires.
   def test_every_gems_extconf_finds_ferro_std_by_the_same_lines
     crates = FERRO_GEMS.to_h { |ferro_gem| [ferro_gem.name, File.join(ROOT, ferro_gem.dir, ferro_gem.crate)] }
     lines = crates.select { |_, crate| needs_std?(File.join(crate, "needs.yml")) }

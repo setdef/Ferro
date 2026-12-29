@@ -199,8 +199,10 @@ nothing happened.
 
 `ext/ferro_tao` is the extension Ruby loads, and `ext/ferro_tao_core` the
 Rust it links that calls nothing in Ruby: catching panics, the table of
-thread-bound values, and the texts and numbers that cross to Ruby. The
-split is for the tests. An extension on magnus's shared library can't build
+thread-bound values, and the texts and numbers that cross to Ruby.
+`extconf.rb` copies into `ext/` the library crates of the gems `needs.yml`
+lists, and into `vendor/magnus_magnus` the patched magnus, and the gem
+carries none of their libraries. The split is for the tests. An extension on magnus's shared library can't build
 a Rust test binary (#554), so every Rust test is in `ferro_tao_core`, which
 links tao and no Ruby and so drives tao's real panics. Test hooks,
 the other way to keep the tests, lost as they did for ferro-idna.

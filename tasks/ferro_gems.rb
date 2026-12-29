@@ -2952,7 +2952,7 @@ FERRO_GEMS = [
     record_number: 33,
     crate: "ext/ferro_tao",
     extension: "lib/ferro/tao/ferro_tao",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Tao",
     platform_sigs: {},
     platform_probe: %(require "ferro/tao"; print Ferro::Tao.const_get(:Native)::PLATFORM),

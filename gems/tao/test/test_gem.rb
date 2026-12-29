@@ -41,14 +41,27 @@ class TestGem < Minitest::Test
     assert_equal "true", SPEC.metadata.fetch("rubygems_mfa_required")
   end
 
-  # ferro-dpi holds what tao re-exports as tao::dpi, at the version in
-  # needs.yml, the one beside the gem in the repository.
-  def test_the_gem_requires_ferro_dpi_exactly
+  def test_the_gem_requires_each_gem_of_needs_yml_at_its_exact_version
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_tao", "needs.yml"))
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement.to_s] }
 
-    assert_equal({ "ferro-dpi" => Ferro::Dpi::VERSION }, needs)
-    requirement = SPEC.dependencies.find { |dependency| dependency.name == "ferro-dpi" }.requirement
-    assert_equal Gem::Requirement.new("= #{Ferro::Dpi::VERSION}"), requirement
+    assert_equal needs.transform_values { |version| "= #{version}" }, required.slice(*needs.keys)
+    assert_includes needs.keys, "ferro-dpi"
+    assert_includes needs.keys, "ferro-magnus"
+  end
+
+  # The tree of the gem's own tag holds the gems this release was made with
+  # and tested against, and the tree of another gem's tag may hold others.
+  def test_the_readme_installs_the_needed_gems_from_the_gems_own_release_tag
+    tag, globbed, listed = File.read(File.join(ROOT, "README.rdoc"))
+      .match(%r!^  git "[^"]+", tag: "([^"]+)",\n    glob: "gems/\{([^}]+)\}/\*\.gemspec", submodules: true do\n(.*?)^  end$!m)
+      &.captures
+    needed = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_tao", "needs.yml")).keys
+    gems = [*needed, "ferro-tao"].sort
+
+    assert_match %r{\Aferro-tao/v\d}, tag
+    assert_equal gems, listed.scan(/gem "([^"]+)"/).flatten.sort
+    assert_equal gems, globbed.split(",").map { |name| "ferro-#{name}" }.sort
   end
 
   # A gem's lockfile may lag the crate's release that ferro-dpi binds, and

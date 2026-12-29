@@ -87,8 +87,8 @@ Rust and Cargo from {rustup}[https://rustup.rs/]. libclang is
 <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line tools on
 macOS, and LLVM's libclang on Windows. RubyInstaller's Ruby is a MinGW
 build, so on Windows Rust needs its <tt>x86_64-pc-windows-gnu</tt>
-toolchain, which "Installation" installs. On Windows on x64, the gems it
-runs on build for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target, so
+toolchain, which "Installation" installs. On Windows on x64, ferro-tao and
+the gems it runs on build for Rust's <tt>x86_64-pc-windows-gnullvm</tt> target, so
 "Installation" installs that target's standard library too, and
 {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang, which links
 them. On Debian and Ubuntu, the GTK 3
@@ -359,16 +359,12 @@ cover the folder:
 [Apache-2.0]
   ferro-tao's code, and the reference in its signature files, as the tao
   crate is.
-[MIT]
-  The copy of {magnus}[https://github.com/matsadler/magnus], a Rust
-  library for writing Ruby extensions, in the +vendor+ folder, as magnus
-  is.
 [CC-BY-4.0]
   This README and the CHANGELOG, which are prose.
 [MIT-0]
   The code examples in this README, so you can paste them with no notice.
 [CC0-1.0]
-  The lockfile and the license metadata that go with the vendored code.
+  The lockfile.
 
 When you install the gem, Cargo downloads the crates the extension is
 built from, each under its license.

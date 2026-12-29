@@ -10,6 +10,7 @@ require "minitest/autorun"
 require "json"
 require "open3"
 require "rbconfig"
+require "yaml"
 require "tasks/class_lookups"
 require "tasks/data_members"
 require "tasks/desktop"
@@ -35,13 +36,24 @@ module TaoSuite
   # The gem's directory.
   ROOT = File.expand_path("..", __dir__)
 
-  # The gem's lib directory, and those of ferro-dpi, which the gem requires,
-  # and of the gems ferro-dpi requires, for child processes.
+  # The features of the gems the gem requires at exact versions, as
+  # <tt>ferro/std</tt> names ferro-std, in the order needs.yml lists them,
+  # which is the order the gem loads them.
+  NEEDED_FEATURES = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_tao", "needs.yml")).keys
+    .map { |name| name.sub("-", "/") }.freeze
+
+  # The gem's lib directory, and those of the gems it requires, for child
+  # processes.
   LIBS = [
     File.join(ROOT, "lib"),
-    *%w[ferro/dpi ferro/std ferro/rb_sys ferro/bytes ferro/magnus]
-      .map { |feature| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last) },
+    *NEEDED_FEATURES.map { |feature| File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last) },
   ].freeze
+
+  # The lib directory of the gem whose feature is +feature+, as
+  # <tt>ferro/std</tt>.
+  def self.lib_of(feature)
+    LIBS.fetch(NEEDED_FEATURES.index(feature) + 1)
+  end
 
   # The platform the extension was built for.
   PLATFORM = Ferro::Tao.const_get(:Native)::PLATFORM

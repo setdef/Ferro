@@ -130,9 +130,7 @@ build code, beside the gem in a checkout or else installed
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "Finding the gems a gem needs"). An installed gem contains `needs.yml`
 but not the gemspec, and a version written into both files would be two
-lines to keep equal. A gem whose extension uses no other gem's copy, as
-ferro-tao's doesn't yet (#564), lists in `needs.yml` the gems its Ruby
-requires, which only its gemspec reads.
+lines to keep equal.
 
 Such a gem holds each library crate it copies at the path the crate has
 in the gem that owns it, `ext/ferro_<name>_dylib`, and the patched magnus

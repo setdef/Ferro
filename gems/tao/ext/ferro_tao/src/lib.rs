@@ -21,6 +21,10 @@ mod keyboard;
 mod panic;
 mod raw;
 
+// rustc takes a crate from its shared library only where the code refers to
+// the library's crate, and would otherwise build it into the extension.
+use ferro_magnus_dylib as _;
+use ferro_rb_sys_dylib as _;
 use magnus::{prelude::*, Error, Ruby};
 
 /// The platform this extension was built for, as tao's `cfg` decides it.

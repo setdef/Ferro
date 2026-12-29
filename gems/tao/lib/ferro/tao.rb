@@ -5,6 +5,12 @@
 # SPDX-License-Identifier: Apache-2.0
 #++
 
+# The extension runs on the shared libraries of std, rb-sys, bytes, and
+# magnus, which these gems put in the process.
+require "ferro/std"
+require "ferro/rb_sys"
+require "ferro/bytes"
+require "ferro/magnus"
 require "ferro/dpi"
 require_relative "tao/version"
 require "ferro/tao/ferro_tao"
