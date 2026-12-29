@@ -160,7 +160,7 @@ SPDX-License-Identifier: MIT-0
 ++
 
   git "https://github.com/setdef/Ferro", tag: "ferro-objc2_uniform_type_identifiers/v0.1.0",
-    glob: "gems/{bytes,magnus,rb_sys,std,objc2-uniform-type-identifiers}/*.gemspec", submodules: true do
+    glob: "gems/{bitflags,block2,bytes,dispatch2,libc,magnus,objc2,objc2_core_foundation,objc2_foundation,rb_sys,std,objc2_uniform_type_identifiers}/*.gemspec", submodules: true do
     gem "ferro-bitflags"
     gem "ferro-block2"
     gem "ferro-bytes"
