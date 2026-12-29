@@ -123,9 +123,9 @@ from source, which needs what the table's "From source" rows list.
 
 libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
 command-line tools on macOS, and LLVM's libclang on Windows. On Windows,
-use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a
-MinGW build, so on x64 Rust needs its <tt>x86_64-pc-windows-gnu</tt>
-toolchain. ferro-image builds for Rust's
+use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with its MSYS2
+DevKit. Its Ruby is a MinGW build, so on x64 Rust needs its
+<tt>x86_64-pc-windows-gnu</tt> toolchain. ferro-image builds for Rust's
 <tt>x86_64-pc-windows-gnullvm</tt> target there, as ferro-std does, and
 {llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang links it.
 
@@ -187,10 +187,15 @@ Or in PowerShell on x64:
 
   bundle config set --local force_ruby_platform true
   $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--target=x86_64-pc-windows-gnu"
   bundle install
 
+libclang from LLVM 23 refuses the name of the gnullvm target, which the
+build passes to it, so +BINDGEN_EXTRA_CLANG_ARGS+ has it read Ruby's
+headers for the GNU target.
+
 In PowerShell on arm64, set <tt>$env:RUSTUP_TOOLCHAIN</tt> to
-<tt>1.100.1</tt> instead.
+<tt>1.100.1</tt> instead, and leave out +BINDGEN_EXTRA_CLANG_ARGS+.
 
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.
