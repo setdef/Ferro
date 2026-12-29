@@ -139,6 +139,8 @@ packages:
   changelog: gems/windows_core/CHANGELOG.md
 - prefix: ferro-futures_io/
   changelog: gems/futures_io/CHANGELOG.md
+- prefix: ferro-parking/
+  changelog: gems/parking/CHANGELOG.md
 - prefix: ferro-windows_version/
   changelog: gems/windows_version/CHANGELOG.md
 - prefix: ferro-windows_sys/

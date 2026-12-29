@@ -1055,6 +1055,38 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "parking",
+    name: "ferro-parking",
+    record_number: 105,
+    display: false,
+    built_on: %w[linux macos],
+    crate: "ext/ferro_parking",
+    extension: "lib/ferro/parking/ferro_parking",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::Parking",
+    platform_sigs: { "linux" => "sig/ferro/parking/native_unix.rbs", "macos" => "sig/ferro/parking/native_unix.rbs" },
+    platform_probe: %(print case RbConfig::CONFIG["host_os"] when /linux/ then "linux" when /darwin/ then "macos" else "any" end),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_parking_dylib" => "ext/ferro_parking_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/parking"
+      # The gem has an extension on Linux and macOS alone, which carries
+      # parking's shared library beside it
+      # (gems/parking/test/test_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.(?:bundle|so)\\z/)
+      if RbConfig::CONFIG["host_os"].match?(/linux|darwin/)
+        extension = native.find { |path| File.basename(path).start_with?("ferro_parking.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\Alibferro_parking_dylib\\.(?:so|dylib)\\z/) }
+        abort "no shared library of parking beside \#{extension}" unless dylib
+        puts "ferro-parking \#{Ferro::Parking::VERSION} loads, with parking's \#{dylib} beside it"
+      else
+        abort "loaded an extension where no Ferro gem uses parking: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-parking \#{Ferro::Parking::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "windows_version",
     name: "ferro-windows_version",
     record_number: 103,
