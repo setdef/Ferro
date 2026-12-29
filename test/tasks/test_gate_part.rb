@@ -55,8 +55,11 @@ class TestGatePart < Minitest::Test
 
     assert_equal names.sort, taken.flatten.sort
     assert_empty taken.first & taken.last
-    assert_equal [names[1]], run_script("0/2", names[1], names[0])
-    assert_empty run_script("1/2", names[1])
+    # Which part takes a gem moves as gems are added.
+    parts = [0, 1].partition { |part| taken[part].include?("rb_sys") }.flatten.map { |part| "#{part}/2" }
+    others = taken.find { |part| !part.include?("rb_sys") }
+    assert_equal ["rb_sys"], run_script(parts.first, "rb_sys", others.first)
+    assert_empty run_script(parts.last, "rb_sys")
   end
 
   private def run_script(part, *names)
