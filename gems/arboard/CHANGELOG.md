@@ -12,6 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 or arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 or arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.
+
+### Changed
+
+- **Breaking:** Requires ferro-std 0.1.1, ferro-rb_sys 0.1.1, ferro-bytes 0.1.1, ferro-magnus 0.1.1, ferro-bitflags 0.1.0, ferro-cfg_if 0.1.0, ferro-num_traits 0.1.0, ferro-log 0.1.0, ferro-percent_encoding 0.1.1, ferro-memchr 0.1.1, ferro-thiserror 0.1.0, ferro-libc 0.1.1, ferro-smallvec 0.1.1, ferro-windows_link 0.1.0, ferro-windows_sys 0.1.0, ferro-rustix 0.1.0, ferro-x11rb 0.1.0, ferro-parking_lot 0.1.0, ferro-objc2 0.1.0, ferro-block2 0.1.0, ferro-dispatch2 0.1.0, ferro-objc2_core_foundation 0.1.0, ferro-objc2_foundation 0.1.0, ferro-objc2_core_graphics 0.1.0, ferro-objc2_uniform_type_identifiers 0.1.0, and ferro-objc2_app_kit 0.1.0, each at that exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-arboard's extension held a copy of each. So installing with Bundler takes one `git` block that lists ferro-arboard and these 26 gems, as the README shows. The `image` crate, which arboard uses for pictures, stays in the extension.
+- **Breaking:** A source install needs rustc 1.100.1, and stops with an error for any other, before it builds anything, where it took Rust 1.88 or newer. On Windows x64 it builds for Rust's `x86_64-pc-windows-gnullvm` target, and also needs that target's standard library and llvm-mingw 20261202.
+- The gem builds with libc 0.2.192, log 0.4.35, memchr 2.8.4, rustix 1.1.7, smallvec 1.16.6, and thiserror 2.0.27, where it built with 0.2.191, 0.4.34, 2.8.3, 1.1.5, 1.16.4, and 2.0.21.
+
 ## [0.8.4] - 2026-12-29
 
 ### Changed

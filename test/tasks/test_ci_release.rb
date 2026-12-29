@@ -143,9 +143,9 @@ class TestCiRelease < Minitest::Test
   # prepare's versions output lists each gem the run releases, by its tag
   # prefix, and Cutter releases a gem only with a file of its own.
   def test_a_run_builds_each_gem_it_releases_beside_those_its_changes_reach
-    outputs = choose(built: "url", versions: '{"ferro-arboard/":"0.9.0","ferro-icu_properties/":"0.1.0"}')
+    outputs = choose(built: "url", versions: '{"ferro-image/":"0.9.0","ferro-icu_properties/":"0.1.0"}')
 
-    assert_equal "arboard icu_properties url", outputs.fetch("gems")
+    assert_equal "icu_properties image url", outputs.fetch("gems")
     assert_equal "icu_properties url", outputs.fetch("precompiled")
   end
 

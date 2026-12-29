@@ -36,7 +36,7 @@ class TestGem < Minitest::Test
 
     assert_includes arboard, %(version = "=#{locked_arboard}")
     assert_includes arboard, %(default-features = false, features = ["image-data"])
-    assert_includes manifest.lines(chomp: true), %(wayland-data-control = ["arboard/wayland-data-control"])
+    assert_includes manifest[/^wayland-data-control = \[[^\]]*\]/m], %("arboard/wayland-data-control")
     refute_match(/^default = /, manifest)
   end
 
@@ -77,6 +77,19 @@ class TestGem < Minitest::Test
 
       assert_predicate status, :success?, output
       assert_equal "wayland-data-control String true\n", output
+    end
+  end
+
+  # Each needed gem at the version needs.yml lists, which is the version of
+  # the gem beside this one in the repository.
+  def test_the_gem_requires_each_gem_of_needs_yml_at_its_exact_version
+    needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_arboard", "needs.yml"))
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement.to_s] }
+
+    assert_equal needs.transform_values { |version| "= #{version}" }, required.slice(*needs.keys)
+    needs.each do |name, version|
+      constant = name.delete_prefix("ferro-").split("_").map(&:capitalize).join
+      assert_equal version, Ferro.const_get(constant).const_get(:VERSION), name
     end
   end
 

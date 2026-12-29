@@ -46,9 +46,33 @@ deadlines the gem refuses, a clipboard's lock, the loop around the call
 that releases the GVL, and the threads a slow drop and a write that waits
 run on. An extension that links magnus's shared library can't build a
 Rust test binary, since that library leaves Ruby's C API for the process
-to supply (#554), so those tests are the core's, which links no magnus.
+to supply (#554), so those tests are the core's, which doesn't link magnus.
 Test hooks, the other way to keep them, would put a native function and a
 Ruby test behind each.
+
+The extension runs on the shared libraries of `std`, rb-sys, and magnus,
+with bytes below magnus, and takes every other crate of arboard's program
+that has a gem of its own from that gem's library, so it builds as each of
+those gems' design documents lists for a gem that uses it. Through
+`objc2-app-kit`'s library, macOS also gets libc, block2, dispatch2, and
+objc2-uniform-type-identifiers, which arboard doesn't ask for. rustc links
+a library crate only where code refers to it, so `lib.rs` refers to each,
+and on Linux `build.rs` links with rustc's LLD, which records each library
+where GNU ld would leave out those that only arboard's code calls. memchr
+and thiserror are in arboard's program only with `wayland-data-control`,
+so the extension depends on their libraries only then, though the gem
+requires both gems in every build, since a gemspec's dependencies are fixed
+when it is built.
+
+`image`, and the crates only it uses, stay inside the extension, with the
+formats arboard asks for. ferro-image holds `image` with its default
+features, rav1e among them, and has no precompiled gem until
+[#653](https://github.com/setdef/Ferro/issues/653) is answered (#607), so
+ferro-arboard on it could ship none either. nom, which the Wayland build
+reaches below `image` and through tree_magic_mini, has no gem (#602).
+
+arboard itself stays inside the extension too: no other gem's Rust uses it
+yet.
 
 ## ImageData
 

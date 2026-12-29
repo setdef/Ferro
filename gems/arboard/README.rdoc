@@ -97,27 +97,110 @@ when they ask your program to copy.
 
 ferro-arboard needs Ruby 4.0 or newer, on macOS, Linux, or Windows. It
 does not support the BSDs, though the crate compiles for them with its
-Linux code. Each system needs this:
+Linux code.
 
-  System   To install                         To run
-  -------  ---------------------------------  ----------------------
-  macOS    Rust 1.88 or newer, with Cargo,    A login session
-           and Xcode's command-line tools
-  Linux    Rust 1.88 or newer, with Cargo,    An X11 server
-           and libclang
-  Windows  RubyInstaller's Ruby, and Rust      Nothing more
-           1.88 or newer, with Cargo, the
-           x86_64-pc-windows-gnu toolchain,
-           and LLVM's libclang
+A precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
+compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and
+installs with the precompiled gems of the twenty-six gems it runs on, for the
+same system. An install from source compiles the extension. This is what
+each way of installing needs:
 
-{Rust}[https://www.rust-lang.org/] comes with
-{Cargo}[https://doc.rust-lang.org/cargo/], and
-{libclang}[https://clang.llvm.org/docs/LibClang.html] is the C library the
-extension's build uses to read Ruby's headers: the <tt>libclang-dev</tt>
-package on Debian and Ubuntu. RubyInstaller's Ruby is a MinGW build,
-which is why Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain on
-Windows. Every install compiles the extension; there is no precompiled
-ferro-arboard.
+  Install          Ruby                          Systems                                             Also needs
+  ---------------  ----------------------------  --------------------------------------------------  -----------------------------------------
+  From source      4.0 or newer                  Linux                                               rustc 1.100.1, libclang
+  From source      4.0 or newer                  macOS                                               rustc 1.100.1, Xcode's command-line tools
+  From source      4.0 or newer                  Windows on x64                                      rustc 1.100.1 for x86_64-pc-windows-gnu,
+                                                                                                     with the standard library of
+                                                                                                     x86_64-pc-windows-gnullvm; llvm-mingw
+                                                                                                     20261202; LLVM's libclang
+  From source      4.0 or newer                  Windows on arm64                                    rustc 1.100.1, LLVM's libclang
+  Precompiled gem  4.0 and 4.1                   Linux on x86_64 or arm64 with glibc 2.28 or newer   the precompiled gems it runs on
+  Precompiled gem  4.0 and 4.1                   macOS on arm64                                      the precompiled gems it runs on
+  Precompiled gem  4.0, and Outfit's build of    Windows on x64 or arm64                             the precompiled gems it runs on
+                   Ruby 4.1.0
+                   (outfit-rb/builds 1.0.0)
+
+Install from source if you want Wayland support
+({Choosing Wayland support on Linux}[rdoc-ref:README.rdoc@Choosing+Wayland+support+on+Linux]),
+which no precompiled gem has, or if no precompiled gem is for your system
+or your Ruby.
+
+{rustup}[https://rustup.rs/] installs {Rust}[https://www.rust-lang.org/]
+and {Cargo}[https://doc.rust-lang.org/cargo/], which an install from source
+uses, and {libclang}[https://clang.llvm.org/docs/LibClang.html] is what the
+build reads Ruby's C headers with: the <tt>libclang-dev</tt> package on
+Debian and Ubuntu. An install from source stops with an error for any rustc
+but 1.100.1, before it builds anything: every Ferro gem is built with that
+one release, since a Rust library built by one release of rustc can't be
+used by code another release built. On Windows, use
+{RubyInstaller}[https://rubyinstaller.org/]'s Ruby. It is a MinGW build,
+which is why Rust needs a GNU toolchain there.
+
+RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, and to no Ruby
+from 4.2.0 on. On a Ruby in that range whose ABI the gem has no extension
+for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's master,
+<tt>require "ferro/arboard"</tt> raises +LoadError+, which says to install
+from source.
+
+On Windows, use the precompiled gem's Ruby 4.1 extension only on Outfit's
+build. Another Ruby 4.1 of the same ABI, <tt>4.1.0</tt>, such as one
+compiled with GCC from Ruby's source, loads it without an error, and the
+extension then reads wrong String and Array lengths. Install from source
+there, with Bundler, as "Installation" shows.
+
+On Linux with musl, as on Alpine, no precompiled gem applies. Install from
+source.
+
+ferro-arboard runs on twenty-six other Ferro gems, and requires each at one
+exact version. Each carries one Rust crate as a shared library, which every
+Ferro gem in a Ruby process uses, so that a process holds each once. The
+crate of each gem is the one in its name:
+{ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std], for
+Rust's standard library;
+{ferro-rb_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/rb_sys],
+the bindings to Ruby's C API;
+{ferro-bytes}[https://github.com/setdef/Ferro/tree/trunk/gems/bytes] and
+{ferro-magnus}[https://github.com/setdef/Ferro/tree/trunk/gems/magnus],
+through which the extension reaches Ruby;
+{ferro-bitflags}[https://github.com/setdef/Ferro/tree/trunk/gems/bitflags],
+{ferro-cfg_if}[https://github.com/setdef/Ferro/tree/trunk/gems/cfg_if],
+{ferro-num_traits}[https://github.com/setdef/Ferro/tree/trunk/gems/num_traits],
+and, with Wayland support,
+{ferro-memchr}[https://github.com/setdef/Ferro/tree/trunk/gems/memchr] and
+{ferro-thiserror}[https://github.com/setdef/Ferro/tree/trunk/gems/thiserror];
+on Linux and Windows,
+{ferro-log}[https://github.com/setdef/Ferro/tree/trunk/gems/log] and
+{ferro-parking_lot}[https://github.com/setdef/Ferro/tree/trunk/gems/parking_lot];
+on Linux,
+{ferro-percent_encoding}[https://github.com/setdef/Ferro/tree/trunk/gems/percent_encoding],
+{ferro-smallvec}[https://github.com/setdef/Ferro/tree/trunk/gems/smallvec],
+{ferro-rustix}[https://github.com/setdef/Ferro/tree/trunk/gems/rustix], and
+{ferro-x11rb}[https://github.com/setdef/Ferro/tree/trunk/gems/x11rb];
+on Windows,
+{ferro-windows_link}[https://github.com/setdef/Ferro/tree/trunk/gems/windows_link] and
+{ferro-windows_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/windows_sys];
+on macOS,
+{ferro-objc2}[https://github.com/setdef/Ferro/tree/trunk/gems/objc2],
+{ferro-block2}[https://github.com/setdef/Ferro/tree/trunk/gems/block2],
+{ferro-dispatch2}[https://github.com/setdef/Ferro/tree/trunk/gems/dispatch2],
+{ferro-objc2_core_foundation}[https://github.com/setdef/Ferro/tree/trunk/gems/objc2_core_foundation],
+{ferro-objc2_foundation}[https://github.com/setdef/Ferro/tree/trunk/gems/objc2_foundation],
+{ferro-objc2_core_graphics}[https://github.com/setdef/Ferro/tree/trunk/gems/objc2_core_graphics],
+{ferro-objc2_uniform_type_identifiers}[https://github.com/setdef/Ferro/tree/trunk/gems/objc2_uniform_type_identifiers],
+and
+{ferro-objc2_app_kit}[https://github.com/setdef/Ferro/tree/trunk/gems/objc2_app_kit];
+and, on Linux and macOS,
+{ferro-libc}[https://github.com/setdef/Ferro/tree/trunk/gems/libc].
+All of them install on every system. The image crate, which arboard uses for
+pictures, is compiled into ferro-arboard's extension.
+
+To run:
+
+  System   Needs
+  -------  ----------------------
+  macOS    A login session
+  Linux    An X11 server
+  Windows  Nothing more
 
 On macOS, a process outside a login session, such as some launchd
 daemons, has no pasteboard, and Ferro::Arboard::Clipboard.new raises
@@ -146,9 +229,32 @@ collection that a Ractor starts, with or without any gem loaded. Ruby bug
 
 == Installation
 
-ferro-arboard is not on RubyGems.org, so <tt>gem install
-ferro-arboard</tt> does not find it. {Bundler}[https://bundler.io/]
-installs it from its release tag on GitHub. Add this to your Gemfile:
+ferro-arboard is not on RubyGems.org, so <tt>gem install ferro-arboard</tt>
+does not find it. Install it in one of two ways: from source with
+{Bundler}[https://bundler.io/], or as precompiled gems from their releases on
+GitHub.
+
+=== From source, with Bundler
+
+Bundler installs ferro-arboard from its release tag on GitHub, and the
+twenty-six gems it runs on from the same tag, which holds the releases of
+them that release was made with.
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
+
+  rustup toolchain install 1.100.1
+
+On Windows on x64, in PowerShell, install the toolchain of the GNU target
+instead, with the standard library of the gnullvm target:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows on x64, download
+<tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
+
+Add this to your Gemfile:
 
 --
 SPDX-SnippetBegin
@@ -156,42 +262,123 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem "ferro-arboard", git: "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.8.4",
-    glob: "gems/arboard/*.gemspec", submodules: true
+  git "https://github.com/setdef/Ferro", tag: "ferro-arboard/v0.8.4",
+    glob: "gems/{arboard,bitflags,block2,bytes,cfg_if,dispatch2,libc,log,magnus,memchr,num_traits,objc2,objc2_app_kit,objc2_core_foundation,objc2_core_graphics,objc2_foundation,objc2_uniform_type_identifiers,parking_lot,percent_encoding,rb_sys,rustix,smallvec,std,thiserror,windows_link,windows_sys,x11rb}/*.gemspec", submodules: true do
+    gem "ferro-arboard"
+    gem "ferro-bitflags"
+    gem "ferro-block2"
+    gem "ferro-bytes"
+    gem "ferro-cfg_if"
+    gem "ferro-dispatch2"
+    gem "ferro-libc"
+    gem "ferro-log"
+    gem "ferro-magnus"
+    gem "ferro-memchr"
+    gem "ferro-num_traits"
+    gem "ferro-objc2"
+    gem "ferro-objc2_app_kit"
+    gem "ferro-objc2_core_foundation"
+    gem "ferro-objc2_core_graphics"
+    gem "ferro-objc2_foundation"
+    gem "ferro-objc2_uniform_type_identifiers"
+    gem "ferro-parking_lot"
+    gem "ferro-percent_encoding"
+    gem "ferro-rb_sys"
+    gem "ferro-rustix"
+    gem "ferro-smallvec"
+    gem "ferro-std"
+    gem "ferro-thiserror"
+    gem "ferro-windows_link"
+    gem "ferro-windows_sys"
+    gem "ferro-x11rb"
+  end
 
 --
 SPDX-SnippetEnd
 ++
 
-and run <tt>bundle install</tt>. Bundler checks out that release and
-compiles the gem's Rust extension from source. The +tag+ is the release's
-tag in the repository. The repository holds gems for several crates, so
-+glob+ is the path Bundler searches for this gem's gemspec.
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
+
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+
+Or in PowerShell, on x64:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks out the tag and compiles each gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in each
+gem's <tt>Cargo.lock</tt>. It builds the other twenty-six gems before
+ferro-arboard, which compiles against the copies of the crates that their
+gems carry. The +tag+ is the release to install. The repository holds
+several gems, and Bundler looks for a gemspec no more than one folder down,
+so +glob+ gives the path to each gemspec.
+
+Keep the twenty-seven gems in one +git+ block. Given two of them on +gem+ lines of
+their own, with the same repository and tag, Bundler 4.1.2 compiles the
+extension of only one, and the other raises +LoadError+ when it loads.
 
 With <tt>submodules: true</tt>, Bundler also checks out the repository's
-submodules. The extension is built on
-{magnus}[https://github.com/matsadler/magnus], a Rust library for
-writing Ruby extensions, and the build takes magnus from a submodule of
-the repository, with a change for Ruby 4.1 applied. Without it,
-<tt>bundle install</tt> stops, saying the Gemfile line needs
-<tt>submodules: true</tt>.
+submodules, which hold the {magnus}[https://github.com/matsadler/magnus], a
+Rust library for writing Ruby extensions, that ferro-magnus's build changes
+and compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
+line needs <tt>submodules: true</tt>.
 
-The
-{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.4]
-on GitHub also has the gem file, <tt>ferro-arboard-0.8.4.gem</tt>, and a
-<tt>SHA256SUMS</tt> file that lists its SHA-256. Download both, and check
-that the SHA-256 this prints matches the gem file's line in
+Each gem's release page on
+{GitHub}[https://github.com/setdef/Ferro/releases] also carries the gem file,
+and a <tt>SHA256SUMS</tt> file that lists its SHA-256. To install from files,
+download <tt>SHA256SUMS</tt> and the gem file of ferro-arboard, print the gem
+file's SHA-256, and check that it matches the gem file's line in
 <tt>SHA256SUMS</tt>:
 
   shasum -a 256 ferro-arboard-0.8.4.gem
 
-In PowerShell:
+On Windows, in PowerShell, which prints the hash in capital letters:
 
-  Get-FileHash ferro-arboard-0.8.4.gem -Algorithm SHA256
+  Get-FileHash ferro-arboard-0.8.4.gem
 
-Then run <tt>gem install</tt> on the file, which fetches rb_sys, the gem
-that builds the extension, and compiles the extension from source the
-same way:
+Then print the gems it depends on, each with its version:
+
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-arboard-0.8.4.gem
+
+Download the gem file of each Ferro gem it names, at that version, into the
+same folder, and check each against the <tt>SHA256SUMS</tt> of its release
+the same way. Then, in that folder and with <tt>RUSTUP_TOOLCHAIN</tt> set as
+for Bundler, run <tt>gem install</tt> on the file, which compiles each gem
+from source:
+
+  gem install ./ferro-arboard-0.8.4.gem
+
+On Ruby 4.0, add <tt>--no-document</tt>. The RDoc 7 that Ruby 4.0 includes
+fails while <tt>gem install</tt> builds the gem's reference, so the install
+ends with an error. {Ruby 4.0 and macOS}[rdoc-ref:README.rdoc@Ruby+4.0+and+macOS]
+says how to build the reference there:
+
+  gem install --no-document ./ferro-arboard-0.8.4.gem
+
+=== Precompiled gems
+
+A precompiled gem installs on the Rubies that the Compatibility section of
+this README lists. It depends on the precompiled gems of the twenty-six gems
+it runs on, for the same system, each at one exact version. Ferro's gems are
+not on RubyGems.org, so you download each gem's file from that gem's release
+page on GitHub, twenty-seven files in all, into one folder.
+
+The
+{release's page}[https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.4]
+of ferro-arboard on GitHub has a gem file for each system, and a
+<tt>SHA256SUMS</tt> file that lists the SHA-256 of each:
+
+  System                       Gem file
+  Linux on x86_64, with glibc  ferro-arboard-0.8.4-x86_64-linux-gnu.gem
+  Linux on arm64, with glibc   ferro-arboard-0.8.4-aarch64-linux-gnu.gem
+  macOS on arm64               ferro-arboard-0.8.4-arm64-darwin.gem
+  Windows on x64               ferro-arboard-0.8.4-x64-mingw-ucrt.gem
+  Windows on arm64             ferro-arboard-0.8.4-aarch64-mingw-ucrt.gem
+
+Download the gem file for your system and <tt>SHA256SUMS</tt>, and check
+that the SHA-256 this prints matches the gem file's line in
+<tt>SHA256SUMS</tt>. On Linux, here on x86_64 with glibc:
 
 --
 SPDX-SnippetBegin
@@ -199,24 +386,69 @@ SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
 SPDX-License-Identifier: MIT-0
 ++
 
-  gem install ferro-arboard-0.8.4.gem
+  sha256sum ferro-arboard-0.8.4-x86_64-linux-gnu.gem
+
+On macOS:
+
+  shasum -a 256 ferro-arboard-0.8.4-arm64-darwin.gem
+
+On Windows, in PowerShell or <tt>cmd.exe</tt>:
+
+  certutil -hashfile ferro-arboard-0.8.4-x64-mingw-ucrt.gem SHA256
+
+Then print the gems it depends on, each with its version, in bash, zsh,
+or PowerShell, here for Linux on x86_64 with glibc:
+
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-arboard-0.8.4-x86_64-linux-gnu.gem
 
 --
 SPDX-SnippetEnd
 ++
 
-On Ruby 4.0, add <tt>--no-document</tt>, since the RDoc that Ruby 4.0
-includes ends the install with an error.
-{Ruby 4.0 and macOS}[rdoc-ref:README.rdoc@Ruby+4.0+and+macOS] says why,
-and how to read the reference there:
+It prints twenty-six lines, one for each gem: its name and, in parentheses,
+its version. Download each one's gem file of that version for the same system
+into the same folder, from that gem's release on the
+{releases page}[https://github.com/setdef/Ferro/releases], and check each
+against the <tt>SHA256SUMS</tt> of its release the same way. Then, in that
+folder, install ferro-arboard's file. With <tt>--local</tt>, RubyGems
+installs the gems it depends on from the folder too, without asking
+RubyGems.org:
 
-  gem install --no-document ferro-arboard-0.8.4.gem
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
 
-The extension builds with <tt>cargo --locked</tt>, so it compiles the
-exact crate versions the gem's <tt>Cargo.lock</tt> lists. To let Cargo
-choose newer ones, set the +RB_SYS_EXTRA_CARGO_ARGS+ environment variable
-for the install; its value replaces <tt>--locked</tt>, so set it to an
-empty string if you have nothing else to pass.
+  gem install --local ./ferro-arboard-0.8.4-x86_64-linux-gnu.gem
+
+--
+SPDX-SnippetEnd
+++
+
+In an app that uses Bundler, put every file in the app's
+<tt>vendor/cache</tt> folder instead, add ferro-arboard to the Gemfile, and
+run <tt>bundle install --local</tt>, which installs them from that folder
+without asking RubyGems.org:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem "ferro-arboard"
+
+--
+SPDX-SnippetEnd
+++
+
+=== After either way
+
+The extension builds from source with <tt>cargo --locked</tt>. To let Cargo
+choose newer crate versions, set the +RB_SYS_EXTRA_CARGO_ARGS+ environment
+variable for the install; its value replaces <tt>--locked</tt>, so set it to
+an empty string if you have nothing else to pass.
 
 Then require it:
 
@@ -228,8 +460,10 @@ By default ferro-arboard talks to the X11 server, as the crate does: on a
 Wayland desktop it goes through XWayland, as any X11 program does. The
 crate can talk to a Wayland compositor's data-control protocol instead,
 when it is built with its <tt>wayland-data-control</tt> feature (an
-option chosen when the Rust code compiles). Bundler and <tt>gem install</tt>
-compile the extension when you install, so you choose then. With Bundler:
+option chosen when the Rust code compiles). A precompiled gem has
+the default build and ignores the option, so install from source. Bundler and
+<tt>gem install</tt> of the source gem file compile the extension when you
+install, so you choose then. With Bundler:
 
 --
 SPDX-SnippetBegin
@@ -655,8 +889,11 @@ each call can wait, and what an interrupt does.
 
 === Upgrading
 
-Read CHANGELOG.md for what changed, then change the +tag+ in your Gemfile
-and run <tt>bundle install</tt>. The gem's version follows its Ruby API,
+A release of a crate ferro-arboard shares, of magnus, rb-sys, or Rust brings a
+release of ferro-arboard, since each gem requires the others at exact
+versions. Read CHANGELOG.md for what changed, then change the +tag+ in your
+Gemfile, install the rustc that release's Compatibility section lists, and
+run <tt>bundle install</tt>. The gem's version follows its Ruby API,
 not the crate's version. Before 1.0.0, a minor release can break the API,
 and each such change is marked *Breaking* in the CHANGELOG.
 
@@ -815,19 +1052,18 @@ cover the folder:
 [MIT or Apache-2.0]
   ferro-arboard's code, and the reference in its signature files, at your
   choice, as the arboard crate is.
-[MIT]
-  The copy of {magnus}[https://github.com/matsadler/magnus], a Rust
-  library for writing Ruby extensions, in the +vendor+ folder, as magnus
-  is.
 [CC-BY-4.0]
   This README and the CHANGELOG, which are prose.
 [MIT-0]
   The code examples in this README, so you can paste them with no notice.
 [CC0-1.0]
-  The lockfile and the license metadata that go with the vendored code.
+  The lockfile.
 
-When you install the gem, Cargo downloads the crates the extension is
-built from, each under its license.
+When you install from source, Cargo downloads the crates the extension is
+built from, each under its license. A precompiled gem carries the extension
+and lists each crate in it, with its license and copyright notices, in
+<tt>LICENSE-DEPENDENCIES.md</tt>. The libraries of the gems it runs on come
+with those gems' precompiled gems.
 
 == How ferro-arboard is made
 

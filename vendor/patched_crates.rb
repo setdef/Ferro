@@ -60,11 +60,11 @@ require "tmpdir"
 # crates into each gem folder it is given, or into every gem's, with
 # nothing beyond Ruby's standard library:
 #
-#   ruby vendor/patched_crates.rb gems/arboard gems/tao
+#   ruby vendor/patched_crates.rb gems/notify_rust gems/time
 #
 # === Example
 #
-#   PatchedCrates.new(root: Dir.pwd).write("gems/arboard") # => ["gems/arboard/vendor/magnus_arboard"]
+#   PatchedCrates.new(root: Dir.pwd).write("gems/notify_rust") # => ["gems/notify_rust/vendor/magnus_notify_rust"]
 class PatchedCrates
   # Raised when a crate cannot be written: its submodule is not checked
   # out, or its patch does not apply. The message says which, and what to

@@ -22,6 +22,54 @@
 //! - Running out of memory raises `NoMemoryError`, as Ruby's own copies do:
 //!   every copy between a Ruby String and Rust goes through `memory.rs`.
 
+// rustc links a library crate only where code refers to it, and it is each of
+// these that keeps its crate's code out of the extension
+// (`gems/arboard/docs/contributors/design.md`, "The crates").
+use ferro_bitflags_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_block2_dylib as _;
+use ferro_bytes_dylib as _;
+use ferro_cfg_if_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_dispatch2_dylib as _;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use ferro_libc_dylib as _;
+#[cfg(any(target_os = "linux", windows))]
+use ferro_log_dylib as _;
+use ferro_magnus_dylib as _;
+#[cfg(feature = "wayland-data-control")]
+use ferro_memchr_dylib as _;
+use ferro_num_traits_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_app_kit_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_core_foundation_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_core_graphics_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_foundation_dylib as _;
+#[cfg(target_os = "macos")]
+use ferro_objc2_uniform_type_identifiers_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_parking_lot_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_percent_encoding_dylib as _;
+use ferro_rb_sys_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_rustix_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_smallvec_dylib as _;
+#[cfg(feature = "wayland-data-control")]
+use ferro_thiserror_dylib as _;
+#[cfg(windows)]
+use ferro_windows_link_dylib as _;
+#[cfg(windows)]
+use ferro_windows_sys_dylib as _;
+#[cfg(target_os = "linux")]
+use ferro_x11rb_dylib as _;
+
 mod gvl;
 mod memory;
 #[cfg(all(

@@ -2222,8 +2222,36 @@ FERRO_GEMS = [
     record_number: 22,
     crate: "ext/ferro_arboard",
     extension: "lib/ferro/arboard/ferro_arboard",
-    packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Arboard",
+    needs: %w[
+      std
+      rb_sys
+      bytes
+      magnus
+      bitflags
+      cfg_if
+      num_traits
+      log
+      percent_encoding
+      memchr
+      thiserror
+      libc
+      smallvec
+      windows_link
+      windows_sys
+      rustix
+      x11rb
+      parking_lot
+      objc2
+      block2
+      dispatch2
+      objc2_core_foundation
+      objc2_foundation
+      objc2_core_graphics
+      objc2_uniform_type_identifiers
+      objc2_app_kit
+    ],
     platform_sigs: {
       "linux" => %w[sig/ferro/arboard/linux.rbs sig/ferro/arboard/internal_linux.rbs sig/ferro/arboard/native_linux.rbs],
       "macos" => "sig/ferro/arboard/apple.rbs",

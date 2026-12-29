@@ -11,6 +11,7 @@ require "json"
 require "minitest/autorun"
 require "rbconfig"
 require "tmpdir"
+require "yaml"
 require "tasks/desktop"
 require "tasks/class_lookups"
 require "tasks/data_members"
@@ -36,6 +37,26 @@ Desktop.guard(Ferro::Arboard::Clipboard.singleton_class, :new, "Clipboard.new op
 module ClipboardSuite
   # The platform the extension was built for, as arboard's cfg decides it.
   PLATFORM = Ferro::Arboard.const_get(:PLATFORM)
+
+  # The gem's directory.
+  ROOT = File.expand_path("..", __dir__)
+
+  # The features of the gems the gem requires at exact versions, as
+  # <tt>ferro/std</tt> names ferro-std, in the order needs.yml lists them,
+  # which is the order the gem loads them.
+  NEEDED_FEATURES = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_arboard", "needs.yml")).keys
+    .map { |name| name.sub("-", "/") }.freeze
+
+  # The directory of the gem whose feature is +feature+, as
+  # <tt>ferro/std</tt>.
+  def self.dir_of(feature)
+    File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last).delete_suffix("/lib")
+  end
+
+  # The environment of a child that bundles nothing, as an installed app's
+  # Ruby does.
+  UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
+    .to_h { |name| [name, nil] }.freeze
 
   # Whether arboard takes the Wayland data-control protocol in this process:
   # a build with wayland-data-control, on a Wayland session, tries it before
