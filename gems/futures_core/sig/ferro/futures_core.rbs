@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-futures_core.
+#
+# ferro-futures_core adds one module to it, Ferro::FuturesCore.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # futures-core, the Rust crate of the core traits of asynchronous code,
+  # such as `Stream`, as one shared library that Ferro gems build against on
+  # Linux and macOS.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain futures-core. ferro-futures_core carries
+  # futures-core 0.3.34 as a shared library.
+  #
+  # No Ferro gem uses futures-core on Windows, so there
+  # `require "ferro/futures_core"` defines this module and loads nothing else.
+  #
+  # The gem doesn't bind any item of futures-core yet, so you can't poll a
+  # stream from Ruby with it. It is to bind the whole crate.
+  module FuturesCore
+    # The version of the gem. The version of futures-core it carries is in the
+    # gemspec's metadata, as `futures_core_version`.
+    VERSION: String
+  end
+end

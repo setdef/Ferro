@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_futures_core_dylib"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+build = "build.rs"
+
+# futures-core as a Rust dylib: the one copy every Ferro gem's extension
+# links, which the gem carries beside its extension
+# (gems/futures_core/docs/contributors/design.md). A dylib carries Rust's
+# metadata, so a crate that depends on it compiles against the futures-core
+# inside it and imports futures-core's code from it.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's name. So the package has no test
+# target: the gem's Ruby tests check the library as built.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+# futures-core with its default feature, std, which turns on alloc: together,
+# the features the crates in Ferro's gems ask of it. Cargo hashes a crate's
+# features into the names of its symbols, so a gem that uses this library
+# builds futures-core with these
+# (gems/futures_core/docs/contributors/design.md, "futures-core's features").
+[dependencies]
+futures-core = "=0.3.34"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

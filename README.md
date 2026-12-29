@@ -292,6 +292,11 @@ install the gem, what it runs on, and how to use it.
   macro, which Ferro gems use on Linux and macOS: it carries it as a shared
   library, which Ferro gems build against. Its one item is a macro, so there
   is nothing to call from Ruby.
+- [ferro-futures_core](gems/futures_core/README.rdoc) binds
+  [futures-core](https://docs.rs/futures-core), the core traits of Rust's
+  futures, which Ferro gems use on Linux and macOS: it carries futures-core as
+  a shared library, which Ferro gems build against. You can't use it from
+  Ruby yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

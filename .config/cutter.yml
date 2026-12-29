@@ -131,6 +131,8 @@ packages:
   changelog: gems/miette/CHANGELOG.md
 - prefix: ferro-pin_project_lite/
   changelog: gems/pin_project_lite/CHANGELOG.md
+- prefix: ferro-futures_core/
+  changelog: gems/futures_core/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the

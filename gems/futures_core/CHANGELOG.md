@@ -1,0 +1,20 @@
+<!--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# Changelog
+
+All notable changes to ferro-futures_core are recorded here. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+gem follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for
+its own API. Releases are tagged `ferro-futures_core/vX.Y.Z`.
+
+## [Unreleased]
+
+### Added
+
+- `require "ferro/futures_core"`, which on Linux and macOS loads futures-core 0.3.34, the core traits of Rust's futures, which futures-util and zbus use, as one shared library that the gem carries beside its extension, built with futures-core's `std` feature. ferro-futures_core loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of futures-core once ferro-futures_core is loaded. On Windows, where no Ferro gem uses futures-core, it defines the `Ferro::FuturesCore` module and loads nothing else. The gem doesn't bind any item of futures-core yet.
+- Installing from source on Linux and macOS needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows the gem has nothing to compile, and needs what the gems it requires need.
+
+[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/futures_core

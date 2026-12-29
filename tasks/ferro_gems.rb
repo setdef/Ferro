@@ -927,6 +927,38 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "futures_core",
+    name: "ferro-futures_core",
+    record_number: 99,
+    display: false,
+    built_on: %w[linux macos],
+    crate: "ext/ferro_futures_core",
+    extension: "lib/ferro/futures_core/ferro_futures_core",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::FuturesCore",
+    platform_sigs: { "linux" => "sig/ferro/futures_core/native_unix.rbs", "macos" => "sig/ferro/futures_core/native_unix.rbs" },
+    platform_probe: %(print case RbConfig::CONFIG["host_os"] when /linux/ then "linux" when /darwin/ then "macos" else "any" end),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_futures_core_dylib" => "ext/ferro_futures_core_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/futures_core"
+      # The gem has an extension on Linux and macOS alone, which carries
+      # futures-core's shared library beside it
+      # (gems/futures_core/test/test_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.(?:bundle|so)\\z/)
+      if RbConfig::CONFIG["host_os"].match?(/linux|darwin/)
+        extension = native.find { |path| File.basename(path).start_with?("ferro_futures_core.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\Alibferro_futures_core_dylib\\.(?:so|dylib)\\z/) }
+        abort "no shared library of futures-core beside \#{extension}" unless dylib
+        puts "ferro-futures_core \#{Ferro::FuturesCore::VERSION} loads, with futures-core's \#{dylib} beside it"
+      else
+        abort "loaded an extension where no Ferro gem uses futures-core: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-futures_core \#{Ferro::FuturesCore::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,
