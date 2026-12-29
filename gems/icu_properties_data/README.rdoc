@@ -184,6 +184,10 @@ Or in PowerShell:
 The setting covers every gem of the app, the ones from other projects too.
 Leave it out where no precompiled gem is for your system or your Ruby.
 
+<tt>bundle install</tt> installs what your Gemfile lists. If it doesn't list
+ferro-icu_properties_data yet, run <tt>bundle add ferro-icu_properties_data</tt> in its place, with
++RUSTUP_TOOLCHAIN+ set the same way.
+
 Without Bundler, <tt>--platform=ruby</tt> does the same for one install,
 here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
 
