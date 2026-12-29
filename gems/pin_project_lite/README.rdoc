@@ -357,7 +357,7 @@ In place of review, the project's pre-push checks run on each commit
 before its push, and CI checks it again on Linux, macOS, and Windows:
 tests that load the extension with and without the shared library of
 pin-project-lite, load another extension against it, and load the gem as
-Windows do, RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a
+Windows does, RuboCop, Steep, RBS, RDoc coverage, Clippy, REUSE, and a
 check that installs the packaged gem outside the repository. The
 Certified Shovelware badge links to Justin Searls's definition of the
 term: software that works, that an AI coding agent wrote for the most
