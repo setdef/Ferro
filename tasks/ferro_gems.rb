@@ -66,6 +66,11 @@ require_relative "../vendor/patched_crates"
 #   +macos+, +windows+): the pre-push hook checks a set there, when a push
 #   changes the gem.
 #
+# [built_on] The platforms whose Ferro gems use the gem's crate, of
+#   PLATFORMS. On any other, the gem's extconf.rb builds nothing and its Ruby
+#   loads no extension, so the tasks compile, lint, and package none there
+#   (docs/contributors/design/repository.md, "A crate that only some systems
+#   use"); every platform by default.
 # [display] Whether the gem's code or its tests can reach a display server,
 #   so that CI's Wayland pass runs its tests again; true by default, so a
 #   gem nobody has looked at takes the pass. TestDisplayReach fails when a
@@ -90,7 +95,7 @@ require_relative "../vendor/patched_crates"
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
   :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :option_platforms, :feature_sigs,
-  :needs, :library_crates, :record_number, :display)
+  :needs, :library_crates, :record_number, :display, :built_on)
   # The Cargo feature that gates a gem's test hooks.
   TEST_HOOKS = "test-hooks"
 
@@ -103,10 +108,11 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
 
   # Creates the description, with the standard libraries of the gem's
   # manifest, a display it can reach, and no test hooks, no option sets, no
-  # feature signatures, and no library crates unless given.
+  # feature signatures, and no library crates unless given, built on every
+  # platform.
   def initialize(short_name:, rbs_libraries: FerroGem.manifest_libraries(short_name), test_hooks: false,
     option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [], library_crates: {}, record_number: nil,
-    display: true, **fields
+    display: true, built_on: PLATFORMS, **fields
   )
     super
   end
@@ -130,6 +136,11 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     when /darwin/ then "macos"
     when /mingw|mswin/ then "windows"
     end
+  end
+
+  # Whether the gem has an extension to compile on +platform+ (built_on).
+  def built_on?(platform = FerroGem.host_platform)
+    built_on.include?(platform)
   end
 
   # The names of the option sets whose features change the code on

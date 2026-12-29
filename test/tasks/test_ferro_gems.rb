@@ -67,6 +67,22 @@ class TestFerroGems < Minitest::Test
 ], FerroGem.rbs_validate_arguments([plain, urlish, other])
   end
 
+  # A crate that only macOS's Ferro gems use is compiled there alone, and
+  # the packaging check looks for no extension anywhere else
+  # (docs/contributors/design/repository.md, "A crate that only some systems
+  # use").
+  def test_a_gem_has_an_extension_only_on_the_platforms_it_is_built_on
+    everywhere = gem
+    mac = gem(built_on: %w[macos])
+
+    FerroGem::PLATFORMS.each { |platform| assert everywhere.built_on?(platform), platform }
+    assert_equal %w[macos], (FerroGem::PLATFORMS.select { |platform| mac.built_on?(platform) })
+    refute mac.built_on?(nil), "a platform Ferro doesn't name builds no such gem"
+    assert_equal mac.extension, PackageCheck::Target.of(mac, "macos").extension
+    assert_nil PackageCheck::Target.of(mac, "linux").extension
+    assert_equal everywhere.extension, PackageCheck::Target.of(everywhere, "linux").extension
+  end
+
   # A gem builds its test hooks only in the repository
   # (.agents/skills/bind-crate/SKILL.md, Test hooks): the compile passes
   # its extconf.rb the option, Cargo the feature, and the packaging check

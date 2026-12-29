@@ -84,9 +84,9 @@ class TestPlatformGem < Minitest::Test
 
   private def platform_gem(source: nil, platform: "x86_64-linux", host_os: "linux-gnu", ruby_version: "4.1.0.preview1",
     rubies: [ruby(ruby_version)], reuse: false, cargo_target: nil, system_dir: File.join(@root, "System32"),
-    imports: WindowsImports, rust_doc: nil, dependencies: []
+    imports: WindowsImports, rust_doc: nil, dependencies: [], extension: "lib/fixture/fixture"
   )
-    PlatformGem.new(source: source || self.source, extension: "lib/fixture/fixture", platform: Gem::Platform.new(platform),
+    PlatformGem.new(source: source || self.source, extension:, platform: Gem::Platform.new(platform),
       host_os:, rubies:, reuse:, cargo_target:, out: @out, system_dir:, imports:, rust_doc:, dependencies:)
   end
 
@@ -200,6 +200,23 @@ class TestPlatformGem < Minitest::Test
     assert_equal "compiled [] target=unset installed", read_file(package, extension)
   ensure
     ENV["RB_SYS_CARGO_TARGET_DIR"] = target
+  end
+
+  # A gem whose crate the platform's Ferro gems don't use has no extension
+  # there, so its gem for the platform runs no extconf.rb as it is built,
+  # carries the source gem's files alone, and serves each Ruby that the
+  # source gem does.
+  def test_a_gem_with_no_extension_on_the_platform_compiles_nothing_and_holds_the_source_gem_s_files
+    write("fixture/ext/fixture/extconf.rb", "abort 'extconf.rb ran'\n")
+    git("add", ".")
+    package = Gem::Package.new(platform_gem(extension: nil).build(File.join(@root, "pkg")))
+    spec = package.spec
+
+    assert_equal "x86_64-linux-gnu", spec.platform.to_s
+    assert_empty spec.extensions
+    assert_equal ["ext/fixture/extconf.rb", "lib/fixture.rb"], spec.files.sort
+    assert_empty spec.runtime_dependencies
+    assert_equal Gem::Requirement.new(">= 3.0"), spec.required_ruby_version
   end
 
   # A build that names a folder for Cargo's output keeps each Ruby's in a
@@ -1048,6 +1065,16 @@ class TestPlatformGem < Minitest::Test
   # ferro-rb_sys's precompiled gem depends on ferro-std's at an exact
   # version, so its check installs that gem with it, and the smoke script
   # loads both.
+  def test_a_precompiled_gem_with_no_extension_installs_and_runs_its_smoke_script
+    package = PlatformGem.new(source:, extension: nil, out: @out).build(File.join(@root, "pkg"))
+    checked = PackageCheck::Target.new(name: "fixture", dir: "fixture", packaged: %w[lib ext], generated: [], crate: nil,
+      extension: nil, smoke: %(require "fixture"\nputs Fixture::PART\n), reuse: false)
+    PackageCheck.new(root: @root, gems: [checked], out: @out).precompiled(checked, package, abis: ["4.1.0"])
+
+    assert_includes @out.string, "with no extension on this platform"
+    assert_includes @out.string, "fixture: 42"
+  end
+
   def test_a_precompiled_gem_installs_with_the_precompiled_gems_it_needs
     loadable_extension
     gemspec = File.read(File.join(@root, "fixture/fixture.gemspec"))

@@ -49,8 +49,9 @@ class TestRbconfigEnv < Minitest::Test
   end
 
   # Each gem is a test of its own, since each writes a Makefile with mkmf,
-  # which takes seconds on Windows.
-  RB_SYS_GEMS.map(&:short_name).each do |gem|
+  # which takes seconds on Windows. One that builds on some systems alone is
+  # tested for those (FerroGem#built_on?).
+  RB_SYS_GEMS.select { |gem| gem.built_on?("windows") }.map(&:short_name).each do |gem|
     name = gem.tr("-", "_")
     define_method("test_on_windows_no_two_keys_#{name}_exports_differ_only_in_case") do
       names = exported(gem, windows: true)
@@ -59,8 +60,10 @@ class TestRbconfigEnv < Minitest::Test
       assert_empty names.group_by(&:downcase).values.select { |keys| keys.size > 1 }
       assert_empty names & ambiguous.map { |key| "RBCONFIG_#{key}" }
     end
+  end
 
-    define_method("test_elsewhere_#{name}_exports_every_key") do
+  RB_SYS_GEMS.select(&:built_on?).map(&:short_name).each do |gem|
+    define_method("test_elsewhere_#{gem.tr('-', '_')}_exports_every_key") do
       assert_empty RbConfig::CONFIG.keys.map { |key| "RBCONFIG_#{key}" } - exported(gem, windows: false)
     end
   end

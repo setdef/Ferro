@@ -21,8 +21,12 @@ namespace :rust do
       # as it builds here, with them (FerroGem#test_hooks); a gem with
       # option sets, once more with each, so code a Cargo feature gates
       # compiles without a warning too (FerroGem#clippy_feature_sets).
+      # Clippy compiles what it lints, so it lints a gem only on a platform
+      # the gem's crate builds on (FerroGem#built_on?).
       desc "Run Clippy, warnings as errors, on #{gem.name}"
       task gem.short_name => "crates:#{gem.short_name}" do
+        next puts("rust:clippy:#{gem.short_name}: nothing to lint, since #{gem.name} builds only on #{gem.built_on.join(', ')}") unless gem.built_on?
+
         gem.clippy_feature_sets.each do |features|
           cargo!("clippy", "--locked", "--all-targets", *features, "--", "-D", "warnings", chdir: gem.dir)
         end
@@ -77,7 +81,7 @@ namespace :rust do
 
   desc "Apply Clippy's suggested fixes to every gem (rewrites files; review the diff)"
   task "clippy:fix" => "crates" do
-    FERRO_GEMS.each do |gem|
+    FERRO_GEMS.select(&:built_on?).each do |gem|
       sh "cargo", "clippy", "--fix", "--allow-dirty", "--allow-staged", "--locked", "--all-targets", chdir: gem.dir
     end
   end

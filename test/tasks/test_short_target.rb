@@ -39,7 +39,7 @@ class TestShortTarget < Minitest::Test
     end
   end
 
-  FERRO_GEMS.map(&:short_name).each do |gem|
+  FERRO_GEMS.select { |gem| gem.built_on?("windows") }.map(&:short_name).each do |gem|
     name = gem.tr("-", "_")
 
     define_method("test_#{name}_builds_in_a_short_folder_when_its_own_is_deep") do

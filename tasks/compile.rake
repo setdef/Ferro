@@ -10,7 +10,19 @@ require_relative "ferro_extension_task"
 # The option set FERRO_OPTIONS chooses for a gem reaches its extconf.rb
 # the same way, as an installer's arguments after <tt>--</tt> do, and it
 # configures in a folder of its own (FerroGem#build_tmp_dir).
+#
+# A gem whose crate this platform's Ferro gems don't use has no extension to
+# compile here (FerroGem#built_on?), so compiling it compiles the gems it
+# needs and writes the library crates its tests build against, and
+# compile:assume:<gem> takes those as written.
 FERRO_GEMS.each do |gem|
+  unless gem.built_on?
+    desc "Compile the gems #{gem.name} needs, since it has no extension on this platform"
+    task "compile:#{gem.short_name}" => ["crates:#{gem.short_name}", *gem.needs.map { |need| "compile:#{need}" }]
+    task("compile:assume:#{gem.short_name}") { Rake::Task["crates:#{gem.short_name}"].clear }
+    next
+  end
+
   extension = FerroExtensionTask.new(gem) do |ext|
     ext.lib_dir = gem.extension_dir
     ext.tmp_dir = gem.build_tmp_dir

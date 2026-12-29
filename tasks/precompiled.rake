@@ -49,7 +49,8 @@ namespace :package do
           source = PlatformGem.source_gem(root: Dir.pwd, dir: gem.dir, gemspec: "#{gem.name}.gemspec", work:,
             ref: args[:ref].to_s.empty? ? nil : args[:ref])
           dependencies = PlatformGem.needed(Gem::Package.new(source).spec, "pkg", PrecompiledRubies.platform)
-          package = PlatformGem.new(source:, extension: gem.extension, rubies:, reuse: PackageCheck::Target.of(gem).reuse,
+          target = PackageCheck::Target.of(gem)
+          package = PlatformGem.new(source:, extension: target.extension, rubies:, reuse: target.reuse,
             cargo_target: ENV.fetch("FERRO_CARGO_TARGET", nil), dependencies:).build("pkg")
           puts "✅ Built #{File.join('pkg', File.basename(package))}, sha256 #{Digest::SHA256.file(package).hexdigest}"
         end

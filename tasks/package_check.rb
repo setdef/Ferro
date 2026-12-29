@@ -79,9 +79,11 @@ class PackageCheck
     # The description of +gem+, a FerroGem. Its patched crates are
     # generated: vendor/patched_crates.rb writes them, git ignores them,
     # and the gemspec adds them (docs/contributors/design/repository.md,
-    # "A crate patched in vendor/").
-    def self.of(gem)
-      new(name: gem.name, dir: gem.dir, packaged: gem.packaged, crate: gem.crate, extension: gem.extension,
+    # "A crate patched in vendor/"). It has no extension on a +platform+
+    # the gem builds none on (FerroGem#built_on?).
+    def self.of(gem, platform = FerroGem.host_platform)
+      extension = gem.extension if gem.built_on?(platform)
+      new(name: gem.name, dir: gem.dir, packaged: gem.packaged, crate: gem.crate, extension:,
         generated: gem.patched_crates.map { |folder| "#{folder}/**/*" }, smoke: gem.smoke, reuse: true,
         rebuild: gem.test_hooks, option_sets: gem.option_sets.transform_keys { |set| "#{gem.short_name}:#{set}" },
         library_crates: gem.needed_library_crates.map { |needed, source, folder| [needed.name, source, folder] })
@@ -439,7 +441,8 @@ class PackageCheck
   private def verify_own_licensing(gem, package, work, spec)
     return unless gem.reuse
 
-    folders = self.class.precompiled_abis(gem.extension, spec.files).map { |abi| "#{File.dirname(gem.extension)}/#{abi}" }
+    abis = gem.extension ? self.class.precompiled_abis(gem.extension, spec.files) : []
+    folders = abis.map { |abi| "#{File.dirname(gem.extension)}/#{abi}" }
     extension_files = spec.files.select { |file| folders.include?(File.dirname(file)) && File.extname(file) != ".rb" }
     self.class.verify_own_licensing(gem.name, package, extension_files, work)
     out.puts "✅ #{gem.name}: the gem's own files are REUSE-compliant, with no copyleft file"
@@ -454,11 +457,12 @@ class PackageCheck
       problems << "lacks the loader of its compiled extensions, #{gem.extension}.rb"
     end
     problems << "lacks its compiled extension, #{gem.extension}" if gem.extension && held.empty?
-    missing = (abis || []) - held
+    missing = gem.extension ? (abis || []) - held : []
     problems << "lacks its extension for Ruby #{missing.join(', ')}" if missing.any?
     raise Failure, "#{spec.full_name} #{problems.join('; ')}" if problems.any?
 
-    out.puts "✅ #{spec.full_name}: precompiled for Ruby #{held.join(', ')}, and for Ruby #{spec.required_ruby_version}"
+    built = gem.extension ? "precompiled for Ruby #{held.join(', ')}" : "with no extension on this platform"
+    out.puts "✅ #{spec.full_name}: #{built}, and for Ruby #{spec.required_ruby_version}"
   end
 
   private def unpack(package, work)

@@ -47,6 +47,10 @@ require_relative "windows_imports"
 # turn on (FerroGem#test_hooks). It drops the source gem's rb_sys
 # dependency, which only extconf.rb loads.
 #
+# A gem with no extension on the platform (FerroGem#built_on?) gets a gem for
+# it all the same, with the source gem's files and no more, so that a gem
+# that needs it installs there from precompiled gems alone.
+#
 # Each platform builds its own gem, natively, on the Rubies it is for.
 class PlatformGem
   # Raised when the gem cannot be built; the message says why.
@@ -155,7 +159,8 @@ class PlatformGem
 
   # [source] The source gem's package.
   # [extension] The compiled extension's path inside the gem, without its
-  #   file extension (FerroGem#extension).
+  #   file extension (FerroGem#extension), or +nil+ for a gem that has none
+  #   on this platform.
   # [platform] The Gem::Platform the extension is built for.
   # [host_os] RbConfig's +host_os+, which says which C library a Linux Ruby
   #   runs on.
@@ -266,8 +271,11 @@ class PlatformGem
   # never share one lockfile, and an app locked on a Mac would compile on
   # Windows. A Ruby inside the range that the gem holds no extension for,
   # such as a later preview, installs the gem, and its loader raises
-  # LoadError (LOADER), which says to install from source.
+  # LoadError (LOADER), which says to install from source. A gem with no
+  # extension runs on every Ruby its source gem does.
   def required_ruby_version(source = source_spec.required_ruby_version)
+    return source unless @extension
+
     served = @rubies.map(&:served)
     narrowed = [">= #{served.map(&:first).min}", "< #{served.map(&:last).max}"]
     Gem::Requirement.new(*source.requirements.map { |op, version| "#{op} #{version}" }, *narrowed)
@@ -281,7 +289,7 @@ class PlatformGem
       spec.platform = platform
       spec.required_ruby_version = required_ruby_version(spec.required_ruby_version)
       spec.extensions = []
-      spec.files = (spec.files + abis.flat_map { |abi| [compiled(abi), *beside(abi)] } + [loader_file] + notices).uniq
+      spec.files = (spec.files + extension_files + [*(loader_file if @extension)] + notices).uniq
       spec.dependencies.reject! { |dependency| dependency.name == "rb_sys" }
     end
   end
@@ -294,6 +302,8 @@ class PlatformGem
     Dir.mktmpdir("ferro-native") do |work|
       unpacked = File.join(work, "gem")
       Gem::Package.new(@source).extract_files(unpacked)
+      next package(unpacked, dir).tap { |built| verify_licensing(built, work) } unless @extension
+
       @rubies.each { |ruby| compile(unpacked, File.join(work, "build", ruby.abi), ruby) }
       File.write(File.join(unpacked, loader_file), loader)
       package(unpacked, dir, add_notices(unpacked)).tap { |built| verify_licensing(built, work) }
@@ -561,6 +571,14 @@ class PlatformGem
   # (gems/std/docs/contributors/design.md).
   def beside(abi)
     @beside[abi].map { |name| "#{File.dirname(compiled(abi))}/#{name}" }
+  end
+
+  # The paths inside the gem of what the build compiled: each Ruby ABI's
+  # extension and the libraries beside it, and none without an extension.
+  def extension_files
+    return [] unless @extension
+
+    abis.flat_map { |abi| [compiled(abi), *beside(abi)] }
   end
 
   # The names of shared libraries, which make install may put beside an
@@ -863,7 +881,7 @@ class PlatformGem
   private def verify_licensing(built, work)
     return unless @reuse
 
-    PackageCheck.verify_own_licensing(source_spec.name, built, abis.flat_map { |abi| [compiled(abi), *beside(abi)] }, work)
+    PackageCheck.verify_own_licensing(source_spec.name, built, extension_files, work)
     @out.puts "The gem's own files are REUSE-compliant, with no copyleft file"
   rescue PackageCheck::Failure => e
     raise Failure, e.message

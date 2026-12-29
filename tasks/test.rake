@@ -109,6 +109,8 @@ namespace :test do
   FERRO_GEMS.each do |gem|
     desc "Run #{gem.name}'s Rust unit tests"
     task "rust:#{gem.short_name}" => "crates:#{gem.short_name}" do
+      next puts("test:rust:#{gem.short_name}: nothing to test, since #{gem.name} builds only on #{gem.built_on.join(', ')}") unless gem.built_on?
+
       cargo!("test", "--locked", *gem.test_hooks_features, *gem.chosen_options, chdir: gem.dir)
     end
 
