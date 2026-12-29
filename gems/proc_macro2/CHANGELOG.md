@@ -12,6 +12,10 @@ its own API. Releases are tagged `ferro-proc_macro2/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires ferro-std 0.1.1, ferro-rb_sys 0.1.1, ferro-bytes 0.1.1, ferro-magnus 0.1.1, and ferro-unicode_ident 0.1.1, each at that exact version, where it required 0.1.0 of each. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

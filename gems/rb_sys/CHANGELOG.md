@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-rb_sys/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires ferro-std 0.1.1, at that exact version, where it required 0.1.0. A precompiled gem installs with the precompiled gem of that version, for the same system, which you download from its release, as the README shows. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

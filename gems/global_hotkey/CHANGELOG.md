@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - ferro-global_hotkey carries global-hotkey as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate: it reads the same event channel, meets the same event handler, registers hotkeys with a `GlobalHotKeyManager` this gem made, and takes and makes a `HotKey`, `Modifiers`, `Code`, `HotKeyState`, `GlobalHotKeyEvent`, or error as the crate's value.
 
+### Changed
+
+- Requires ferro-std 0.1.1, ferro-rb_sys 0.1.1, ferro-bytes 0.1.1, and ferro-magnus 0.1.1, each at that exact version, where it required 0.1.0 of each. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
+
 ### Fixed
 
 - `GlobalHotKeyEvent.set_event_handler` starts its Ruby thread only when the crate keeps the handler. A first call made after the crate had sent an event, when the crate ignores any handler, left a thread that waited until the process ended.

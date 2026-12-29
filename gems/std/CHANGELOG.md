@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-std/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- The code with which a Ferro gem records the Cargo features its shared library was built with, as ferro-time does with `large-dates`, and with which a gem on that library raises `LoadError` where the two builds differ. The Ferro gems that need it require this version. Nothing else in ferro-std changes for whoever uses it.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

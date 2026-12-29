@@ -12,6 +12,10 @@ its own API. Releases are tagged `ferro-icu_properties/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires ferro-std 0.1.1, ferro-rb_sys 0.1.1, ferro-bytes 0.1.1, ferro-magnus 0.1.1, ferro-stable_deref_trait 0.1.1, ferro-zerofrom 0.1.1, ferro-yoke 0.1.1, ferro-zerovec 0.1.1, ferro-tinystr 0.1.1, ferro-litemap 0.1.1, ferro-writeable 0.1.1, ferro-zerotrie 0.1.1, ferro-icu_locale_core 0.1.1, ferro-potential_utf 0.1.1, ferro-utf8_iter 0.1.1, ferro-icu_collections 0.1.1, ferro-icu_provider 0.1.1, and ferro-icu_properties_data 0.1.1, each at that exact version, where it required 0.1.0 of each. A precompiled gem installs with the precompiled gems of those versions, for the same system, which you download from their releases, as the README shows. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

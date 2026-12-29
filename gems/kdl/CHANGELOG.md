@@ -14,7 +14,8 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ### Changed
 
-- **Breaking:** Requires ferro-memchr 0.1.0, ferro-cfg_if 0.1.0, ferro-once_cell 0.1.0, ferro-num_traits 0.1.0, ferro-serde_core 0.1.0, ferro-serde 0.1.0, ferro-unicode_width 0.1.0, and ferro-miette 0.1.0, each at that exact version, and loads them before its extension, beside the four gems it already required. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-kdl's extension held a copy of each crate. So installing with Bundler takes one `git` block that lists ferro-kdl and these twelve gems, as the README shows, and each precompiled gem installs with the precompiled gems of those twelve.
+- **Breaking:** Requires ferro-memchr 0.1.1, ferro-cfg_if 0.1.0, ferro-once_cell 0.1.0, ferro-num_traits 0.1.0, ferro-serde_core 0.1.0, ferro-serde 0.1.0, ferro-unicode_width 0.1.0, and ferro-miette 0.1.0, each at that exact version, and loads them before its extension, beside the four gems it already required. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-kdl's extension held a copy of each crate. So installing with Bundler takes one `git` block that lists ferro-kdl and these twelve gems, as the README shows, and each precompiled gem installs with the precompiled gems of those twelve.
+- Requires ferro-std 0.1.1, ferro-rb_sys 0.1.1, ferro-bytes 0.1.1, and ferro-magnus 0.1.1, each at that exact version, where it required 0.1.0 of each. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
 - The gem depends on serde 1.0.230, where it depended on 1.0.229.
 
 ## [0.7.0] - 2026-12-29
