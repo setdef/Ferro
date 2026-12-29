@@ -14,7 +14,11 @@ own API. Releases are tagged `ferro-std/vX.Y.Z`.
 
 ### Added
 
-- The code with which a Ferro gem records the Cargo features its shared library was built with, as ferro-time does with `large-dates`, and with which a gem on that library raises `LoadError` where the two builds differ. The Ferro gems that need it require this version. Nothing else in ferro-std changes for whoever uses it.
+- The code with which a Ferro gem records the Cargo features its shared library was built with, as ferro-time does with `large-dates`, and with which a gem on that library raises `LoadError` where the two builds differ. The Ferro gems that need it require this version.
+
+### Fixed
+
+- On Linux, an install from source of a Ferro gem links its extension with LLD, where the Rust toolchain or `PATH` has one and the C compiler can use it, so that the extension records every shared library it imports from. GNU ld left some of them out.
 
 ## [0.1.0] - 2026-12-29
 

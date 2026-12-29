@@ -14,7 +14,7 @@ its own API. Releases are tagged `ferro-proc_macro2/vX.Y.Z`.
 
 ### Added
 
-- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with proc-macro2's shared library beside each. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires, which you download from their releases, as the README shows.
+- Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with proc-macro2's shared library beside each. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires.
 
 ### Changed
 

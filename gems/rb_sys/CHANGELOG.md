@@ -15,7 +15,7 @@ own API. Releases are tagged `ferro-rb_sys/vX.Y.Z`.
 ### Changed
 
 - Requires the release of ferro-std that is made together with this one, at that exact version. A precompiled gem installs with the precompiled gem of that release, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
-- The shared library of rb-sys is built so that a gem whose build asks proc-macro2 for its `span-locations` feature, as ferro-rfd's GTK4 build does, can use it. Its symbols have other names than before, so a gem built against the library of an earlier release doesn't load with this one.
+- The shared library of rb-sys is built so that a gem whose build asks libc or memchr for their default features, as ferro-usage_lib's `validation` build does, or proc-macro2 for its `span-locations` feature, as ferro-rfd's GTK4 build does, can use it. Its symbols have other names than before, so a gem built against the library of an earlier release doesn't load with this one.
 
 ## [0.1.0] - 2026-12-29
 
