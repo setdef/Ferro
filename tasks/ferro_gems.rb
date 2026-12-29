@@ -1173,6 +1173,30 @@ FERRO_GEMS = [
       puts "ferro-num_traits \#{Ferro::NumTraits::VERSION} loads num-traits, \#{dylib}"
     RUBY
   FerroGem.new(
+    short_name: "serde_core",
+    name: "ferro-serde_core",
+    record_number: 43,
+    display: false,
+    crate: "ext/ferro_serde_core",
+    extension: "lib/ferro/serde_core/ferro_serde_core",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::SerdeCore",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/serde_core"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_serde_core_dylib" => "ext/ferro_serde_core_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/serde_core"
+      # The extension loads only with the shared library of serde_core beside
+      # it (gems/serde_core/test/test_linking.rb), so the package carries the
+      # library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_serde_core.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_serde_core_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of serde_core beside \#{extension}" unless dylib
+      puts "ferro-serde_core \#{Ferro::SerdeCore::VERSION} loads serde_core, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "regex",
     name: "ferro-regex",
     record_number: 17,

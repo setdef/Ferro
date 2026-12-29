@@ -217,6 +217,10 @@ install the gem, what it runs on, and how to use it.
   [crossbeam-utils](https://docs.rs/crossbeam-utils), Rust's tools for
   concurrent code: it carries crossbeam-utils as a shared library, which
   Ferro gems build against. You can't call any of it from Ruby yet.
+- [ferro-serde_core](gems/serde_core/README.rdoc) binds
+  [serde_core](https://docs.rs/serde_core), the traits of Rust's serde: it
+  carries serde_core as a shared library, which Ferro gems can use. You can't
+  serialize anything from Ruby with it yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

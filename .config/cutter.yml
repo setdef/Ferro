@@ -101,6 +101,8 @@ packages:
   changelog: gems/once_cell/CHANGELOG.md
 - prefix: ferro-crossbeam_utils/
   changelog: gems/crossbeam_utils/CHANGELOG.md
+- prefix: ferro-serde_core/
+  changelog: gems/serde_core/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version, and in the
