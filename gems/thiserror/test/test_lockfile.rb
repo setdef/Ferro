@@ -22,6 +22,7 @@ class TestLockfile < Minitest::Test
   RB_SYS = File.expand_path("../rb_sys", ROOT)
   BYTES = File.expand_path("../bytes", ROOT)
   MAGNUS = File.expand_path("../magnus", ROOT)
+  SERDE = File.expand_path("../serde", ROOT)
   FIXTURE = File.join(ROOT, "test", "fixtures", "dependent")
 
   # A [[package]] block of a lockfile: its name, its version, and its
@@ -90,6 +91,16 @@ class TestLockfile < Minitest::Test
 
     assert_equal "vendor/magnus_magnus", theirs
     assert_equal theirs, File.read(File.join(ROOT, "Cargo.toml"))[patch, 1]
+  end
+
+  # serde_derive is written with syn 3 as thiserror-impl is, and a workspace
+  # locks one syn 3, so a gem that uses ferro-serde's library too can lock
+  # the crates below both only where the two gems lock the same.
+  def test_the_gem_and_the_fixture_lock_the_syn_that_ferro_serde_does
+    theirs = TestLockfile.locked(File.join(SERDE, "Cargo.lock"), "syn")
+
+    assert_equal 2, theirs.size
+    [ROOT, FIXTURE].each { |dir| assert_equal theirs, TestLockfile.locked(File.join(dir, "Cargo.lock"), "syn"), dir }
   end
 
   def test_the_fixture_locks_thiserror_as_the_gem_does
