@@ -5,13 +5,21 @@
 # SPDX-License-Identifier: Apache-2.0
 #++
 
-# The extension runs on the shared libraries of std, rb-sys, bytes, and
-# magnus that ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus put in
-# the process.
+# The extension runs on the shared libraries of std, rb-sys, bytes, magnus,
+# and the crates kdl shares with other gems, which these gems put in the
+# process. A build without v1 uses neither memchr nor once_cell.
 require "ferro/std"
 require "ferro/rb_sys"
 require "ferro/bytes"
 require "ferro/magnus"
+require "ferro/memchr"
+require "ferro/cfg_if"
+require "ferro/once_cell"
+require "ferro/num_traits"
+require "ferro/serde_core"
+require "ferro/serde"
+require "ferro/unicode_width"
+require "ferro/miette"
 require_relative "kdl/version"
 require "ferro/kdl/ferro_kdl"
 require_relative "kdl/error"

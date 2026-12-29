@@ -211,7 +211,7 @@ pub fn refused<T>(read: Result<T, de::Error>) -> Result<T, Failure> {
 // SPDX-SnippetBegin
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-SnippetCopyrightText: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
-// SPDX-SnippetComment: The texts of serde_core 1.0.229 src/de/mod.rs:245-298
+// SPDX-SnippetComment: The texts of serde_core 1.0.230 src/de/mod.rs:245-298
 //   (invalid_length, unknown_variant, unknown_field, missing_field,
 //   duplicate_field), OneOf at :2333-2355, and Expected for &str at
 //   :499-503, with each parameter owned by Ruby's String rather than

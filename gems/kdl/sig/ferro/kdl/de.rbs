@@ -385,7 +385,7 @@ module Ferro
       # number that both hold gives one message.
       #
       # Mirrors serde's `Unexpected`
-      # ([serde_core 1.0.229 src/de/mod.rs:338-399](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#338-399)).
+      # ([serde_core 1.0.230 src/de/mod.rs:338-399](https://docs.rs/crate/serde_core/1.0.230/source/src/de/mod.rs#338-399)).
       #
       # ### Example
       #
@@ -427,7 +427,7 @@ module Ferro
         # :   String, the name of the field. Anything else raises TypeError.
         #
         # Mirrors serde's `de::Error::missing_field`
-        # ([serde_core 1.0.229 src/de/mod.rs:289-291](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#289-291)),
+        # ([serde_core 1.0.230 src/de/mod.rs:289-291](https://docs.rs/crate/serde_core/1.0.230/source/src/de/mod.rs#289-291)),
         # which kdl's error gets by implementing serde's trait
         # ([src/de.rs:315-319](https://docs.rs/crate/kdl/6.7.1/source/src/de.rs#315-319)).
         #
@@ -447,7 +447,7 @@ module Ferro
         # :   String, the name of the field. Anything else raises TypeError.
         #
         # Mirrors serde's `de::Error::duplicate_field`
-        # ([serde_core 1.0.229 src/de/mod.rs:296-298](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#296-298)).
+        # ([serde_core 1.0.230 src/de/mod.rs:296-298](https://docs.rs/crate/serde_core/1.0.230/source/src/de/mod.rs#296-298)).
         #
         # ### Example
         #
@@ -471,9 +471,9 @@ module Ferro
         #     `&'static [&'static str]`, which an Array of Strings stands for.
         #
         # Mirrors serde's `de::Error::unknown_field`
-        # ([serde_core 1.0.229 src/de/mod.rs:270-283](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#270-283)),
+        # ([serde_core 1.0.230 src/de/mod.rs:270-283](https://docs.rs/crate/serde_core/1.0.230/source/src/de/mod.rs#270-283)),
         # which formats the names as its private `OneOf` does
-        # ([:2333-2355](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#2333-2355)).
+        # ([:2333-2355](https://docs.rs/crate/serde_core/1.0.230/source/src/de/mod.rs#2333-2355)).
         #
         # ### Examples
         #
@@ -501,7 +501,7 @@ module Ferro
         #     Anything else raises TypeError.
         #
         # Mirrors serde's `de::Error::unknown_variant`
-        # ([serde_core 1.0.229 src/de/mod.rs:252-265](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#252-265)).
+        # ([serde_core 1.0.230 src/de/mod.rs:252-265](https://docs.rs/crate/serde_core/1.0.230/source/src/de/mod.rs#252-265)).
         #
         # ### Examples
         #
@@ -530,9 +530,9 @@ module Ferro
         #     String. Anything else raises TypeError.
         #
         # Mirrors serde's `de::Error::invalid_length`
-        # ([serde_core 1.0.229 src/de/mod.rs:245-247](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#245-247)),
+        # ([serde_core 1.0.230 src/de/mod.rs:245-247](https://docs.rs/crate/serde_core/1.0.230/source/src/de/mod.rs#245-247)),
         # with `Expected` for `&str`
-        # ([:499-503](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#499-503)).
+        # ([:499-503](https://docs.rs/crate/serde_core/1.0.230/source/src/de/mod.rs#499-503)).
         #
         # ### Example
         #
@@ -559,7 +559,7 @@ module Ferro
       #     Anything else raises TypeError.
       #
       # Mirrors serde's `de::Error::invalid_type`
-      # ([serde_core 1.0.229 src/de/mod.rs:213-215](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#213-215)),
+      # ([serde_core 1.0.230 src/de/mod.rs:213-215](https://docs.rs/crate/serde_core/1.0.230/source/src/de/mod.rs#213-215)),
       # which the gem calls, with `Expected` for `&str`.
       #
       # ### Examples
@@ -578,7 +578,7 @@ module Ferro
       # Error.invalid_type is, with the same arguments.
       #
       # Mirrors serde's `de::Error::invalid_value`
-      # ([serde_core 1.0.229 src/de/mod.rs:231-233](https://docs.rs/crate/serde_core/1.0.229/source/src/de/mod.rs#231-233)).
+      # ([serde_core 1.0.230 src/de/mod.rs:231-233](https://docs.rs/crate/serde_core/1.0.230/source/src/de/mod.rs#231-233)).
       #
       # ### Example
       #

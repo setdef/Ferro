@@ -14,8 +14,9 @@ require "yaml"
 # The extension runs on the shared library of std that ferro-std carries,
 # so it builds with ferro-std's toolchain, and reaches Ruby through magnus,
 # whose shared library ferro-magnus carries, on the shared libraries of
-# rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. So the
-# extension compiles against the library crates of those gems and the
+# rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. kdl takes each
+# crate it shares with another gem from the library of that crate's gem. So
+# the extension compiles against the library crates of those gems and the
 # patched magnus that ferro-magnus holds
 # (gems/kdl/docs/contributors/design.md, "The crates"). Each gem needs.yml
 # lists is the release it lists, beside this gem in a checkout of the
@@ -34,6 +35,14 @@ begin
   rb_sys_dir = needs.dir("ferro-rb_sys")
   bytes_dir = needs.dir("ferro-bytes")
   magnus_dir = needs.dir("ferro-magnus")
+  memchr_dir = needs.dir("ferro-memchr")
+  cfg_if_dir = needs.dir("ferro-cfg_if")
+  once_cell_dir = needs.dir("ferro-once_cell")
+  num_traits_dir = needs.dir("ferro-num_traits")
+  serde_core_dir = needs.dir("ferro-serde_core")
+  serde_dir = needs.dir("ferro-serde")
+  unicode_width_dir = needs.dir("ferro-unicode_width")
+  miette_dir = needs.dir("ferro-miette")
 rescue FerroStdNeeds::Missing => e
   abort e.message
 end
@@ -55,6 +64,14 @@ FerroRbSysLibraryCrate.new.write(gem_dir)
   File.join(bytes_dir, "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
   File.join(magnus_dir, "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
   File.join(magnus_dir, "vendor", "magnus_magnus") => "vendor/magnus_magnus",
+  File.join(memchr_dir, "ext", "ferro_memchr_dylib") => "ext/ferro_memchr_dylib",
+  File.join(cfg_if_dir, "ext", "ferro_cfg_if_dylib") => "ext/ferro_cfg_if_dylib",
+  File.join(once_cell_dir, "ext", "ferro_once_cell_dylib") => "ext/ferro_once_cell_dylib",
+  File.join(num_traits_dir, "ext", "ferro_num_traits_dylib") => "ext/ferro_num_traits_dylib",
+  File.join(serde_core_dir, "ext", "ferro_serde_core_dylib") => "ext/ferro_serde_core_dylib",
+  File.join(serde_dir, "ext", "ferro_serde_dylib") => "ext/ferro_serde_dylib",
+  File.join(unicode_width_dir, "ext", "ferro_unicode_width_dylib") => "ext/ferro_unicode_width_dylib",
+  File.join(miette_dir, "ext", "ferro_miette_dylib") => "ext/ferro_miette_dylib",
 }.each { |source, folder| FerroRbSysLibraryCrate.new(source:, folder:).write(gem_dir) }
 
 # --locked: build against the Cargo.lock shipped with the gem, the versions

@@ -147,7 +147,7 @@ class TestSe < Minitest::Test
   # An Integer is serde's i64, u64, i128, or u128, the first that holds it,
   # as kdl hands one to a deserializer (src/de.rs:501-509). The crate's
   # serializers take i64 and u64 and leave i128 and u128 to serde's
-  # defaults, which refuse them (serde_core 1.0.229 src/ser/mod.rs:531-534,
+  # defaults, which refuse them (serde_core 1.0.230 src/ser/mod.rs:531-534,
   # :638-641).
   def test_integers_up_to_64_bits_are_their_value
     values = [(2 ** 63) - 1, -(2 ** 63), (2 ** 64) - 1, 0]

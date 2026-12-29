@@ -258,9 +258,17 @@ PATH
   specs:
     ferro-kdl (0.7.0)
       ferro-bytes (= 0.1.0)
+      ferro-cfg_if (= 0.1.0)
       ferro-magnus (= 0.1.0)
+      ferro-memchr (= 0.1.0)
+      ferro-miette (= 0.1.0)
+      ferro-num_traits (= 0.1.0)
+      ferro-once_cell (= 0.1.0)
       ferro-rb_sys (= 0.1.0)
+      ferro-serde (= 0.1.0)
+      ferro-serde_core (= 0.1.0)
       ferro-std (= 0.1.0)
+      ferro-unicode_width (= 0.1.0)
       rb_sys (~> 0.9.129)
 
 PATH

@@ -36,9 +36,10 @@ test-hooks = []
 # writes for a kept format. `v1-fallback` makes every `parse` fall back to
 # KDL 1, and implies `v1`, as kdl's does (kdl 6.7.1 `Cargo.toml:53`), so
 # the gem's own `v1` is on in a build with it, and its code for `v1`
-# builds.
+# builds. kdl 4.7.1 uses memchr and once_cell, so `v1` also turns on the
+# crates of their libraries.
 default = []
-v1 = ["kdl/v1", "ferro_kdl_core/v1"]
+v1 = ["kdl/v1", "ferro_kdl_core/v1", "dep:ferro_memchr_dylib", "dep:ferro_once_cell_dylib"]
 v1-fallback = ["v1", "kdl/v1-fallback", "ferro_kdl_core/v1-fallback"]
 
 [dependencies]
@@ -56,6 +57,15 @@ kdl = { version = "=6.7.1", default-features = false, features = ["span", "serde
 # and rb-sys from them.
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
+# The library crates of the gems of kdl's other shared crates, copied in the
+# same way, from which rustc takes miette, num-traits, and serde. miette's
+# library brings those of cfg-if and unicode-width, and serde's brings
+# serde_core's (gems/kdl/docs/contributors/design.md, "The crates").
+ferro_memchr_dylib = { path = "../ferro_memchr_dylib", optional = true }
+ferro_miette_dylib = { path = "../ferro_miette_dylib" }
+ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
+ferro_once_cell_dylib = { path = "../ferro_once_cell_dylib", optional = true }
+ferro_serde_dylib = { path = "../ferro_serde_dylib" }
 magnus = { version = "=0.9.4", features = ["rb-sys"] }
 # Builds the types kdl's error structs hold, `SourceSpan` and `Severity`,
 # which kdl does not re-export, so `KdlError`'s and `KdlDiagnostic`'s
@@ -71,7 +81,7 @@ rb-sys = "=0.9.130"
 # "Dependencies"). kdl does not re-export serde. It is the version Cargo
 # locks for kdl's serde, so the lockfile gains no crate beyond the
 # feature's.
-serde = "=1.0.229"
+serde = "=1.0.230"
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

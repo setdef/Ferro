@@ -2413,7 +2413,7 @@ FERRO_GEMS = [
     native_namespace: "Ferro::Kdl",
     platform_sigs: {},
     platform_probe: %(require "ferro/kdl"; print "any"),
-    needs: %w[std rb_sys bytes magnus],
+    needs: %w[std rb_sys bytes magnus memchr cfg_if once_cell num_traits serde_core serde unicode_width miette],
     test_hooks: true,
     # kdl's v1, which reads KDL version 1.0.0 through kdl 4.7.1, and its
     # v1-fallback, which makes every parse fall back to it and implies v1

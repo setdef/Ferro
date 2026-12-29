@@ -55,7 +55,14 @@ use ferro_kdl_core::{
 // rustc takes a crate from its shared library only where the code refers to
 // the library's crate, and would otherwise build it into the extension.
 use ferro_magnus_dylib as _;
+#[cfg(feature = "v1")]
+use ferro_memchr_dylib as _;
+use ferro_miette_dylib as _;
+use ferro_num_traits_dylib as _;
+#[cfg(feature = "v1")]
+use ferro_once_cell_dylib as _;
 use ferro_rb_sys_dylib as _;
+use ferro_serde_dylib as _;
 use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby};
 
 use crate::span::Span;

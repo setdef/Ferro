@@ -25,7 +25,7 @@ v1-fallback = ["v1", "kdl/v1-fallback"]
 # "Dependencies").
 kdl = { version = "=6.7.1", default-features = false, features = ["span", "serde"] }
 miette = { version = "=7.6.0", default-features = false }
-serde = "=1.0.229"
+serde = "=1.0.230"
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

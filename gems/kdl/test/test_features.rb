@@ -124,7 +124,7 @@ class TestFeatures < Minitest::Test
     assert_equal [
       "test-hooks = []",
       "default = []",
-      'v1 = ["kdl/v1", "ferro_kdl_core/v1"]',
+      'v1 = ["kdl/v1", "ferro_kdl_core/v1", "dep:ferro_memchr_dylib", "dep:ferro_once_cell_dylib"]',
       'v1-fallback = ["v1", "kdl/v1-fallback", "ferro_kdl_core/v1-fallback"]',
     ], table
   end

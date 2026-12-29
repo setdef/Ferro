@@ -12,11 +12,11 @@
 //! A primitive is serde's own impl for its Rust type, `u16`'s for `:u16`,
 //! so its errors are serde's. A struct, a tuple struct, a newtype struct, a
 //! unit struct, and an enum do what `#[derive(Deserialize)]` generates for
-//! them (`serde_derive` 1.0.229 `src/de/struct_.rs`, `tuple.rs`, `unit.rs`,
+//! them (`serde_derive` 1.0.230 `src/de/struct_.rs`, `tuple.rs`, `unit.rs`,
 //! `enum_externally.rs`, `identifier.rs`), since that is what a Rust caller
 //! of kdl writes, as kdl's own tests do. An option, a sequence, a tuple, and
 //! a map do what serde's impls for `Option`, `Vec`, a tuple, and a map do
-//! (`serde_core` 1.0.229 `src/de/impls.rs`).
+//! (`serde_core` 1.0.230 `src/de/impls.rs`).
 //!
 //! kdl's `from_str` takes a type, not a seed, so `Described` is that type:
 //! it reads the described type from the thread that deserializes, where
@@ -36,11 +36,11 @@
 // SPDX-SnippetComment: The texts each visitor writes for `expecting` and
 
 //   `invalid_length`, and the order in which a struct's visitor checks its
-//   fields, from serde_derive 1.0.229 src/de.rs:440-470, src/de/struct_.rs:
+//   fields, from serde_derive 1.0.230 src/de.rs:439-469, src/de/struct_.rs:
 //   45-53, :199-330, src/de/tuple.rs:51-57, :206, src/de/unit.rs:16,
 //   src/de/enum_externally.rs:34, src/de/identifier.rs:220-224, :377-388,
-//   and serde_core 1.0.229 src/de/impls.rs:880-906, :1396-1431, and the
-//   private missing_field of serde 1.0.229 src/private/de.rs:24-61.
+//   and serde_core 1.0.230 src/de/impls.rs:880-906, :1396-1431, and the
+//   private missing_field of serde 1.0.230 src/private/de.rs:24-61.
 
 use crate::de::Data;
 use crate::model::{Model, Ty, Variant};

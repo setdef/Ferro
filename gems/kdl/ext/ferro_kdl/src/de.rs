@@ -302,7 +302,7 @@ fn error_invalid_length(ruby: &Ruby, len: usize, expected: String) -> Result<Val
     constructed(ruby, move || invalid_length(len, &expected))
 }
 
-/// serde's `Unexpected` (`serde_core` 1.0.229 `src/de/mod.rs:338-399`), with
+/// serde's `Unexpected` (`serde_core` 1.0.230 `src/de/mod.rs:338-399`), with
 /// what it borrows owned, from the name of a variant and the value Ruby
 /// gives for it, whose class `Arguments.unexpected` has checked.
 enum Unexpectedly {
@@ -385,7 +385,7 @@ impl Unexpectedly {
     }
 }
 
-/// serde's own `invalid_type` (`serde_core` 1.0.229 `src/de/mod.rs:213-215`)
+/// serde's own `invalid_type` (`serde_core` 1.0.230 `src/de/mod.rs:213-215`)
 /// on kdl's error, with `Expected` for `&str` (`:499-503`). `Unexpected`
 /// borrows for the call alone, so serde's method takes Ruby's text as it is
 /// and formats it itself.
@@ -401,7 +401,7 @@ fn error_invalid_type(
     })
 }
 
-/// serde's own `invalid_value` (`serde_core` 1.0.229 `src/de/mod.rs:231-233`)
+/// serde's own `invalid_value` (`serde_core` 1.0.230 `src/de/mod.rs:231-233`)
 /// on kdl's error, as `error_invalid_type` calls `invalid_type`.
 fn error_invalid_value(
     ruby: &Ruby,

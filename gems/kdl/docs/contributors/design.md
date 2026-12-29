@@ -40,18 +40,23 @@ holds the two halves of one part, and this document names a file without
 its crate.
 
 The extension runs on the shared libraries of `std`, rb-sys, and magnus,
-with bytes below magnus, so ferro-kdl requires ferro-std, ferro-rb_sys,
-ferro-bytes, and ferro-magnus, and builds as each of those gems' design
+with bytes below magnus, and builds as each of those gems' design
 documents lists for a gem that uses it, ferro-magnus's among them
 ([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
-"A gem that uses ferro-magnus").
+"A gem that uses ferro-magnus"). kdl takes miette, with cfg-if and
+unicode-width below it, num-traits, and serde, with serde_core below it,
+from the libraries of their gems, and in a build with `v1` memchr and
+once_cell too. `needs.yml` lists the gems of every build, since a gemspec
+has one list of dependencies, so an install without `v1` brings
+ferro-memchr and ferro-once_cell too, and its extension uses neither.
 
-kdl, and the crates below it, are compiled into the extension. ferro-kdl
-is to contain kdl and the crates that only it uses (#561). Other gems'
-programs contain miette, cfg-if, num-traits, serde, serde_core, and
-unicode-width at the versions kdl's does, and no gem holds them yet, so
-the extension holds a copy of its own until one does. A build with `v1`
-also compiles memchr, which ferro-memchr holds, into the extension.
+kdl is compiled into the extension, with the crates that only it uses:
+winnow 0.7, and in a build with `v1` kdl 4.7.1, miette 5, nom 7,
+minimal-lexical, and thiserror 1. Other gems' programs contain other
+releases of winnow, nom, and thiserror, which Cargo's version rules treat as
+other crates. tao depends on thiserror 1 for Android alone, a system
+Ferro has no gems for, so no gem holds that crate
+(`cargo tree --target` for each system CI tests).
 
 An extension that links magnus's shared library can't build a Rust test
 binary, since that library leaves Ruby's C API for the process to supply
@@ -524,7 +529,7 @@ The extension depends on miette and serde directly, at the versions
 
 Declaring `v1` adds kdl 4.7.1 and its dependencies (miette 5,
 miette-derive, thiserror, thiserror-impl, and once_cell) to
-`Cargo.lock`. Only a build with `v1` links them.
+`Cargo.lock`. Only a build with `v1` uses them.
 
 ## Cargo features
 

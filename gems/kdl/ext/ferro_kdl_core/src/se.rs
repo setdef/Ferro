@@ -272,7 +272,7 @@ mod tests {
     }
 
     /// The crate's serializers leave `i128` and `u128` to serde's defaults,
-    /// which refuse them (`serde_core` 1.0.229 `src/ser/mod.rs:531-534`,
+    /// which refuse them (`serde_core` 1.0.230 `src/ser/mod.rs:531-534`,
     /// `:638-641`).
     #[test]
     fn kdl_refuses_integers_past_64_bits_with_serdes_error() {

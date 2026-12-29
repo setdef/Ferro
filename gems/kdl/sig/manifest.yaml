@@ -9,3 +9,11 @@ dependencies:
   - name: ferro-rb_sys
   - name: ferro-bytes
   - name: ferro-magnus
+  - name: ferro-memchr
+  - name: ferro-cfg_if
+  - name: ferro-once_cell
+  - name: ferro-num_traits
+  - name: ferro-serde_core
+  - name: ferro-serde
+  - name: ferro-unicode_width
+  - name: ferro-miette

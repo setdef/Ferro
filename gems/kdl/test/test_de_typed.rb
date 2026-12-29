@@ -265,7 +265,7 @@ server: [
   # A struct skips a field it has no name for, as serde's derive does
   # without `deny_unknown_fields`, and a field the input lacks is `nil` for
   # an option and serde's `missing_field` error for any other type
-  # (serde_derive 1.0.229 src/de/struct_.rs:199-330). The crate names a
+  # (serde_derive 1.0.230 src/de/struct_.rs:199-330). The crate names a
   # missing child itself, so a field the input lacks is one at the top, or
   # a special name.
   def test_unknown_fields_are_skipped_and_missing_ones_raise
@@ -357,7 +357,7 @@ dot")
     assert_equal "expected exactly one node for enum deserialization", error.message
   end
 
-  # serde's derive names the variants an enum has (serde_derive 1.0.229
+  # serde's derive names the variants an enum has (serde_derive 1.0.230
   # src/de/identifier.rs:263), and the crate adds the value's span.
   def test_an_unknown_variant_raises_serdes_error_with_the_crates_span
     error = assert_raises(De::Error) { De.from_str([:struct, Colored, { color: COLOR }], 'color "Purple"') }

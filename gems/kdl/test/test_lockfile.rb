@@ -18,8 +18,13 @@ require "test_helper"
 class TestLockfile < Minitest::Test
   include KdlSuite
 
-  # The crate whose name has a hyphen, by its gem's feature.
-  HYPHENATED = { "ferro/rb_sys" => "rb-sys" }.freeze
+  # The crates whose names have a hyphen, by their gems' features.
+  HYPHENATED = {
+    "ferro/rb_sys" => "rb-sys",
+    "ferro/cfg_if" => "cfg-if",
+    "ferro/num_traits" => "num-traits",
+    "ferro/unicode_width" => "unicode-width",
+  }.freeze
 
   # Each gem this one requires that carries a crate's library, by its
   # feature, with that crate's name. std's crate comes with rustc, so no
@@ -35,15 +40,15 @@ class TestLockfile < Minitest::Test
     { name: block[/^name = "([^"]+)"$/, 1], version: block[/^version = "([^"]+)"$/, 1], dependencies: }
   end
 
-  # The crate +name+ and each crate below it, as +lockfile+ locks them,
-  # each as its name and version.
-  def self.locked_below(lockfile, name)
+  # The crate +name+, at +version+ where the lockfile locks two, and each
+  # crate below it, as +lockfile+ locks them, each as its name and version.
+  def self.locked_below(lockfile, name, version = nil)
     packages = File.read(lockfile).split(/^\[\[package\]\]$/).drop(1).map { |block| package(block) }
     found = {}
-    wanted = [[name]]
+    wanted = [[name, version]]
     until wanted.empty?
-      wanted_name, version = wanted.shift
-      packages.select { |package| package[:name] == wanted_name && (version.nil? || package[:version] == version) }
+      wanted_name, wanted_version = wanted.shift
+      packages.select { |package| package[:name] == wanted_name && (wanted_version.nil? || package[:version] == wanted_version) }
         .each do |package|
           next if found[[wanted_name, package[:version]]]
 
@@ -63,8 +68,10 @@ class TestLockfile < Minitest::Test
     CRATES.each do |feature, crate|
       theirs = TestLockfile.locked_below(lockfile_of(feature), crate)
 
-      refute_empty theirs, crate
-      assert_equal theirs, TestLockfile.locked_below(File.join(ROOT, "Cargo.lock"), crate), crate
+      # kdl 4.7.1, for v1, brings a miette of its own beside ferro-miette's.
+      version = theirs.to_h.fetch(crate)
+
+      assert_equal theirs, TestLockfile.locked_below(File.join(ROOT, "Cargo.lock"), crate, version), crate
     end
   end
 

@@ -322,7 +322,7 @@ class TestDeError < Minitest::Test
   end
 
   # serde's provided constructors take only text and numbers, and build the
-  # error through `custom` (serde_core 1.0.229 src/de/mod.rs:245-296). The
+  # error through `custom` (serde_core 1.0.230 src/de/mod.rs:245-296). The
   # text is what serde formats.
   def test_missing_field_is_serdes_message
     error = De::Error.missing_field("port")
@@ -367,7 +367,7 @@ class TestDeError < Minitest::Test
   end
 
   # serde's `invalid_type` and `invalid_value` take its `Unexpected`
-  # (serde_core 1.0.229 src/de/mod.rs:213, :231, :338-399): a variant
+  # (serde_core 1.0.230 src/de/mod.rs:213, :231, :338-399): a variant
   # without data is its Symbol, and one with data a Hash of one pair from
   # its Symbol to what it holds. The text is serde's `Display`.
   def test_invalid_type_and_invalid_value_are_serdes_messages

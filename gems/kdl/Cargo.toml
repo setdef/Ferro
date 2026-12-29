@@ -16,6 +16,14 @@ exclude = [
   "ext/ferro_rb_sys_dylib",
   "ext/ferro_bytes_dylib",
   "ext/ferro_magnus_dylib",
+  "ext/ferro_memchr_dylib",
+  "ext/ferro_cfg_if_dylib",
+  "ext/ferro_once_cell_dylib",
+  "ext/ferro_num_traits_dylib",
+  "ext/ferro_serde_core_dylib",
+  "ext/ferro_serde_dylib",
+  "ext/ferro_unicode_width_dylib",
+  "ext/ferro_miette_dylib",
 ]
 resolver = "2"
 

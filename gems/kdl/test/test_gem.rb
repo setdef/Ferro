@@ -65,6 +65,14 @@ class TestGem < Minitest::Test
         "ferro-rb_sys" => Ferro::RbSys::VERSION,
         "ferro-bytes" => Ferro::Bytes::VERSION,
         "ferro-magnus" => Ferro::Magnus::VERSION,
+        "ferro-memchr" => Ferro::Memchr::VERSION,
+        "ferro-cfg_if" => Ferro::CfgIf::VERSION,
+        "ferro-once_cell" => Ferro::OnceCell::VERSION,
+        "ferro-num_traits" => Ferro::NumTraits::VERSION,
+        "ferro-serde_core" => Ferro::SerdeCore::VERSION,
+        "ferro-serde" => Ferro::Serde::VERSION,
+        "ferro-unicode_width" => Ferro::UnicodeWidth::VERSION,
+        "ferro-miette" => Ferro::Miette::VERSION,
       },
       needs
     )
