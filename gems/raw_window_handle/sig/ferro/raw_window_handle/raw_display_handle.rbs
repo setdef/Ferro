@@ -1,0 +1,368 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+module Ferro
+  module RawWindowHandle
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+    # SPDX-SnippetCopyrightText: 2019 Osspial
+    # SPDX-SnippetComment: RawDisplayHandle's docs from raw-window-handle 0.6.2
+    #   src/lib.rs:238-271
+    #++
+
+    # A display handle for a particular windowing system.
+    #
+    # Code that takes any system's display has to tell whose it got. This is
+    # the class that every kind shares, with a subclass for each, so `case`
+    # tells them apart and gives you the handle inside, as Rust's `match`
+    # does.
+    #
+    # Each subclass is named for its windowing system and holds one handle:
+    # Ferro::RawWindowHandle::RawDisplayHandle::Drm holds a DrmDisplayHandle.
+    # Make one with .from, which picks the subclass, or with a subclass's
+    # `new`. Read the handle with `deconstruct` or `to_a`, or in a pattern.
+    #
+    # Every subclass is on every system. The entry of each says where to
+    # expect it, and that is a hint: a display handle of another system is
+    # legal anywhere.
+    #
+    # As with the handle in it, nothing guarantees a RawDisplayHandle: a
+    # number in it may be stale or wrong (DisplayHandle says what a gem does
+    # about that). It is a frozen value. Ractors share it when the handle in
+    # it is shareable, as one whose fields are Integers is.
+    #
+    # Mirrors raw-window-handle's `RawDisplayHandle`
+    # ([src/lib.rs:266-344](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#266-344)),
+    # an enum that Rust copies wherever it goes. raw-window-handle doesn't let
+    # Rust send one to another thread, since it may hold a pointer; a Ruby one
+    # holds numbers.
+    #
+    # ### Examples
+    #
+    # Tell one system's display from another's:
+    #
+    #     raw = Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))
+    #     case raw
+    #     in Ferro::RawWindowHandle::RawDisplayHandle::Drm[handle] then handle.debug
+    #     in Ferro::RawWindowHandle::RawDisplayHandle then "some other system's"
+    #     end
+    #     # => "DrmDisplayHandle { fd: 3 }"
+    class RawDisplayHandle
+      include Holder[display_struct]
+
+      # The RawDisplayHandle that holds `handle`.
+      #
+      # handle
+      # :   One of the display handle classes, or the DisplayHandle of which
+      #     this answers the raw handle. Anything else raises `TypeError`.
+      #
+      # Mirrors raw-window-handle's `From` impls for `RawDisplayHandle`
+      # ([src/lib.rs:403-415](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#403-415)),
+      # ([src/borrowed.rs:130-134](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#130-134)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3)).class # => Ferro::RawWindowHandle::RawDisplayHandle::Drm
+      def self.from: (display_struct | DisplayHandle handle) -> RawDisplayHandle
+
+      # The handle inside, in an Array of one, which a pattern such as `in
+      # Ferro::RawWindowHandle::RawDisplayHandle::Drm[handle]` reads.
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3)).deconstruct.size # => 1
+      def deconstruct: () -> [display_struct]
+
+      # The handle inside, in an Array of one, as #deconstruct answers it.
+      #
+      # ### Example
+      #
+      #     handle, = Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3)).to_a
+      #     handle.class # => Ferro::RawWindowHandle::DrmDisplayHandle
+      def to_a: () -> [display_struct]
+
+      # The value itself. It is frozen, and a copy couldn't differ from it. In
+      # Rust the type is `Copy`.
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))
+      #     handle.dup.equal?(handle) # => true
+      def dup: () -> self
+
+      # The value itself, as #dup answers it. `clone(freeze: false)` raises
+      # `ArgumentError`, as it does for an Integer.
+      #
+      # freeze
+      # :   `true` or `nil`; `false` raises `ArgumentError`.
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))
+      #     handle.clone.equal?(handle) # => true
+      def clone: (?freeze: bool?) -> self
+
+      # raw-window-handle's description of the value, the text Rust's `Debug`
+      # formatting prints for it. `inspect` stays Ruby's. It raises
+      # `RangeError` or `TypeError` for a field the handle can't hold.
+      #
+      # Mirrors raw-window-handle's derived `Debug`
+      # ([src/lib.rs:265](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#265)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3)).debug # => "Drm(DrmDisplayHandle { fd: 3 })"
+      def debug: () -> String
+
+      # Whether `other` is a RawDisplayHandle of the same variant with an
+      # equal handle.
+      #
+      # Mirrors raw-window-handle's derived `PartialEq`
+      # ([src/lib.rs:265](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#265)).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::DrmDisplayHandle.new(3)
+      #     Ferro::RawWindowHandle::RawDisplayHandle.from(handle) == Ferro::RawWindowHandle::RawDisplayHandle::Drm.new(handle) # => true
+      def ==: (Object other) -> bool
+
+      # Whether `other` is a RawDisplayHandle of the same variant whose handle
+      # is `eql?`, as a Hash asks of its keys.
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::DrmDisplayHandle.new(3)
+      #     { Ferro::RawWindowHandle::RawDisplayHandle.from(handle) => "mine" }[Ferro::RawWindowHandle::RawDisplayHandle.from(handle)] # => "mine"
+      def eql?: (Object other) -> bool
+
+      # A number that is the same for two values that are `eql?`.
+      #
+      # Mirrors raw-window-handle's derived `Hash`
+      # ([src/lib.rs:265](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#265)).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::DrmDisplayHandle.new(3)
+      #     Ferro::RawWindowHandle::RawDisplayHandle.from(handle).hash == Ferro::RawWindowHandle::RawDisplayHandle.from(handle).hash # => true
+      def hash: () -> Integer
+
+      # A display of UIKit's, likely on iOS, tvOS, and Mac Catalyst: a
+      # UiKitDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::UiKit`
+      # ([src/lib.rs:274](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#274)).
+      class UiKit < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A UiKitDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::UiKit.new(Ferro::RawWindowHandle::UiKitDisplayHandle.new).to_a.first.class # => Ferro::RawWindowHandle::UiKitDisplayHandle
+        def self.new: (UiKitDisplayHandle handle) -> instance
+      end
+
+      # A display of AppKit's, likely on macOS: a AppKitDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::AppKit`
+      # ([src/lib.rs:281](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#281)).
+      class AppKit < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A AppKitDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::AppKit.new(Ferro::RawWindowHandle::AppKitDisplayHandle.new).to_a.first.class # => Ferro::RawWindowHandle::AppKitDisplayHandle
+        def self.new: (AppKitDisplayHandle handle) -> instance
+      end
+
+      # A display of Orbital's, Redox's window system: a OrbitalDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Orbital`
+      # ([src/lib.rs:287](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#287)).
+      class Orbital < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A OrbitalDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Orbital.new(Ferro::RawWindowHandle::OrbitalDisplayHandle.new).to_a.first.class # => Ferro::RawWindowHandle::OrbitalDisplayHandle
+        def self.new: (OrbitalDisplayHandle handle) -> instance
+      end
+
+      # A display of OpenHarmony's: a OhosDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Ohos`
+      # ([src/lib.rs:292](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#292)).
+      class Ohos < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A OhosDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Ohos.new(Ferro::RawWindowHandle::OhosDisplayHandle.new).to_a.first.class # => Ferro::RawWindowHandle::OhosDisplayHandle
+        def self.new: (OhosDisplayHandle handle) -> instance
+      end
+
+      # A display of X11's through Xlib, likely on Linux and most other Unix
+      # systems: a XlibDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Xlib`
+      # ([src/lib.rs:299](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#299)).
+      class Xlib < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A XlibDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Xlib.new(Ferro::RawWindowHandle::XlibDisplayHandle.new(nil, 0)).to_a.first.class # => Ferro::RawWindowHandle::XlibDisplayHandle
+        def self.new: (XlibDisplayHandle handle) -> instance
+      end
+
+      # A display of X11's through XCB, likely on Linux and most other Unix
+      # systems: a XcbDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Xcb`
+      # ([src/lib.rs:306](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#306)).
+      class Xcb < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A XcbDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Xcb.new(Ferro::RawWindowHandle::XcbDisplayHandle.new(nil, 0)).to_a.first.class # => Ferro::RawWindowHandle::XcbDisplayHandle
+        def self.new: (XcbDisplayHandle handle) -> instance
+      end
+
+      # A display of Wayland's, likely on Linux: a WaylandDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Wayland`
+      # ([src/lib.rs:312](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#312)).
+      class Wayland < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A WaylandDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Wayland.new(Ferro::RawWindowHandle::WaylandDisplayHandle.new(7)).to_a.first.class # => Ferro::RawWindowHandle::WaylandDisplayHandle
+        def self.new: (WaylandDisplayHandle handle) -> instance
+      end
+
+      # A display of the Direct Rendering Manager's, on Linux with neither X11
+      # nor Wayland: a DrmDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Drm`
+      # ([src/lib.rs:317](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#317)).
+      class Drm < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A DrmDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Drm.new(Ferro::RawWindowHandle::DrmDisplayHandle.new(7)).to_a.first.class # => Ferro::RawWindowHandle::DrmDisplayHandle
+        def self.new: (DrmDisplayHandle handle) -> instance
+      end
+
+      # A display of the Generic Buffer Manager's, on Linux with any window
+      # system or none: a GbmDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Gbm`
+      # ([src/lib.rs:323](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#323)).
+      class Gbm < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A GbmDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Gbm.new(Ferro::RawWindowHandle::GbmDisplayHandle.new(7)).to_a.first.class # => Ferro::RawWindowHandle::GbmDisplayHandle
+        def self.new: (GbmDisplayHandle handle) -> instance
+      end
+
+      # A display of Windows': a WindowsDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Windows`
+      # ([src/lib.rs:328](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#328)).
+      class Windows < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A WindowsDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Windows.new(Ferro::RawWindowHandle::WindowsDisplayHandle.new).to_a.first.class # => Ferro::RawWindowHandle::WindowsDisplayHandle
+        def self.new: (WindowsDisplayHandle handle) -> instance
+      end
+
+      # A display of a web page's: a WebDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Web`
+      # ([src/lib.rs:333](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#333)).
+      class Web < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A WebDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Web.new(Ferro::RawWindowHandle::WebDisplayHandle.new).to_a.first.class # => Ferro::RawWindowHandle::WebDisplayHandle
+        def self.new: (WebDisplayHandle handle) -> instance
+      end
+
+      # A display of Android's: a AndroidDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Android`
+      # ([src/lib.rs:338](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#338)).
+      class Android < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A AndroidDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Android.new(Ferro::RawWindowHandle::AndroidDisplayHandle.new).to_a.first.class # => Ferro::RawWindowHandle::AndroidDisplayHandle
+        def self.new: (AndroidDisplayHandle handle) -> instance
+      end
+
+      # A display of Haiku's: a HaikuDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `RawDisplayHandle::Haiku`
+      # ([src/lib.rs:343](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#343)).
+      class Haiku < RawDisplayHandle
+        # The RawDisplayHandle that holds `handle`.
+        #
+        # handle
+        # :   A HaikuDisplayHandle. Anything else raises `TypeError`.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::RawDisplayHandle::Haiku.new(Ferro::RawWindowHandle::HaikuDisplayHandle.new).to_a.first.class # => Ferro::RawWindowHandle::HaikuDisplayHandle
+        def self.new: (HaikuDisplayHandle handle) -> instance
+      end
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

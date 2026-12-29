@@ -1,0 +1,208 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+module Ferro
+  module RawWindowHandle
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+    # SPDX-SnippetCopyrightText: 2019 Osspial
+    # SPDX-SnippetComment: WindowHandle's docs from raw-window-handle 0.6.2
+    #   src/borrowed.rs:142-160, 202-209
+    #++
+
+    # The handle to a window: what `window_handle` answers.
+    #
+    # A window library and a library that draws in its windows, or opens a
+    # dialog over one, agree on one method: `window_handle`, which answers
+    # this. Your code passes the window along, and never reads the handle.
+    #
+    # An object of your own may answer `window_handle` too, with a
+    # WindowHandle it makes with .borrow_raw; there is no module to include.
+    # Where it can't give a handle, it raises HandleError::NotSupported or
+    # HandleError::Unavailable, as Rust code returns them.
+    #
+    # In Rust, a WindowHandle is guaranteed to be valid for as long as it is
+    # borrowed. Ruby has no borrows, and a Ruby one holds numbers that may be
+    # stale or wrong. An AppKit window's handle is the window's number, and
+    # the gem that takes it looks the window up. A gem whose crate would
+    # follow a number as a pointer refuses the handle with `ArgumentError`, so
+    # a wrong number can't corrupt memory.
+    #
+    # It is a frozen value. Ractors share it when the handle in it is
+    # shareable, as one whose fields are Integers is.
+    #
+    # Mirrors raw-window-handle's `WindowHandle`
+    # ([src/borrowed.rs:202-214](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#202-214))
+    # and its trait `HasWindowHandle`
+    # ([src/borrowed.rs:142-164](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#142-164)).
+    # In Rust the trait is implemented for references and smart pointers to a
+    # type that has it, which in Ruby are the object itself.
+    #
+    # ### Example
+    #
+    # A window of your own, which a Ferro gem takes as a parent:
+    #
+    #     class NoteWindow
+    #       def initialize(hwnd)
+    #         @hwnd = hwnd
+    #       end
+    #
+    #       def window_handle
+    #         raw = Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(@hwnd))
+    #         Ferro::RawWindowHandle::WindowHandle.borrow_raw(raw)
+    #       end
+    #
+    #       def display_handle
+    #         Ferro::RawWindowHandle::DisplayHandle.windows
+    #       end
+    #     end
+    #
+    #     NoteWindow.new(0x40A2C).window_handle.debug
+    #     # => "WindowHandle(Win32(Win32WindowHandle { hwnd: 264748, hinstance: None }))"
+    class WindowHandle
+      include Holder[RawWindowHandle]
+
+      # The WindowHandle that holds `raw`.
+      #
+      # raw
+      # :   A RawWindowHandle. Anything else raises `TypeError`.
+      #
+      # In Rust this is `unsafe`: the caller vouches that the pointers in
+      # `raw` are valid. A Ruby caller vouches for nothing, since a gem never
+      # follows a number as a pointer.
+      #
+      # Mirrors raw-window-handle's `WindowHandle::borrow_raw`
+      # ([src/borrowed.rs:223-252](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#223-252)).
+      #
+      # ### Example
+      #
+      #     raw = Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))
+      #     Ferro::RawWindowHandle::WindowHandle.borrow_raw(raw).as_raw == raw # => true
+      def self.borrow_raw: (RawWindowHandle raw) -> WindowHandle
+
+      # The raw handle inside.
+      #
+      # Mirrors raw-window-handle's `WindowHandle::as_raw`
+      # ([src/borrowed.rs:254-257](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#254-257)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))).as_raw.class # => Ferro::RawWindowHandle::RawWindowHandle::Win32
+      def as_raw: () -> RawWindowHandle
+
+      # The raw handle inside, as #as_raw answers it.
+      #
+      # Mirrors raw-window-handle's `AsRef` impl for `WindowHandle`
+      # ([src/borrowed.rs:260-264](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#260-264)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))).as_ref.class # => Ferro::RawWindowHandle::RawWindowHandle::Win32
+      def as_ref: () -> RawWindowHandle
+
+      # The raw handle inside, as #as_raw answers it.
+      #
+      # Mirrors raw-window-handle's `Borrow` impl for `WindowHandle`
+      # ([src/borrowed.rs:266-270](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#266-270)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))).borrow.class # => Ferro::RawWindowHandle::RawWindowHandle::Win32
+      def borrow: () -> RawWindowHandle
+
+      # The handle itself, so that a handle stands in for the window it is of.
+      #
+      # Mirrors raw-window-handle's `HasWindowHandle` impl for `WindowHandle`
+      # ([src/borrowed.rs:278-282](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#278-282)).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7)))
+      #     handle.window_handle.equal?(handle) # => true
+      def window_handle: () -> self
+
+      # The raw handle inside, as #as_raw answers it.
+      #
+      # **Deprecated:** raw-window-handle says to use `HasWindowHandle`
+      # instead, which is #window_handle. Ruby warns when
+      # `Warning[:deprecated]` is on.
+      #
+      # Mirrors raw-window-handle's deprecated trait `HasRawWindowHandle`
+      # ([src/lib.rs:66-90](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#66-90)),
+      # which every type with `HasWindowHandle` has. An object of yours that
+      # answers `window_handle` doesn't get this method.
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))).raw_window_handle.class # => Ferro::RawWindowHandle::RawWindowHandle::Win32
+      def raw_window_handle: () -> RawWindowHandle
+
+      # The value itself. It is frozen, and a copy couldn't differ from it. In
+      # Rust the type is `Copy`.
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7)))
+      #     handle.dup.equal?(handle) # => true
+      def dup: () -> self
+
+      # The value itself, as #dup answers it. `clone(freeze: false)` raises
+      # `ArgumentError`, as it does for an Integer.
+      #
+      # freeze
+      # :   `true` or `nil`; `false` raises `ArgumentError`.
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7)))
+      #     handle.clone.equal?(handle) # => true
+      def clone: (?freeze: bool?) -> self
+
+      # raw-window-handle's description of the value, the text Rust's `Debug`
+      # formatting prints for it. `inspect` stays Ruby's. It raises
+      # `RangeError` or `TypeError` for a field the handle can't hold. An
+      # AppKit window is looked up for it, as for RawWindowHandle's `debug`.
+      #
+      # Mirrors raw-window-handle's `Debug` impl for `WindowHandle`
+      # ([src/borrowed.rs:216-220](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#216-220)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))).debug # => "WindowHandle(Win32(Win32WindowHandle { hwnd: 7, hinstance: None }))"
+      def debug: () -> String
+
+      # Whether `other` is a WindowHandle with an equal raw handle.
+      #
+      # Mirrors raw-window-handle's derived `PartialEq`
+      # ([src/borrowed.rs:210](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#210)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))) == Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))) # => true
+      def ==: (Object other) -> bool
+
+      # Whether `other` is a WindowHandle whose raw handle is `eql?`, as a
+      # Hash asks of its keys.
+      #
+      # ### Example
+      #
+      #     { Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))) => "mine" }[Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7)))] # => "mine"
+      def eql?: (Object other) -> bool
+
+      # A number that is the same for two values that are `eql?`.
+      #
+      # Mirrors raw-window-handle's derived `Hash`
+      # ([src/borrowed.rs:210](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#210)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))).hash == Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))).hash # => true
+      def hash: () -> Integer
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

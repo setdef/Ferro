@@ -1,0 +1,5 @@
+# git ignores every gem's copies of other gems' library crates, by the
+# repository's .gitignore, and tracks this gem's library crate and the Rust
+# it links.
+!/ext/ferro_raw_window_handle_core/
+!/ext/ferro_raw_window_handle_dylib/

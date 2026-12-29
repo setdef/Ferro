@@ -1,0 +1,100 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+module Ferro
+  module RawWindowHandle
+    # The platform the extension was built for, `:linux`, `:macos`, or
+    # `:windows`.
+    PLATFORM: Symbol
+
+    # raw-window-handle's window structs, one of which each RawWindowHandle
+    # holds.
+    type window_struct = UiKitWindowHandle
+                         | AppKitWindowHandle
+                         | OrbitalWindowHandle
+                         | OhosNdkWindowHandle
+                         | XlibWindowHandle
+                         | XcbWindowHandle
+                         | WaylandWindowHandle
+                         | DrmWindowHandle
+                         | GbmWindowHandle
+                         | Win32WindowHandle
+                         | WinRtWindowHandle
+                         | WebWindowHandle
+                         | WebCanvasWindowHandle
+                         | WebOffscreenCanvasWindowHandle
+                         | AndroidNdkWindowHandle
+                         | HaikuWindowHandle
+
+    # raw-window-handle's display structs, one of which each RawDisplayHandle
+    # holds.
+    type display_struct = UiKitDisplayHandle
+                         | AppKitDisplayHandle
+                         | OrbitalDisplayHandle
+                         | OhosDisplayHandle
+                         | XlibDisplayHandle
+                         | XcbDisplayHandle
+                         | WaylandDisplayHandle
+                         | DrmDisplayHandle
+                         | GbmDisplayHandle
+                         | WindowsDisplayHandle
+                         | WebDisplayHandle
+                         | AndroidDisplayHandle
+                         | HaikuDisplayHandle
+
+    # What a frozen object that holds one value shares: the value, and a
+    # Marshal copy that is frozen too. Private to the gem.
+    module Holder[T]
+      @held: T
+
+      # The value.
+      private def held: () -> T
+      # Keeps `value`, and freezes the object.
+      private def hold: (T value) -> void
+      # The value, for `Marshal`.
+      private def marshal_dump: () -> T
+      # Restores the value `Marshal` kept, and freezes the copy.
+      private def marshal_load: (T value) -> void
+    end
+
+    class RawWindowHandle
+      # Each struct with the variant that holds it.
+      VARIANTS: Hash[Class, singleton(RawWindowHandle)]
+
+      def initialize: (window_struct handle) -> void
+    end
+
+    class RawDisplayHandle
+      # Each struct with the variant that holds it.
+      VARIANTS: Hash[Class, singleton(RawDisplayHandle)]
+
+      def initialize: (display_struct handle) -> void
+    end
+
+    class WindowHandle
+      private def self.new: (RawWindowHandle raw) -> instance
+
+      def initialize: (RawWindowHandle raw) -> void
+    end
+
+    class DisplayHandle
+      private def self.new: (RawDisplayHandle raw) -> instance
+
+      def initialize: (RawDisplayHandle raw) -> void
+    end
+
+    # Reads the members of every `Data` subclass the gem defines, on the main
+    # Ractor when the gem loads, as Ruby's `struct.c` does on a subclass's
+    # first use, which two Ractors may not do at once
+    # (https://github.com/setdef/Ferro/issues/262;
+    # docs/contributors/design/translation.md, "Ractors"). Private to the gem.
+    module DataMembers
+      # The start of the name of each class this reads.
+      NAMESPACE: String
+
+      # Reads the members of each subclass of `root`, and of theirs, whose
+      # name starts with NAMESPACE, as `Data.new` would.
+      def self.resolve: (?Class root) -> void
+    end
+  end
+end

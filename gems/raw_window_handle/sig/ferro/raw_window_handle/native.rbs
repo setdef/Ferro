@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+module Ferro
+  module RawWindowHandle
+    module Native
+      def self.window_struct_debug: (window_struct handle) -> String
+      def self.raw_window_handle_debug: (RawWindowHandle handle) -> String
+      def self.window_handle_debug: (WindowHandle handle) -> String
+      def self.display_struct_debug: (display_struct handle) -> String
+      def self.raw_display_handle_debug: (RawDisplayHandle handle) -> String
+      def self.display_handle_debug: (DisplayHandle handle) -> String
+      def self.handle_error_debug: (HandleError error) -> String
+      def self.handle_error_description: (HandleError error) -> String
+    end
+  end
+end

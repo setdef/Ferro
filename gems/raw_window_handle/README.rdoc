@@ -1,0 +1,464 @@
+--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+++
+
+= ferro-raw_window_handle
+
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-raw_window_handle%2F*&label=ferro-raw_window_handle}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0%20OR%20Zlib-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/raw_window_handle/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs.rs-raw--window--handle%200.6.2-blue}[https://docs.rs/raw-window-handle/0.6.2/raw_window_handle/]
+{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
+
+Window handles for Ruby: a class for each kind of window that Rust's
+windowing and graphics crates pass each other, such as a Windows +HWND+, an
+X11 window ID, or a macOS window. Give one gem's window to another gem, as
+the parent of a dialog, with no code in either gem for the other.
+ferro-raw_window_handle binds raw-window-handle 0.6.2, the
+{Rust}[https://www.rust-lang.org/] crate that such crates agree on.
+
+A gem that opens a window and a gem that needs one, to open a dialog over it
+or to draw in it, have to agree on how to say which window. Each system has a
+different answer, and several are memory addresses, which crash a process when
+they are wrong. This gem's classes have
+{raw-window-handle}[https://github.com/rust-windowing/raw-window-handle]'s
+names and fields, and hold numbers that no Ferro gem follows as an address, so
+a wrong or stale handle can't crash your program.
+
+It is for Ruby code that has a window from one library and passes it to
+another, such as {ferro-rfd}[https://github.com/setdef/Ferro/tree/trunk/gems/rfd]'s
++set_parent+; for libraries that open windows, which answer a handle from a
+method named +window_handle+; and for Ferro gems, whose extensions take
+raw-window-handle from the one shared library that this gem carries. It opens
+no window itself.
+
+== Example
+
+This script makes the handle of a Windows window from its +HWND+, tells which
+system's it is, and reads it:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/raw_window_handle"
+
+  hwnd = Ferro::RawWindowHandle::Win32WindowHandle.new(0x40A2C)
+  raw = Ferro::RawWindowHandle::RawWindowHandle.from(hwnd)
+
+  case raw
+  in Ferro::RawWindowHandle::RawWindowHandle::Win32[handle] then puts handle.debug
+  in Ferro::RawWindowHandle::RawWindowHandle::AppKit[handle] then puts "macOS window #{handle.window_number}"
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+It prints raw-window-handle's description of the handle, on every system:
+
+  Win32WindowHandle { hwnd: 264748, hinstance: None }
+
+== Compatibility
+
+ferro-raw_window_handle needs Ruby 4.0 or newer, on Linux, macOS, and Windows,
+and installs from source. Every class is on every system. This is what an
+install needs:
+
+  Ruby          Systems            Also needs
+  ------------  -----------------  -----------------------------------------
+  4.0 or newer  Linux, macOS       rustc 1.100.1, libclang
+  4.0 or newer  Windows on x64     rustc 1.100.1 for x86_64-pc-windows-gnu,
+                                   with the standard library of
+                                   x86_64-pc-windows-gnullvm; llvm-mingw
+                                   20261202; libclang
+
+An install stops with an error for any rustc but 1.100.1, before it builds
+anything: every Ferro gem is built with that one release, since a Rust library
+built by one release of rustc can't be used by code another release built.
+libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's command-line
+tools on macOS, and LLVM's on Windows. On Windows, use
+{RubyInstaller}[https://rubyinstaller.org/]'s Ruby. Its Ruby is a MinGW build,
+so Rust needs its <tt>x86_64-pc-windows-gnu</tt> toolchain.
+ferro-raw_window_handle builds for Rust's <tt>x86_64-pc-windows-gnullvm</tt>
+target there, as ferro-std does, and
+{llvm-mingw}[https://github.com/mstorsjo/llvm-mingw]'s clang links it.
+
+On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
+code in parallel with objects that are not shared, can hang in a garbage
+collection, with or without any gem loaded. Ruby bug
+{#21537}[https://bugs.ruby-lang.org/issues/21537] reports it, and Ruby
+4.1 has the fix.
+
+== Installation
+
+ferro-raw_window_handle is not on RubyGems.org, so <tt>gem install
+ferro-raw_window_handle</tt> does not find it. Install it from source with Bundler.
+
+=== From source, with Bundler
+
+Bundler installs ferro-raw_window_handle from its release tag on GitHub, and the
+gems it requires from the same tag, which holds the releases of them that
+release was made with.
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]. On Linux and
+macOS:
+
+  rustup toolchain install 1.100.1
+
+On Windows, in PowerShell, install the toolchain of the GNU target instead,
+with the standard library of the gnullvm target:
+
+  rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --target x86_64-pc-windows-gnullvm
+
+Then, on Windows, download <tt>llvm-mingw-20261202-ucrt-x86_64.zip</tt> from
+llvm-mingw's
+{release 20261202}[https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202],
+unpack it, and put its +bin+ folder on +PATH+.
+
+Add this to your Gemfile:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  git "https://github.com/setdef/Ferro", tag: "ferro-raw_window_handle/v0.1.0",
+    glob: "gems/{bitflags,block2,bytes,dispatch2,libc,magnus,objc2,raw_window_handle,rb_sys,std}/*.gemspec", submodules: true do
+    gem "ferro-bitflags"
+    gem "ferro-block2"
+    gem "ferro-bytes"
+    gem "ferro-dispatch2"
+    gem "ferro-libc"
+    gem "ferro-magnus"
+    gem "ferro-objc2"
+    gem "ferro-raw_window_handle"
+    gem "ferro-rb_sys"
+    gem "ferro-std"
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
+
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+
+Or in PowerShell:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks out the tag and compiles each gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in
+each gem's <tt>Cargo.lock</tt>. It builds the gems ferro-raw_window_handle
+requires before ferro-raw_window_handle, whose build then checks for the rustc
+ferro-std builds with, compiles against the copies of the crates that those
+gems carry, so the libraries can link, and puts the shared library of
+raw-window-handle in the gem's folder, beside the
+extension. The +tag+ is the release to install. The repository holds
+several gems, and Bundler looks for a gemspec no more than one folder
+down, so +glob+ gives the path to each gemspec.
+
+Keep the gems in one +git+ block. Given two of them on +gem+ lines of
+their own, with the same repository and tag, Bundler 4.1.2 compiles the
+extension of only one, and the other raises +LoadError+ when it loads.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules, which hold the magnus that ferro-magnus's build changes and
+compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
+line needs <tt>submodules: true</tt>.
+
+The other gems carry what its extension and library run on:
+{ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std], Rust's
+standard library;
+{ferro-rb_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/rb_sys],
+{ferro-bytes}[https://github.com/setdef/Ferro/tree/trunk/gems/bytes], and
+{ferro-magnus}[https://github.com/setdef/Ferro/tree/trunk/gems/magnus], the
+crates through which it reaches Ruby; and, for macOS alone,
+{ferro-objc2}[https://github.com/setdef/Ferro/tree/trunk/gems/objc2],
+{ferro-block2}[https://github.com/setdef/Ferro/tree/trunk/gems/block2],
+{ferro-dispatch2}[https://github.com/setdef/Ferro/tree/trunk/gems/dispatch2],
+{ferro-libc}[https://github.com/setdef/Ferro/tree/trunk/gems/libc], and
+{ferro-bitflags}[https://github.com/setdef/Ferro/tree/trunk/gems/bitflags],
+the crates through which it asks AppKit for a window.
+<tt>require "ferro/raw_window_handle"</tt> loads them first.
+
+== Usage
+
+=== Say which window is yours
+
+A gem that takes a window calls two methods on the object you give it:
++window_handle+, and +display_handle+ for the display the window is on. Give
+your window's class both, or wrap the window in one that has them. Each
+answers a handle, which you make from the number your window library reports:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  class NoteWindow
+    def initialize(hwnd)
+      @hwnd = hwnd
+    end
+
+    def window_handle
+      handle = Ferro::RawWindowHandle::Win32WindowHandle.new(@hwnd)
+      Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(handle))
+    end
+
+    def display_handle
+      Ferro::RawWindowHandle::DisplayHandle.windows
+    end
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+A window that has no handle to give, because it is hidden for now, raises
+Ferro::RawWindowHandle::HandleError::Unavailable, as Rust code returns it.
+
+These are the handles of the systems Ferro's gems run on, and the number each
+holds:
+
+  System   Window                Number                           Display
+  -------  --------------------  -------------------------------  ----------------------------
+  Windows  Win32WindowHandle     its HWND                         WindowsDisplayHandle
+  macOS    AppKitWindowHandle    its windowNumber                 AppKitDisplayHandle
+  X11      XlibWindowHandle, or  its window ID                    XlibDisplayHandle, or
+           XcbWindowHandle                                        XcbDisplayHandle
+  Wayland  WaylandWindowHandle   the address of its wl_surface    WaylandDisplayHandle
+
+Windows, AppKit, and the X server look such a number up, so the number of a
+window that has closed is an error, not a crash. Nothing can look a Wayland address
+up, so a gem whose crate would follow one refuses it with +ArgumentError+; the
+gem's documentation says where that is.
+
+=== A macOS window
+
+In Rust, raw-window-handle's +AppKitWindowHandle+ is a pointer to the window's
+view. In Ruby it holds the window's number, the Integer that
+<tt>-[NSWindow windowNumber]</tt> answers. A Ferro gem asks AppKit for the
+window as it uses it, on the main thread, so the window may close before then.
+On macOS, +debug+ asks too, and shows the pointer a Rust caller would have:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  Ferro::RawWindowHandle::AppKitWindowHandle.new(8213).debug
+  # => "AppKitWindowHandle { ns_view: 0x125e0a3f0 }" while your app has window 8213 open
+  # raises ArgumentError once it is closed: no window of this app has window number 8213
+
+--
+SPDX-SnippetEnd
+++
+
+=== Load it before an extension that uses it
+
+An extension whose Rust was built by rustc 1.100.1 against this gem's shared
+library, for the same target, loads once ferro-raw_window_handle has:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/raw_window_handle"
+  require "my_extension" # its Rust uses raw-window-handle as a shared library
+
+--
+SPDX-SnippetEnd
+++
+
+Without it, Ruby raises +LoadError+. Such an extension takes these handles as
+raw-window-handle's types, and gives Ruby handles it makes, by the conversions in
+the library crate, <tt>ferro_raw_window_handle_dylib</tt>.
+
+=== Upgrading
+
+A release of raw-window-handle, magnus, or Rust brings a release of
+ferro-raw_window_handle, and of every Ferro gem that uses it, since each
+requires the others at exact versions. Read CHANGELOG.md for what changed, then
+change the +tag+ in your Gemfile, install the rustc that release's
+Compatibility section lists, and run <tt>bundle install</tt>. The gem's version
+follows its Ruby API, not the version of raw-window-handle. Before 1.0.0, a
+minor release can break the API; the CHANGELOG marks each such change
+*Breaking*.
+
+== Cargo features
+
+raw-window-handle has three features. The library is built with +std+ and
++alloc+. <tt>wasm-bindgen-0-2</tt> is for WebAssembly, where Ruby's extensions
+don't run. You can't choose them at install: each extension that uses the
+library has to be built with the features the library was built with.
+
+== Documentation
+
+The reference ships with the gem, written as doc comments on the RBS
+signatures in the gem's +sig+ folder, with this README as its first
+page.
+
+- Ferro::RawWindowHandle, the overview, lists the handle classes and the
+  exceptions.
+- Ferro::RawWindowHandle::WindowHandle is what +window_handle+ answers, and
+  Ferro::RawWindowHandle::RawWindowHandle tells one system's window from
+  another's.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- The
+  {documentation of raw-window-handle}[https://docs.rs/raw-window-handle/0.6.2/raw_window_handle/]
+  for 0.6.2 describes the crate, whose names the gem keeps.
+
+=== Read the reference
+
+==== In a terminal with ri
+
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation in a terminal:
+
+  ruby -S ri Ferro::RawWindowHandle
+
+Run +ri+ as <tt>ruby -S ri</tt> in every shell: it starts the +ri+ of
+the Ruby on your +PATH+, where a bare +ri+ in PowerShell is an alias of
+<tt>Remove-Item</tt>.
+
+Bundler doesn't build the pages +ri+ reads; "Build the pages for ri and
+HTML" says how to build them.
+
+==== In your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s.
+
+==== As HTML
+
+"Build the pages for ri and HTML" builds the HTML into
+<tt>ferro-raw_window_handle-doc</tt> in your home folder; open its +index.html+
+afterward.
+
+==== Build the pages for ri and HTML
+
+Run each command in bash or in PowerShell, in your app's folder. They
+ask Bundler for the gem's folder, change to it, and build there; when
+the gem is not installed, they end with an error and build nothing. For
++ri+:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-raw_window_handle --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+For HTML:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-raw_window_handle --main README.rdoc --op "$HOME/ferro-raw_window_handle-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+=== Ruby 4.0 and macOS
+
+Building the pages needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
+later, the tool that reads the doc comments, which Ruby 4.1 includes.
+Ruby 4.0.10 includes RDoc 7.0.4, which cannot build the pages from the
+gem's signature files. On Ruby 4.0, run this once before the commands
+in "Build the pages for ri and HTML", in bash, zsh, or PowerShell:
+
+  gem install rdoc -v ">= 8.1"
+
+It installs RDoc 8.1 or later, and the +rbs+ gem that RDoc needs, which
+compiles an extension, so it needs a C compiler. Without it, the
+commands end with "RDoc had a problem" and an error message, and +ri+
+answers "Nothing known about" the gem's classes. If you ran the +ri+
+command before this, delete the folder it printed after "Generating RI
+format into", which holds pages it half built, and run it again: with
+them in place, +ri+ raises +TypeError+.
+
+On macOS, run +rdoc+ as <tt>ruby -S rdoc</tt>, which runs the RDoc of
+the Ruby on your +PATH+. macOS has an older +rdoc+ in <tt>/usr/bin</tt>,
+RDoc 6.1, which reads the signature files as plain text: it builds a
+reference with every class the gem's Ruby code defines, and none of the
+documentation.
+
+== Reporting problems
+
+Post a bug to {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug]
+on the setdef forum, and a question to
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-raw_window_handle and its version, and include your operating system, the
+output of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you ran, what
+you expected, and everything it printed.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],
+and not on the forum.
+
+== Contributing
+
+ferro-raw_window_handle lives in the {Ferro repository}[https://github.com/setdef/Ferro],
+with a gem for each of several Rust crates. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+covers setup, tests, and sending a change.
+
+== License
+
+ferro-raw_window_handle's code is under the MIT license, the Apache License
+2.0, or the zlib license, at your choice, as the raw-window-handle crate is.
+Its +LICENSES+ folder holds the three texts, with those of the licenses of its
+other files: this README and the CHANGELOG are CC-BY-4.0, the code examples in
+this README are MIT-0, so you can paste them with no notice, and the lockfile
+is CC0-1.0.
+
+When you install the gem, Cargo downloads the crates the extension is built
+from, each under its license.
+
+== How ferro-raw_window_handle is made
+
+I use four words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
+
+ferro-raw_window_handle is rushed: AI agents built its code, tests, and
+documentation, this README included, with little or no feedback from me,
+under the rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+tests against the real raw-window-handle crate and, on macOS, AppKit's own
+windows, tests that load another extension against the shared library, RuboCop, Steep,
+RBS, RDoc coverage, Clippy, REUSE, and a check that installs the packaged gem
+outside the repository. The Certified Shovelware badge links to Justin
+Searls's definition of the term: software that works, that an AI coding
+agent wrote for the most part, and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].

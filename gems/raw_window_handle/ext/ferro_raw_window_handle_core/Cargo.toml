@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+[package]
+name = "ferro_raw_window_handle_core"
+edition = "2021"
+license = "MIT OR Apache-2.0 OR Zlib"
+publish = false
+
+# The library's Rust that calls nothing in Ruby. The library links it, and
+# its unit tests build a test binary of their own, which links
+# raw-window-handle and no Ruby
+# (gems/raw_window_handle/docs/contributors/design.md, "Three crates").
+[lib]
+doctest = false
+
+[dependencies]
+raw-window-handle = { version = "=0.6.2", features = ["std"] }
+
+# To look an AppKit window up by its number, on the main thread
+# (src/appkit.rs).
+[target.'cfg(target_os = "macos")'.dependencies]
+dispatch2 = "=0.3.1"
+objc2 = "=0.6.5"
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

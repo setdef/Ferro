@@ -1,0 +1,121 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+module Ferro
+  module RawWindowHandle
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+    # SPDX-SnippetCopyrightText: 2019 Osspial
+    # SPDX-SnippetComment: HandleError's docs from raw-window-handle 0.6.2
+    #   src/lib.rs:346-391
+    #++
+
+    # An error that can occur while fetching a display or window handle.
+    #
+    # A window can be without a handle to give: its system has a kind
+    # raw-window-handle lacks, or the window is hidden for now. An object's
+    # `window_handle` or `display_handle` then raises one of the two
+    # subclasses, NotSupported or Unavailable, and `rescue
+    # Ferro::RawWindowHandle::HandleError` covers both.
+    #
+    # Raise them from a `window_handle` or `display_handle` of your own too,
+    # so that code that takes the object meets what it would meet in Rust.
+    #
+    # Mirrors raw-window-handle's `HandleError`
+    # ([src/lib.rs:346-391](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#346-391)).
+    #
+    # ### Example
+    #
+    #     begin
+    #       raise Ferro::RawWindowHandle::HandleError::Unavailable
+    #     rescue Ferro::RawWindowHandle::HandleError => e
+    #       e.message # => "the underlying handle is not available"
+    #     end
+    class HandleError < StandardError
+      # raw-window-handle's description of the error, the text Rust's `Debug`
+      # formatting prints for it: the variant's name. `inspect` stays Ruby's.
+      # A HandleError that is neither subclass stands for no error of the
+      # crate's, and raises `TypeError`.
+      #
+      # Mirrors raw-window-handle's derived `Debug`
+      # ([src/lib.rs:347](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#347)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::HandleError::NotSupported.new.debug # => "NotSupported"
+      def debug: () -> String
+
+      # The text that Rust's `Error::description` answers, which is the same
+      # for each.
+      #
+      # **Deprecated:** Rust says to use the error's text instead, which is
+      # `message`. Ruby warns when `Warning[:deprecated]` is on.
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::HandleError::Unavailable.new.description # => "description() is deprecated; use Display"
+      def description: () -> String
+
+      # The error beneath this one, which a HandleError never has.
+      #
+      # Mirrors `source` of Rust's `Error` trait, which raw-window-handle
+      # implements with its defaults
+      # ([src/lib.rs:391](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#391)).
+      # Ruby's `cause` stays Ruby's.
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::HandleError::Unavailable.new.source # => nil
+      def source: () -> nil
+
+      # The underlying handle cannot be represented using the types in
+      # raw-window-handle.
+      #
+      # A window system may have none of the handles this gem has classes for:
+      # a program that sets up X11 without Xlib or XCB, for example, has
+      # neither's types. When you get this error, use the window system's own
+      # API to get the handle you need.
+      #
+      # Mirrors raw-window-handle's `HandleError::NotSupported`
+      # ([src/lib.rs:350-364](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#350-364)).
+      class NotSupported < HandleError
+        # Creates the error.
+        #
+        # message
+        # :   The message, a String, or `nil` for raw-window-handle's text.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::HandleError::NotSupported.new.message
+        #     # => "the underlying handle cannot be represented using the types in this crate"
+        def initialize: (?String? message) -> void
+      end
+
+      # The underlying handle is not available.
+      #
+      # A window's handle can be unusable for a time. On Android, the system
+      # may replace or remove the native window at any moment, and some
+      # Wayland windows are without a surface at times. When you get this
+      # error, wait until the handle is available again.
+      #
+      # Mirrors raw-window-handle's `HandleError::Unavailable`
+      # ([src/lib.rs:366-375](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#366-375)).
+      class Unavailable < HandleError
+        # Creates the error.
+        #
+        # message
+        # :   The message, a String, or `nil` for raw-window-handle's text.
+        #
+        # ### Example
+        #
+        #     Ferro::RawWindowHandle::HandleError::Unavailable.new.message # => "the underlying handle is not available"
+        def initialize: (?String? message) -> void
+      end
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

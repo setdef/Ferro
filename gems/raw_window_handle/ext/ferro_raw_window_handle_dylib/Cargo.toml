@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+[package]
+name = "ferro_raw_window_handle_dylib"
+edition = "2021"
+license = "MIT OR Apache-2.0 OR Zlib"
+publish = false
+build = "build.rs"
+
+# raw-window-handle as a Rust dylib: the one copy every Ferro gem's extension
+# links, which the gem carries beside its extension
+# (gems/raw_window_handle/docs/contributors/design.md, "Three crates"). A
+# dylib carries Rust's metadata, so a crate that depends on it compiles
+# against the raw-window-handle inside it and imports its code from it.
+#
+# It has no feature: Cargo hashes a crate's features into the names of its
+# symbols, so one that only the repository's build turned on would give the
+# library names no other gem's extension imports.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package has
+# no test target: ferro_raw_window_handle_core's tests and the gem's Ruby
+# tests check what it holds.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+[dependencies]
+# std, which turns on alloc: together, the features the crates in Ferro's
+# gems ask of raw-window-handle
+# (gems/raw_window_handle/docs/contributors/design.md, "raw-window-handle's
+# features").
+raw-window-handle = { version = "=0.6.2", features = ["std"] }
+ferro_raw_window_handle_core = { path = "../ferro_raw_window_handle_core" }
+# magnus is ferro-magnus's, through that gem's library crate, which
+# extconf.rb, and the Rakefile in the repository, copy into ext/. Cargo hands
+# rb-sys's report of Ruby's library to the build script of each crate that
+# depends on rb-sys by name, so this one does, with the features
+# ferro-rb_sys's library asks for, and build.rs links Ruby's library on
+# Windows, as ferro-magnus's library does.
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
+
+# The library crates of the gems whose copies of objc2, dispatch2, and the
+# crates below them ferro_raw_window_handle_core uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
+ferro_block2_dylib = { path = "../ferro_block2_dylib" }
+ferro_dispatch2_dylib = { path = "../ferro_dispatch2_dylib" }
+ferro_libc_dylib = { path = "../ferro_libc_dylib" }
+ferro_objc2_dylib = { path = "../ferro_objc2_dylib" }
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

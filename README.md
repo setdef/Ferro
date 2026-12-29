@@ -91,6 +91,10 @@ install the gem, what it runs on, and how to use it.
   carries rb-sys as one shared library, which every Ferro gem a Ruby
   process loads can use. It doesn't bind any of the crate's items to
   Ruby yet.
+- [ferro-raw_window_handle](gems/raw_window_handle/README.rdoc) binds
+  [raw-window-handle](https://docs.rs/raw-window-handle): a class for each
+  kind of window that Rust's windowing and graphics crates pass each other,
+  such as a Windows `HWND`, so that one gem's window can be another's parent.
 - [ferro-rfd](gems/rfd/README.rdoc) binds [rfd](https://docs.rs/rfd):
   open the system's dialogs to pick files or a folder, choose where to
   save, or ask a question with a few buttons.

@@ -1,0 +1,273 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+module Ferro
+  module RawWindowHandle
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+    # SPDX-SnippetCopyrightText: 2019 Osspial
+    # SPDX-SnippetComment: DisplayHandle's docs from raw-window-handle 0.6.2
+    #   src/borrowed.rs:11-32, 74-77
+    #++
+
+    # The handle to a display: what `display_handle` answers.
+    #
+    # A window library and a library that draws in its windows, or opens a
+    # dialog over one, agree on one method: `display_handle`, which answers
+    # this. Your code passes the window or the display along, and never reads
+    # the handle.
+    #
+    # An object of your own may answer `display_handle` too, with a
+    # DisplayHandle it makes with .borrow_raw; there is no module to include.
+    # Where it can't give a handle, it raises HandleError::NotSupported or
+    # HandleError::Unavailable, as Rust code returns them.
+    #
+    # In Rust, a DisplayHandle is guaranteed to be valid for as long as it is
+    # borrowed. Ruby has no borrows, and a Ruby one holds numbers that may be
+    # stale or wrong. A gem whose crate would follow a number as a pointer
+    # refuses the handle with `ArgumentError`, so a wrong number can't corrupt
+    # memory.
+    #
+    # It is a frozen value. Ractors share it when the handle in it is
+    # shareable, as one whose fields are Integers is.
+    #
+    # Mirrors raw-window-handle's `DisplayHandle`
+    # ([src/borrowed.rs:74-83](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#74-83))
+    # and its trait `HasDisplayHandle`
+    # ([src/borrowed.rs:11-36](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#11-36)).
+    # In Rust the trait is implemented for references and smart pointers to a
+    # type that has it, which in Ruby are the object itself.
+    #
+    # ### Example
+    #
+    # The display of a macOS app, for a `display_handle` of your own:
+    #
+    #     Ferro::RawWindowHandle::DisplayHandle.appkit.debug # => "DisplayHandle(AppKit(AppKitDisplayHandle))"
+    class DisplayHandle
+      include Holder[RawDisplayHandle]
+
+      # The DisplayHandle that holds `raw`.
+      #
+      # raw
+      # :   A RawDisplayHandle. Anything else raises `TypeError`.
+      #
+      # In Rust this is `unsafe`: the caller vouches that the pointers in
+      # `raw` are valid. A Ruby caller vouches for nothing, since a gem never
+      # follows a number as a pointer.
+      #
+      # Mirrors raw-window-handle's `DisplayHandle::borrow_raw`
+      # ([src/borrowed.rs:92-110](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#92-110)).
+      #
+      # ### Example
+      #
+      #     raw = Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))
+      #     Ferro::RawWindowHandle::DisplayHandle.borrow_raw(raw).as_raw == raw # => true
+      def self.borrow_raw: (RawDisplayHandle raw) -> DisplayHandle
+
+      # The handle to UIKit's display, which holds a UiKitDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `DisplayHandle::uikit`
+      # ([src/uikit.rs:26-43](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/uikit.rs#26-43)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.uikit.debug # => "DisplayHandle(UiKit(UiKitDisplayHandle))"
+      def self.uikit: () -> DisplayHandle
+
+      # The handle to macOS's display, which holds a AppKitDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `DisplayHandle::appkit`
+      # ([src/appkit.rs:26-43](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#26-43)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.appkit.debug # => "DisplayHandle(AppKit(AppKitDisplayHandle))"
+      def self.appkit: () -> DisplayHandle
+
+      # The handle to Orbital's display, which holds a OrbitalDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `DisplayHandle::orbital`
+      # ([src/redox.rs:26-43](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/redox.rs#26-43)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.orbital.debug # => "DisplayHandle(Orbital(OrbitalDisplayHandle))"
+      def self.orbital: () -> DisplayHandle
+
+      # The handle to OpenHarmony's display, which holds a OhosDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `DisplayHandle::ohos`
+      # ([src/ohos.rs:42-59](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/ohos.rs#42-59)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.ohos.debug # => "DisplayHandle(Ohos(OhosDisplayHandle))"
+      def self.ohos: () -> DisplayHandle
+
+      # The handle to Windows' display, which holds a WindowsDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `DisplayHandle::windows`
+      # ([src/windows.rs:29-46](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#29-46)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.windows.debug # => "DisplayHandle(Windows(WindowsDisplayHandle))"
+      def self.windows: () -> DisplayHandle
+
+      # The handle to a web page's display, which holds a WebDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `DisplayHandle::web`
+      # ([src/web.rs:26-43](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/web.rs#26-43)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.web.debug # => "DisplayHandle(Web(WebDisplayHandle))"
+      def self.web: () -> DisplayHandle
+
+      # The handle to Android's display, which holds a AndroidDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `DisplayHandle::android`
+      # ([src/android.rs:26-43](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/android.rs#26-43)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.android.debug # => "DisplayHandle(Android(AndroidDisplayHandle))"
+      def self.android: () -> DisplayHandle
+
+      # The handle to Haiku's display, which holds a HaikuDisplayHandle.
+      #
+      # Mirrors raw-window-handle's `DisplayHandle::haiku`
+      # ([src/haiku.rs:26-43](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/haiku.rs#26-43)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.haiku.debug # => "DisplayHandle(Haiku(HaikuDisplayHandle))"
+      def self.haiku: () -> DisplayHandle
+
+      # The raw handle inside.
+      #
+      # Mirrors raw-window-handle's `DisplayHandle::as_raw`
+      # ([src/borrowed.rs:112-115](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#112-115)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))).as_raw.class # => Ferro::RawWindowHandle::RawDisplayHandle::Drm
+      def as_raw: () -> RawDisplayHandle
+
+      # The raw handle inside, as #as_raw answers it.
+      #
+      # Mirrors raw-window-handle's `AsRef` impl for `DisplayHandle`
+      # ([src/borrowed.rs:118-122](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#118-122)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))).as_ref.class # => Ferro::RawWindowHandle::RawDisplayHandle::Drm
+      def as_ref: () -> RawDisplayHandle
+
+      # The raw handle inside, as #as_raw answers it.
+      #
+      # Mirrors raw-window-handle's `Borrow` impl for `DisplayHandle`
+      # ([src/borrowed.rs:124-128](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#124-128)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))).borrow.class # => Ferro::RawWindowHandle::RawDisplayHandle::Drm
+      def borrow: () -> RawDisplayHandle
+
+      # The handle itself, so that a handle stands in for the display it is
+      # of.
+      #
+      # Mirrors raw-window-handle's `HasDisplayHandle` impl for
+      # `DisplayHandle`
+      # ([src/borrowed.rs:136-140](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#136-140)).
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3)))
+      #     handle.display_handle.equal?(handle) # => true
+      def display_handle: () -> self
+
+      # The raw handle inside, as #as_raw answers it.
+      #
+      # **Deprecated:** raw-window-handle says to use `HasDisplayHandle`
+      # instead, which is #display_handle. Ruby warns when
+      # `Warning[:deprecated]` is on.
+      #
+      # Mirrors raw-window-handle's deprecated trait `HasRawDisplayHandle`
+      # ([src/lib.rs:213-237](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#213-237)),
+      # which every type with `HasDisplayHandle` has. An object of yours that
+      # answers `display_handle` doesn't get this method.
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))).raw_display_handle.class # => Ferro::RawWindowHandle::RawDisplayHandle::Drm
+      def raw_display_handle: () -> RawDisplayHandle
+
+      # The value itself. It is frozen, and a copy couldn't differ from it. In
+      # Rust the type is `Copy`.
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3)))
+      #     handle.dup.equal?(handle) # => true
+      def dup: () -> self
+
+      # The value itself, as #dup answers it. `clone(freeze: false)` raises
+      # `ArgumentError`, as it does for an Integer.
+      #
+      # freeze
+      # :   `true` or `nil`; `false` raises `ArgumentError`.
+      #
+      # ### Example
+      #
+      #     handle = Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3)))
+      #     handle.clone.equal?(handle) # => true
+      def clone: (?freeze: bool?) -> self
+
+      # raw-window-handle's description of the value, the text Rust's `Debug`
+      # formatting prints for it. `inspect` stays Ruby's. It raises
+      # `RangeError` or `TypeError` for a field the handle can't hold.
+      #
+      # Mirrors raw-window-handle's `Debug` impl for `DisplayHandle`
+      # ([src/borrowed.rs:85-89](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#85-89)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))).debug # => "DisplayHandle(Drm(DrmDisplayHandle { fd: 3 }))"
+      def debug: () -> String
+
+      # Whether `other` is a DisplayHandle with an equal raw handle.
+      #
+      # Mirrors raw-window-handle's derived `PartialEq`
+      # ([src/borrowed.rs:79](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#79)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))) == Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))) # => true
+      def ==: (Object other) -> bool
+
+      # Whether `other` is a DisplayHandle whose raw handle is `eql?`, as a
+      # Hash asks of its keys.
+      #
+      # ### Example
+      #
+      #     { Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))) => "mine" }[Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3)))] # => "mine"
+      def eql?: (Object other) -> bool
+
+      # A number that is the same for two values that are `eql?`.
+      #
+      # Mirrors raw-window-handle's derived `Hash`
+      # ([src/borrowed.rs:79](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#79)).
+      #
+      # ### Example
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))).hash == Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3))).hash # => true
+      def hash: () -> Integer
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

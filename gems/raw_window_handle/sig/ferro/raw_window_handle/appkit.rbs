@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+module Ferro
+  module RawWindowHandle
+    class AppKitWindowHandle < Data
+      # raw-window-handle's description of the handle a Rust caller would have
+      # for the window, the text Rust's `Debug` formatting prints for it:
+      # `AppKitWindowHandle { ns_view: 0x... }`, with the address of the
+      # window's content view. `inspect` stays Data's.
+      #
+      # Defined only on macOS: elsewhere no window number leads to a view. It
+      # looks the window up on the main thread, and raises `ArgumentError` for
+      # a number that none of your app's windows has, or whose window has no
+      # content view, and `ThreadError` from another thread while no app runs
+      # its event loop. From another thread of a running app it waits for the
+      # main thread's event loop. Ruby's other threads run while it waits, and
+      # nothing interrupts the wait.
+      #
+      # Mirrors raw-window-handle's derived `Debug` for `AppKitWindowHandle`
+      # ([src/appkit.rs:87-91](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/appkit.rs#87-91)).
+      #
+      # ### Examples
+      #
+      # In a program with no window numbered 42:
+      #
+      #     Ferro::RawWindowHandle::AppKitWindowHandle.new(42).debug
+      #     # raises ArgumentError: no window of this app has window number 42
+      #
+      #     Thread.new { Ferro::RawWindowHandle::AppKitWindowHandle.new(42).debug }.value
+      #     # raises ThreadError: an AppKitWindowHandle is looked up on the main thread, and no NSApplication runs to reach it from this one
+      def debug: () -> String
+    end
+  end
+end

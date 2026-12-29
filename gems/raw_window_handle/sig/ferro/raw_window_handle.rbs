@@ -1,0 +1,88 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+# The top-level namespace of ferro-raw_window_handle.
+#
+# ferro-raw_window_handle adds one module to it, Ferro::RawWindowHandle.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # The window handles that windowing and graphics libraries pass each other,
+  # as raw-window-handle, a Rust crate, has them.
+  #
+  # A library that opens a window and a library that needs one, to open a
+  # dialog over it or to draw in it, have to agree on how to say which window.
+  # Each system has a different answer: Windows has an `HWND`, X11 a numeric
+  # ID, and macOS and Wayland an object in memory.
+  #
+  # This module has a class for each of those, so one gem's window can be
+  # another gem's parent, with no code in either for the other. Use it
+  # to make a handle for a window your window library reports, or to give your
+  # window class a `window_handle` that Ferro's gems take.
+  #
+  # ## The classes
+  #
+  # *   A class for each kind of window, named for its system, holds
+  #     what that system identifies one by: Win32WindowHandle, AppKitWindowHandle for macOS,
+  #     XlibWindowHandle and XcbWindowHandle for X11, and WaylandWindowHandle
+  #     are those of the systems Ferro's gems run on. Each has a display class
+  #     beside it, such as WindowsDisplayHandle.
+  # *   RawWindowHandle and RawDisplayHandle hold one of those, of whichever
+  #     kind, in a class for each kind, so that `case` can tell them apart.
+  # *   WindowHandle and DisplayHandle are what an object's `window_handle` and
+  #     `display_handle` answer. HandleError is what those methods raise where
+  #     there is no handle to answer.
+  #
+  # ## Wrong and stale handles
+  #
+  # In Rust, a handle can hold a pointer, and whoever writes the code that makes
+  # one vouches for it. A Ruby handle holds Integers, which anyone can write, and
+  # which outlive the window they stand for. So a gem looks a number up when it uses it,
+  # or refuses it: the entry of each class says which. A wrong or stale number
+  # can't make a Ferro gem read memory it shouldn't.
+  #
+  # ## Exceptions
+  #
+  # Making a handle checks nothing. `debug`, and a gem that takes the handle,
+  # raise `TypeError` for a field that is not an Integer, and `RangeError` for
+  # a number the field can't hold, zero among them where the system's
+  # are never zero. An AppKitWindowHandle whose number no open window has raises
+  # `ArgumentError`, and `ThreadError` where nothing reaches the main thread.
+  # HandleError is raised only by an object's `window_handle` or
+  # `display_handle`.
+  #
+  # ## Ractors
+  #
+  # Every handle is frozen, and Ractors can share it, but for AppKit's looking
+  # up, which works on the main thread alone.
+  #
+  # ## Coming from Rust
+  #
+  # The names are raw-window-handle 0.6.2's
+  # ([docs.rs](https://docs.rs/raw-window-handle/0.6.2/raw_window_handle/)).
+  # These differ:
+  #
+  # *   The traits `HasWindowHandle` and `HasDisplayHandle` are the methods
+  #     `window_handle` and `display_handle` on any object; there is no module
+  #     to include.
+  # *   AppKitWindowHandle holds a window's number in place of `ns_view`.
+  # *   A handle's optional fields are arguments of `new`, since a handle is
+  #     frozen.
+  # *   WindowHandle has no lifetime, so nothing guarantees the window is still open.
+  # *   The items of the feature `wasm-bindgen-0-2` are for WebAssembly, where
+  #     no Ruby extension runs, and are left out.
+  #
+  # ### Example
+  #
+  # Make the handle of a Windows window, and read raw-window-handle's text for
+  # it:
+  #
+  #     hwnd = Ferro::RawWindowHandle::Win32WindowHandle.new(0x40A2C)
+  #     Ferro::RawWindowHandle::RawWindowHandle.from(hwnd).debug
+  #     # => "Win32(Win32WindowHandle { hwnd: 264748, hinstance: None })"
+  module RawWindowHandle
+    # The version of the gem. The version of raw-window-handle it binds is in
+    # the gemspec's metadata, as `raw_window_handle_version`.
+    VERSION: String
+  end
+end

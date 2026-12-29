@@ -2261,6 +2261,41 @@ FERRO_GEMS = [
       puts "ferro-arboard \#{Ferro::Arboard::VERSION} loads its extension"
     RUBY
   FerroGem.new(
+    short_name: "raw_window_handle",
+    name: "ferro-raw_window_handle",
+    record_number: 110,
+    display: false,
+    crate: "ext/ferro_raw_window_handle",
+    extension: "lib/ferro/raw_window_handle/ferro_raw_window_handle",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::RawWindowHandle",
+    platform_sigs: { "macos" => "sig/ferro/raw_window_handle/appkit.rbs" },
+    platform_probe: %(require "ferro/raw_window_handle"; print Ferro::RawWindowHandle.const_get(:PLATFORM)),
+    needs: %w[std rb_sys bytes magnus objc2 block2 libc bitflags dispatch2],
+    # The library links ferro_raw_window_handle_core, whose symbols' names
+    # Cargo hashes with the crate's path in a workspace, so a gem that uses
+    # the library holds both crates at the paths they have here
+    # (gems/raw_window_handle/docs/contributors/design.md, "A gem that uses
+    # ferro-raw_window_handle").
+    library_crates: {
+      "ext/ferro_raw_window_handle_dylib" => "ext/ferro_raw_window_handle_dylib",
+      "ext/ferro_raw_window_handle_core" => "ext/ferro_raw_window_handle_core",
+    },
+    smoke: <<~RUBY),
+      require "ferro/raw_window_handle"
+      # The extension loads only with raw-window-handle's shared library
+      # beside it (gems/raw_window_handle/test/test_linking.rb), so the
+      # package carries the library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_raw_window_handle.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_raw_window_handle_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of raw-window-handle beside \#{extension}" unless dylib
+      handle = Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))
+      text = "Win32(Win32WindowHandle { hwnd: 7, hinstance: None })"
+      abort "raw-window-handle did not write the handle: \#{handle.debug}" unless handle.debug == text
+      puts "ferro-raw_window_handle \#{Ferro::RawWindowHandle::VERSION} loads raw-window-handle, \#{dylib}"
+    RUBY
+  FerroGem.new(
     short_name: "rfd",
     name: "ferro-rfd",
     record_number: 23,

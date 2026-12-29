@@ -224,20 +224,30 @@ Other ways lost:
 
 ### Window handles between gems
 
-A window handle reaches a gem that takes one, such as ferro-rfd
+A gem that opens a window and a gem that needs one, as ferro-rfd needs a
+dialog's parent
 ([`gems/rfd/docs/contributors/design.md`](../../../gems/rfd/docs/contributors/design.md),
-"Parent windows"), as a plain Ruby value, recognized by the name of the
-raw-window-handle struct its class mirrors. So a window library's
-values, such as Tokra's, reach the gem with no dependency between them.
-Ferro has no gem for raw-window-handle's types: the crate adds nothing
-Ruby lacks, and every gem and project that passes a window along would
-have to depend on one.
+"Parent windows"), agree on raw-window-handle's types, as their crates do.
+ferro-raw_window_handle binds the crate, with a Ruby class for each of its
+handles. A window library's object answers `window_handle` and
+`display_handle`, the methods of the crate's traits, and a gem that needs a
+window calls them.
 
-A handle crosses only as a value that a wrong Integer cannot turn into
-memory corruption: one the system checks, such as an `HWND`, or one the
-crate never follows as a pointer, such as an X11 window ID. Where the
-crate would follow a pointer, the value carries a number the system
-looks up instead, as an AppKit window crosses as its `windowNumber`.
+A handle holds numbers, and no gem follows a number from Ruby as a pointer.
+Some are numbers the system checks, such as an `HWND` or an X11 window ID.
+Where the crate's handle is a pointer, the Ruby class holds a number that the
+system can look up, if it has one, as an AppKit window's holds its
+`windowNumber`; any other pointer, such as a Wayland surface's, is refused
+where a gem's crate would follow it. ferro-raw_window_handle's library does
+the lookup and the refusal for every gem, and gives a crate a handle to
+borrow only after it
+([`gems/raw_window_handle/docs/contributors/design.md`](../../../gems/raw_window_handle/docs/contributors/design.md),
+"Numbers, and the lookup").
+
+A handle's class is known by the name of the crate's struct, so a project,
+such as Tokra, can pass a handle of a class of its own without depending on a
+Ferro gem. ferro-rfd has handle classes of its own too, with the crate's
+names, and takes ferro-raw_window_handle's by theirs.
 
 ## Layout
 
