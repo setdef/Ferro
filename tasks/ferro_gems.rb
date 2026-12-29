@@ -991,6 +991,38 @@ FERRO_GEMS = [
       end
     RUBY
   FerroGem.new(
+    short_name: "windows_core",
+    name: "ferro-windows_core",
+    record_number: 101,
+    display: false,
+    built_on: %w[windows],
+    crate: "ext/ferro_windows_core",
+    extension: "lib/ferro/windows_core/ferro_windows_core",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::WindowsCore",
+    platform_sigs: { "windows" => "sig/ferro/windows_core/native_windows.rbs" },
+    platform_probe: %(print RbConfig::CONFIG["host_os"].match?(/mingw|mswin/) ? "windows" : "any"),
+    needs: %w[std rb_sys bytes magnus windows_link],
+    library_crates: { "ext/ferro_windows_core_dylib" => "ext/ferro_windows_core_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/windows_core"
+      # The gem has an extension on Windows alone, which carries windows-core's
+      # shared library beside it
+      # (gems/windows_core/test/test_windows_linking.rb), so the package carries the
+      # library there.
+      native = $LOADED_FEATURES.grep(/ferro_\\w+\\.so\\z/)
+      if RbConfig::CONFIG["host_os"].match?(/mingw|mswin/)
+        extension = native.find { |path| File.basename(path).start_with?("ferro_windows_core.") }
+        abort "the extension did not load" unless extension
+        dylib = Dir.children(File.dirname(extension)).find { |name| name == "ferro_windows_core_dylib.dll" }
+        abort "no shared library of windows-core beside \#{extension}" unless dylib
+        puts "ferro-windows_core \#{Ferro::WindowsCore::VERSION} loads, with windows-core's \#{dylib} beside it"
+      else
+        abort "loaded an extension where no Ferro gem uses windows-core: \#{native.join(", ")}" unless native.empty?
+        puts "ferro-windows_core \#{Ferro::WindowsCore::VERSION} loads no extension here"
+      end
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,

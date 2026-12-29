@@ -720,6 +720,17 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/windows_core
+  specs:
+    ferro-windows_core (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      ferro-windows_link (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/windows_link
   specs:
     ferro-windows_link (0.1.0)
@@ -982,6 +993,7 @@ DEPENDENCIES
   ferro-urlpattern!
   ferro-usage_lib!
   ferro-utf8_iter!
+  ferro-windows_core!
   ferro-windows_link!
   ferro-winnow!
   ferro-writeable!
@@ -1065,6 +1077,7 @@ CHECKSUMS
   ferro-urlpattern (0.3.0)
   ferro-usage_lib (0.13.0)
   ferro-utf8_iter (0.1.0)
+  ferro-windows_core (0.1.0)
   ferro-windows_link (0.1.0)
   ferro-winnow (0.1.0)
   ferro-writeable (0.1.0)

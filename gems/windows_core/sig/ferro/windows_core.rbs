@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-windows_core.
+#
+# ferro-windows_core adds one module to it, Ferro::WindowsCore.
+# Other gems of the [Ferro project](https://github.com/setdef/Ferro) each
+# add a module beside it, binding another Rust library.
+module Ferro
+  # windows-core, the Rust crate of the types that Rust uses to call COM and the
+  # Windows Runtime, as one shared library that Ferro gems in the process can use
+  # on Windows.
+  #
+  # When each gem holds a copy of windows-core inside it, a process holds one
+  # copy for each gem, and Rust refuses to build a program from two shared
+  # libraries that each contain it. ferro-windows_core carries windows-core
+  # 0.62.2 as a shared library: on Windows, `require "ferro/windows_core"` loads
+  # it, after ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and
+  # ferro-windows_link. 0.62.2 isn't windows-core's latest release: it is the
+  # release the crates in the other Ferro gems build with.
+  #
+  # No Ferro gem uses windows-core on Linux or macOS, so there
+  # `require "ferro/windows_core"` defines this module and loads nothing else.
+  #
+  # The gem doesn't bind any item of windows-core yet, so Ruby code calls
+  # nothing with it. It is to bind the whole crate.
+  module WindowsCore
+    # The version of the gem. The version of windows-core it carries is in the
+    # gemspec's metadata, as `windows_core_version`.
+    VERSION: String
+  end
+end

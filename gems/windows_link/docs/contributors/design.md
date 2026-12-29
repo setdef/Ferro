@@ -33,6 +33,10 @@ library all the same, because rustc refuses to build a crate that uses two
 Rust shared libraries which both contain windows-link, and builds it when
 windows-link is a shared library of its own (#470, "Facts").
 
+A Windows DLL can export at most 65,535 names, and this one exports 1, the
+symbol in which rustc keeps a dylib's metadata, in the build for x64
+(`llvm-readobj --coff-exports`).
+
 ## The release
 
 The gem binds windows-link 0.2.1, which isn't the latest release. windows,

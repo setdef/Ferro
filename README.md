@@ -301,6 +301,11 @@ install the gem, what it runs on, and how to use it.
   [windows-link](https://docs.rs/windows-link/0.2.1), Rust's `link!` macro, which
   Ferro gems use on Windows: it carries it as a shared library, which Ferro gems
   build against. Its one item is a macro, so there is nothing to call from Ruby.
+- [ferro-windows_core](gems/windows_core/README.rdoc) binds
+  [windows-core](https://docs.rs/windows-core/0.62.2), Rust's types for COM and
+  the Windows Runtime, which Ferro gems use on Windows: it carries it as a
+  shared library, which Ferro gems build against. You can't use it from Ruby
+  yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries
