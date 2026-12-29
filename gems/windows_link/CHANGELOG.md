@@ -12,6 +12,10 @@ its own API. Releases are tagged `ferro-windows_link/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- Precompiled gems, which install without Rust or libclang: Windows on x64 or arm64, holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with windows-link's shared library beside each; and Linux on x86_64 or arm64 with glibc 2.28 or newer, and macOS on arm64, holding no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires, which you download from their releases, as the README shows.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

@@ -113,14 +113,6 @@ library crate's path
 "Wrapped types"), so a gem holds the crate at the path it has here, and
 wrapping a type in the library leaves that path as it is.
 
-## Precompiled gems
-
-The gem has none. ferro-notify_rust, ferro-rfd, and ferro-tao,
-whose programs use pin-project-lite, ship none either; a gem that does and
-comes to require this one needs them first
-([`repository.md`](../../../../docs/contributors/design/repository.md),
-"Precompiled gems").
-
 ## What it doesn't do
 
 - `Ferro::PinProjectLite::Native` is empty, since a macro has no Ruby counterpart.

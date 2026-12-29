@@ -95,14 +95,6 @@ For windows-sys it:
 - requires ferro-windows_sys at its exact version, and requires
   `ferro/windows_sys` before its extension, on every system.
 
-## Precompiled gems
-
-The gem has none. ferro-arboard and ferro-rfd, whose programs use windows-sys
-0.61, ship none either; a gem that does and comes to require this one needs
-them first
-([`repository.md`](../../../../docs/contributors/design/repository.md),
-"Precompiled gems").
-
 ## What it doesn't do
 
 - It doesn't bind any item of windows-sys yet, so `Ferro::WindowsSys::Native`
