@@ -207,6 +207,10 @@ install the gem, what it runs on, and how to use it.
   [once_cell](https://docs.rs/once_cell), Rust's cells that are written once:
   it carries once_cell as a shared library, which Ferro gems build against.
   You can't make a cell from Ruby with it yet.
+- [ferro-crossbeam_utils](gems/crossbeam_utils/README.rdoc) binds
+  [crossbeam-utils](https://docs.rs/crossbeam-utils), Rust's tools for
+  concurrent code: it carries crossbeam-utils as a shared library, which
+  Ferro gems build against. You can't call any of it from Ruby yet.
 - [ferro-unicode_ident](gems/unicode_ident/README.rdoc) binds
   [unicode-ident](https://docs.rs/unicode-ident), which says whether a
   character can start or continue a Unicode identifier: it carries

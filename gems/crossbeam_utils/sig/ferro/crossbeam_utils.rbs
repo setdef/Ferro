@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The top-level namespace of ferro-crossbeam_utils.
+#
+# ferro-crossbeam_utils adds one module to it, Ferro::CrossbeamUtils. Other gems of the
+# [Ferro project](https://github.com/setdef/Ferro) each add a module beside
+# it, binding another Rust library.
+module Ferro
+  # crossbeam-utils, the Rust crate of tools for concurrent code, such as
+  # scoped threads and a thread parker, as one shared library that Ferro gems
+  # build against.
+  #
+  # rustc, the Rust compiler, refuses to build a program from two shared
+  # libraries that each contain crossbeam-utils. ferro-crossbeam_utils carries
+  # crossbeam-utils 0.8.23 as a shared library:
+  # `require "ferro/crossbeam_utils"` loads it, after ferro-std, ferro-rb_sys,
+  # ferro-bytes, and ferro-magnus.
+  #
+  # The gem doesn't bind any item of crossbeam-utils yet, so Ruby code can't
+  # park a thread with it. It is to bind the whole crate.
+  module CrossbeamUtils
+    # The version of the gem. The version of crossbeam-utils it carries is in the
+    # gemspec's metadata, as `crossbeam_utils_version`.
+    VERSION: String
+  end
+end

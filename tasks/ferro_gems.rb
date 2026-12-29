@@ -791,6 +791,30 @@ FERRO_GEMS = [
       puts "ferro-once_cell \#{Ferro::OnceCell::VERSION} loads, with once_cell's \#{dylib} beside it"
     RUBY
   FerroGem.new(
+    short_name: "crossbeam_utils",
+    name: "ferro-crossbeam_utils",
+    record_number: 60,
+    display: false,
+    crate: "ext/ferro_crossbeam_utils",
+    extension: "lib/ferro/crossbeam_utils/ferro_crossbeam_utils",
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    native_namespace: "Ferro::CrossbeamUtils",
+    platform_sigs: {},
+    platform_probe: %(require "ferro/crossbeam_utils"; print "any"),
+    needs: %w[std rb_sys bytes magnus],
+    library_crates: { "ext/ferro_crossbeam_utils_dylib" => "ext/ferro_crossbeam_utils_dylib" },
+    smoke: <<~RUBY),
+      require "ferro/crossbeam_utils"
+      # The extension loads only with the shared library of crossbeam-utils
+      # beside it (gems/crossbeam_utils/test/test_linking.rb), so the package
+      # carries the library there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_crossbeam_utils.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_crossbeam_utils_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of crossbeam-utils beside \#{extension}" unless dylib
+      puts "ferro-crossbeam_utils \#{Ferro::CrossbeamUtils::VERSION} loads, with crossbeam-utils's \#{dylib} beside it"
+    RUBY
+  FerroGem.new(
     short_name: "litemap",
     name: "ferro-litemap",
     record_number: 9,

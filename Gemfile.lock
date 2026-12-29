@@ -44,6 +44,16 @@ PATH
       rb_sys (~> 0.9.129)
 
 PATH
+  remote: gems/crossbeam_utils
+  specs:
+    ferro-crossbeam_utils (0.1.0)
+      ferro-bytes (= 0.1.0)
+      ferro-magnus (= 0.1.0)
+      ferro-rb_sys (= 0.1.0)
+      ferro-std (= 0.1.0)
+      rb_sys (~> 0.9.129)
+
+PATH
   remote: gems/dirs
   specs:
     ferro-dirs (0.2.0)
@@ -688,6 +698,7 @@ DEPENDENCIES
   ferro-block2!
   ferro-bytes!
   ferro-cfg_if!
+  ferro-crossbeam_utils!
   ferro-dirs!
   ferro-either!
   ferro-form_urlencoded!
@@ -752,6 +763,7 @@ CHECKSUMS
   ferro-block2 (0.1.0)
   ferro-bytes (0.1.0)
   ferro-cfg_if (0.1.0)
+  ferro-crossbeam_utils (0.1.0)
   ferro-dirs (0.2.0)
   ferro-either (0.1.0)
   ferro-form_urlencoded (0.1.0)
