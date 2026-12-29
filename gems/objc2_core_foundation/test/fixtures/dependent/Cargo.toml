@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Zlib OR Apache-2.0 OR MIT
+
+# A Ruby extension that stands for another Ferro gem's: test/test_sharing.rb
+# builds it as such a gem would build its own, and loads it from a folder
+# without objc2-core-foundation's shared library, so on macOS it loads only
+# where ferro-objc2_core_foundation has put the library in the process. It is
+# a workspace of its own, as another gem's is
+# (gems/objc2_core_foundation/docs/contributors/design.md, "A gem that uses
+# ferro-objc2_core_foundation").
+
+[package]
+name = "dependent"
+version = "0.0.0"
+edition = "2021"
+license = "Zlib OR Apache-2.0 OR MIT"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# rb-sys by name, with no feature its library lacks, and its dylib crate, so
+# that rustc takes it from its shared library.
+[dependencies]
+ferro_rb_sys_dylib = { path = "../../../ext/ferro_rb_sys_dylib" }
+rb-sys = "=0.9.130"
+
+# objc2-core-foundation by name, as a gem whose Rust uses it does, and the
+# dylib crates of objc2-core-foundation, objc2, block2, libc, bitflags, and
+# dispatch2, on macOS alone, as the crates that use objc2-core-foundation
+# depend on it. Cargo reads each dylib crate's manifest on every system, to
+# resolve the lockfile, and compiles none of these anywhere else.
+[target.'cfg(target_os = "macos")'.dependencies]
+ferro_bitflags_dylib = { path = "../../../ext/ferro_bitflags_dylib" }
+ferro_block2_dylib = { path = "../../../ext/ferro_block2_dylib" }
+ferro_dispatch2_dylib = { path = "../../../ext/ferro_dispatch2_dylib" }
+ferro_libc_dylib = { path = "../../../ext/ferro_libc_dylib" }
+ferro_objc2_core_foundation_dylib = { path = "../../../ext/ferro_objc2_core_foundation_dylib" }
+ferro_objc2_dylib = { path = "../../../ext/ferro_objc2_dylib" }
+objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFString"] }
+
+[workspace]
+
+# ferro-rb_sys's profile, which Cargo hashes into the names of rb-sys's and
+# objc2-core-foundation's symbols.
+[profile.release]
+debug = false
+strip = false

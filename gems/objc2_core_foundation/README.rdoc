@@ -1,0 +1,503 @@
+--
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: CC-BY-4.0
+++
+
+= ferro-objc2_core_foundation
+
+{rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-objc2_core_foundation%2F*&label=ferro-objc2_core_foundation}[https://github.com/setdef/Ferro/releases]
+{rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
+{rdoc-image:https://img.shields.io/badge/license-Zlib%20OR%20Apache--2.0%20OR%20MIT-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/objc2_core_foundation/LICENSES]
+{rdoc-image:https://img.shields.io/badge/docs.rs-objc2--core--foundation%200.3.2-blue}[https://docs.rs/objc2-core-foundation/0.3.2/objc2_core_foundation/]
+{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
+
+Rust's +objc2-core-foundation+ for the Ferro gems:
+ferro-objc2_core_foundation carries objc2-core-foundation 0.3.2, the
+{Rust}[https://www.rust-lang.org/] crate that makes and reads the strings,
+collections, and run loops of Apple's Core Foundation, as one shared
+library, and on macOS loads it into your Ruby process when you require it.
+You can't make a Core Foundation object from Ruby with it yet: it binds none
+of the crate's items.
+
+Gems of the {Ferro project}[https://github.com/setdef/Ferro] run Rust crates
+inside Ruby. On macOS, several of those crates use
+{objc2-core-foundation}[https://github.com/madsmtm/objc2], among them
+{arboard}[https://docs.rs/arboard], for the clipboard, and
+{rfd}[https://docs.rs/rfd], for file dialogs. The Rust compiler, rustc,
+refuses to build a program from two shared libraries that each contain the
+same crate, so the Ferro gems whose Rust uses objc2-core-foundation take it
+from this one.
+
+It is for Ferro gems, and for the apps that install them: a Ferro gem whose
+extension uses objc2-core-foundation as a shared library needs
+ferro-objc2_core_foundation loaded first.
+
+No Ferro gem uses objc2-core-foundation on Linux or Windows. RubyGems
+installs a gem's dependencies on every system, so
+ferro-objc2_core_foundation installs and loads there too, with nothing to
+compile, and <tt>require "ferro/objc2_core_foundation"</tt> defines the
+Ferro::Objc2CoreFoundation module and loads nothing else.
+
+ferro-objc2_core_foundation requires nine gems that carry what its extension
+and library use the same way, and on macOS loads them all first:
+{ferro-std}[https://github.com/setdef/Ferro/tree/trunk/gems/std], with
+Rust's standard library;
+{ferro-rb_sys}[https://github.com/setdef/Ferro/tree/trunk/gems/rb_sys],
+with rb-sys, the bindings to Ruby's C API;
+{ferro-bytes}[https://github.com/setdef/Ferro/tree/trunk/gems/bytes],
+with bytes, which magnus uses;
+{ferro-magnus}[https://github.com/setdef/Ferro/tree/trunk/gems/magnus],
+with magnus, through which its extension reaches Ruby;
+{ferro-objc2}[https://github.com/setdef/Ferro/tree/trunk/gems/objc2],
+with objc2, the interface to the Objective-C runtime;
+{ferro-block2}[https://github.com/setdef/Ferro/tree/trunk/gems/block2],
+with block2, Apple's C blocks;
+{ferro-libc}[https://github.com/setdef/Ferro/tree/trunk/gems/libc],
+with libc, the declarations of the C library;
+{ferro-bitflags}[https://github.com/setdef/Ferro/tree/trunk/gems/bitflags],
+with bitflags, sets of named bits; and
+{ferro-dispatch2}[https://github.com/setdef/Ferro/tree/trunk/gems/dispatch2],
+with dispatch2, Apple's Grand Central Dispatch.
+
+== Load it
+
+This script loads the gem and asks RubyGems which objc2-core-foundation it
+carries:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/objc2_core_foundation"
+
+  Gem.loaded_specs.fetch("ferro-objc2_core_foundation").metadata.fetch("objc2_core_foundation_version")
+  # => "0.3.2"
+
+--
+SPDX-SnippetEnd
+++
+
+On macOS, once <tt>require "ferro/objc2_core_foundation"</tt> returns, the
+shared libraries of objc2-core-foundation, dispatch2, bitflags, libc,
+block2, objc2, magnus, bytes, rb-sys, and Rust's standard library are in
+the process.
+
+== Compatibility
+
+ferro-objc2_core_foundation needs Ruby 4.0 or newer, on Linux, macOS, and
+Windows. Only macOS has something to compile. A precompiled gem for macOS
+holds an extension for Ruby 4.0 and one for Ruby 4.1, compiled with
+Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), each with
+objc2-core-foundation's shared library beside it. Those for Linux and
+Windows hold no extension. Each installs with the precompiled gems of the
+nine gems it requires, for the same system. This is what each way of
+installing needs:
+
+  Install          Ruby          Systems                                              Also needs
+  ---------------  ------------  ---------------------------------------------------  ---------------------------------
+  From source      4.0 or newer  macOS                                                rustc 1.100.1, libclang
+  From source      4.0 or newer  Linux, Windows                                       what the nine gems it requires
+                                                                                      need, and nothing for itself
+  Precompiled gem  4.0 and 4.1   macOS on arm64                                       the precompiled gems it requires
+  Precompiled gem  4.0 and 4.1   Linux on x86_64 or arm64 with glibc 2.28 or newer;   the precompiled gems it requires
+                                 Windows on x64 or arm64
+
+On macOS, an install from source stops with an error for any rustc but
+1.100.1, before it builds anything: every Ferro gem is built with that one
+release, since a Rust library built by one release of rustc can't be used
+by code another release built. libclang comes with Xcode's command-line
+tools.
+
+On Linux and Windows, an install from source compiles nothing of
+ferro-objc2_core_foundation, but it compiles those of the nine gems it
+requires whose crates Ferro gems use there. ferro-magnus's
+{README}[https://github.com/setdef/Ferro/blob/trunk/gems/magnus/README.rdoc]
+says, under Compatibility, what they need on each system, and which Ruby
+4.1 their precompiled gems run on.
+
+RubyGems offers the precompiled gem for macOS to Ruby 4.0 and 4.1, and to
+no Ruby from 4.2.0 on. On a Ruby in that range whose ABI the gem has no
+extension for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's
+master, <tt>require "ferro/objc2_core_foundation"</tt> raises +LoadError+,
+which says to install from source. Every other Ruby installs from source.
+
+== Installation
+
+ferro-objc2_core_foundation is not on RubyGems.org, so <tt>gem install
+ferro-objc2_core_foundation</tt> does not find it. Install it in one of
+two ways: from source with Bundler, or as precompiled gems from their
+releases on GitHub.
+
+=== From source, with Bundler
+
+Bundler installs ferro-objc2_core_foundation from its release tag on GitHub,
+and the nine gems it requires from the same tag, which holds the releases
+of them that release was made with.
+
+First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
+
+  rustup toolchain install 1.100.1
+
+On Windows, install the toolchain that ferro-magnus's
+{README}[https://github.com/setdef/Ferro/blob/trunk/gems/magnus/README.rdoc]
+lists instead, for the nine gems.
+
+Add this to your Gemfile:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  git "https://github.com/setdef/Ferro", tag: "ferro-objc2_core_foundation/v0.1.0",
+    glob: "gems/{bytes,magnus,rb_sys,std,objc2-core-foundation}/*.gemspec", submodules: true do
+    gem "ferro-bitflags"
+    gem "ferro-block2"
+    gem "ferro-bytes"
+    gem "ferro-dispatch2"
+    gem "ferro-libc"
+    gem "ferro-magnus"
+    gem "ferro-objc2"
+    gem "ferro-rb_sys"
+    gem "ferro-std"
+    gem "ferro-objc2_core_foundation"
+  end
+
+--
+SPDX-SnippetEnd
+++
+
+Then run <tt>bundle install</tt> with that toolchain, in bash or zsh:
+
+  RUSTUP_TOOLCHAIN=1.100.1 bundle install
+
+Or in PowerShell:
+
+  $env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-gnu"
+  bundle install
+
+Bundler checks out the tag and compiles each gem's Rust extension with
+<tt>cargo --locked</tt>, so the build uses the exact crate versions in
+each gem's <tt>Cargo.lock</tt>. It builds the nine gems before
+ferro-objc2_core_foundation, and on Linux and Windows compiles nothing of
+those whose crates only macOS's Ferro gems use. On macOS,
+ferro-objc2_core_foundation's build then checks for the rustc ferro-std
+builds with, compiles against the copies of rb-sys, bytes, magnus, objc2,
+block2, libc, bitflags, and dispatch2 that the others carry, so the
+libraries can link, and puts the shared library of objc2-core-foundation
+in the gem's folder, beside the extension. The +tag+ is the release to
+install. The repository holds several gems, and Bundler looks for a
+gemspec no more than one folder down, so +glob+ gives the path to each
+gemspec.
+
+Keep the ten gems in one +git+ block. Given two of them on +gem+ lines
+of their own, with the same repository and tag, Bundler 4.1.2 compiles
+the extension of only one, and the other raises +LoadError+ when it
+loads.
+
+With <tt>submodules: true</tt>, Bundler also checks out the repository's
+submodules, which hold the magnus that ferro-magnus's build changes and
+compiles. Without it, <tt>bundle install</tt> stops, saying the Gemfile
+line needs <tt>submodules: true</tt>.
+
+=== Precompiled gems
+
+A precompiled gem installs on the Rubies that the Compatibility section
+of this README lists. It depends on the precompiled gems of the nine
+gems it requires, for the same system, each at one exact version. Ferro's
+gems are not on RubyGems.org, so you download each gem's file from that
+gem's release page on GitHub, ten files in all, into one folder.
+
+The {release's
+page}[https://github.com/setdef/Ferro/releases/tag/ferro-objc2_core_foundation/v0.1.0]
+of ferro-objc2_core_foundation on GitHub has a gem file for each system,
+and a <tt>SHA256SUMS</tt> file that lists the SHA-256 of each:
+
+  System                       Gem file
+  Linux on x86_64, with glibc  ferro-objc2_core_foundation-0.1.0-x86_64-linux-gnu.gem
+  Linux on arm64, with glibc   ferro-objc2_core_foundation-0.1.0-aarch64-linux-gnu.gem
+  macOS on arm64               ferro-objc2_core_foundation-0.1.0-arm64-darwin.gem
+  Windows on x64               ferro-objc2_core_foundation-0.1.0-x64-mingw-ucrt.gem
+  Windows on arm64             ferro-objc2_core_foundation-0.1.0-aarch64-mingw-ucrt.gem
+
+Download the gem file for your system and <tt>SHA256SUMS</tt>, and check
+that the SHA-256 this prints matches the gem file's line in
+<tt>SHA256SUMS</tt>. On Linux, here on x86_64 with glibc:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  sha256sum ferro-objc2_core_foundation-0.1.0-x86_64-linux-gnu.gem
+
+On macOS:
+
+  shasum -a 256 ferro-objc2_core_foundation-0.1.0-arm64-darwin.gem
+
+On Windows, in PowerShell or <tt>cmd.exe</tt>:
+
+  certutil -hashfile ferro-objc2_core_foundation-0.1.0-x64-mingw-ucrt.gem SHA256
+
+Then print the gems it depends on, each with its version, in bash, zsh,
+or PowerShell, here for macOS on arm64:
+
+  ruby -rrubygems/package -e 'puts Gem::Package.new(ARGV[0]).spec.runtime_dependencies' ferro-objc2_core_foundation-0.1.0-arm64-darwin.gem
+
+--
+SPDX-SnippetEnd
+++
+
+It prints nine lines, one for each gem: its name and, in parentheses, its
+version. Download each one's gem file of that version for the same system
+into the same folder, from that gem's release on the {releases
+page}[https://github.com/setdef/Ferro/releases], and check each against
+the <tt>SHA256SUMS</tt> of its release the same way. Then, in that folder,
+install ferro-objc2_core_foundation's file. With <tt>--local</tt>,
+RubyGems installs the gems it depends on from the folder too, without
+asking RubyGems.org:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem install --local ./ferro-objc2_core_foundation-0.1.0-arm64-darwin.gem
+
+--
+SPDX-SnippetEnd
+++
+
+In an app that uses Bundler, put every file in the app's
+<tt>vendor/cache</tt> folder instead, add ferro-objc2_core_foundation to
+the Gemfile, and run <tt>bundle install --local</tt>, which installs them
+from that folder without asking RubyGems.org:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  gem "ferro-objc2_core_foundation"
+
+--
+SPDX-SnippetEnd
+++
+
+== Usage
+
+=== Load it before an extension that uses it
+
+On macOS, loading ferro-objc2_core_foundation puts the shared library of
+objc2-core-foundation in the process. An extension that rustc 1.100.1
+linked with that library, for the same target, then loads, and runs on
+ferro-objc2_core_foundation's copy of objc2-core-foundation:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  require "ferro/objc2_core_foundation"
+  require "my_extension" # its Rust uses objc2-core-foundation as a shared library
+
+--
+SPDX-SnippetEnd
+++
+
+Without ferro-objc2_core_foundation loaded first, Ruby can't load such an
+extension, and raises +LoadError+, whose message gives the file name of
+the library, <tt>libferro_objc2_core_foundation_dylib.dylib</tt>.
+
+The same two lines work on Linux and Windows, where the extension is built
+without objc2-core-foundation, so a gem that needs
+ferro-objc2_core_foundation on macOS lists it in its gemspec and requires
+it with no check of the system.
+
+=== Upgrading
+
+A release of objc2-core-foundation, magnus, bytes, rb-sys, or Rust brings a
+release of ferro-objc2_core_foundation, and of every Ferro gem that uses it,
+since each requires the others at exact versions. Read CHANGELOG.md for
+what changed, then change the +tag+ in your Gemfile, install the rustc
+that release's Compatibility section lists, and run
+<tt>bundle install</tt>. The gem's version follows its Ruby API, not the
+version of objc2-core-foundation. Before 1.0.0, a minor release can break the
+API; the CHANGELOG marks each such change *Breaking*.
+
+== Cargo features
+
+objc2-core-foundation is built with its default features, which cover all
+of Core Foundation, and +CFBase+, which they leave out. There is nothing
+to choose at install: a gem that uses this library is built to match its
+features.
+
+The library is built without the two features whose names begin with
++unstable+, which the crate leaves out of its promise of compatibility.
+
+== Documentation
+
+The reference ships with the gem, written as doc comments on the RBS
+signatures in the gem's +sig+ folder, with this README as its first
+page.
+
+- Ferro::Objc2CoreFoundation, the overview, says which objc2-core-foundation the
+  gem carries.
+- CHANGELOG.md, beside this README, lists each release's changes.
+- The
+  {documentation of objc2-core-foundation}[https://docs.rs/objc2-core-foundation/0.3.2/objc2_core_foundation/]
+  for 0.3.2 describes the crate.
+
+=== Read the reference
+
+==== In a terminal with ri
+
+{ri}[https://ruby.github.io/rdoc/RI_md.html] is Ruby's reader for
+documentation in a terminal:
+
+  ruby -S ri Ferro::Objc2CoreFoundation
+
+Run +ri+ as <tt>ruby -S ri</tt> in every shell: it starts the +ri+ of
+the Ruby on your +PATH+, where a bare +ri+ in PowerShell is an alias of
+<tt>Remove-Item</tt>.
+
+Bundler doesn't build the pages +ri+ reads; "Build the pages for ri and
+HTML" says how to build them.
+
+==== In your editor
+
+Your editor shows the doc comments beside your code through a language
+server that reads RBS signatures, such as
+{Steep}[https://github.com/soutaro/steep]'s.
+
+==== As HTML
+
+"Build the pages for ri and HTML" builds the HTML into
+<tt>ferro-objc2_core_foundation-doc</tt> in your home folder; open its
++index.html+ afterward.
+
+==== Build the pages for ri and HTML
+
+Run each command in bash or in PowerShell, in your app's folder. They
+ask Bundler for the gem's folder, change to it, and build there; when
+the gem is not installed, they end with an error and build nothing. For
++ri+:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-objc2_core_foundation --ri --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+For HTML:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  ruby -rbundler/setup -e 'Dir.chdir(Gem::Specification.find_by_name(ARGV.shift).gem_dir); Bundler.with_unbundled_env { exec RbConfig.ruby, *%w[-S rdoc], *ARGV }' ferro-objc2_core_foundation --main README.rdoc --op "$HOME/ferro-objc2_core_foundation-doc" --exclude "/(native|internal)[^/]*\.rbs\z" README.rdoc CHANGELOG.md lib sig
+
+--
+SPDX-SnippetEnd
+++
+
+=== Ruby 4.0 and macOS
+
+Building the pages needs {RDoc}[https://ruby.github.io/rdoc/] 8.1 or
+later, the tool that reads the doc comments, which Ruby 4.1 includes.
+Ruby 4.0.10 includes RDoc 7.0.4, which cannot build the pages from the
+gem's signature files. On Ruby 4.0, run this once before the commands
+in "Build the pages for ri and HTML", in bash, zsh, or PowerShell:
+
+  gem install rdoc -v ">= 8.1"
+
+It installs RDoc 8.1 or later, and the +rbs+ gem that RDoc needs, which
+compiles an extension, so it needs a C compiler. Without it, the
+commands end with "RDoc had a problem" and an error message, and +ri+
+answers "Nothing known about" the gem's classes. If you ran the +ri+
+command before this, delete the folder it printed after "Generating RI
+format into", which holds pages it half built, and run it again: with
+them in place, +ri+ raises +TypeError+.
+
+On macOS, run +rdoc+ as <tt>ruby -S rdoc</tt>, which runs the RDoc of
+the Ruby on your +PATH+. macOS has an older +rdoc+ in <tt>/usr/bin</tt>,
+RDoc 6.1, which reads the signature files as plain text: it builds a
+reference with every class the gem's Ruby code defines, and none of the
+documentation.
+
+== Reporting problems
+
+Post a bug to {Bug Reports}[https://forum.setdef.com/tags/c/ferro/bug] on
+the setdef forum, and a question to
+{Discussion}[https://forum.setdef.com/tags/c/ferro/discussion]. Name
+ferro-objc2_core_foundation and its version, and include your operating
+system, the output of <tt>ruby -v</tt> and <tt>rustc -V</tt>, the code you
+ran, what you expected, and everything it printed.
+
+Report a security problem privately, by the steps in
+{SECURITY.md}[https://github.com/setdef/Ferro/blob/trunk/SECURITY.md],
+and not on the forum.
+
+== Contributing
+
+ferro-objc2_core_foundation lives in the {Ferro
+repository}[https://github.com/setdef/Ferro], with a gem for each of
+several Rust crates. Its
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md]
+covers setup, tests, and sending a change.
+
+== License
+
+ferro-objc2_core_foundation's code is under the zlib license, the Apache
+License 2.0, or the MIT license, at your option, as the
+objc2-core-foundation crate is. Its +LICENSES+ folder holds all three
+texts, with the texts of the licenses of the gem's other files: this
+README and the CHANGELOG are CC-BY-4.0, the code examples in this README
+are MIT-0, so you can paste them with no notice, and the lockfile is
+CC0-1.0.
+
+When you install from source on macOS, Cargo downloads the crates the
+extension is built from, each under its license, and the build links
+objc2-core-foundation into the shared library the gem carries.
+
+== How ferro-objc2_core_foundation is made
+
+I use four words for how code and prose comes to exist. Code or prose I
+wrote, I typed by hand, with nothing generated. Code or prose I wrought,
+an AI agent generated while I iterated with it, and I reviewed every
+change before committing it, so I own every diff. Code or prose I
+requested, an agent built with little or no review from me, but I take
+ownership of the outcome or product because I tested and iterated. Code
+or prose I rushed, an agent built with little or no feedback from me,
+and may or may not be useful (or safe).
+
+ferro-objc2_core_foundation is rushed: AI agents built its code, tests,
+and documentation, this README included, with little or no feedback from
+me, under the rules in Ferro's
+{AGENTS.md}[https://github.com/setdef/Ferro/blob/trunk/AGENTS.md] and
+{CONTRIBUTING.md}[https://github.com/setdef/Ferro/blob/trunk/CONTRIBUTING.md].
+In place of review, the project's pre-push checks run on each commit
+before its push, and CI checks it again on Linux, macOS, and Windows:
+tests that load the extension with and without the shared library of
+objc2-core-foundation, load another extension against it, and load the gem
+as Linux and Windows do, RuboCop, Steep, RBS, RDoc coverage, Clippy,
+REUSE, and a check that installs the packaged gem outside the repository.
+The Certified Shovelware badge links to Justin Searls's definition of the
+term: software that works, that an AI coding agent wrote for the most
+part, and that would not exist without one.
+{declare-ai.org}[https://declare-ai.org/1.0.0/total.html].

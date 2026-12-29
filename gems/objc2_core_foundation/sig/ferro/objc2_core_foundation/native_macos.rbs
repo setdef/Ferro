@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: Zlib OR Apache-2.0 OR MIT
+
+module Ferro
+  module Objc2CoreFoundation
+    # What the extension defines, on macOS alone: nothing yet, since the gem
+    # doesn't bind any item of objc2-core-foundation yet.
+    module Native
+    end
+  end
+end
