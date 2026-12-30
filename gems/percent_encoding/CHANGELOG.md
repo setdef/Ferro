@@ -19,17 +19,11 @@ its own API. Releases are tagged `ferro-percent_encoding/vX.Y.Z`.
 ### Changed
 
 - **Breaking:** A `PercentDecode#decode_utf8` that raises `Encoding::InvalidByteSequenceError` uses the iterator up, as the crate's `decode_utf8` does whatever it answers. Before, the iterator stayed usable.
-
-### Fixed
-
-- A `dup` or `clone` of a `PercentEncode` or `PercentDecode` walks itself. Before, `to_a`, `each`, and every other method of `Enumerable` on a copy gave the original's items and used them up, and a copy of a frozen or used-up iterator raised.
-
-### Changed
-
 - Requires the releases of ferro-rb_sys, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
 
 ### Fixed
 
+- A `dup` or `clone` of a `PercentEncode` or `PercentDecode` walks itself. Before, `to_a`, `each`, and every other method of `Enumerable` on a copy gave the original's items and used them up, and a copy of a frozen or used-up iterator raised.
 - On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
 
 ## [0.1.0] - 2026-12-29

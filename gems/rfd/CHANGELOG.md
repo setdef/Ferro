@@ -12,11 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- **Breaking:** `set_parent` raises `TypeError` for a handle of a class of your own with a field that is neither an Integer nor a `nil` the field takes, such as a Float, which it converted to an Integer before. ferro-raw_window_handle's classes raise as they are made, so this comes with the release of that gem that ferro-rfd requires.
-- **Breaking:** `set_parent` raises `NoMethodError` for a display handle of a class of your own with no `display`, where it printed the object with Ruby's `Kernel#display` and read `nil`.
-
 ### Added
 
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding the default build, with an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system. On Windows, use the Ruby 4.1 extension only on Outfit's build: another Ruby 4.1 of the same ABI loads it without an error and then reads wrong String and Array lengths.
@@ -24,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `set_parent` raises `TypeError` for a handle of a class of your own with a field that is neither an Integer nor a `nil` the field takes, such as a Float, which it converted to an Integer before. ferro-raw_window_handle's classes, which take the place of rfd's, raise it as they are made.
+- **Breaking:** `set_parent` raises `NoMethodError` for a display handle of a class of your own with no `display`, where it printed the object with Ruby's `Kernel#display` and read `nil`.
 - **Breaking:** The handle classes are ferro-raw_window_handle's, and `Ferro::Rfd` no longer has `Ferro::Rfd::Win32WindowHandle`, `Ferro::Rfd::XlibWindowHandle`, `Ferro::Rfd::XcbWindowHandle`, `Ferro::Rfd::WaylandWindowHandle`, `Ferro::Rfd::AppKitWindowHandle`, `Ferro::Rfd::UiKitWindowHandle`, `Ferro::Rfd::OrbitalWindowHandle`, `Ferro::Rfd::OhosNdkWindowHandle`, `Ferro::Rfd::DrmWindowHandle`, `Ferro::Rfd::GbmWindowHandle`, `Ferro::Rfd::WinRtWindowHandle`, `Ferro::Rfd::WebWindowHandle`, `Ferro::Rfd::WebCanvasWindowHandle`, `Ferro::Rfd::WebOffscreenCanvasWindowHandle`, `Ferro::Rfd::AndroidNdkWindowHandle`, `Ferro::Rfd::HaikuWindowHandle`, `Ferro::Rfd::WindowsDisplayHandle`, `Ferro::Rfd::XlibDisplayHandle`, `Ferro::Rfd::XcbDisplayHandle`, `Ferro::Rfd::WaylandDisplayHandle`, `Ferro::Rfd::AppKitDisplayHandle`, `Ferro::Rfd::UiKitDisplayHandle`, `Ferro::Rfd::OrbitalDisplayHandle`, `Ferro::Rfd::OhosDisplayHandle`, `Ferro::Rfd::DrmDisplayHandle`, `Ferro::Rfd::GbmDisplayHandle`, `Ferro::Rfd::WebDisplayHandle`, `Ferro::Rfd::AndroidDisplayHandle`, and `Ferro::Rfd::HaikuDisplayHandle`. Write `Ferro::RawWindowHandle` in place of `Ferro::Rfd`, as in `Ferro::RawWindowHandle::Win32WindowHandle`: each class has the same name and fields. A handle class of your own, named for one of raw-window-handle's structs, needs no change.
 - `set_parent` also takes ferro-raw_window_handle's `WindowHandle`, `DisplayHandle`, `RawWindowHandle`, and `RawDisplayHandle`, and reads a `window_handle` or `display_handle` that raises `Ferro::RawWindowHandle::HandleError` as no handle, as rfd does.
 - **Breaking:** Requires ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-log, ferro-percent_encoding, ferro-bitflags, ferro-cfg_if, ferro-libc, ferro-rustix, ferro-smallvec, ferro-memchr, ferro-futures_core, ferro-futures_io, ferro-pin_project_lite, ferro-objc2, ferro-block2, ferro-dispatch2, ferro-objc2_core_foundation, ferro-objc2_foundation, ferro-objc2_core_graphics, ferro-objc2_uniform_type_identifiers, ferro-objc2_app_kit, ferro-windows_link, ferro-windows_sys, and ferro-raw_window_handle, each at one exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses. Update every Ferro gem in an app together, since they require each other at exact versions.

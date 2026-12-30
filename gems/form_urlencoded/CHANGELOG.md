@@ -24,6 +24,7 @@ its own API. Releases are tagged `ferro-form_urlencoded/vX.Y.Z`.
 - **Breaking:** A frozen `Serializer` raises `FrozenError` from `clear`, `append_pair`, `append_key_only`, `extend_pairs`, and `extend_keys_only`, and leaves its target as it was, where it wrote to it.
 - **Breaking:** A call of a `Serializer` from code that one of its calls runs, such as `finish` from an encoding override, raises `RuntimeError`, or `ThreadError` from a Fiber that the code starts. Another thread's call waits for the one that runs, and raises `ThreadError` in a trap handler, which can't wait. Such calls ran at once, so a `finish` from an override succeeded, and the pair then went to the finished target.
 - **Breaking:** A `BasicObject` that lacks what a parameter asks for, as an encoding override, a target, an Enumerable, or an item, raises `TypeError`, where it raised `NoMethodError`.
+- Requires the releases of ferro-rb_sys, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
 
 ### Fixed
 
@@ -31,13 +32,6 @@ its own API. Releases are tagged `ferro-form_urlencoded/vX.Y.Z`.
 - Threads that share a `Parse` or a `ByteSerialize` and call `next`, or walk the `ByteSerialize`, each get items no other thread gets, and none is lost. Two threads could get the same item.
 - A `dup`, a `clone`, a walk, and the `into_owned` of a `Parse` that had peeked a pair yield Strings of their own. They shared the peeked Strings, so changing them in one changed what another yielded.
 - `next` of a `ParseIntoOwned` works from a second thread, where it raised `FiberError`.
-
-### Changed
-
-- Requires the releases of ferro-rb_sys, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
-
-### Fixed
-
 - On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
 
 ## [0.1.0] - 2026-12-29
