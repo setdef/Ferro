@@ -720,6 +720,14 @@ from the folder that holds the settings, so it leaves out those from
 before a gem's folder was renamed, such as ferro-global_hotkey's from
 `gems/global-hotkey`.
 
+`.github/workflows/docs.yml` publishes what `bin/docs` builds to the
+repository's GitHub Pages, once a day and when someone starts it. It is a
+workflow of its own, so that a failure there neither turns `trunk` red
+nor holds a release back, though GitHub marks `trunk`'s tip with it. A run
+for each release's tag lost: GitHub starts no workflow for a tag that
+another workflow pushed with its token, nor for more than three tags
+pushed at once, and Cutter releases dozens of gems in one run.
+
 RDoculous excludes files and not classes, so a release whose published
 signatures declare its `Native` module, or another private one, would show
 it. The `oldest-version` in the settings of ferro-arboard, ferro-idna,

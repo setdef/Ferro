@@ -1,0 +1,70 @@
+# Builds the docs site of each gem and publishes them to this repository's
+# GitHub Pages, once a day and when someone starts it
+# (docs/contributors/design/repository.md, "Docs sites"). It gates
+# nothing: CI doesn't run it, and Cutter releases without it.
+
+name: Docs
+
+on:
+  schedule:
+    # Not on the hour, when GitHub drops scheduled runs (crate-watch.yml
+    # says more of the schedule event).
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time, so that an older one can't publish last.
+concurrency:
+  group: docs
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      MISE_ENV: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # RDoculous builds each release from its tag.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
+        with:
+          version: 2026.10.11
+          install_args: github:setdef/RDoculous
+          cache: false
+          add_shims_to_path: false
+
+      # bin/docs uses Ruby's standard library alone.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: "4.0"
+
+      - name: Build the sites
+        run: |
+          rdoculous=$(mise where github:setdef/RDoculous)
+          PATH="$rdoculous:$PATH" ruby bin/docs
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: tmp/sites
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
