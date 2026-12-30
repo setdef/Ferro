@@ -73,8 +73,8 @@ module Ferro
       # A byte from 128 to 255 is past the range a set holds, where the
       # crate panics, and raises `IndexError` with the crate's panic text
       # instead, as "index out of bounds: the len is 4 but the index is 4".
-      # An Integer outside 0 to 255 raises `RangeError`, and anything else
-      # `TypeError`.
+      # `byte` converts as PercentEncoding.percent_encode_byte converts it,
+      # so `65.9` is the byte 65.
       #
       # byte
       # :   Integer, the byte: `"?".ord`, for a character.

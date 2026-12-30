@@ -28,6 +28,17 @@ class TestPercentEncodeByte < Minitest::Test
     assert_equal "%66%6F%6F%20%62%61%72", "foo bar".bytes.map { |byte| Ferro::PercentEncoding.percent_encode_byte(byte) }.join
   end
 
+  def test_a_byte_converts_as_an_integer_argument_of_ruby_s_does
+    answers_to_int = Object.new
+    def answers_to_int.to_int = 65
+
+    [65.9, Rational(131, 2), answers_to_int].each do |byte|
+      assert_equal "%41", Ferro::PercentEncoding.percent_encode_byte(byte)
+      assert_equal Ferro::PercentEncoding::AsciiSet::EMPTY.add(65), Ferro::PercentEncoding::AsciiSet::EMPTY.add(byte)
+    end
+    assert_raises(FloatDomainError) { Ferro::PercentEncoding.percent_encode_byte(Float::NAN) }
+  end
+
   def test_a_value_no_u8_holds_is_a_range_error
     assert_raises(RangeError) { Ferro::PercentEncoding.percent_encode_byte(0x100) }
     assert_raises(TypeError) { Ferro::PercentEncoding.percent_encode_byte("a") }
