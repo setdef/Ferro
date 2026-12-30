@@ -101,6 +101,15 @@ class TestSharing < Minitest::Test
     assert_equal "wrong argument type BasicObject (expected a display handle)", error.message
   end
 
+  # A project's class checks nothing as it is made, so the gem that reads it
+  # does, as the gem's classes do in new.
+  def test_a_projects_own_class_is_held_to_the_crates_types
+    error = assert_raises(TypeError) { D.cross_window(Elsewhere::Win32WindowHandle.new(hwnd: 7.5, hinstance: nil)) }
+    assert_equal "wrong argument type Float (expected Integer)", error.message
+    assert_raises(TypeError) { D.cross_display(Elsewhere::XlibDisplayHandle.new(nil, Rational(1, 2))) }
+    assert_raises(RangeError) { D.cross_window(Elsewhere::Win32WindowHandle.new(hwnd: 0, hinstance: nil)) }
+  end
+
   def test_a_handle_that_lacks_a_field_raises_no_method_error
     error = assert_raises(NoMethodError) { D.cross_window(Elsewhere::AppKitWindowHandle.new(0x10)) }
 

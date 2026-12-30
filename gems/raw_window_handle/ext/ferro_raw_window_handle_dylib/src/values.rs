@@ -9,7 +9,8 @@
 use std::fmt::Display;
 
 use ferro_magnus_dylib::magnus::{
-    value::ReprValue, Error, IntoValue, Module, RArray, RClass, RModule, Ruby, TryConvert, Value,
+    value::ReprValue, Error, Integer, IntoValue, Module, RArray, RClass, RModule, Ruby, TryConvert,
+    Value,
 };
 use ferro_raw_window_handle_core::{
     self as core, panic_of, DisplayNumbers, HeldDisplay, HeldWindow, Source, WindowNumbers, Written,
@@ -25,9 +26,9 @@ pub trait RubyValue: Sized {
     ///
     /// # Errors
     ///
-    /// `TypeError` for an object that stands for no value of the type, and
-    /// the exception Ruby's Integer conversions raise for a field that its
-    /// Rust type can't hold.
+    /// `TypeError` for an object that stands for no value of the type, or
+    /// whose field is neither an Integer nor a `nil` the crate's field takes,
+    /// and `RangeError` for a number that the field can't hold.
     fn from_ruby(value: Value) -> Result<Self, Error>;
 
     /// The Ruby object that stands for `self`.
@@ -47,19 +48,37 @@ pub fn gem(ruby: &Ruby) -> Result<RModule, Error> {
         .const_get("RawWindowHandle")
 }
 
+/// The class Ruby's messages name for `value`: the one `Kernel#class`
+/// answers, which no singleton method hides.
+fn real_class(ruby: &Ruby, value: Value) -> String {
+    ruby.module_kernel()
+        .funcall::<_, _, Value>("instance_method", (ruby.to_symbol("class"),))
+        .and_then(|class| class.funcall::<_, _, Value>("bind_call", (value,)))
+        .map_or_else(|_| value.class().to_string(), |class| class.to_string())
+}
+
 /// `TypeError` for `value`, worded as Ruby words a wrong argument's.
 pub fn wrong_type(ruby: &Ruby, value: Value, expected: impl Display) -> Error {
     Error::new(
         ruby.exception_type_error(),
         format!(
             "wrong argument type {} (expected {expected})",
-            value.class()
+            real_class(ruby, value)
         ),
     )
 }
 
 /// A Ruby object whose methods have the names of raw-window-handle's fields.
 struct Fields(Value);
+
+/// `value` where it is an Integer. Ruby's conversions to Rust's integers take
+/// any object with `to_int`, which would truncate a Float into another
+/// window's number.
+fn only_integer(value: Value) -> Result<Value, Error> {
+    Integer::from_value(value)
+        .map(ReprValue::as_value)
+        .ok_or_else(|| wrong_type(&Ruby::get_with(value), value, "Integer"))
+}
 
 impl Source for Fields {
     type Value = Value;
@@ -74,23 +93,23 @@ impl Source for Fields {
     }
 
     fn i32(&self, value: Value) -> Result<i32, Error> {
-        i32::try_convert(value)
+        i32::try_convert(only_integer(value)?)
     }
 
     fn u32(&self, value: Value) -> Result<u32, Error> {
-        u32::try_convert(value)
+        u32::try_convert(only_integer(value)?)
     }
 
     fn u64(&self, value: Value) -> Result<u64, Error> {
-        u64::try_convert(value)
+        u64::try_convert(only_integer(value)?)
     }
 
     fn isize(&self, value: Value) -> Result<isize, Error> {
-        isize::try_convert(value)
+        isize::try_convert(only_integer(value)?)
     }
 
     fn usize(&self, value: Value) -> Result<usize, Error> {
-        usize::try_convert(value)
+        usize::try_convert(only_integer(value)?)
     }
 
     fn zero(&self) -> Error {

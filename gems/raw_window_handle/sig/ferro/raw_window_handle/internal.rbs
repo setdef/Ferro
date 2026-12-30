@@ -57,6 +57,17 @@ module Ferro
       private def marshal_load: (T value) -> void
     end
 
+    # A window struct's handle whose fields are checked as it is made.
+    # Private to the gem.
+    module CheckedWindowStruct : Data
+      private def initialize: (**Integer? fields) -> void
+    end
+
+    # The same for a display struct's handle. Private to the gem.
+    module CheckedDisplayStruct : Data
+      private def initialize: (**Integer? fields) -> void
+    end
+
     class RawWindowHandle
       # Each struct with the variant that holds it.
       VARIANTS: Hash[Class, singleton(RawWindowHandle)]

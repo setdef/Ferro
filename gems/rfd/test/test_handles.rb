@@ -38,6 +38,16 @@ class TestHandles < Minitest::Test
     WaylandWindowHandle = Data.define(:surface)
     GbmWindowHandle = Data.define(:gbm_surface)
     MirWindowHandle = Data.define(:surface)
+    UiKitWindowHandle = Data.define(:ui_view, :ui_view_controller)
+    OrbitalWindowHandle = Data.define(:window)
+    OhosNdkWindowHandle = Data.define(:native_window)
+    WinRtWindowHandle = Data.define(:core_window)
+    WebCanvasWindowHandle = Data.define(:obj)
+    WebOffscreenCanvasWindowHandle = Data.define(:obj)
+    AndroidNdkWindowHandle = Data.define(:a_native_window)
+    HaikuWindowHandle = Data.define(:b_window, :b_direct_window)
+    WaylandDisplayHandle = Data.define(:display)
+    GbmDisplayHandle = Data.define(:gbm_device)
   end
 
   # The kinds no backend rfd builds for Linux, Windows, or macOS can use
@@ -253,20 +263,21 @@ class TestHandles < Minitest::Test
 
   # Each address raw-window-handle holds as a NonNull pointer is not zero
   # in Rust; the handle is converted before the platform's refusal, so
-  # every platform says so.
+  # every platform says so. The gem's classes can't hold a zero, so these
+  # are a project's own.
   def test_a_zero_address_of_another_kind_raises_range_error
     windows = [
-      RWH::UiKitWindowHandle.new(0),
-      RWH::UiKitWindowHandle.new(0x10, 0),
-      RWH::OrbitalWindowHandle.new(0),
-      RWH::OhosNdkWindowHandle.new(0),
-      RWH::GbmWindowHandle.new(0),
-      RWH::WinRtWindowHandle.new(0),
-      RWH::WebCanvasWindowHandle.new(0),
-      RWH::WebOffscreenCanvasWindowHandle.new(0),
-      RWH::AndroidNdkWindowHandle.new(0),
-      RWH::HaikuWindowHandle.new(0),
-      RWH::HaikuWindowHandle.new(0x10, 0),
+      Elsewhere::UiKitWindowHandle.new(ui_view: 0, ui_view_controller: nil),
+      Elsewhere::UiKitWindowHandle.new(ui_view: 0x10, ui_view_controller: 0),
+      Elsewhere::OrbitalWindowHandle.new(window: 0),
+      Elsewhere::OhosNdkWindowHandle.new(native_window: 0),
+      Elsewhere::GbmWindowHandle.new(gbm_surface: 0),
+      Elsewhere::WinRtWindowHandle.new(core_window: 0),
+      Elsewhere::WebCanvasWindowHandle.new(obj: 0),
+      Elsewhere::WebOffscreenCanvasWindowHandle.new(obj: 0),
+      Elsewhere::AndroidNdkWindowHandle.new(a_native_window: 0),
+      Elsewhere::HaikuWindowHandle.new(b_window: 0, b_direct_window: nil),
+      Elsewhere::HaikuWindowHandle.new(b_window: 0x10, b_direct_window: 0),
     ]
 
     windows.each do |handle|
@@ -274,7 +285,7 @@ class TestHandles < Minitest::Test
       assert_equal "number would be zero for non-zero type", error.message
     end
     error = assert_raises(RangeError) do
-      Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, RWH::GbmDisplayHandle.new(0)))
+      Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, Elsewhere::GbmDisplayHandle.new(gbm_device: 0)))
     end
     assert_equal "number would be zero for non-zero type", error.message
   end
@@ -290,11 +301,11 @@ class TestHandles < Minitest::Test
   # converted before the platform's refusal, so every platform says so.
   def test_a_zero_where_rust_needs_non_zero_raises_range_error
     zeroes = [
-      RWH::Win32WindowHandle.new(hwnd: 0, hinstance: nil),
-      RWH::Win32WindowHandle.new(hwnd: 1, hinstance: 0),
-      RWH::XcbWindowHandle.new(window: 0, visual_id: nil),
-      RWH::XcbWindowHandle.new(window: 1, visual_id: 0),
-      RWH::WaylandWindowHandle.new(surface: 0),
+      Elsewhere::Win32WindowHandle.new(hwnd: 0, hinstance: nil),
+      Elsewhere::Win32WindowHandle.new(hwnd: 1, hinstance: 0),
+      Elsewhere::XcbWindowHandle.new(window: 0, visual_id: nil),
+      Elsewhere::XcbWindowHandle.new(window: 1, visual_id: 0),
+      Elsewhere::WaylandWindowHandle.new(surface: 0),
     ]
 
     zeroes.each do |handle|
@@ -302,7 +313,7 @@ class TestHandles < Minitest::Test
       assert_equal "number would be zero for non-zero type", error.message
     end
     error = assert_raises(RangeError) do
-      Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, RWH::WaylandDisplayHandle.new(display: 0)))
+      Ferro::Rfd::FileDialog.new.set_parent(Parent.new(nil, Elsewhere::WaylandDisplayHandle.new(display: 0)))
     end
     assert_equal "number would be zero for non-zero type", error.message
   end

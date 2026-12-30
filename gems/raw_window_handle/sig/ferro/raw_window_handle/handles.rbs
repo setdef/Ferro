@@ -30,8 +30,8 @@ module Ferro
       attr_reader hinstance: Integer?
 
       # Creates the handle, by position or by keyword, with `hinstance` `nil`
-      # unless you give one. It checks nothing: `debug`, and a gem that takes
-      # the handle, raise for a field the handle can't hold.
+      # unless you give one. It raises for a field that the handle can't hold,
+      # as `with` does.
       #
       # hwnd
       # :   The window's `HWND`, an Integer that is not zero. Zero raises
@@ -59,8 +59,7 @@ module Ferro
                   | (hwnd: Integer, ?hinstance: Integer?) -> instance
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
-      # formatting prints for it. `inspect` stays Data's. It raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # formatting prints for it. `inspect` stays Data's.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/windows.rs:51](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#51)).
@@ -99,8 +98,8 @@ module Ferro
       attr_reader visual_id: Integer
 
       # Creates the handle, by position or by keyword, with `visual_id` 0
-      # unless you give one. It checks nothing: `debug`, and a gem that takes
-      # the handle, raise for a field the handle can't hold.
+      # unless you give one. It raises for a field that the handle can't hold,
+      # as `with` does.
       #
       # window
       # :   The window's X11 ID, an Integer. A number too large for the field
@@ -127,8 +126,7 @@ module Ferro
                   | (window: Integer, ?visual_id: Integer) -> instance
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
-      # formatting prints for it. `inspect` stays Data's. It raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # formatting prints for it. `inspect` stays Data's.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:47](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#47)).
@@ -166,8 +164,8 @@ module Ferro
       attr_reader visual_id: Integer?
 
       # Creates the handle, by position or by keyword, with `visual_id` `nil`
-      # unless you give one. It checks nothing: `debug`, and a gem that takes
-      # the handle, raise for a field the handle can't hold.
+      # unless you give one. It raises for a field that the handle can't hold,
+      # as `with` does.
       #
       # window
       # :   The window's X11 ID, a 32-bit Integer that is not zero. Zero
@@ -195,8 +193,7 @@ module Ferro
                   | (window: Integer, ?visual_id: Integer?) -> instance
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
-      # formatting prints for it. `inspect` stays Data's. It raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # formatting prints for it. `inspect` stays Data's.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:121](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#121)).
@@ -234,9 +231,8 @@ module Ferro
       # The address of the window's `wl_surface`, an Integer that is not zero.
       attr_reader surface: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # surface
       # :   The address of the window's `wl_surface`, an Integer that is not
@@ -256,8 +252,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:183](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#183)).
@@ -304,9 +299,8 @@ module Ferro
       # it.
       attr_reader window_number: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # window_number
       # :   The window's number, an Integer, as `-[NSWindow windowNumber]`
@@ -353,9 +347,8 @@ module Ferro
       attr_reader ui_view_controller: Integer?
 
       # Creates the handle, by position or by keyword, with
-      # `ui_view_controller` `nil` unless you give one. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # `ui_view_controller` `nil` unless you give one. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # ui_view
       # :   The address of the `UIView`, an Integer that is not zero. Zero
@@ -384,8 +377,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/uikit.rs:86](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/uikit.rs#86)).
@@ -422,9 +414,8 @@ module Ferro
       # The address of the Orbital window, an Integer that is not zero.
       attr_reader window: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # window
       # :   The address of the Orbital window, an Integer that is not zero.
@@ -444,8 +435,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/redox.rs:48](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/redox.rs#48)).
@@ -482,9 +472,8 @@ module Ferro
       # The address of the `NativeWindow`, an Integer that is not zero.
       attr_reader native_window: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # native_window
       # :   The address of the `NativeWindow`, an Integer that is not zero.
@@ -504,8 +493,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/ohos.rs:64](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/ohos.rs#64)).
@@ -541,9 +529,8 @@ module Ferro
       # The handle of the primary DRM plane, a 32-bit Integer.
       attr_reader plane: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # plane
       # :   The handle of the primary DRM plane, a 32-bit Integer. A number
@@ -562,8 +549,7 @@ module Ferro
                   | (plane: Integer) -> instance
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
-      # formatting prints for it. `inspect` stays Data's. It raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # formatting prints for it. `inspect` stays Data's.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:238](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#238)).
@@ -600,9 +586,8 @@ module Ferro
       # The address of the `gbm_surface`, an Integer that is not zero.
       attr_reader gbm_surface: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # gbm_surface
       # :   The address of the `gbm_surface`, an Integer that is not zero.
@@ -622,8 +607,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:292](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#292)).
@@ -660,9 +644,8 @@ module Ferro
       # The address of the `CoreWindow`, an Integer that is not zero.
       attr_reader core_window: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # core_window
       # :   The address of the `CoreWindow`, an Integer that is not zero. Zero
@@ -682,8 +665,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/windows.rs:93](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#93)).
@@ -717,9 +699,8 @@ module Ferro
       # The canvas's ID, a 32-bit Integer.
       attr_reader id: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # id
       # :   The canvas's ID, a 32-bit Integer. A number too large for the
@@ -738,8 +719,7 @@ module Ferro
                   | (id: Integer) -> instance
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
-      # formatting prints for it. `inspect` stays Data's. It raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # formatting prints for it. `inspect` stays Data's.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/web.rs:48](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/web.rs#48)).
@@ -776,9 +756,8 @@ module Ferro
       # The address of the canvas's `JsValue`, an Integer that is not zero.
       attr_reader obj: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # obj
       # :   The address of the canvas's `JsValue`, an Integer that is not
@@ -798,8 +777,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/web.rs:81](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/web.rs#81)).
@@ -836,9 +814,8 @@ module Ferro
       # The address of the canvas's `JsValue`, an Integer that is not zero.
       attr_reader obj: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # obj
       # :   The address of the canvas's `JsValue`, an Integer that is not
@@ -858,8 +835,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/web.rs:156](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/web.rs#156)).
@@ -896,9 +872,8 @@ module Ferro
       # The address of the `ANativeWindow`, an Integer that is not zero.
       attr_reader a_native_window: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # a_native_window
       # :   The address of the `ANativeWindow`, an Integer that is not zero.
@@ -918,8 +893,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/android.rs:48](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/android.rs#48)).
@@ -960,8 +934,8 @@ module Ferro
       attr_reader b_direct_window: Integer?
 
       # Creates the handle, by position or by keyword, with `b_direct_window`
-      # `nil` unless you give one. It checks nothing: `debug`, and a gem that
-      # takes the handle, raise for a field the handle can't hold.
+      # `nil` unless you give one. It raises for a field that the handle can't
+      # hold, as `with` does.
       #
       # b_window
       # :   The address of the `BWindow`, an Integer that is not zero. Zero
@@ -990,8 +964,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/haiku.rs:48](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/haiku.rs#48)).
@@ -1076,8 +1049,7 @@ module Ferro
       attr_reader screen: Integer
 
       # Creates the handle, by position or by keyword. Both fields are needed.
-      # It checks nothing: `debug`, and a gem that takes the handle, raise for
-      # a field the handle can't hold.
+      # It raises for a field that the handle can't hold, as `with` does.
       #
       # display
       # :   The address of Xlib's `Display`, an Integer that is not zero, or
@@ -1103,8 +1075,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:7](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#7)).
@@ -1147,8 +1118,7 @@ module Ferro
       attr_reader screen: Integer
 
       # Creates the handle, by position or by keyword. Both fields are needed.
-      # It checks nothing: `debug`, and a gem that takes the handle, raise for
-      # a field the handle can't hold.
+      # It raises for a field that the handle can't hold, as `with` does.
       #
       # connection
       # :   The address of the `xcb_connection_t`, an Integer that is not
@@ -1174,8 +1144,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:81](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#81)).
@@ -1212,9 +1181,8 @@ module Ferro
       # The address of the `wl_display`, an Integer that is not zero.
       attr_reader display: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # display
       # :   The address of the `wl_display`, an Integer that is not zero. Zero
@@ -1234,8 +1202,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:155](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#155)).
@@ -1438,9 +1405,8 @@ module Ferro
       # The DRM device's file descriptor, a 32-bit Integer.
       attr_reader fd: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # fd
       # :   The DRM device's file descriptor, a 32-bit Integer. A number too
@@ -1459,8 +1425,7 @@ module Ferro
                   | (fd: Integer) -> instance
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
-      # formatting prints for it. `inspect` stays Data's. It raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # formatting prints for it. `inspect` stays Data's.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:211](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#211)).
@@ -1497,9 +1462,8 @@ module Ferro
       # The address of the `gbm_device`, an Integer that is not zero.
       attr_reader gbm_device: Integer
 
-      # Creates the handle, by position or by keyword. It checks nothing:
-      # `debug`, and a gem that takes the handle, raise for a field the handle
-      # can't hold.
+      # Creates the handle, by position or by keyword. It raises for a field
+      # that the handle can't hold, as `with` does.
       #
       # gbm_device
       # :   The address of the `gbm_device`, an Integer that is not zero. Zero
@@ -1519,8 +1483,7 @@ module Ferro
 
       # raw-window-handle's description of the handle, the text Rust's `Debug`
       # formatting prints for it, with each address in hexadecimal. `inspect`
-      # stays Data's. It reads nothing through an address, and raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # stays Data's. It reads nothing through an address.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/unix.rs:264](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#264)).

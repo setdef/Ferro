@@ -6,8 +6,8 @@
 //!
 //! Ruby owns the public API (`lib/ferro/raw_window_handle`), whose handles
 //! are plain values. The functions here live on
-//! `Ferro::RawWindowHandle::Native`, a private module, and answer the texts
-//! raw-window-handle writes. Each takes a handle by the conversions in
+//! `Ferro::RawWindowHandle::Native`, a private module. They check the fields
+//! of a new handle and answer the texts raw-window-handle writes. Each takes a handle by the conversions in
 //! `ferro_raw_window_handle_dylib`, which other gems' extensions use too.
 
 use std::fmt::Debug;
@@ -64,6 +64,17 @@ fn raw_text(raw: impl Debug) -> String {
 /// holds.
 fn window_struct_debug(ruby: &Ruby, handle: Value) -> Result<String, Error> {
     window_text(ruby, handle, WindowNumbers::struct_debug)
+}
+
+/// `Native.check_window_struct`: raises unless the fields of the struct a
+/// window's handle holds are what the crate's fields can hold.
+fn check_window_struct(handle: Value) -> Result<(), Error> {
+    WindowNumbers::from_ruby(handle).map(drop)
+}
+
+/// `Native.check_display_struct`: the same for a display's handle.
+fn check_display_struct(handle: Value) -> Result<(), Error> {
+    DisplayNumbers::from_ruby(handle).map(drop)
 }
 
 /// `Native.raw_window_handle_debug`: the text of the struct in its variant.
@@ -136,6 +147,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_module("RawWindowHandle")?;
     gem.const_set("PLATFORM", ruby.to_symbol(PLATFORM))?;
     let native = gem.define_module("Native")?;
+    native.define_singleton_method("check_window_struct", function!(check_window_struct, 1))?;
+    native.define_singleton_method("check_display_struct", function!(check_display_struct, 1))?;
     native.define_singleton_method("window_struct_debug", function!(window_struct_debug, 1))?;
     native.define_singleton_method(
         "raw_window_handle_debug",

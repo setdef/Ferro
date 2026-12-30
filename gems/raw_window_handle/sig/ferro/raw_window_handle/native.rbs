@@ -4,6 +4,8 @@
 module Ferro
   module RawWindowHandle
     module Native
+      def self.check_window_struct: (Data handle) -> nil
+      def self.check_display_struct: (Data handle) -> nil
       def self.window_struct_debug: (window_struct handle) -> String
       def self.raw_window_handle_debug: (RawWindowHandle handle) -> String
       def self.window_handle_debug: (WindowHandle handle) -> String

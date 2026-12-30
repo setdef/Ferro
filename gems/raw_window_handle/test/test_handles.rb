@@ -91,30 +91,50 @@ class TestHandles < Minitest::Test
   # Rust's types hold these as NonZero numbers and NonNull pointers.
   def test_a_zero_that_rust_cannot_hold_raises_range_error
     [
-      RWH::Win32WindowHandle.new(0),
-      RWH::Win32WindowHandle.new(7, 0),
-      RWH::XcbWindowHandle.new(0),
-      RWH::XcbWindowHandle.new(7, 0),
-      RWH::WaylandWindowHandle.new(0),
-      RWH::UiKitWindowHandle.new(7, 0),
-      RWH::WaylandDisplayHandle.new(0),
-      RWH::XlibDisplayHandle.new(0, 0),
-    ].each do |handle|
-      error = assert_raises(RangeError) { handle.debug }
+      -> { RWH::Win32WindowHandle.new(0) },
+      -> { RWH::Win32WindowHandle.new(7, 0) },
+      -> { RWH::XcbWindowHandle.new(0) },
+      -> { RWH::XcbWindowHandle.new(7, 0) },
+      -> { RWH::WaylandWindowHandle.new(0) },
+      -> { RWH::UiKitWindowHandle.new(7, 0) },
+      -> { RWH::WaylandDisplayHandle.new(0) },
+      -> { RWH::XlibDisplayHandle.new(0, 0) },
+    ].each do |make|
+      error = assert_raises(RangeError, &make)
       assert_equal "number would be zero for non-zero type", error.message
     end
   end
 
-  def test_a_number_too_large_for_its_field_raises_range_error
-    [RWH::XcbWindowHandle.new(2 ** 32), RWH::WaylandWindowHandle.new(2 ** 64), RWH::DrmDisplayHandle.new(2 ** 31)].each do |handle|
-      assert_raises(RangeError) { handle.debug }
-    end
+  def test_a_number_outside_its_field_raises_range_error
+    [
+      -> { RWH::XcbWindowHandle.new(2 ** 32) },
+      -> { RWH::WaylandWindowHandle.new(2 ** 64) },
+      -> { RWH::WaylandWindowHandle.new(-1) },
+      -> { RWH::DrmWindowHandle.new(-1) },
+      -> { RWH::DrmDisplayHandle.new(2 ** 31) },
+      -> { RWH::AppKitWindowHandle.new(2 ** 64) },
+    ].each { |make| assert_raises(RangeError, &make) }
   end
 
+  # Every field of the crate's structs is an integer or a pointer, so nothing
+  # but an Integer is one, and a Float must not be truncated into another
+  # window's number.
   def test_a_field_that_is_no_integer_raises_type_error
-    [RWH::Win32WindowHandle.new(nil), RWH::WaylandWindowHandle.new("0x10"), RWH::XlibDisplayHandle.new(nil, nil)].each do |handle|
-      assert_raises(TypeError) { handle.debug }
+    convertible = Object.new
+    def convertible.to_int = 7
+    [1.9, Rational(15, 2), convertible, "0x10"].each do |value|
+      error = assert_raises(TypeError) { RWH::Win32WindowHandle.new(value) }
+      assert_equal "wrong argument type #{value.class} (expected Integer)", error.message
+      assert_raises(TypeError) { RWH::XlibWindowHandle.new(7, value) }
+      assert_raises(TypeError) { RWH::DrmDisplayHandle.new(value) }
     end
+    assert_raises(TypeError) { RWH::Win32WindowHandle.new(nil) }
+    assert_raises(TypeError) { RWH::XlibDisplayHandle.new(nil, nil) }
+  end
+
+  def test_a_changed_copy_is_checked_too
+    assert_raises(TypeError) { RWH::Win32WindowHandle.new(7).with(hwnd: 7.5) }
+    assert_raises(RangeError) { RWH::XcbDisplayHandle.new(nil, 0).with(screen: 2 ** 31) }
   end
 
   # An AppKit window's Debug shows its view, which only macOS can look up

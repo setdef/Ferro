@@ -104,8 +104,7 @@ module Ferro
       def clone: (?freeze: bool?) -> self
 
       # raw-window-handle's description of the value, the text Rust's `Debug`
-      # formatting prints for it. `inspect` stays Ruby's. It raises
-      # `RangeError` or `TypeError` for a field the handle can't hold.
+      # formatting prints for it. `inspect` stays Ruby's.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/lib.rs:265](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#265)).

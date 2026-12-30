@@ -105,11 +105,10 @@ module Ferro
       def clone: (?freeze: bool?) -> self
 
       # raw-window-handle's description of the value, the text Rust's `Debug`
-      # formatting prints for it. `inspect` stays Ruby's. It raises
-      # `RangeError` or `TypeError` for a field the handle can't hold. An
-      # AppKit window is looked up for it, on the main thread, so it raises
-      # what AppKitWindowHandle's `debug` raises; on Linux and Windows it
-      # raises `ArgumentError`, since no number leads to a view there.
+      # formatting prints for it. `inspect` stays Ruby's. An AppKit window is
+      # looked up for it, on the main thread, so it raises what
+      # AppKitWindowHandle's `debug` raises; on Linux and Windows it raises
+      # `ArgumentError`, since no number leads to a view there.
       #
       # Mirrors raw-window-handle's derived `Debug`
       # ([src/lib.rs:112](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#112)).

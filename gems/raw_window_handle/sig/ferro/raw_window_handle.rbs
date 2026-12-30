@@ -43,11 +43,13 @@ module Ferro
   #
   # ## Exceptions
   #
-  # Making a handle checks nothing. `debug`, and a gem that takes the handle,
-  # raise `TypeError` for a field that is not an Integer, and `RangeError` for
-  # a number the field can't hold, zero among them where the system's
-  # are never zero. An AppKitWindowHandle whose number no open window has raises
-  # `ArgumentError`, and `ThreadError` where nothing reaches the main thread.
+  # A handle holds only what the fields of the crate's struct can hold. `new`
+  # and `with` raise `TypeError` for a field that is neither an Integer nor a
+  # `nil` the field takes, and `RangeError` for a number the field can't hold,
+  # zero among them where the system's are never zero. A gem holds a handle
+  # class of your own to the same as it reads one. An AppKitWindowHandle whose
+  # number no open window has raises `ArgumentError`, and `ThreadError` where
+  # nothing reaches the main thread.
   # HandleError is raised only by an object's `window_handle` or
   # `display_handle`.
   #

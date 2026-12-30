@@ -130,10 +130,16 @@ for the same messages.
 - **Every handle is shareable between Ractors.** The crate keeps a handle
   with a pointer from other threads. A Ruby handle holds a number, and the
   thread that a lookup needs is checked there.
-- **A handle's class checks nothing when it is made,** since the crate's
-  `Debug` and a gem that takes a handle are where a number has to fit its
-  type. The check would otherwise run twice, and for a project's own classes
-  not at all.
+- **A handle's class checks its fields as it is made,** in `new` and `with`,
+  so that no handle of the gem's holds what the crate's struct can't, as no
+  value of the crate's does. The check is the conversion by which a gem reads
+  the handle (`internal/checked.rb`), so the fields' types are listed once, in
+  `numbers.rs`. A copy that `Marshal` loads, and a handle of a project's own
+  class, skip `initialize`, and are checked as a gem reads them. A check in
+  Ruby would be a second list of the types.
+- **A field is an Integer,** not an object with `to_int`, which magnus's
+  conversions would take, and by which a Float would be truncated into another
+  window's number.
 - **`with_held` raises `RuntimeError` for a panic,** since raw-window-handle
   has no error type for one. A gem that has an error class of its own for its
   crate's panics catches them in the work it gives.

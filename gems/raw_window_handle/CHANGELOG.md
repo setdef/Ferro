@@ -12,6 +12,11 @@ its own API. Releases are tagged `ferro-raw_window_handle/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** A handle's `new` and `with` raise `TypeError` for a field that is neither an Integer nor a `nil` the field takes, and `RangeError` for a number that the crate's field can't hold, zero among them where the crate has no zero. Before, they took any value, and only `debug` or a gem that took the handle raised.
+- **Breaking:** A field must be an Integer, where an object with `to_int` was converted, so that a Float such as `1.9` stood for window 1. `debug` and a gem that takes a handle of a class of your own raise `TypeError` for it.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added
