@@ -117,6 +117,18 @@ module NotifySuite
     Warning[:deprecated] = deprecated
   end
 
+  # The script a child Ruby runs for a test, +script+ itself. A class that runs
+  # the same tests another way, as test/through_another_gem.rb does, changes it
+  # here.
+  private def child_script(script)
+    script
+  end
+
+  # Runs +script+ inside an application bundle (AppBundle).
+  private def in_bundle(script)
+    AppBundle.run(child_script(script))
+  end
+
   # Runs +script+ in a fresh Ruby with the gem loaded, with +env+ added to
   # its environment, and returns the value its last expression writes as JSON to
   # standard output, and what it printed to standard error. A child still
@@ -131,6 +143,7 @@ module NotifySuite
   # that holds comma-separated braces would expand into patterns before
   # it ran a line.
   private def in_child(script, env = {})
+    script = child_script(script)
     child = <<~RUBY
       require "ferro/notify_rust"
       require "json"

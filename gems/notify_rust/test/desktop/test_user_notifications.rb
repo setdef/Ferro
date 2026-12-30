@@ -36,7 +36,7 @@ class TestUserNotificationsInABundle < Minitest::Test
   # preview-macos-un"). The script then reports the rejection and the settings
   # it read first, which the test checks before it skips the rest, saying why.
   private def shown(body)
-    outcome = AppBundle.run(<<~RUBY)
+    outcome = in_bundle(<<~RUBY)
       n = Ferro::NotifyRust
       status = n.get_notification_settings_blocking.authorization_status.debug
       rejected = begin
@@ -61,7 +61,7 @@ class TestUserNotificationsInABundle < Minitest::Test
   # application agrees with itself: request_auth answers true exactly
   # when the settings say Authorized, before and after asking.
   def test_inside_a_bundle_the_center_answers_the_bundle_check_settings_and_auth
-    outcome = AppBundle.run(<<~RUBY)
+    outcome = in_bundle(<<~RUBY)
       n = Ferro::NotifyRust
       checked = n.check_bundle
       before = n.get_notification_settings_blocking
@@ -194,7 +194,7 @@ class TestUserNotificationsInABundle < Minitest::Test
   # Here the main thread waits on a Ruby thread instead, so show raises
   # MainThreadNotRunning, as notify-rust returns it.
   def test_show_away_from_the_main_thread_needs_the_main_run_loop
-    outcome = AppBundle.run(<<~RUBY)
+    outcome = in_bundle(<<~RUBY)
       n = Ferro::NotifyRust
       Thread.new do
         n::Notification.new.summary(#{TITLE.dump}).show
