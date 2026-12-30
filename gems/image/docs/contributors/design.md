@@ -50,7 +50,7 @@ choose
 `avif` only writes AVIF (`src/codecs/avif/mod.rs`), and brings in ravif and
 rav1e, an AV1 encoder. Of the crates Ferro binds, only notify-rust asks for
 it, through its `images` feature, which turns on image's default formats
-(notify-rust 4.19.0, `Cargo.toml`), and notify-rust only opens images
+(notify-rust 4.19.1, `Cargo.toml`), and notify-rust only opens images
 (`src/image.rs`). A process holds one copy of image, so with `avif` in this
 library, every app that uses ferro-arboard would ship an AV1 encoder that a
 Rust app with arboard doesn't, and whoever distributes a build of rav1e
