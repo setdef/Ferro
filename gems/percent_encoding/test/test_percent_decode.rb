@@ -244,4 +244,16 @@ class TestPercentDecodeInRuby < Minitest::Test
     assert_equal [97, 98], frozen.dup.to_a
     assert_raises(FrozenError) { frozen.clone.to_a }
   end
+
+  # Ruby 4.1 restores a copy's instance variables after marshal_load, so
+  # only a call of the hook shows what it makes by itself.
+  def test_marshal_load_makes_a_whole_iterator_by_itself
+    original = PE.percent_decode("a%20b")
+    original.next
+    copy = PE::PercentDecode.allocate
+    copy.__send__(:marshal_load, original.dup.__send__(:marshal_dump))
+
+    assert_equal [32, 98], copy.to_a
+    assert_equal [97, 32, 98], copy.rewind.to_a
+  end
 end

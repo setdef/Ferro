@@ -246,4 +246,16 @@ class TestPercentEncodeInRuby < Minitest::Test
     assert_equal [], used_up.dup.to_a
     assert_equal ["a", "%20", "b"], used_up.dup.rewind.to_a
   end
+
+  # Ruby 4.1 restores a copy's instance variables after marshal_load, so
+  # only a call of the hook shows what it makes by itself.
+  def test_marshal_load_makes_a_whole_iterator_by_itself
+    original = PE.utf8_percent_encode("a b", PE::NON_ALPHANUMERIC)
+    original.next
+    copy = PE::PercentEncode.allocate
+    copy.__send__(:marshal_load, original.dup.__send__(:marshal_dump))
+
+    assert_equal ["%20", "b"], copy.to_a
+    assert_equal ["a", "%20", "b"], copy.rewind.to_a
+  end
 end
