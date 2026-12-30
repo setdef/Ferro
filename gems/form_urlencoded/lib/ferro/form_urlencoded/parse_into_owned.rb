@@ -62,6 +62,8 @@ module Ferro
         while (pair = @peeked || Native.parse_next(@native))
           @peeked = nil
           pairs << pair
+          # The block may have frozen the iterator, which then stays put.
+          Arguments.writable!(self)
         end
       end
 

@@ -912,6 +912,21 @@ class TestValues < Minitest::Test
     end.new(object)
   end
 
+  # A walk that the block freezes stops before it moves past what it yielded.
+  def test_a_byte_serialize_frozen_during_its_walk_loses_no_slice
+    chunks = F.byte_serialize("a b")
+
+    assert_raises(FrozenError) { chunks.each { chunks.freeze } }
+    assert_equal "ByteSerialize { bytes: [32, 98] }", chunks.debug
+  end
+
+  # An exhausted walk moves nothing, and a frozen one is refused all the same.
+  def test_a_frozen_exhausted_iterator_refuses_a_walk
+    [F.parse("").into_owned, F.byte_serialize("")].each do |iterator|
+      assert_raises(FrozenError, iterator.class.name) { iterator.freeze.to_a }
+    end
+  end
+
   # A subclass of Serializer is made by the same class methods.
   def test_a_subclass_of_serializer_makes_instances_of_itself
     subclass = Class.new(F::Serializer)

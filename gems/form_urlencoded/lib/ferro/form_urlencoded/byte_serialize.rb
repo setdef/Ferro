@@ -91,6 +91,8 @@ module Ferro
         while (slice = @peeked || Native.byte_serialize_next(@native))
           @peeked = nil
           slices << slice
+          # The block may have frozen the iterator, which then stays put.
+          Arguments.writable!(self)
         end
       end
 
