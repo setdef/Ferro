@@ -3,11 +3,11 @@
 # downloads it (docs/contributors/design/repository.md, "Docs sites"). Each
 # checksum is the SHA-256 the release's SHA256SUMS lists.
 [tools."github:setdef/RDoculous"]
-version = "0.16.0"
+version = "0.17.2"
 strip_components = 1
 bin_path = "."
-platforms.linux-x64 = { asset_pattern = "rdoculous-x86_64-linux.tar.gz", checksum = "sha256:80710aefd2ae82fbb14571ed7804a93bbc71e51ad12403813b632a03c7de1528" }
-platforms.linux-arm64 = { asset_pattern = "rdoculous-aarch64-linux.tar.gz", checksum = "sha256:c631c24c9169ed63f1df2e3d87a3465d4ef70a3f3539b6fcc7c80105a1a25c33" }
-platforms.macos-arm64 = { asset_pattern = "rdoculous-arm64-darwin.tar.gz", checksum = "sha256:8829a830177f7adf4f8c139068f870bba3a371bc1ae965a8a1d56ba590e04454" }
-platforms.windows-x64 = { asset_pattern = "rdoculous-x64-mingw-ucrt.zip", checksum = "sha256:5c3b83385f4f20afcf47d56f00e7680f083244f5a4cce7a2ac2cb85bfb142271" }
-platforms.windows-arm64 = { asset_pattern = "rdoculous-aarch64-mingw-ucrt.zip", checksum = "sha256:72bf8312c1bfb75faf133f0c6d27fdb96cf7cca8de056016b3fb817de93b667f" }
+platforms.linux-x64 = { asset_pattern = "rdoculous-x86_64-linux.tar.gz", checksum = "sha256:b4226c433ce1ce1848be1c8c0670719a97d06d122d4b3c5565bc361b68360bf8" }
+platforms.linux-arm64 = { asset_pattern = "rdoculous-aarch64-linux.tar.gz", checksum = "sha256:4320ed978b81efe1cc719ff485f3e3eea273d83ddd22ece956e649c827ccf804" }
+platforms.macos-arm64 = { asset_pattern = "rdoculous-arm64-darwin.tar.gz", checksum = "sha256:5cf10e597c45f6a166f8e70de46c8b9defe35a99295c9625b5b8f68779d9196b" }
+platforms.windows-x64 = { asset_pattern = "rdoculous-x64-mingw-ucrt.zip", checksum = "sha256:d3838e79c47f90b94b28d18c42c171b1cb3dbfb4ad55b8f9a95da844e33ffba2" }
+platforms.windows-arm64 = { asset_pattern = "rdoculous-aarch64-mingw-ucrt.zip", checksum = "sha256:1f06328791e878e6303a346a752565908361d3480944d0949be038674826b5e7" }
