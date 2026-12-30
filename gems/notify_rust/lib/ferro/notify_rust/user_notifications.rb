@@ -40,7 +40,7 @@ module Ferro
 
       private_class_method :new
 
-      def initialize(name)
+      def initialize(name) # :nodoc:
         @name = name
         freeze
       end
@@ -81,7 +81,7 @@ module Ferro
 
       private_class_method :new
 
-      def initialize(name)
+      def initialize(name) # :nodoc:
         @name = name
         freeze
       end
@@ -118,7 +118,7 @@ module Ferro
 
       private_class_method :new
 
-      def initialize(name)
+      def initialize(name) # :nodoc:
         @name = name
         freeze
       end

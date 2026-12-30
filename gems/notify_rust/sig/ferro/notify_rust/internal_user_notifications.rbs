@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The `initialize` of each of these is private in Ruby, as is its `new`, and
+# RDoc 8.1 would publish a public `new` from any `initialize` it reads, so it
+# is declared here, where it reads none, beside the signatures of macOS with
+# `preview-macos-un` (docs/contributors/design/gate.md, "Doc comments in
+# sig/").
+module Ferro
+  module NotifyRust
+    class InterruptionLevel
+      def initialize: (Symbol name) -> void
+    end
+
+    class AuthorizationStatus
+      def initialize: (Symbol name) -> void
+    end
+
+    class NotificationSettingStatus
+      def initialize: (Symbol name) -> void
+    end
+  end
+end

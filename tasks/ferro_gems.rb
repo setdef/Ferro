@@ -2911,6 +2911,7 @@ FERRO_GEMS = [
         sig/ferro/notify_rust/native_apple.rbs
         sig/ferro/notify_rust/user_notifications.rbs
         sig/ferro/notify_rust/native_user_notifications.rbs
+        sig/ferro/notify_rust/internal_user_notifications.rbs
         sig/ferro/notify_rust/deref.rbs
         sig/ferro/notify_rust/linux_un.rbs
         sig/ferro/notify_rust/async.rbs

@@ -168,7 +168,6 @@ module Ferro
       #     # => Ferro::NotifyRust::InterruptionLevel::TimeSensitive
       def self.from: (Urgency urgency) -> InterruptionLevel
 
-      def initialize: (Symbol name) -> void
       # The variant's `Debug` text, such as `"TimeSensitive"`.
       #
       # ### Example
@@ -244,7 +243,6 @@ module Ferro
       #     Ferro::NotifyRust::AuthorizationStatus::Unknown.debug # => "Unknown"
       Unknown: AuthorizationStatus
 
-      def initialize: (Symbol name) -> void
       # The variant's `Debug` text, such as `"Denied"`.
       #
       # ### Example
@@ -305,7 +303,6 @@ module Ferro
       #     Ferro::NotifyRust::NotificationSettingStatus::Unknown.debug # => "Unknown"
       Unknown: NotificationSettingStatus
 
-      def initialize: (Symbol name) -> void
       # The variant's `Debug` text, such as `"Enabled"`.
       #
       # ### Example
