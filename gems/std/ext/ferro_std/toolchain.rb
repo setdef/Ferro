@@ -129,6 +129,14 @@ class FerroStdToolchain
     ["-C", "prefer-dynamic", *linker, *lld_flags.flat_map { |flag| ["-C", "link-arg=#{flag}"] }]
   end
 
+  # The flags Cargo gives every crate of a build on a shared library of
+  # std, build scripts among them, where rustc_args reach the extension
+  # alone: without <tt>prefer-dynamic</tt> a Rust +dylib+ links std's
+  # rlibs, and the extension that links it fails to build.
+  def rustflags
+    ["-C", "prefer-dynamic"]
+  end
+
   # The path of std's shared library, which the gem carries beside the
   # extension, or +nil+ where the target's folder has none.
   def std

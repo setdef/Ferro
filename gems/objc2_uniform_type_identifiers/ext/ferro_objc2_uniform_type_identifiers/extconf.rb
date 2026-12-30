@@ -98,7 +98,7 @@ create_rust_makefile("ferro/objc2_uniform_type_identifiers/ferro_objc2_uniform_t
   # shared library only when told to
   # (gems/rb_sys/docs/contributors/design.md, "How the libraries are
   # linked").
-  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.extra_rustflags += toolchain.rustflags
 end
 
 # dyld looks for objc2-uniform-type-identifiers's shared library in the

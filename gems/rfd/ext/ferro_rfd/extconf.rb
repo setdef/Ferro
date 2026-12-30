@@ -115,7 +115,7 @@ create_rust_makefile("ferro/rfd/ferro_rfd") do |r|
   # shared library only when told to
   # (gems/rb_sys/docs/contributors/design.md, "How the libraries are
   # linked").
-  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.extra_rustflags += toolchain.rustflags
   r.target = toolchain.target if toolchain.target
   r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
   r.features += features

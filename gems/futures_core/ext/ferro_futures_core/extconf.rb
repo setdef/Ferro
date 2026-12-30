@@ -79,7 +79,7 @@ create_rust_makefile("ferro/futures_core/ferro_futures_core") do |r|
   # shared library only when told to
   # (gems/rb_sys/docs/contributors/design.md, "How the libraries are
   # linked").
-  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.extra_rustflags += toolchain.rustflags
 end
 
 # The loader looks for futures-core's shared library in the extension's

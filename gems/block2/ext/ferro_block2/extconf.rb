@@ -82,7 +82,7 @@ create_rust_makefile("ferro/block2/ferro_block2") do |r|
   # shared library only when told to
   # (gems/rb_sys/docs/contributors/design.md, "How the libraries are
   # linked").
-  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.extra_rustflags += toolchain.rustflags
 end
 
 # dyld looks for block2's shared library in the

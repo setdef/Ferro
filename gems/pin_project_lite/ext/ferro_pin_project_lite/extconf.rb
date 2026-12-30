@@ -79,7 +79,7 @@ create_rust_makefile("ferro/pin_project_lite/ferro_pin_project_lite") do |r|
   # shared library only when told to
   # (gems/rb_sys/docs/contributors/design.md, "How the libraries are
   # linked").
-  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.extra_rustflags += toolchain.rustflags
 end
 
 # The loader looks for pin-project-lite's shared library in the extension's

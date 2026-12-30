@@ -57,6 +57,10 @@ class TestToolchain < Minitest::Test
     assert_equal %w[-C prefer-dynamic], toolchain(nil).rustc_args
   end
 
+  def test_every_crate_of_a_build_links_std_as_a_shared_library
+    assert_equal %w[-C prefer-dynamic], toolchain(nil).rustflags
+  end
+
   def test_on_linux_rustc_links_with_the_toolchains_lld
     rustlib(gcc_ld: true) do |libdir, folder|
       [false, true].each do |lld_on_path|

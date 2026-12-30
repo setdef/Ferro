@@ -73,7 +73,7 @@ create_rust_makefile("ferro/rb_sys/ferro_rb_sys") do |r|
   # the build compiles, as RUSTFLAGS, which Cargo leaves out of the names
   # it gives rb-sys's symbols (gems/rb_sys/docs/contributors/design.md,
   # "How the libraries are linked").
-  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.extra_rustflags += toolchain.rustflags
   r.target = toolchain.target if toolchain.target
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
   if short_target

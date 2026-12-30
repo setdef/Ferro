@@ -79,7 +79,7 @@ create_rust_makefile("ferro/core_foundation_sys/ferro_core_foundation_sys") do |
   # shared library only when told to
   # (gems/rb_sys/docs/contributors/design.md, "How the libraries are
   # linked").
-  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.extra_rustflags += toolchain.rustflags
 end
 
 # dyld looks for core-foundation-sys's shared library in the

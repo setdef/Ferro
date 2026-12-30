@@ -95,7 +95,7 @@ create_rust_makefile("ferro/unicode_width/ferro_unicode_width") do |r|
   # shared library only when told to
   # (gems/rb_sys/docs/contributors/design.md, "How the libraries are
   # linked").
-  r.extra_rustflags += %w[-C prefer-dynamic]
+  r.extra_rustflags += toolchain.rustflags
   r.target = toolchain.target if toolchain.target
   ambiguous&.each { |key| r.env["RBCONFIG_#{key}"] = nil }
   if short_target
