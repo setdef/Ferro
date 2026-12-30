@@ -31,8 +31,9 @@ ferro_*_features
 # crate behind a !, so git tracks it there.
 /gems/*/ext/ferro_*_dylib/
 # A gem that uses url's library, form_urlencoded's, global-hotkey's,
-# raw-window-handle's, dpi's, rfd's, or time's holds a copy of that gem's core crate
+# raw-window-handle's, dpi's, rfd's, arboard's, or time's holds a copy of that gem's core crate
 # too, which the library links.
+/gems/*/ext/ferro_arboard_core/
 /gems/*/ext/ferro_dpi_core/
 /gems/*/ext/ferro_form_urlencoded_core/
 /gems/*/ext/ferro_global_hotkey_core/

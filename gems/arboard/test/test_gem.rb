@@ -25,19 +25,37 @@ class TestGem < Minitest::Test
     assert_equal locked_arboard, SPEC.metadata.fetch("arboard_version")
   end
 
+  # A manifest's arboard line, and its wayland-data-control feature.
+  private def manifest(crate)
+    text = File.read(File.join(ROOT, "ext", crate, "Cargo.toml"))
+    [text[/^arboard = .*$/], text[/^wayland-data-control = \[([^\]]*)\]/m, 1].to_s.scan(/"([^"]+)"/).flatten, text]
+  end
+
   # arboard's default, image-data, is built in, on the dependency line, where
   # --no-default-features cannot remove it. wayland-data-control is the
-  # gem's feature, forwarding to arboard's, off unless an installer asks
-  # (gems/arboard/docs/contributors/design.md, "Dependencies and Cargo
-  # features").
-  def test_the_manifest_pins_that_arboard_and_forwards_wayland_data_control
-    manifest = File.read(File.join(ROOT, "ext/ferro_arboard/Cargo.toml"))
-    arboard = manifest[/^arboard = .*$/]
+  # gem's feature, forwarding to the library's and from there to arboard's,
+  # off unless an installer asks (gems/arboard/docs/contributors/design.md,
+  # "Dependencies and Cargo features").
+  def test_the_manifests_pin_that_arboard_and_forward_wayland_data_control
+    {
+      "ferro_arboard" => %w[ferro_arboard_dylib/wayland-data-control],
+      "ferro_arboard_dylib" => %w[arboard/wayland-data-control dep:ferro_memchr_dylib dep:ferro_thiserror_dylib],
+      "ferro_arboard_core" => [],
+    }.each do |crate, forwarded|
+      arboard, feature, text = manifest(crate)
 
-    assert_includes arboard, %(version = "=#{locked_arboard}")
-    assert_includes arboard, %(default-features = false, features = ["image-data"])
-    assert_includes manifest[/^wayland-data-control = \[[^\]]*\]/m], %("arboard/wayland-data-control")
-    refute_match(/^default = /, manifest)
+      assert_includes arboard, %(version = "=#{locked_arboard}"), crate
+      assert_includes arboard, %(default-features = false, features = ["image-data"]), crate
+      assert_equal forwarded, feature, crate
+      refute_match(/^default = /, text, crate)
+    end
+  end
+
+  # A gem that uses arboard's library builds it with the features recorded
+  # beside it (gems/std/docs/contributors/design.md, "The features a library
+  # was built with").
+  def test_the_build_records_its_features_beside_the_library
+    assert_equal Ferro::Arboard::FEATURES, Ferro::Std.const_get(:LibraryFeatures).installed("ferro-arboard", ROOT).names
   end
 
   # The build reports what the repository's compile chose: arboard's

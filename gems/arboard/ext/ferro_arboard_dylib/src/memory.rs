@@ -2,14 +2,17 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Copies between Ruby's memory and Rust's that raise `NoMemoryError` when
-//! memory runs out, as Ruby's own copies do, rather than end the process.
+//! memory runs out.
+//!
+//! Ruby's own copies raise it too, where Rust's end the process
+//! (`gems/arboard/docs/contributors/design.md`, "Running out of memory").
 //!
 //! Rust's standard library aborts the process when an allocation fails
 //! (`handle_alloc_error`, Rust 1.100.1 `library/std/src/alloc.rs:445-452`),
-//! which `catch_unwind` cannot catch. So the extension copies a Ruby String
+//! which `catch_unwind` cannot catch. So the library copies a Ruby String
 //! into Rust only where Rust must own the bytes, through
 //! `try_reserve_exact`; everywhere else Ruby makes the String, from bytes
-//! the extension borrows, and raises `NoMemoryError` itself
+//! the library borrows, and raises `NoMemoryError` itself
 //! (`ruby_xmalloc`, Ruby v4.0.10 `gc.c:5144-5148`).
 //!
 //! magnus 0.9.4 makes Strings and Arrays without `rb_protect`
@@ -61,6 +64,11 @@ fn too_big(ruby: &Ruby) -> Error {
 }
 
 /// A new binary String with a copy of `bytes`, which Ruby allocates.
+///
+/// # Errors
+///
+/// `NoMemoryError` where memory runs out, and `ArgumentError` for more bytes
+/// than a String of this Ruby holds.
 pub fn binary_str(ruby: &Ruby, bytes: &[u8]) -> Result<RString, Error> {
     if !fits(rb_sys::rb_str_new, bytes.len()) {
         return Err(too_big(ruby));
@@ -69,6 +77,11 @@ pub fn binary_str(ruby: &Ruby, bytes: &[u8]) -> Result<RString, Error> {
 }
 
 /// A new UTF-8 String with a copy of `text`, which Ruby allocates.
+///
+/// # Errors
+///
+/// `NoMemoryError` where memory runs out, and `ArgumentError` for more bytes
+/// than a String of this Ruby holds.
 pub fn utf8_str(ruby: &Ruby, text: &str) -> Result<RString, Error> {
     if !fits(rb_sys::rb_utf8_str_new, text.len()) {
         return Err(too_big(ruby));
@@ -77,11 +90,17 @@ pub fn utf8_str(ruby: &Ruby, text: &str) -> Result<RString, Error> {
 }
 
 /// A new binary String with the bytes of `source`, which Ruby copies from
-/// `source`'s buffer. `rb_str_new` sizes its buffer in `size_t`
+/// `source`'s buffer.
+///
+/// `rb_str_new` sizes its buffer in `size_t`
 /// (`str_enc_new`, Ruby v4.0.10 `string.c:1071-1115`), so it copies a
 /// String of any length, where Ruby's copies of a whole String through
 /// `str_replace_shared_without_enc` overflow a 32-bit `long` for one of
 /// `2**31 - 1` bytes (`string.c:1470-1481`) and crash.
+///
+/// # Errors
+///
+/// `NoMemoryError` where memory runs out.
 pub fn binary_copy(ruby: &Ruby, source: RString) -> Result<RString, Error> {
     let raw = source.as_raw();
     // SAFETY: magnus asks that Ruby neither free nor change `source` while
@@ -142,6 +161,10 @@ fn no_memory() -> Error {
 }
 
 /// A copy of `source`'s bytes that Rust owns.
+///
+/// # Errors
+///
+/// `NoMemoryError` where memory runs out.
 pub fn owned_bytes(ruby: &Ruby, source: RString) -> Result<Vec<u8>, Error> {
     let raw = source.as_raw();
     let mut buffer = reserved(ruby, || source.len())?;
@@ -156,9 +179,16 @@ pub fn owned_bytes(ruby: &Ruby, source: RString) -> Result<Vec<u8>, Error> {
 
 /// A copy of `source` that Rust owns, as UTF-8: `source` itself where its
 /// bytes are UTF-8 already, and otherwise what Ruby converts it to, raising
-/// `EncodingError` where it cannot. It refuses what magnus's conversion to
+/// `EncodingError` where it cannot.
+///
+/// It refuses what magnus's conversion to
 /// `String` refuses, with magnus's message (`RString::to_string`, magnus
 /// 0.9.4 `src/r_string.rs:1197-1224`, `:1276-1285`).
+///
+/// # Errors
+///
+/// `NoMemoryError` where memory runs out, and `EncodingError` for text that
+/// no Rust `String` can hold.
 pub fn owned_text(ruby: &Ruby, source: RString) -> Result<String, Error> {
     // SAFETY: `test_as_str` looks at `source`'s bytes and answers a borrow
     // of them; the borrow ends here, before anything else runs.
@@ -180,11 +210,20 @@ pub fn owned_text(ruby: &Ruby, source: RString) -> Result<String, Error> {
 }
 
 /// A new Array of `values`.
+///
+/// # Errors
+///
+/// `NoMemoryError` where memory runs out.
 pub fn array(ruby: &Ruby, values: &[magnus::Value]) -> Result<RArray, Error> {
     protected(|| ruby.ary_new_from_values(values))
 }
 
 /// A new Array of a new UTF-8 String for each of `texts`.
+///
+/// # Errors
+///
+/// `NoMemoryError` where memory runs out, and `ArgumentError` for more bytes
+/// than a String of this Ruby holds.
 pub fn utf8_array(ruby: &Ruby, texts: &[impl AsRef<str>]) -> Result<RArray, Error> {
     let array = protected(|| ruby.ary_new_capa(texts.len()))?;
     let raw = array.as_raw();
@@ -197,6 +236,10 @@ pub fn utf8_array(ruby: &Ruby, texts: &[impl AsRef<str>]) -> Result<RArray, Erro
 
 /// A new UTF-8 String of `value`'s `Debug` text, as `{:?}` formats it,
 /// which Ruby allocates as Rust formats it.
+///
+/// # Errors
+///
+/// `NoMemoryError` where memory runs out.
 pub fn debug_str(ruby: &Ruby, value: &impl fmt::Debug) -> Result<RString, Error> {
     let mut appender = Appender::new(ruby)?;
     // A `Debug` that fails on its own, which `format!` would panic for, ends

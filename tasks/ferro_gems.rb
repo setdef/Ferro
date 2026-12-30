@@ -2382,6 +2382,15 @@ FERRO_GEMS = [
       objc2_uniform_type_identifiers
       objc2_app_kit
     ],
+    # The library holds the wrapped clipboard, and links ferro_arboard_core,
+    # whose symbols' names Cargo hashes with each crate's path in a workspace,
+    # so a gem that uses the library holds both crates at the paths they have
+    # here (gems/arboard/docs/contributors/design.md, "A gem that uses
+    # ferro-arboard").
+    library_crates: {
+      "ext/ferro_arboard_core" => "ext/ferro_arboard_core",
+      "ext/ferro_arboard_dylib" => "ext/ferro_arboard_dylib",
+    },
     platform_sigs: {
       "linux" => %w[sig/ferro/arboard/linux.rbs sig/ferro/arboard/internal_linux.rbs sig/ferro/arboard/native_linux.rbs],
       "macos" => "sig/ferro/arboard/apple.rbs",
@@ -2402,6 +2411,19 @@ FERRO_GEMS = [
       chosen = ENV.fetch("FERRO_OPTIONS", "")[/(?<=arboard:)[^,]+/]
       features = { nil => [], "wayland-data-control" => %w[wayland-data-control] }.fetch(chosen)
       abort "built with \#{Ferro::Arboard::FEATURES}, not \#{features}" unless Ferro::Arboard::FEATURES == features
+      # The extension loads only with arboard's shared library beside it
+      # (gems/arboard/test/test_linking.rb), so the package carries it there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_arboard.") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_arboard_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of arboard beside \#{extension}" unless dylib
+      # An installed gem's build records its features beside the extension,
+      # where a gem that uses arboard's library reads them; the fast check's
+      # unpacked gem has had no build.
+      if (installed = Gem.loaded_specs["ferro-arboard"])
+        recorded = Ferro::Std.const_get(:LibraryFeatures).installed("ferro-arboard", installed.full_gem_path).names
+        abort "recorded \#{recorded}, not \#{features}" unless recorded == features
+      end
       %i[get_text set_text set_html get_image set_image clear clear_with get set].each do |name|
         abort "Clipboard lacks \#{name}" unless Ferro::Arboard::Clipboard.method_defined?(name)
       end

@@ -9,6 +9,11 @@ license = "MIT OR Apache-2.0"
 publish = false
 build = "build.rs"
 
+# The extension Ruby loads. It links arboard's shared library,
+# ferro_arboard_dylib, which the gem carries beside it, and the shared
+# libraries of magnus, rb-sys, and Rust's standard library, which
+# ferro-magnus, ferro-rb_sys, and ferro-std carry
+# (gems/arboard/docs/contributors/design.md, "The crates").
 [lib]
 crate-type = ["cdylib"]
 # The Rust that calls nothing in Ruby is ferro_arboard_core, which holds
@@ -17,29 +22,16 @@ test = false
 doctest = false
 
 [dependencies]
-# ferro_arboard_core is the Rust that calls nothing in Ruby.
+# The native layer's Rust that calls nothing in Ruby, whose tests are Rust
+# tests, and arboard's shared library.
 ferro_arboard_core = { path = "../ferro_arboard_core" }
-# Each crate of arboard's program that has a gem of its own comes from that
-# gem's library crate, which extconf.rb, and the Rakefile in the repository,
-# copy into ext/, so that rustc links its code from that library rather than
-# into this one (gems/arboard/docs/contributors/design.md, "The
-# crates"). magnus and rb-sys are ferro-magnus's and ferro-rb_sys's the same
-# way, and bytes, which magnus's library uses, is ferro-bytes's. memchr and
-# thiserror are in arboard's program only with wayland-data-control. image is
-# ferro-image's, built with the features of its library, which hold the formats
-# arboard asks for.
+ferro_arboard_dylib = { path = "../ferro_arboard_dylib" }
+# The library crates of ferro-magnus and ferro-rb_sys, which extconf.rb, and
+# the Rakefile in the repository, copy from those gems into ext/. The extension
+# takes magnus and rb-sys from them, and asks neither for a feature its library
+# lacks.
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
-ferro_bytes_dylib = { path = "../ferro_bytes_dylib" }
-ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
-ferro_cfg_if_dylib = { path = "../ferro_cfg_if_dylib" }
-ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
-ferro_smallvec_dylib = { path = "../ferro_smallvec_dylib" }
-ferro_crossbeam_utils_dylib = { path = "../ferro_crossbeam_utils_dylib" }
-ferro_either_dylib = { path = "../ferro_either_dylib" }
-ferro_image_dylib = { path = "../ferro_image_dylib" }
-ferro_memchr_dylib = { path = "../ferro_memchr_dylib", optional = true }
-ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib", optional = true }
 # image-data, arboard's default, adds ImageData and the image methods, and
 # implies core-graphics, image, and windows-sys. Ruby reaches each and none
 # excludes another, so it is built in, on this line, where
@@ -49,42 +41,14 @@ ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib", optional = true }
 # (docs/contributors/design/cargo-features.md;
 # gems/arboard/docs/contributors/design.md, "Dependencies and Cargo features").
 arboard = { version = "=3.7.0", default-features = false, features = ["image-data"] }
-# rb-sys is the feature that gives magnus's public protect, which src/gvl.rs
-# runs rb_thread_call_without_gvl inside (magnus 0.9.4, src/rb_sys.rs:186-191,
-# src/error.rs:452-513). It adds no crate, since magnus depends on rb-sys
-# already.
+# rb-sys is the feature that gives magnus's AsRawValue
+# (magnus 0.9.4, src/rb_sys.rs). It adds no crate, since magnus depends on
+# rb-sys already.
 magnus = { version = "=0.9.4", features = ["rb-sys"] }
 rb-sys = "=0.9.130"
 
-[target.'cfg(any(target_os = "linux", windows))'.dependencies]
-ferro_log_dylib = { path = "../ferro_log_dylib" }
-
-[target.'cfg(target_os = "linux")'.dependencies]
-ferro_libc_dylib = { path = "../ferro_libc_dylib" }
-ferro_parking_lot_dylib = { path = "../ferro_parking_lot_dylib" }
-ferro_percent_encoding_dylib = { path = "../ferro_percent_encoding_dylib" }
-ferro_rustix_dylib = { path = "../ferro_rustix_dylib" }
-ferro_x11rb_dylib = { path = "../ferro_x11rb_dylib" }
-
-[target.'cfg(windows)'.dependencies]
-ferro_windows_link_dylib = { path = "../ferro_windows_link_dylib" }
-ferro_windows_sys_dylib = { path = "../ferro_windows_sys_dylib" }
-
-[target.'cfg(target_os = "macos")'.dependencies]
-ferro_objc2_dylib = { path = "../ferro_objc2_dylib" }
-ferro_block2_dylib = { path = "../ferro_block2_dylib" }
-ferro_dispatch2_dylib = { path = "../ferro_dispatch2_dylib" }
-ferro_libc_dylib = { path = "../ferro_libc_dylib" }
-ferro_objc2_core_foundation_dylib = { path = "../ferro_objc2_core_foundation_dylib" }
-ferro_objc2_foundation_dylib = { path = "../ferro_objc2_foundation_dylib" }
-ferro_objc2_core_graphics_dylib = { path = "../ferro_objc2_core_graphics_dylib" }
-ferro_objc2_uniform_type_identifiers_dylib = { path = "../ferro_objc2_uniform_type_identifiers_dylib" }
-ferro_objc2_app_kit_dylib = { path = "../ferro_objc2_app_kit_dylib" }
-
-
 [features]
-# Hooks the gem's own tests read inside the native layer, such as how many
-# calls released the GVL. arboard has no such method, and a gem adds nothing
+# Hooks the gem's own tests read, such as how many calls released the GVL. arboard has no such method, and a gem adds nothing
 # its crate lacks, so only the repository's development and test builds turn
 # this on (.agents/skills/bind-crate/SKILL.md, Test hooks). The hooks are off
 # unless the installer passes `--enable-test-hooks` to extconf.rb, which
@@ -97,11 +61,7 @@ test-hooks = []
 # wl-clipboard-rs, whose client is pure Rust, so it needs no system library.
 # An installer chooses it with `--features=wayland-data-control`
 # (docs/contributors/design/cargo-features.md, "Choosing at install").
-wayland-data-control = [
-    "arboard/wayland-data-control",
-    "dep:ferro_memchr_dylib",
-    "dep:ferro_thiserror_dylib",
-]
+wayland-data-control = ["ferro_arboard_dylib/wayland-data-control"]
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The Rust of ferro-arboard's native layer that calls nothing in Ruby,
-//! which the extension links, and whose tests build a test binary that
+//! which arboard's library links, and whose tests build a test binary that
 //! needs no Ruby (`gems/arboard/docs/contributors/design.md`, "The crates").
 
 #[cfg(all(
@@ -16,6 +16,7 @@ pub mod gvl;
 pub mod images;
 pub mod lengths;
 pub mod lock;
+pub mod settings;
 #[cfg(all(
     unix,
     not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))

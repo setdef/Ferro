@@ -6,141 +6,36 @@
 //! Ruby owns the public API (`lib/ferro/arboard`). This crate defines
 //! `Ferro::Arboard::Clipboard`, its constructor, and one private method per
 //! terminal operation of arboard's `Get`, `Set`, and `Clear` builders. Each
-//! private method takes the settings the Ruby builder collected, rebuilds
-//! arboard's builder, and completes it
+//! private method hands the settings the Ruby builder collected to the
+//! library, which makes arboard's builder and completes it
 //! (`gems/arboard/docs/contributors/design.md`, "Ruby above, Rust below").
 //! Beside it, the private module `Ferro::Arboard::Native` formats arboard's
 //! `Debug` texts, so Ruby's `debug` methods cannot drift from the crate.
 //!
-//! Three rules hold for every method:
+//! The library's three rules, for errors, panics, and memory, hold for every
+//! method here.
 //!
-//! - An `arboard::Error` raises the matching `Ferro::Arboard::Error`
-//!   subclass with the crate's `Display` text.
-//! - A panic never reaches magnus, which would turn it into Ruby's uncatchable
-//!   `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into arboard
-//!   runs under `catch_unwind` and raises `Ferro::Arboard::Error` instead.
-//! - Running out of memory raises `NoMemoryError`, as Ruby's own copies do:
-//!   every copy between a Ruby String and Rust goes through `memory.rs`.
-
-// rustc links a library crate only where code refers to it, and it is each of
-// these that keeps its crate's code out of the extension
-// (`gems/arboard/docs/contributors/design.md`, "The crates").
-use ferro_bitflags_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_block2_dylib as _;
-use ferro_bytes_dylib as _;
-use ferro_cfg_if_dylib as _;
-use ferro_crossbeam_utils_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_dispatch2_dylib as _;
-use ferro_either_dylib as _;
-use ferro_image_dylib as _;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-use ferro_libc_dylib as _;
-#[cfg(any(target_os = "linux", windows))]
-use ferro_log_dylib as _;
-use ferro_magnus_dylib as _;
-#[cfg(feature = "wayland-data-control")]
-use ferro_memchr_dylib as _;
-use ferro_num_traits_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_objc2_app_kit_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_objc2_core_foundation_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_objc2_core_graphics_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_objc2_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_objc2_foundation_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_objc2_uniform_type_identifiers_dylib as _;
-#[cfg(target_os = "linux")]
-use ferro_parking_lot_dylib as _;
-#[cfg(target_os = "linux")]
-use ferro_percent_encoding_dylib as _;
-use ferro_rb_sys_dylib as _;
-#[cfg(target_os = "linux")]
-use ferro_rustix_dylib as _;
-use ferro_smallvec_dylib as _;
-#[cfg(feature = "wayland-data-control")]
-use ferro_thiserror_dylib as _;
-#[cfg(windows)]
-use ferro_windows_link_dylib as _;
-#[cfg(windows)]
-use ferro_windows_sys_dylib as _;
-#[cfg(target_os = "linux")]
-use ferro_x11rb_dylib as _;
-
-mod gvl;
-mod memory;
-#[cfg(all(
-    unix,
-    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-))]
-mod wait_thread;
+//! arboard is in `ferro_arboard_dylib`, the shared library this extension
+//! links, with the clipboard and its calls, so another gem's extension has
+//! them too. `ferro_arboard_core` holds what calls nothing in Ruby
+//! (`gems/arboard/docs/contributors/design.md`, "The crates").
 
 use std::borrow::Cow;
 use std::panic::{self, AssertUnwindSafe};
-use std::path::PathBuf;
-use std::sync::Arc;
 
-#[cfg(all(
-    unix,
-    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-))]
-use ferro_arboard_core::background_drop;
-#[cfg(all(
-    unix,
-    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-))]
-use ferro_arboard_core::deadline::deadline;
-use ferro_arboard_core::failure::{
-    capture, class_and_message, panic_message, std_answers, Failure,
-};
-use ferro_arboard_core::gvl::Unblock;
-use ferro_arboard_core::images::arboard_can_draw;
-use ferro_arboard_core::lock;
-use ferro_arboard_core::FEATURES;
+use ferro_arboard_core::failure::{panic_message, std_answers, Failure};
+use ferro_arboard_core::{settings, FEATURES};
+use ferro_arboard_dylib::error::{base_error, raised};
+use ferro_arboard_dylib::parts::{self, SetArgs};
+use ferro_arboard_dylib::{clipboard, memory, Clipboard};
+// rustc links a crate only where the code names it, so naming the library
+// crates is what makes rustc take magnus and rb-sys from those shared
+// libraries.
+use ferro_magnus_dylib as _;
+use ferro_rb_sys_dylib as _;
 use magnus::rb_sys::AsRawValue;
 use magnus::{
-    function, method, prelude::*, typed_data::Obj, Error, ExceptionClass, RArray, RClass, RModule,
-    RString, Ruby, Symbol, Value,
-};
-
-/// The Ruby `Ferro::Arboard::Clipboard`: one arboard clipboard.
-///
-/// arboard's methods take `&mut self`, and a Ruby object may be reached from
-/// several threads, so the clipboard sits behind a lock, one whose wait Ruby
-/// can interrupt (`lock.rs`), in an `Arc`, so that a write that waits can
-/// hold a turn on a thread of its own after the Ruby call ends
-/// (`wait_thread.rs`). `arboard::Clipboard` is `Send` and `Sync`
-/// (arboard `src/lib.rs:510-516`), so a frozen instance may be shared between
-/// Ractors. On macOS and Windows every clipboard's lock takes its turns from
-/// one gate (`SYSTEM_GATE`), since arboard's calls crash the process when two reach
-/// the system's clipboard at once.
-///
-/// Ruby frees it during a GC sweep, holding the GVL. On X11, dropping the
-/// last one hands the contents to the clipboard manager, waiting up to
-/// 100 ms (arboard `src/platform/linux/x11.rs:790`), and joins the server
-/// thread (`x11.rs:1105-1135`), so on Linux arboard's clipboard drops on a
-/// thread of its own (`platform::Owned`, `background_drop.rs`).
-#[magnus::wrap(
-    class = "Ferro::Arboard::Clipboard",
-    free_immediately,
-    size,
-    frozen_shareable
-)]
-struct Clipboard(Arc<lock::Lock<platform::Owned>>);
-
-/// arboard's `Clipboard` is `Send` and `Sync`, which arboard asserts only in
-/// a test of its own (`src/lib.rs:510-516`). A frozen `Clipboard` crosses to
-/// other Ractors on it, and on Linux a write that waits moves the
-/// clipboard's turn to a thread of its own (`wait_thread.rs`). Compiling fails if a release of
-/// arboard takes either away.
-const _: () = {
-    const fn shared<T: Send + Sync>() {}
-    shared::<arboard::Clipboard>();
+    function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RString, Ruby, Symbol,
 };
 
 /// The Ruby `Ferro::Arboard::Native::NoClone`, which a Ruby `Get`, `Set`,
@@ -155,378 +50,6 @@ struct NoClone;
 /// A new `NoClone`.
 const fn no_clone() -> NoClone {
     NoClone
-}
-
-/// The Ruby exception for `failure`.
-fn raise(ruby: &Ruby, failure: &Failure) -> Error {
-    exception(ruby, failure).unwrap_or_else(|lookup| lookup)
-}
-
-/// `Ferro::Arboard::Error`, the base class.
-fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
-    ruby.class_object()
-        .const_get::<_, RModule>("Ferro")?
-        .const_get::<_, RModule>("Arboard")?
-        .const_get("Error")
-}
-
-/// Builds the exception for `failure`, or returns the error that looking
-/// up its class raised.
-fn exception(ruby: &Ruby, failure: &Failure) -> Result<Error, Error> {
-    let base = base_error(ruby)?;
-    let (variant, message) = class_and_message(failure);
-    let class = match variant {
-        Some(name) => base.const_get(name)?,
-        None => base,
-    };
-    Ok(Error::new(class, message))
-}
-
-/// The value of work that ran without the GVL, or the Ruby exception for
-/// its failure. A panic outside `capture` (none is expected) still raises
-/// `Ferro::Arboard::Error` rather than reaching magnus.
-fn settle<T>(ruby: &Ruby, outcome: std::thread::Result<Result<T, Failure>>) -> Result<T, Error> {
-    outcome
-        .unwrap_or_else(|payload| Err(Failure::Panic(panic_message(payload.as_ref()))))
-        .map_err(|failure| raise(ruby, &failure))
-}
-
-/// The settings of a Ruby `Set`, as `Set#options` lists them: the Linux
-/// selection, the Linux wait (`nil`, `:forever`, `:once`, or the seconds
-/// left until a deadline), and the three history exclusions.
-type SetArgs = (Option<Symbol>, Value, bool, bool, bool);
-
-/// The `ArgumentError` for a setting this platform's arboard lacks. The
-/// Ruby builders define such settings only where they exist, so this is
-/// reachable only by calling the private methods directly.
-fn unavailable(ruby: &Ruby, setting: &str) -> Error {
-    Error::new(
-        ruby.exception_arg_error(),
-        format!("{setting} is not available on this platform"),
-    )
-}
-
-/// Linux and the other Unixes arboard serves with X11 or Wayland
-/// (arboard `src/lib.rs:24-28`): selections, waiting, and the KDE history
-/// hint.
-#[cfg(all(
-    unix,
-    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-))]
-mod platform {
-    use super::{deadline, unavailable, Error, RString, Ruby, SetArgs, Symbol, Value};
-    use arboard::{ClearExtLinux, GetExtLinux, LinuxClipboardKind, SetExtLinux};
-    use magnus::value::ReprValue;
-    use magnus::TryConvert;
-
-    pub const NAME: &str = "linux";
-
-    /// arboard's clipboard, which drops on a thread of its own, since
-    /// dropping the last one on X11 waits for a clipboard manager
-    /// (`background_drop.rs`).
-    pub type Owned = crate::background_drop::BackgroundDrop<arboard::Clipboard>;
-
-    pub const fn own(clipboard: arboard::Clipboard) -> Owned {
-        Owned::new(clipboard)
-    }
-
-    /// Opening connects to the X server and waits for its answers (arboard
-    /// `src/platform/linux/x11.rs:139-172`), over TCP for a remote display,
-    /// which x11rb connects with no timeout (x11rb 0.13.2
-    /// `src/rust_connection/stream.rs:165`).
-    pub const BLOCKS_ON_NEW: bool = true;
-
-    pub struct GetOptions(Option<LinuxClipboardKind>);
-
-    pub struct SetOptions {
-        selection: Option<LinuxClipboardKind>,
-        wait: Wait,
-        exclude_from_history: bool,
-    }
-
-    enum Wait {
-        None,
-        Forever,
-        Once,
-        Until(std::time::Instant),
-    }
-
-    fn kind(ruby: &Ruby, selection: Symbol) -> Result<LinuxClipboardKind, Error> {
-        match selection.name()?.as_ref() {
-            "Clipboard" => Ok(LinuxClipboardKind::Clipboard),
-            "Primary" => Ok(LinuxClipboardKind::Primary),
-            "Secondary" => Ok(LinuxClipboardKind::Secondary),
-            other => Err(Error::new(
-                ruby.exception_arg_error(),
-                format!("unknown LinuxClipboardKind {other}"),
-            )),
-        }
-    }
-
-    pub fn get_options(ruby: &Ruby, selection: Option<Symbol>) -> Result<GetOptions, Error> {
-        Ok(GetOptions(
-            selection.map(|name| kind(ruby, name)).transpose()?,
-        ))
-    }
-
-    /// `LinuxClipboardKind#debug`: the `Debug` arboard derives for it
-    /// (`src/platform/linux/mod.rs:104`), formatted by Rust.
-    pub fn linux_clipboard_kind_debug(ruby: &Ruby, name: Symbol) -> Result<RString, Error> {
-        crate::memory::debug_str(ruby, &kind(ruby, name)?)
-    }
-
-    /// `LinuxClipboardKind#to_i`: the variant's integer value, the number
-    /// Rust's `as u8` gives for the fieldless enum
-    /// (`src/platform/linux/mod.rs:104-122`).
-    pub fn linux_clipboard_kind_to_i(ruby: &Ruby, name: Symbol) -> Result<u8, Error> {
-        kind(ruby, name).map(|selection| selection as u8)
-    }
-
-    fn wait(ruby: &Ruby, value: Value) -> Result<Wait, Error> {
-        if value.is_nil() {
-            return Ok(Wait::None);
-        }
-        if let Some(symbol) = Symbol::from_value(value) {
-            return match symbol.name()?.as_ref() {
-                "forever" => Ok(Wait::Forever),
-                "once" => Ok(Wait::Once),
-                other => Err(Error::new(
-                    ruby.exception_arg_error(),
-                    format!("unknown wait {other}"),
-                )),
-            };
-        }
-        instant(ruby, f64::try_convert(value)?).map(Wait::Until)
-    }
-
-    /// The `Instant` `remaining` seconds from now, or `RangeError` for one
-    /// `deadline` refuses.
-    fn instant(ruby: &Ruby, remaining: f64) -> Result<std::time::Instant, Error> {
-        deadline(std::time::Instant::now(), remaining)
-            .map_err(|message| Error::new(ruby.exception_range_error(), message))
-    }
-
-    /// `SetExtLinux#wait_until`'s check: raises `RangeError` where the
-    /// deadline is given, as Rust panics where it builds the `Instant`.
-    pub fn check_deadline(ruby: &Ruby, remaining: f64) -> Result<(), Error> {
-        instant(ruby, remaining).map(drop)
-    }
-
-    pub fn set_options(ruby: &Ruby, args: SetArgs) -> Result<SetOptions, Error> {
-        let (selection, wait_value, exclude_from_history, monitoring, cloud) = args;
-        if monitoring {
-            return Err(unavailable(ruby, "exclude_from_monitoring"));
-        }
-        if cloud {
-            return Err(unavailable(ruby, "exclude_from_cloud"));
-        }
-        Ok(SetOptions {
-            selection: selection.map(|name| kind(ruby, name)).transpose()?,
-            wait: wait(ruby, wait_value)?,
-            exclude_from_history,
-        })
-    }
-
-    impl GetOptions {
-        pub fn get(self, clipboard: &mut arboard::Clipboard) -> arboard::Get<'_> {
-            let get = clipboard.get();
-            match self.0 {
-                Some(selection) => get.clipboard(selection),
-                None => get,
-            }
-        }
-
-        pub fn clear(self, clipboard: &mut arboard::Clipboard) -> Result<(), arboard::Error> {
-            match self.0 {
-                Some(selection) => clipboard.clear_with().clipboard(selection),
-                None => clipboard.clear_with().default(),
-            }
-        }
-    }
-
-    impl SetOptions {
-        /// Whether the write waits after it sets the contents.
-        pub const fn waits(&self) -> bool {
-            !matches!(self.wait, Wait::None)
-        }
-
-        pub fn set(self, clipboard: &mut arboard::Clipboard) -> arboard::Set<'_> {
-            let mut set = clipboard.set();
-            if let Some(selection) = self.selection {
-                set = set.clipboard(selection);
-            }
-            set = match self.wait {
-                Wait::None => set,
-                Wait::Forever => set.wait(),
-                Wait::Once => set.wait_once(),
-                Wait::Until(deadline) => set.wait_until(deadline),
-            };
-            if self.exclude_from_history {
-                set = set.exclude_from_history();
-            }
-            set
-        }
-    }
-}
-
-/// macOS (arboard `src/lib.rs:33-34`): the history exclusion only.
-#[cfg(target_os = "macos")]
-mod platform {
-    use super::{unavailable, Error, Ruby, SetArgs, Symbol};
-    use arboard::SetExtApple;
-    use magnus::value::ReprValue;
-
-    pub const NAME: &str = "macos";
-
-    /// arboard's clipboard, which drops where Ruby frees it: releasing the
-    /// general pasteboard waits for nothing.
-    pub type Owned = arboard::Clipboard;
-
-    pub const fn own(clipboard: arboard::Clipboard) -> Owned {
-        clipboard
-    }
-
-    /// Opening takes the general pasteboard (arboard
-    /// `src/platform/osx.rs:111-129`), which waits for no other program.
-    pub const BLOCKS_ON_NEW: bool = false;
-
-    pub struct GetOptions;
-
-    pub struct SetOptions {
-        exclude_from_history: bool,
-    }
-
-    pub fn get_options(ruby: &Ruby, selection: Option<Symbol>) -> Result<GetOptions, Error> {
-        if selection.is_some() {
-            return Err(unavailable(ruby, "clipboard"));
-        }
-        Ok(GetOptions)
-    }
-
-    pub fn set_options(ruby: &Ruby, args: SetArgs) -> Result<SetOptions, Error> {
-        let (selection, wait, exclude_from_history, monitoring, cloud) = args;
-        if selection.is_some() {
-            return Err(unavailable(ruby, "clipboard"));
-        }
-        if !wait.is_nil() {
-            return Err(unavailable(ruby, "wait"));
-        }
-        if monitoring {
-            return Err(unavailable(ruby, "exclude_from_monitoring"));
-        }
-        if cloud {
-            return Err(unavailable(ruby, "exclude_from_cloud"));
-        }
-        Ok(SetOptions {
-            exclude_from_history,
-        })
-    }
-
-    impl GetOptions {
-        // A Get here carries no settings, so it builds arboard's default.
-        pub fn get(self, clipboard: &mut arboard::Clipboard) -> arboard::Get<'_> {
-            let Self = self;
-            clipboard.get()
-        }
-
-        pub fn clear(self, clipboard: &mut arboard::Clipboard) -> Result<(), arboard::Error> {
-            let Self = self;
-            clipboard.clear_with().default()
-        }
-    }
-
-    impl SetOptions {
-        pub fn set(self, clipboard: &mut arboard::Clipboard) -> arboard::Set<'_> {
-            let set = clipboard.set();
-            if self.exclude_from_history {
-                set.exclude_from_history()
-            } else {
-                set
-            }
-        }
-    }
-}
-
-/// Windows (arboard `src/lib.rs:30-31`): the three history exclusions.
-#[cfg(windows)]
-mod platform {
-    use super::{unavailable, Error, Ruby, SetArgs, Symbol};
-    use arboard::SetExtWindows;
-    use magnus::value::ReprValue;
-
-    pub const NAME: &str = "windows";
-
-    /// arboard's clipboard, which drops where Ruby frees it: it holds
-    /// nothing (`src/platform/windows.rs:535-537`).
-    pub type Owned = arboard::Clipboard;
-
-    pub const fn own(clipboard: arboard::Clipboard) -> Owned {
-        clipboard
-    }
-
-    /// Opening does nothing until a builder opens the clipboard (arboard
-    /// `src/platform/windows.rs:535-537`).
-    pub const BLOCKS_ON_NEW: bool = false;
-
-    pub struct GetOptions;
-
-    pub struct SetOptions {
-        exclude_from_history: bool,
-        exclude_from_monitoring: bool,
-        exclude_from_cloud: bool,
-    }
-
-    pub fn get_options(ruby: &Ruby, selection: Option<Symbol>) -> Result<GetOptions, Error> {
-        if selection.is_some() {
-            return Err(unavailable(ruby, "clipboard"));
-        }
-        Ok(GetOptions)
-    }
-
-    pub fn set_options(ruby: &Ruby, args: SetArgs) -> Result<SetOptions, Error> {
-        let (selection, wait, exclude_from_history, exclude_from_monitoring, exclude_from_cloud) =
-            args;
-        if selection.is_some() {
-            return Err(unavailable(ruby, "clipboard"));
-        }
-        if !wait.is_nil() {
-            return Err(unavailable(ruby, "wait"));
-        }
-        Ok(SetOptions {
-            exclude_from_history,
-            exclude_from_monitoring,
-            exclude_from_cloud,
-        })
-    }
-
-    impl GetOptions {
-        // A Get here carries no settings, so it builds arboard's default.
-        pub fn get(self, clipboard: &mut arboard::Clipboard) -> arboard::Get<'_> {
-            let Self = self;
-            clipboard.get()
-        }
-
-        pub fn clear(self, clipboard: &mut arboard::Clipboard) -> Result<(), arboard::Error> {
-            let Self = self;
-            clipboard.clear_with().default()
-        }
-    }
-
-    impl SetOptions {
-        pub fn set(self, clipboard: &mut arboard::Clipboard) -> arboard::Set<'_> {
-            let mut set = clipboard.set();
-            if self.exclude_from_monitoring {
-                set = set.exclude_from_monitoring();
-            }
-            if self.exclude_from_cloud {
-                set = set.exclude_from_cloud();
-            }
-            if self.exclude_from_history {
-                set = set.exclude_from_history();
-            }
-            set
-        }
-    }
 }
 
 /// The `arboard::Error` variant `name`, with `description` for `Unknown`.
@@ -577,7 +100,7 @@ fn error_std(
     };
     let (description, source, cause) =
         panic::catch_unwind(AssertUnwindSafe(|| std_answers(&error)))
-            .map_err(|payload| raise(ruby, &Failure::Panic(panic_message(payload.as_ref()))))?;
+            .map_err(|payload| raised(ruby, &Failure::Panic(panic_message(payload.as_ref()))))?;
     if let Some(held) = source.or(cause) {
         return Err(Error::new(
             base_error(ruby)?,
@@ -642,297 +165,152 @@ fn binary_copy(ruby: &Ruby, bytes: RString) -> Result<RString, Error> {
     memory::binary_copy(ruby, bytes)
 }
 
-/// A path from Ruby, byte for byte, as Unix allows.
-#[cfg(unix)]
-fn path_from_ruby(ruby: &Ruby, path: Value) -> Result<PathBuf, Error> {
-    use std::os::unix::ffi::OsStringExt;
-    let bytes = memory::owned_bytes(ruby, RString::try_convert(path)?)?;
-    Ok(PathBuf::from(std::ffi::OsString::from_vec(bytes)))
+/// `LinuxClipboardKind#debug`: the `Debug` arboard derives for it
+/// (`src/platform/linux/mod.rs:104`), formatted by Rust.
+#[cfg(all(
+    unix,
+    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+))]
+fn linux_clipboard_kind_debug(ruby: &Ruby, name: Symbol) -> Result<RString, Error> {
+    memory::debug_str(ruby, &parts::kind(ruby, name)?)
 }
 
-/// A path from Ruby, which Windows takes as UTF-8.
-#[cfg(not(unix))]
-fn path_from_ruby(ruby: &Ruby, path: Value) -> Result<PathBuf, Error> {
-    memory::owned_text(ruby, RString::try_convert(path)?).map(PathBuf::from)
+/// `LinuxClipboardKind#to_i`: the variant's integer value, the number
+/// Rust's `as u8` gives for the fieldless enum
+/// (`src/platform/linux/mod.rs:104-122`).
+#[cfg(all(
+    unix,
+    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+))]
+fn linux_clipboard_kind_to_i(ruby: &Ruby, name: Symbol) -> Result<u8, Error> {
+    parts::kind(ruby, name).map(|selection| selection as u8)
 }
 
-/// What Ruby calls to wake a thread opening a clipboard without the GVL:
-/// nothing, since arboard's constructor cannot be cut short. An interrupt
-/// takes effect once it returns.
-struct Unstoppable;
-
-impl Unblock for Unstoppable {
-    fn unblock(&self) {}
+/// `SetExtLinux#wait_until`'s check: raises `RangeError` where the
+/// deadline is given, as Rust panics where it builds the `Instant`.
+#[cfg(all(
+    unix,
+    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+))]
+fn check_deadline(ruby: &Ruby, remaining: f64) -> Result<(), Error> {
+    parts::instant(ruby, remaining).map(drop)
 }
 
-/// The gate a clipboard's lock shares with every other, if any.
-///
-/// On macOS and Windows, two threads that each call arboard through a
-/// clipboard of their own crash the process, though arboard asserts its
-/// `Clipboard` is `Sync` (`gems/arboard/docs/contributors/design.md`, "The
-/// system's lock"). So there every lock takes its turns from one gate in
-/// the process, and one call at a time reaches the system's clipboard.
-/// Elsewhere a clipboard's turns are its own, and calls on two clipboards
-/// run at once: threads that each called through a clipboard of their own
-/// ran clean under X11 and Wayland, and a gate there would let one write
-/// that waits stall every other clipboard in the process for as long as it
-/// serves the selection.
-///
-/// `Clipboard::new` and dropping a clipboard do not take a turn. Threads
-/// that made and dropped their clipboards outside a shared mutex, while
-/// others called, ran clean, and on Windows arboard's clipboard holds nothing
-/// (`src/platform/windows.rs:535-537`). `Clipboard.new` keeps the GVL on
-/// macOS and Windows, so a wait for a turn there would stall every Ruby
-/// thread.
-#[cfg(any(target_os = "macos", windows))]
-const SYSTEM_GATE: Option<&lock::Gate> = {
-    static SYSTEM: lock::Gate = lock::Gate::new();
-    Some(&SYSTEM)
-};
-
-/// See `SYSTEM_GATE` above: elsewhere no gate is shared.
-#[cfg(not(any(target_os = "macos", windows)))]
-const SYSTEM_GATE: Option<&lock::Gate> = None;
-
-impl Clipboard {
-    /// `Clipboard.new`: arboard's `Clipboard::new` (`src/lib.rs:75-83`),
-    /// with the GVL released where opening can wait (`BLOCKS_ON_NEW`). The
-    /// clipboard is an instance of the receiver, as `Class#new` makes one
-    /// (`Ruby::obj_wrap_as`), so a subclass gets an instance of itself.
-    fn new(ruby: &Ruby, class: RClass) -> Result<Obj<Self>, Error> {
-        let outcome = if platform::BLOCKS_ON_NEW {
-            gvl::without_gvl(
-                ruby,
-                &Unstoppable,
-                || Some(()),
-                |()| capture(arboard::Clipboard::new),
-            )?
-        } else {
-            Ok(capture(arboard::Clipboard::new))
-        };
-        settle(ruby, outcome).map(|clipboard| {
-            ruby.obj_wrap_as(
-                Self(Arc::new(lock::Lock::new(
-                    platform::own(clipboard),
-                    SYSTEM_GATE,
-                ))),
-                class,
-            )
-        })
-    }
-
-    /// Runs `operation` on the clipboard, under its lock and `capture`,
-    /// with the GVL released (`gvl::without_gvl`).
-    ///
-    /// Every read, write, and clear can block: a read waits for the program
-    /// that owns the clipboard, and a write that waits serves it until
-    /// another program takes it. On X11 every write and clear sends the X
-    /// server a request and flushes the connection (arboard
-    /// `src/platform/linux/x11.rs:233-241`, `:258-268`), on Windows each
-    /// opens the clipboard, retrying five times five milliseconds apart
-    /// (`src/platform/windows.rs:536-561`), and on macOS each goes through
-    /// the pasteboard server, a process of its own. The call takes the lock
-    /// only once the GVL is released, so a thread waiting for it never holds up the rest of Ruby,
-    /// and the wait ends early for `Thread#raise`, `Thread#kill`, or a
-    /// signal, through the lock's `Waiter`.
-    ///
-    /// The panic is caught inside the lock, so it never poisons it. A lock
-    /// poisoned anyway is still used: arboard's clipboard holds no
-    /// invariant a panic could break. `operation` sees only Rust values;
-    /// callers convert Ruby arguments before and results after, once the
-    /// lock is released.
-    fn with<T>(
-        &self,
-        ruby: &Ruby,
-        operation: impl FnOnce(&mut arboard::Clipboard) -> Result<T, arboard::Error>,
-    ) -> Result<T, Error> {
-        let waiter = self.0.waiter();
-        let outcome = gvl::without_gvl(
-            ruby,
-            &waiter,
-            || waiter.lock(),
-            |mut clipboard| capture(|| operation(&mut clipboard)),
-        )?;
-        settle(ruby, outcome)
-    }
-
-    /// Runs the `Set` that `options` build, completed by `finish`, as `with`
-    /// runs any call, unless it waits: a write with `wait`, `wait_until`, or
-    /// `wait_once` runs on a thread of its own, so an interrupt or the
-    /// process's exit ends the Ruby call while arboard serves the clipboard
-    /// (`wait_thread.rs`).
-    #[cfg(all(
-        unix,
-        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-    ))]
-    fn write(
-        &self,
-        ruby: &Ruby,
-        options: platform::SetOptions,
-        finish: impl FnOnce(arboard::Set<'_>) -> Result<(), arboard::Error> + Send + 'static,
-    ) -> Result<(), Error> {
-        if !options.waits() {
-            return self.with(ruby, |clipboard| finish(options.set(clipboard)));
-        }
-        let outcome = wait_thread::run(ruby, &self.0.waiter(), move |clipboard| {
-            capture(|| finish(options.set(clipboard)))
-        })?;
-        settle(ruby, outcome)
-    }
-
-    /// Runs the `Set` that `options` build, completed by `finish`, as `with`
-    /// runs any call: no write waits here.
-    #[cfg(not(all(
-        unix,
-        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-    )))]
-    fn write(
-        &self,
-        ruby: &Ruby,
-        options: platform::SetOptions,
-        finish: impl FnOnce(arboard::Set<'_>) -> Result<(), arboard::Error> + Send + 'static,
-    ) -> Result<(), Error> {
-        self.with(ruby, |clipboard| finish(options.set(clipboard)))
-    }
-
-    /// `Get#text`: arboard's `Get::text` (`src/lib.rs:188-191`).
-    fn native_get_text(
-        ruby: &Ruby,
-        rb_self: &Self,
-        selection: Option<Symbol>,
-    ) -> Result<RString, Error> {
-        let options = platform::get_options(ruby, selection)?;
-        let text = rb_self.with(ruby, |clipboard| options.get(clipboard).text())?;
-        memory::utf8_str(ruby, &text)
-    }
-
-    /// `Get#html`: arboard's `Get::html` (`src/lib.rs:204-207`).
-    fn native_get_html(
-        ruby: &Ruby,
-        rb_self: &Self,
-        selection: Option<Symbol>,
-    ) -> Result<RString, Error> {
-        let options = platform::get_options(ruby, selection)?;
-        let html = rb_self.with(ruby, |clipboard| options.get(clipboard).html())?;
-        memory::utf8_str(ruby, &html)
-    }
-
-    /// `Get#image`: arboard's `Get::image` (`src/lib.rs:193-202`), as
-    /// `[width, height, bytes]` for Ruby to wrap in `ImageData`.
-    fn native_get_image(
-        ruby: &Ruby,
-        rb_self: &Self,
-        selection: Option<Symbol>,
-    ) -> Result<(usize, usize, RString), Error> {
-        let options = platform::get_options(ruby, selection)?;
-        let image = rb_self.with(ruby, |clipboard| options.get(clipboard).image())?;
-        let bytes = memory::binary_str(ruby, &image.bytes)?;
-        Ok((image.width, image.height, bytes))
-    }
-
-    /// `Get#file_list`: arboard's `Get::file_list` (`src/lib.rs:209-212`). The
-    /// paths arboard returns come from UTF-8 on macOS and Linux, so the
-    /// conversion is exact there. On Windows they come from UTF-16
-    /// (clipboard-win 5.4.3 `src/raw.rs:603-638`), and a lone surrogate
-    /// becomes U+FFFD, as Ruby's `Dir` converts such a name (Ruby v4.0.9
-    /// `win32/win32.c:2193-2235`; `gems/arboard/docs/contributors/design.md`,
-    /// "Text and paths").
-    fn native_get_file_list(
-        ruby: &Ruby,
-        rb_self: &Self,
-        selection: Option<Symbol>,
-    ) -> Result<RArray, Error> {
-        let options = platform::get_options(ruby, selection)?;
-        let paths = rb_self.with(ruby, |clipboard| options.get(clipboard).file_list())?;
-        let texts: Vec<Cow<'_, str>> = paths.iter().map(|path| path.to_string_lossy()).collect();
-        memory::utf8_array(ruby, &texts)
-    }
-
-    /// `Clear#default`, or `ClearExtLinux#clipboard` with a selection
-    /// (`src/lib.rs:272-277`, `src/platform/linux/mod.rs:432-459`).
-    fn native_clear(ruby: &Ruby, rb_self: &Self, selection: Option<Symbol>) -> Result<(), Error> {
-        let options = platform::get_options(ruby, selection)?;
-        rb_self.with(ruby, |clipboard| options.clear(clipboard))
-    }
-
-    /// `Set#text`: arboard's `Set::text` (`src/lib.rs:227-232`).
-    fn native_set_text(
-        ruby: &Ruby,
-        rb_self: &Self,
-        text: RString,
-        args: SetArgs,
-    ) -> Result<(), Error> {
-        let options = platform::set_options(ruby, args)?;
-        let text = memory::owned_text(ruby, text)?;
-        rb_self.write(ruby, options, move |set| set.text(text))
-    }
-
-    /// `Set#html`: arboard's `Set::html` (`src/lib.rs:234-246`).
-    fn native_set_html(
-        ruby: &Ruby,
-        rb_self: &Self,
-        html: RString,
-        alt_text: Option<RString>,
-        args: SetArgs,
-    ) -> Result<(), Error> {
-        let options = platform::set_options(ruby, args)?;
-        let html = memory::owned_text(ruby, html)?;
-        let alt_text = alt_text
-            .map(|text| memory::owned_text(ruby, text))
-            .transpose()?;
-        rb_self.write(ruby, options, move |set| set.html(html, alt_text))
-    }
-
-    /// `Set#image`: arboard's `Set::image` (`src/lib.rs:248-258`), after
-    /// refusing a shape this platform's arboard would panic on
-    /// (`arboard_can_draw`), before it copies the bytes.
-    fn native_set_image(
-        ruby: &Ruby,
-        rb_self: &Self,
-        width: usize,
-        height: usize,
-        bytes: RString,
-        args: SetArgs,
-    ) -> Result<(), Error> {
-        let options = platform::set_options(ruby, args)?;
-        if !arboard_can_draw(bytes.len(), width, height) {
-            return Err(raise(
-                ruby,
-                &Failure::Arboard(arboard::Error::ConversionFailure),
-            ));
-        }
-        let bytes = memory::owned_bytes(ruby, bytes)?;
-        rb_self.write(ruby, options, move |set| {
-            set.image(arboard::ImageData {
-                width,
-                height,
-                bytes: Cow::Borrowed(&bytes),
-            })
-        })
-    }
-
-    /// `Set#file_list`: arboard's `Set::file_list` (`src/lib.rs:260-263`).
-    fn native_set_file_list(
-        ruby: &Ruby,
-        rb_self: &Self,
-        paths: RArray,
-        args: SetArgs,
-    ) -> Result<(), Error> {
-        let options = platform::set_options(ruby, args)?;
-        let paths = paths
-            .into_iter()
-            .map(|path| path_from_ruby(ruby, path))
-            .collect::<Result<Vec<_>, _>>()?;
-        rb_self.write(ruby, options, move |set| set.file_list(&paths))
-    }
+/// `Clipboard.new`: the clipboard is an instance of the receiver, as
+/// `Class#new` makes one (`Ruby::obj_wrap_as`), so a subclass gets an instance
+/// of itself.
+fn open(ruby: &Ruby, class: RClass) -> Result<Obj<Clipboard>, Error> {
+    Ok(ruby.obj_wrap_as(Clipboard::new(ruby)?, class))
 }
 
-/// How many calls have run with the GVL released (`gvl::RELEASES`), for
+/// `Get#text`.
+fn get_text(
+    ruby: &Ruby,
+    clipboard: &Clipboard,
+    selection: Option<Symbol>,
+) -> Result<RString, Error> {
+    let text = clipboard.get_text(ruby, parts::get_settings(ruby, selection)?)?;
+    memory::utf8_str(ruby, &text)
+}
+
+/// `Get#html`.
+fn get_html(
+    ruby: &Ruby,
+    clipboard: &Clipboard,
+    selection: Option<Symbol>,
+) -> Result<RString, Error> {
+    let html = clipboard.get_html(ruby, parts::get_settings(ruby, selection)?)?;
+    memory::utf8_str(ruby, &html)
+}
+
+/// `Get#image`, as `[width, height, bytes]` for Ruby to wrap in `ImageData`.
+fn get_image(
+    ruby: &Ruby,
+    clipboard: &Clipboard,
+    selection: Option<Symbol>,
+) -> Result<(usize, usize, RString), Error> {
+    let image = clipboard.get_image(ruby, parts::get_settings(ruby, selection)?)?;
+    let bytes = memory::binary_str(ruby, &image.bytes)?;
+    Ok((image.width, image.height, bytes))
+}
+
+/// `Get#file_list`.
+fn get_file_list(
+    ruby: &Ruby,
+    clipboard: &Clipboard,
+    selection: Option<Symbol>,
+) -> Result<RArray, Error> {
+    let paths = clipboard.get_file_list(ruby, parts::get_settings(ruby, selection)?)?;
+    parts::paths_to_ruby(ruby, &paths)
+}
+
+/// `Clear#default`, or `ClearExtLinux#clipboard` with a selection.
+fn clear(ruby: &Ruby, clipboard: &Clipboard, selection: Option<Symbol>) -> Result<(), Error> {
+    clipboard.clear(ruby, parts::clear_settings(ruby, selection)?)
+}
+
+/// `Set#text`.
+fn set_text(ruby: &Ruby, clipboard: &Clipboard, text: RString, args: SetArgs) -> Result<(), Error> {
+    let settings = parts::set_settings(ruby, args)?;
+    clipboard.set_text(ruby, settings, memory::owned_text(ruby, text)?)
+}
+
+/// `Set#html`.
+fn set_html(
+    ruby: &Ruby,
+    clipboard: &Clipboard,
+    html: RString,
+    alt_text: Option<RString>,
+    args: SetArgs,
+) -> Result<(), Error> {
+    let settings = parts::set_settings(ruby, args)?;
+    let html = memory::owned_text(ruby, html)?;
+    let alt_text = alt_text
+        .map(|text| memory::owned_text(ruby, text))
+        .transpose()?;
+    clipboard.set_html(ruby, settings, html, alt_text)
+}
+
+/// `Set#image`, which refuses a shape before it copies the bytes.
+fn set_image(
+    ruby: &Ruby,
+    clipboard: &Clipboard,
+    width: usize,
+    height: usize,
+    bytes: RString,
+    args: SetArgs,
+) -> Result<(), Error> {
+    let settings = parts::set_settings(ruby, args)?;
+    clipboard::refuse_shape(ruby, bytes.len(), width, height)?;
+    let bytes = Cow::Owned(memory::owned_bytes(ruby, bytes)?);
+    clipboard.set_image(
+        ruby,
+        settings,
+        arboard::ImageData {
+            width,
+            height,
+            bytes,
+        },
+    )
+}
+
+/// `Set#file_list`.
+fn set_file_list(
+    ruby: &Ruby,
+    clipboard: &Clipboard,
+    paths: RArray,
+    args: SetArgs,
+) -> Result<(), Error> {
+    let settings = parts::set_settings(ruby, args)?;
+    clipboard.set_file_list(ruby, settings, parts::paths(ruby, paths)?)
+}
+
+/// How many calls have run with the GVL released, whichever gem made them, for
 /// the tests that check which calls release it. A hook: only a build with
 /// the `test-hooks` feature has it (`Cargo.toml`).
 #[cfg(feature = "test-hooks")]
 fn native_gvl_releases(_clipboard: &Clipboard) -> usize {
-    gvl::RELEASES.load(std::sync::atomic::Ordering::Relaxed)
+    ferro_arboard_core::gvl::releases()
 }
 
 /// The test hooks, private methods of `Clipboard` that only a build with
@@ -965,58 +343,22 @@ fn features(ruby: &Ruby) -> Result<RArray, Error> {
     memory::utf8_array(ruby, &built)
 }
 
-/// Has Ruby wait, as its VM is destroyed, for every clipboard still
-/// dropping on a thread of its own (`background_drop.rs`), so the contents
-/// reach a clipboard manager at exit, as they did when a clipboard dropped
-/// in the free function.
-#[cfg(all(
-    unix,
-    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
-))]
-fn finish_background_drops_at_exit() {
-    /// What Ruby calls once its VM is gone: it touches nothing of Ruby's,
-    /// and catches a panic, which cannot unwind out of an `extern "C"`
-    /// function.
-    extern "C" fn finish(_vm: *mut rb_sys::ruby_vm_t) {
-        if background_drop::in_loading_process() {
-            let _ = panic::catch_unwind(|| background_drop::DROPS.finish());
-        }
-    }
-
-    background_drop::loaded();
-    let hook: unsafe extern "C" fn(*mut rb_sys::ruby_vm_t) = finish;
-    // SAFETY: `ruby_vm_at_exit` is Ruby's public API for a function to run
-    // when the VM is destroyed (`include/ruby/vm.h:34-50` at Ruby v4.0.9).
-    // It allocates a list node with Ruby's allocator (`vm.c:1006-1014`), so
-    // it needs the GVL, which `Init_` holds, on the main Ractor. Ruby runs
-    // the function from `ruby_vm_destruct` (`vm.c:3417`), which
-    // `rb_ec_cleanup` calls after `rb_ec_finalize` has freed every object,
-    // and so dropped every clipboard (`eval.c:268-276`), with no execution
-    // context left. `finish` reads no Ruby value, touches only std's `Mutex`
-    // and `Condvar`, and never unwinds. A process that exits with `exit!`,
-    // or crashes, runs neither the frees nor this.
-    #[allow(unsafe_code)]
-    unsafe {
-        rb_sys::ruby_vm_at_exit(Some(hook));
-    }
-}
-
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
     // SAFETY: Ruby asks a Ractor-safe extension to share no unshareable
     // object between Ractors and to be thread-safe, along with the libraries
     // it calls (doc/extension.rdoc:2207-2286 at Ruby v4.0.1). This crate
-    // keeps no Ruby value in a static except magnus's class lookups, and
-    // classes are shareable (extension.rdoc:2239-2240). Its one wrapped
-    // type is `lock::Lock` around arboard's clipboard, built of std's `Mutex`
+    // and the library keep no Ruby value in a static except magnus's class
+    // lookups, and classes are shareable (extension.rdoc:2239-2240). The
+    // library's one wrapped type is a `Lock` around arboard's clipboard, built of std's `Mutex`
     // and `Condvar`, and arboard asserts its `Clipboard` is `Send + Sync`
     // (arboard src/lib.rs:510-516). On Linux the clipboard drops on a thread
     // of its own, which counts the drop under another `Mutex`. extension.rdoc:2278-2280 says a
-    // frozen-shareable object's wrapped data must not be mutated. This
-    // crate reads that rule as a guard against unsynchronized mutation and
+    // frozen-shareable object's wrapped data must not be mutated. The
+    // library reads that rule as a guard against unsynchronized mutation and
     // deliberately mutates a frozen clipboard under its lock, which
     // `Send + Sync` makes sound; that is a reading of the rule, not what it
-    // literally says. `NoClone` holds nothing. The unblocking function `gvl.rs` gives Ruby may run
+    // literally says. `NoClone` holds nothing. The unblocking function the library's `gvl.rs` gives Ruby may run
     // on another Ractor's thread, and touches only that lock. Every other
     // value a method touches is an argument or the receiver, which Ruby
     // guarantees are the calling Ractor's own or shareable
@@ -1031,10 +373,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         unix,
         not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
     ))]
-    finish_background_drops_at_exit();
+    ferro_arboard_dylib::finish_drops_at_exit(ruby);
 
     let arboard = ruby.define_module("Ferro")?.define_module("Arboard")?;
-    arboard.const_set("PLATFORM", ruby.to_symbol(platform::NAME))?;
+    arboard.const_set("PLATFORM", ruby.to_symbol(settings::NAME))?;
 
     let class = arboard.define_class("Clipboard", ruby.class_object())?;
     class.undef_default_alloc_func();
@@ -1046,22 +388,16 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // Ractor. Filled here, it never blocks again. `NoClone` is resolved
     // below, once its class exists.
     let _ = <Clipboard as magnus::TypedData>::class(ruby);
-    class.define_singleton_method("new", method!(Clipboard::new, 0))?;
-    class.define_private_method("native_get_text", method!(Clipboard::native_get_text, 1))?;
-    class.define_private_method("native_get_html", method!(Clipboard::native_get_html, 1))?;
-    class.define_private_method("native_get_image", method!(Clipboard::native_get_image, 1))?;
-    class.define_private_method(
-        "native_get_file_list",
-        method!(Clipboard::native_get_file_list, 1),
-    )?;
-    class.define_private_method("native_clear", method!(Clipboard::native_clear, 1))?;
-    class.define_private_method("native_set_text", method!(Clipboard::native_set_text, 2))?;
-    class.define_private_method("native_set_html", method!(Clipboard::native_set_html, 3))?;
-    class.define_private_method("native_set_image", method!(Clipboard::native_set_image, 4))?;
-    class.define_private_method(
-        "native_set_file_list",
-        method!(Clipboard::native_set_file_list, 2),
-    )?;
+    class.define_singleton_method("new", method!(open, 0))?;
+    class.define_private_method("native_get_text", method!(get_text, 1))?;
+    class.define_private_method("native_get_html", method!(get_html, 1))?;
+    class.define_private_method("native_get_image", method!(get_image, 1))?;
+    class.define_private_method("native_get_file_list", method!(get_file_list, 1))?;
+    class.define_private_method("native_clear", method!(clear, 1))?;
+    class.define_private_method("native_set_text", method!(set_text, 2))?;
+    class.define_private_method("native_set_html", method!(set_html, 3))?;
+    class.define_private_method("native_set_image", method!(set_image, 4))?;
+    class.define_private_method("native_set_file_list", method!(set_file_list, 2))?;
 
     let native = arboard.define_module("Native")?;
     // Ruby allocates none of these: `no_clone` makes the one object.
@@ -1083,7 +419,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     ))]
     native.define_singleton_method(
         "linux_clipboard_kind_debug",
-        function!(platform::linux_clipboard_kind_debug, 1),
+        function!(linux_clipboard_kind_debug, 1),
     )?;
     #[cfg(all(
         unix,
@@ -1091,15 +427,12 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     ))]
     native.define_singleton_method(
         "linux_clipboard_kind_to_i",
-        function!(platform::linux_clipboard_kind_to_i, 1),
+        function!(linux_clipboard_kind_to_i, 1),
     )?;
     #[cfg(all(
         unix,
         not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
     ))]
-    native.define_singleton_method(
-        "linux_check_deadline",
-        function!(platform::check_deadline, 1),
-    )?;
+    native.define_singleton_method("linux_check_deadline", function!(check_deadline, 1))?;
     Ok(())
 }

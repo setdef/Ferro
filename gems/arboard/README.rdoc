@@ -102,7 +102,8 @@ Linux code.
 A precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
 compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and
 installs with the precompiled gems of the twenty-nine gems it runs on, for the
-same system. An install from source compiles the extension. This is what
+same system. An install from source compiles the extension and arboard's shared
+library. This is what
 each way of installing needs:
 
   Install          Ruby                          Systems                                             Also needs
@@ -938,8 +939,8 @@ cover the folder:
 
 When you install from source, Cargo downloads the crates the extension is
 built from, each under its license. A precompiled gem carries the extension
-and lists each crate in it, with its license and copyright notices, in
-<tt>LICENSE-DEPENDENCIES.md</tt>. The libraries of the gems it runs on come
+and arboard's shared library, and its <tt>LICENSE-DEPENDENCIES.md</tt> lists
+each crate in them, with its license and copyright notices. The libraries of the gems it runs on come
 with those gems' precompiled gems.
 
 == How ferro-arboard is made

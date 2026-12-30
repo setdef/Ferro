@@ -51,7 +51,7 @@
 //! What calls nothing in Ruby is in `ferro_rfd_core`'s `gvl.rs`: the work and
 //! its outcome, the loop, and the wait.
 //!
-//! The design is ferro-arboard's (`gems/arboard/ext/ferro_arboard/src/gvl.rs`).
+//! The design is ferro-arboard's (`gems/arboard/ext/ferro_arboard_dylib/src/gvl.rs`).
 //! magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so this module
 //! calls rb-sys directly.
 

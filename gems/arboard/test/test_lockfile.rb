@@ -118,7 +118,7 @@ class TestLockfile < Minitest::Test
   # each option set.
   PROGRAMS = TARGETS.product(SETS).to_h do |target, set|
     names = tree(ROOT, "-p", "ferro_arboard", "-e", "normal,no-proc-macro", "--target", target, *set).map { |line| line[/\A\S+/] }
-    [[target, set], names - %w[arboard ferro_arboard ferro_arboard_core]]
+    [[target, set], names - %w[arboard ferro_arboard ferro_arboard_core ferro_arboard_dylib]]
   end.freeze
 
   def test_every_crate_of_the_program_that_has_a_gem_comes_from_that_gem

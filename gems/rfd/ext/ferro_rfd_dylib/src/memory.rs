@@ -8,7 +8,7 @@
 //! (`gems/rfd/docs/contributors/design.md`, "Running out of memory").
 //!
 //! The functions from `protected` to `Appender` are ferro-arboard's
-//! (`gems/arboard/ext/ferro_arboard/src/memory.rs`) as it has them, less
+//! (`gems/arboard/ext/ferro_arboard_dylib/src/memory.rs`) as it has them, less
 //! the ones this gem doesn't call; the functions after them, from
 //! `check_text`, are this gem's own.
 //!

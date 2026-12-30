@@ -177,7 +177,7 @@ class TestX11ClipboardManager < Minitest::Test
   # A process that exits frees its last clipboard, and its contents reach a
   # clipboard manager as arboard's drop hands them over: the gem's drop on a
   # thread of its own must still run to its end before the process does
-  # (ruby_vm_at_exit in ext/ferro_arboard/src/lib.rs). The manager reads
+  # (ext/ferro_arboard_dylib/src/exit.rs). The manager reads
   # the contents 50 ms after it is asked, by when a process that did not
   # wait would be gone, and its selection with it.
   def test_contents_reach_a_clipboard_manager_when_the_program_exits

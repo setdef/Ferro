@@ -11,12 +11,13 @@ require "digest"
 require "tmpdir"
 require "yaml"
 
-# The extension runs on the shared library of std that ferro-std carries, so
-# it builds with ferro-std's toolchain, and reaches Ruby through magnus,
+# The extension and arboard's shared library run on the shared library of std
+# that ferro-std carries, so the gem builds with ferro-std's toolchain. They
+# reach Ruby through magnus,
 # whose shared library ferro-magnus carries, on the shared libraries of
-# rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. It takes each
+# rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. arboard's takes each
 # crate arboard shares with another gem from the library of that crate's gem
-# (gems/arboard/docs/contributors/design.md, "The crates"). So it compiles
+# (gems/arboard/docs/contributors/design.md, "The crates"). So they compile
 # against the library crates of those gems and the patched magnus that
 # ferro-magnus holds. Each gem needs.yml lists is the release it lists, beside
 # this gem in a checkout of the repository, as Bundler makes of a git source,
@@ -29,6 +30,7 @@ std_dir = File.expand_path("../../../std", __dir__)
 std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
 require File.join(std_dir, "ext", "ferro_std", "toolchain")
 require File.join(std_dir, "ext", "ferro_std", "needs")
+require File.join(std_dir, "lib", "ferro", "std", "internal", "library_features")
 needs = FerroStdNeeds.new("ferro-arboard", __dir__)
 begin
   listed = YAML.safe_load_file(File.join(__dir__, "needs.yml")).keys
@@ -84,6 +86,7 @@ library_crates.each { |source, folder| FerroRbSysLibraryCrate.new(source:, folde
 # the Makefile leaves out, rb-sys reads from RbConfig.
 features = arg_config("--features")
 abort "--features takes a comma-separated list, as Cargo's does: --features=wayland-data-control" if features == true
+features = features.to_s.split(",").map(&:strip).reject(&:empty?)
 if Gem.win_platform?
   ambiguous = RbConfig::CONFIG.keys.group_by(&:downcase).values.select { |keys| keys.size > 1 }.flatten
 end
@@ -108,7 +111,7 @@ end
 create_rust_makefile("ferro/arboard/ferro_arboard") do |r|
   r.extra_cargo_args += ["--locked"]
   r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
-  r.features += features.split(",").map(&:strip).reject(&:empty?) if features
+  r.features += features
   r.features += ["test-hooks"] if enable_config("test-hooks", false)
   # rb_sys passes these after its own, to the extension's crate alone,
   # since they follow `cargo rustc --`.
@@ -125,4 +128,42 @@ create_rust_makefile("ferro/arboard/ferro_arboard") do |r|
     r.env["RB_SYS_CARGO_TARGET_DIR"] = short_target
     r.rubygems_clean_dirs += [short_target]
   end
+end
+
+# The system's loader looks for arboard's shared library in the extension's
+# folder, so make copies the library beside the extension, and make install
+# puts it where it puts the extension, in a RubyGems install and in the
+# repository's lib/ alike. The copy is in the build folder, which a RubyGems
+# install's clean of Cargo's folders leaves alone. Cargo leaves the library
+# where it leaves the extension, under the name Cargo gives a dylib, since
+# the crate is a path package. The libraries of the other gems stay where
+# those gems put them.
+#
+# A gem that uses the library builds it with the features recorded here
+# (gems/std/docs/contributors/design.md, "The features a library was built
+# with"), as Ferro::Arboard::FEATURES lists them.
+offered = %w[wayland-data-control]
+File.open("Makefile", "a") do |makefile|
+  makefile.puts <<~MAKE
+
+    # arboard as a shared library, beside the extension (extconf.rb).
+    FERRO_ARBOARD_DYLIB_NAME = $(SOEXT_PREFIX)ferro_arboard_dylib.$(SOEXT)
+    FERRO_ARBOARD_DYLIB = $(RUSTLIBDIR)/$(FERRO_ARBOARD_DYLIB_NAME)
+
+    ferro-arboard-dylib: $(DLLIB)
+    \t$(Q) $(COPY) "$(FERRO_ARBOARD_DYLIB)" .
+
+    install-so: ferro-arboard-dylib
+
+    install-ferro-arboard-dylib: install-so
+    \t$(ECHO) installing $(FERRO_ARBOARD_DYLIB_NAME) to $(RUBYARCHDIR)
+    \t$(Q) $(MAKEDIRS) $(RUBYARCHDIR)
+    \t$(INSTALL_PROG) $(FERRO_ARBOARD_DYLIB_NAME) $(RUBYARCHDIR)
+
+    all: ferro-arboard-dylib
+    install: install-ferro-arboard-dylib
+  MAKE
+  record = Ferro::Std.const_get(:LibraryFeatures).new("ferro-arboard", offered & features)
+  record.write(Dir.pwd)
+  makefile.puts record.makefile_rules
 end

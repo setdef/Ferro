@@ -56,7 +56,7 @@
 //! work never sees a `Ruby` handle. It catches its own panics, since a
 //! panic cannot unwind out of the `extern "C"` function Ruby calls.
 //!
-//! This module is ferro-arboard's (`gems/arboard/ext/ferro_arboard/src/gvl.rs`),
+//! This module is ferro-arboard's (`gems/arboard/ext/ferro_arboard_dylib/src/gvl.rs`),
 //! with the future wait of ferro-rfd's
 //! (`gems/rfd/docs/contributors/design.md`, "Futures"). magnus 0.9.4 does not wrap
 //! `rb_thread_call_without_gvl`, so this module calls rb-sys directly.

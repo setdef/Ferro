@@ -418,6 +418,27 @@ version = "0.9.0"
 dependencies = [
  "arboard",
  "ferro_arboard_core",
+ "ferro_arboard_dylib",
+ "ferro_magnus_dylib",
+ "ferro_rb_sys_dylib",
+ "magnus",
+ "rb-sys",
+]
+
+[[package]]
+name = "ferro_arboard_core"
+version = "0.0.0"
+dependencies = [
+ "arboard",
+ "image",
+]
+
+[[package]]
+name = "ferro_arboard_dylib"
+version = "0.0.0"
+dependencies = [
+ "arboard",
+ "ferro_arboard_core",
  "ferro_bitflags_dylib",
  "ferro_block2_dylib",
  "ferro_bytes_dylib",
@@ -448,14 +469,6 @@ dependencies = [
  "ferro_x11rb_dylib",
  "magnus",
  "rb-sys",
-]
-
-[[package]]
-name = "ferro_arboard_core"
-version = "0.0.0"
-dependencies = [
- "arboard",
- "image",
 ]
 
 [[package]]

@@ -15,7 +15,7 @@
 //! a clear talks to the X server on X11, retries opening the clipboard with
 //! sleeps between on Windows, and goes through the pasteboard server on
 //! macOS. Holding the GVL through any of those would stop every other Ruby
-//! thread, so the callers in `lib.rs` release it for every call but opening
+//! thread, so the callers in `clipboard.rs` release it for every call but opening
 //! a clipboard on macOS and Windows, which waits for nothing. Getting the
 //! GVL back costs a thread a wait for each other thread that wants it to use
 //! up its time slice (`thread.c:1721-1723` at Ruby v4.0.9), the price of
@@ -54,35 +54,10 @@
 
 use std::ffi::c_void;
 use std::ptr;
-#[cfg(feature = "test-hooks")]
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ferro_arboard_core::gvl::{drive, interrupt, run, Call, Unblock};
 use magnus::rb_sys::{protect, AsRawValue};
 use magnus::{Error, Ruby};
-
-/// How many times work has run with the GVL released in this process.
-///
-/// The tests read it (`Clipboard#native_gvl_releases`, a hook that only a
-/// build with the `test-hooks` feature has) to tell which path a call
-/// took, so only such a build counts at all.
-/// Whether another Ruby thread actually runs meanwhile is up to
-/// Ruby's scheduler: from Ruby 4.0.6 on, a thread returning from a short
-/// blocking region takes the GVL straight back when the thread it woke has
-/// not started yet (`thread_pthread.c:846-867` and `:1055-1066` at
-/// v4.0.9), so a fast read can release the lock without anyone using it.
-#[cfg(feature = "test-hooks")]
-pub static RELEASES: AtomicUsize = AtomicUsize::new(0);
-
-/// The function Ruby runs without the GVL: the core's `run`, which this
-/// build with the `test-hooks` feature counts.
-extern "C" fn released<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T>(
-    data: *mut c_void,
-) -> *mut c_void {
-    #[cfg(feature = "test-hooks")]
-    RELEASES.fetch_add(1, Ordering::Relaxed);
-    run::<W, F, G, T>(data)
-}
 
 /// Asks Ruby to run the call with the GVL released, inside `protect`.
 ///
@@ -93,7 +68,7 @@ fn release_and_run<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T, U: Unblock>
     call: &mut Call<W, F, T>,
     unblock: &U,
 ) -> Result<(), Error> {
-    let function: unsafe extern "C" fn(*mut c_void) -> *mut c_void = released::<W, F, G, T>;
+    let function: unsafe extern "C" fn(*mut c_void) -> *mut c_void = run::<W, F, G, T>;
     let ubf: unsafe extern "C" fn(*mut c_void) = interrupt::<U>;
     let data = ptr::from_mut(call).cast::<c_void>();
     let ubf_data = ptr::from_ref(unblock).cast_mut().cast::<c_void>();
@@ -103,7 +78,7 @@ fn release_and_run<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T, U: Unblock>
         // `&Ruby`. Ruby runs `function` with `data` exactly once, on this
         // thread, with the GVL released, and returns after it does, unless
         // an interrupt raises first (`thread.c:1594-1643`, `:1737-1742`
-        // at Ruby v4.0.9). `released` touches no Ruby object, which the NOTE in
+        // at Ruby v4.0.9). `run` touches no Ruby object, which the NOTE in
         // `thread.c:1709-1716` requires, and never unwinds; `interrupt` is
         // the unblocking function (see its SAFETY comment). An interrupt
         // that raises jumps out of this call with `longjmp`, either before

@@ -14,8 +14,8 @@ ones whose alternative a reader would propose. Citations are to arboard
 ## Ruby above, Rust below
 
 `Get`, `Set`, and `Clear` are Ruby objects that collect their settings.
-The extension makes arboard's builder only inside the private native
-method a terminal call reaches, and finishes it there.
+A terminal call reaches a private native method, which calls the library, and
+the library makes arboard's builder and finishes it inside that call.
 
 On Windows that is forced. arboard opens the system clipboard when it
 makes its platform `Get`, `Set`, or `Clear` (`src/platform/windows.rs:571-582`,
@@ -39,37 +39,56 @@ row), and here nothing is open before the terminal call.
 
 ## The crates
 
-`ext/ferro_arboard` is the extension Ruby loads, and
-`ext/ferro_arboard_core` holds the Rust that calls nothing in Ruby:
-catching a panic, the class a failure raises, the image shapes and
-deadlines the gem refuses, a clipboard's lock, the loop around the call
-that releases the GVL, and the threads a slow drop and a write that waits
-run on. An extension that links magnus's shared library can't build a
-Rust test binary, since that library leaves Ruby's C API for the process
-to supply (#554), so those tests are the core's, which doesn't link magnus.
-Test hooks, the other way to keep them, would put a native function and a
-Ruby test behind each.
+`ext/ferro_arboard_dylib`, the library, is a Rust `dylib` that depends on
+arboard from crates.io, re-exports it, and holds what another gem's Rust needs
+to use arboard as this gem does: the Ruby object that holds a clipboard, the
+clipboard's calls, and the conversions between arboard's values and Ruby's.
+`ext/ferro_arboard` is the extension Ruby loads, a `cdylib`, for the reasons
+ferro-rb_sys's design document gives for the same pair
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
+"Two crates"). `ext/ferro_arboard_core` holds the Rust that calls nothing in
+Ruby: catching a panic, the class a failure raises, the settings of each call,
+the image shapes and deadlines the gem refuses, a clipboard's lock, the loop
+around the call that releases the GVL, and the threads a slow drop and a write
+that waits run on. The library links the core, and rustc has the extension take
+it from there. This document names a file without its crate.
 
-The extension runs on the shared libraries of `std`, rb-sys, and magnus,
-with bytes below magnus, and takes every other crate of arboard's program
-that has a gem of its own from that gem's library, so it builds as each of
-those gems' design documents lists for a gem that uses it. Through
-`objc2-app-kit`'s library, macOS also gets libc, block2, dispatch2, and
-objc2-uniform-type-identifiers, which arboard doesn't ask for. rustc links
-a library crate only where code refers to it, so `lib.rs` refers to each,
-and on Linux ferro-std's toolchain links the extension with LLD where
-there is one, so that it records each library it imports from
-([ferro-std's design](../../../std/docs/contributors/design.md), "The
-linker on Linux"). memchr
-and thiserror are in arboard's program only with `wayland-data-control`,
-so the extension depends on their libraries only then, though the gem
-requires both gems in every build, since a gemspec's dependencies are fixed
-when it is built.
+The extension turns what a Ruby builder kept into settings, calls the library,
+and answers plain Ruby data, so a call through ferro-arboard and one through
+another gem run the same code. A process holds one copy of the library, and with
+it one of each thing that arboard's calls share:
+
+- the gate the system's calls take turns at ("The system's lock"), without
+  which one gem's call would crash beside another's;
+- the count of the clipboards dropping on threads of their own, and the exit's
+  wait for them (`exit.rs`);
+- the type record of the wrapped clipboard, by which each gem takes the
+  clipboards another makes
+  ([ADR 010](../../../../docs/contributors/adr/010.md)); and
+- on Linux, arboard's X11 connection and the thread that serves it, which
+  arboard keeps once for a program.
+
+An extension or library that links magnus's shared library can't build a Rust
+test binary, since that library leaves Ruby's C API for the process to supply
+(#554), so the Rust tests are all in the core, which doesn't link magnus. Test
+hooks, the other way to keep them, would put a native function and a Ruby test
+behind each.
+
+The library runs on the shared libraries of `std`, rb-sys, and magnus, with
+bytes below magnus, and takes every other crate of arboard's program that has a
+gem from that gem's library, so it builds as each of those gems' design
+documents lists for a gem that uses it. Through `objc2-app-kit`'s library, macOS
+also gets libc, block2, dispatch2, and objc2-uniform-type-identifiers, which
+arboard doesn't ask for. rustc links a library crate only where code refers to
+it, so the library's `lib.rs` refers to each. memchr and thiserror are in
+arboard's program only with `wayland-data-control`, so the library depends on
+theirs only then, though the gem requires both gems in every build, since a
+gemspec's dependencies are fixed when it is built.
 
 `image` comes from ferro-image's library, with the crates below it that
 have gems, crossbeam-utils, either, and smallvec among them, from theirs.
-arboard asks `image` for `png`, `bmp`, or `tiff`, by system, and the
-extension builds it with every feature ferro-image's library has, which
+arboard asks `image` for `png`, `bmp`, or `tiff`, by system, and arboard's
+library builds it with every feature ferro-image's library has, which
 hold those, so arboard's image code is the same
 ([ferro-image's design](../../../image/docs/contributors/design.md),
 "image's features"). Cargo adds `image`'s other codecs to `Cargo.lock` at
@@ -77,8 +96,16 @@ the versions ferro-image's lock has, and `test/test_lockfile.rb` fails
 where one of them builds another way. nom, which the Wayland build reaches
 through tree_magic_mini, has no gem (#602).
 
-arboard itself stays inside the extension too: no other gem's Rust uses it
-yet.
+## Where the library is found
+
+As ferro-rfd's is
+([its design](../../../rfd/docs/contributors/design.md), "Where the library is
+found"): by a soname that is its file name and a run-time search path of
+`$ORIGIN` on Linux, where it links with the toolchain's LLD so that it records
+each library it imports from; by an install name of
+`@rpath/libferro_arboard_dylib.dylib` and an rpath of `@loader_path` on macOS;
+and on Windows through ferro-std's `DllFolders`, which `lib/ferro/arboard.rb`
+gives the extension's folder before it requires the extension.
 
 ## ImageData
 
@@ -162,12 +189,13 @@ arboard's or the platform's, not the gem's GVL release or its lock, and
 the gem cannot fix it. A lock for each `Clipboard` would not help, since
 the crashes come from calls on separate ones, so on macOS and Windows
 every `Clipboard`'s lock takes its turns from one gate in the process
-(`SYSTEM_GATE` in `lib.rs`). Issue #238 records the fix.
+(`SYSTEM_GATE` in `clipboard.rs`), whichever gem made the clipboard. Issue #238
+records the fix.
 
 ## A write that waits
 
 A write with `wait`, `wait_until`, or `wait_once` runs on a thread the
-gem starts (`wait_thread.rs`). At exit, the extension waits only for the
+gem starts (`wait_thread.rs`). At exit, the library waits only for the
 clipboard drops already running on a background thread
 (`background_drop.rs`). A clipboard whose write
 still waits has not dropped, since the write's thread holds it, so the
@@ -178,6 +206,21 @@ begin a drop, which the exit then waits for, up to arboard's 100 ms.
 Other calls stay on the calling thread. None of them waits for the
 person to copy something else, and a thread for every call would cost a
 thread start per call.
+
+## The count of releases
+
+The core counts each call that releases the GVL, in every build, and only the
+gem's tests read the count, through a hook that the repository's build of the
+extension has (`native_gvl_releases`). It costs each call one atomic addition.
+Two other ways for a test to see that a call releases the GVL lost:
+
+- **A `test-hooks` feature of the library's.** Cargo hashes a crate's features
+  into the names of its symbols, so an extension built as another gem's is
+  wouldn't load beside the repository's build.
+- **A hook that holds a clipboard's turn,** while the test looks for another
+  Ruby thread that runs. It shows that a call waits for its turn with the GVL
+  released, and not that arboard's call runs so. The test of a slow owner shows
+  that for a read alone, and nothing would for a write or a clear.
 
 ## A clipboard's lifetime
 
@@ -206,7 +249,7 @@ designs lost:
 - **Patching the vendored magnus** so that `str_new` and
   `str_from_slice` run under `rb_protect` would fix every String magnus
   makes, in every gem that carries the patch, for a cost per String that
-  nobody has measured. The extension wraps its own calls instead
+  nobody has measured. The library wraps its own calls instead
   (setdef/Ferro#488 tracks magnus).
 - **Copying into Rust and catching the failure** cannot work: Rust's
   allocator aborts, and `catch_unwind` catches only a panic that unwinds.
@@ -243,6 +286,11 @@ the rules in [`cargo-features.md`](../../../../docs/contributors/design/cargo-fe
 | `core-graphics`, `image`, `windows-sys` | built in | `image-data` implies each |
 | `wayland-data-control` | offered | it changes which clipboard a Ruby caller reaches on a Wayland session |
 | `wl-clipboard-rs` | dropped | it only turns on the optional dependency of that name, which no arboard code is gated on (`src/platform/linux/mod.rs:8`, `:22`, `:127-133`); `wayland-data-control` implies it |
+
+The library is built with the installer's choice, so a process's one arboard
+has it, and `extconf.rb` records the choice with ferro-std's `LibraryFeatures`
+([ferro-std's design](../../../std/docs/contributors/design.md), "The features
+a library was built with").
 
 ## What the gem does not bind
 

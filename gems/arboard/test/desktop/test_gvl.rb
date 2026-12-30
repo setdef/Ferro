@@ -10,12 +10,12 @@ require "open3"
 require "rbconfig"
 
 # Every call into arboard can block, so each releases Ruby's global VM lock
-# (ext/ferro_arboard/src/gvl.rs).
+# (ext/ferro_arboard_dylib/src/gvl.rs).
 # On every system a read can block on the program that owns the clipboard,
 # and a write or a clear on the system's clipboard service; on Linux a write
 # that waits serves the clipboard until another program takes it.
 #
-# These tests count the releases (gvl.rs RELEASES) rather than time a
+# These tests count the releases (ext/ferro_arboard_core/src/gvl.rs) rather than time a
 # spinning thread. A released lock does not promise another thread runs:
 # from Ruby 4.0.6 on, a thread back from a short blocking region takes the
 # lock straight back when the thread it woke has not started yet
@@ -34,7 +34,7 @@ class TestGvl < Minitest::Test
   include ClipboardSuite
 
   # Every platform's reads can block, and so release the lock
-  # (BLOCKS_ON_READS in ext/ferro_arboard/src/lib.rs).
+  # (ext/ferro_arboard_dylib/src/gvl.rs).
   def test_reads_release_the_lock
     clipboard.set_text("read me")
 
@@ -194,7 +194,7 @@ class TestGvl < Minitest::Test
   # Windows while arboard retries opening the clipboard (src/platform/
   # windows.rs:536-561), on macOS for the pasteboard server. So each
   # releases the lock, as every call into arboard but opening on macOS and
-  # Windows does (ext/ferro_arboard/src/gvl.rs).
+  # Windows does (ext/ferro_arboard_dylib/src/gvl.rs).
   def test_writes_and_clears_release_the_lock
     assert_equal 1, releases { clipboard.set_text("short") }
     assert_equal 1, releases { clipboard.set.html("<b>short</b>", nil) }

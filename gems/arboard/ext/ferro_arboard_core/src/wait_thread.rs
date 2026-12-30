@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Work on a thread of its own, and its caller's wait for it, which Ruby's
-//! unblocking function can end (the extension's `wait_thread.rs`).
+//! unblocking function can end (the library's `wait_thread.rs`).
 
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::mpsc;

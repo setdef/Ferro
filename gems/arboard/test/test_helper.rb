@@ -53,6 +53,33 @@ module ClipboardSuite
     File.expand_path("../..", $LOAD_PATH.resolve_feature_path(feature).last).delete_suffix("/lib")
   end
 
+  # The gem's lib directory, and those of the gems it requires at exact
+  # versions, which it loads first, for child processes.
+  LIBS = [File.join(ROOT, "lib"), *NEEDED_FEATURES.map { |feature| File.join(dir_of(feature), "lib") }].freeze
+
+  # The folder the extension and arboard's shared library loaded from.
+  NATIVE = Ferro::Std.const_get(:DllFolders)
+    .native_folder(File.join(ROOT, "lib", "ferro", "arboard"), "ferro_arboard", $LOAD_PATH.resolve_feature_path("ferro/arboard/ferro_arboard"))
+
+  # The file name of arboard's shared library, as Cargo names a dylib.
+  DYLIB = /\A(?:lib)?ferro_arboard_dylib\.(?:so|dylib|dll)\z/
+
+  # The file name of arboard's shared library, as the build copied it beside
+  # the extension.
+  def self.dylib
+    Dir.children(NATIVE).find { |name| name.match?(DYLIB) } or
+      raise "no shared library of arboard in #{NATIVE}; compile the gem first"
+  end
+
+  # PATH without the extension's folder. On a Windows Ruby without
+  # RubyInstaller, loading the gem here put that folder first on PATH, where
+  # a child would find arboard's shared library whatever the child loads.
+  def self.path_without_native
+    native = NATIVE.tr("\\", "/")
+    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
+      .join(File::PATH_SEPARATOR)
+  end
+
   # The environment of a child that bundles nothing, as an installed app's
   # Ruby does.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
@@ -250,8 +277,8 @@ module ClipboardSuite
     @clipboard ||= Ferro::Arboard::Clipboard.new
   end
 
-  # How many more calls released the lock while the block ran (gvl.rs
-  # RELEASES), counted by the private Clipboard#native_gvl_releases, a hook
+  # How many more calls released the lock while the block ran (the core's
+  # gvl.rs), read by the private Clipboard#native_gvl_releases, a hook
   # that exists only in the repository's build (the test-hooks feature,
   # .agents/skills/bind-crate/SKILL.md, Test hooks). The block's result does
   # not matter here, only its path: on X11 a read can find nothing when

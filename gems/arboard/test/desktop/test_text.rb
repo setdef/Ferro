@@ -164,8 +164,8 @@ class TestText < Minitest::Test
 
   # A path reaches arboard as a Rust path: on Unix the String's bytes as
   # they are, and on Windows only once converted to UTF-8, which a binary
-  # String with a byte over 127 cannot be (ext/ferro_arboard/src/lib.rs,
-  # path_from_ruby). On Unix no file has that name, so the list holds no
+  # String with a byte over 127 cannot be (ext/ferro_arboard_dylib/src/parts.rs,
+  # path). On Unix no file has that name, so the list holds no
   # file.
   def test_a_path_that_is_not_utf8_raises_encoding_error_only_on_windows
     path = "/nonexistent/ferro-arboard-\xFF".b

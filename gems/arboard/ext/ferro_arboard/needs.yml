@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
-# The Ferro gems whose copies of a crate ferro-arboard's extension uses,
-# each with the exact version the gem requires of it
+# The Ferro gems whose copies of a crate ferro-arboard's extension or arboard's
+# library uses, each with the exact version the gem requires of it
 # (docs/contributors/adr/008.md). The gemspec makes each a dependency at that
 # version, and extconf.rb builds with that ferro-std's toolchain and with the
 # library crates of the others. Cutter moves a version here with each release
