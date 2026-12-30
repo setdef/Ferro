@@ -14,6 +14,8 @@ require "test_helper"
 # much again (MemoryLimit), so the copy fails before the write reaches the
 # clipboard, and the child goes on.
 class TestDesktopOutOfMemory < Minitest::Test
+  include ClipboardSuite
+
   SIZE = 32 << 20
 
   CHILD = <<~RUBY
@@ -46,7 +48,7 @@ class TestDesktopOutOfMemory < Minitest::Test
 
   %w[text html image file_list].each do |operation|
     define_method("test_#{operation}_raises_no_memory_error_for_a_copy_it_cannot_make") do
-      output, status = MemoryLimit.run(CHILD, SIZE, operation, load_path: [File.expand_path("../../lib", __dir__)])
+      output, status = MemoryLimit.run(child_script(CHILD), SIZE, operation, load_path: [File.expand_path("../../lib", __dir__)])
 
       assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
       assert_equal "NoMemoryError: failed to allocate memory\n", output

@@ -14,6 +14,8 @@ require "test_helper"
 # (MemoryLimit), so the copy fails and the child goes on. desktop/
 # test_out_of_memory.rb has the cases that reach a clipboard.
 class TestOutOfMemory < Minitest::Test
+  include ClipboardSuite
+
   SIZE = 32 << 20
 
   CHILD = <<~RUBY
@@ -39,7 +41,7 @@ class TestOutOfMemory < Minitest::Test
   RUBY
 
   private def in_child(operation)
-    output, status = MemoryLimit.run(CHILD, SIZE, operation, load_path: [File.expand_path("../lib", __dir__)])
+    output, status = MemoryLimit.run(child_script(CHILD), SIZE, operation, load_path: [File.expand_path("../lib", __dir__)])
 
     assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
     output

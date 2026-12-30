@@ -56,7 +56,7 @@ class TestRactor < Minitest::Test
   private def in_child(script)
     Dir.mktmpdir("ferro-ractor") do |dir|
       child = File.join(dir, "child.rb")
-      File.write(child, CHILD)
+      File.write(child, child_script(CHILD))
       output, errors, status = Open3.capture3(RbConfig.ruby, "-I", File.expand_path("../../lib", __dir__), child,
         stdin_data: script, binmode: true)
       raise "the child Ruby failed: #{errors}" unless status.success?

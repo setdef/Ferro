@@ -260,6 +260,13 @@ module ClipboardSuite
 
   Ferro::Arboard::Clipboard.prepend(WaylandWrites) if Desktop.allowed? && wayland?
 
+  # What a child Ruby runs for +script+, which uses the gem: the script as it
+  # is. Every test that starts such a child asks this for its script, so that
+  # the suite can have each child use the gem another way.
+  private def child_script(script)
+    script
+  end
+
   # Settles X11's events once a desktop test ends (X11Events).
   def teardown
     X11Events.settle(clipboard) if Desktop.allowed? && X11Events.x11?

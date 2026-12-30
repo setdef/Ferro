@@ -59,7 +59,7 @@ class TestGvlLinux < Minitest::Test
   # The value of +script+, run in a child Ruby, which prints it as JSON.
   private def in_child(script)
     output, errors, status = Open3.capture3(RbConfig.ruby, "-I", File.expand_path("../../lib", __dir__),
-      stdin_data: "require \"json\"\n#{script}\n$stdout.binmode.write(JSON.generate(result))\n", binmode: true)
+      stdin_data: child_script("require \"json\"\n#{script}\n$stdout.binmode.write(JSON.generate(result))\n"), binmode: true)
     assert_predicate status, :success?, "the child Ruby failed: #{errors}"
     JSON.parse(output)
   end

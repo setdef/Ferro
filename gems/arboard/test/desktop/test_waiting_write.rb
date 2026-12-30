@@ -49,7 +49,7 @@ class TestWaitingWrite < Minitest::Test
   private def run_child(script)
     lib = File.expand_path("../../lib", __dir__)
     output, writer = IO.pipe
-    pid = spawn(RbConfig.ruby, "-I", lib, "-e", script, in: File::NULL, out: writer)
+    pid = spawn(RbConfig.ruby, "-I", lib, "-e", child_script(script), in: File::NULL, out: writer)
     writer.close
     exited = Process.detach(pid)
     assert output.wait_readable(30), "the child never got ready"
@@ -143,7 +143,7 @@ class TestWaitingWrite < Minitest::Test
       puts clipboard.get_text
     RUBY
     output, writer = IO.pipe
-    pid = spawn(RbConfig.ruby, "-I", lib, "-e", script, in: File::NULL, out: writer)
+    pid = spawn(RbConfig.ruby, "-I", lib, "-e", child_script(script), in: File::NULL, out: writer)
     writer.close
     exited = Process.detach(pid)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30

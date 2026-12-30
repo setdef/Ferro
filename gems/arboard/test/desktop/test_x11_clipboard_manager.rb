@@ -160,7 +160,7 @@ class TestX11ClipboardManager < Minitest::Test
       end
     RUBY
     with_clipboard_manager("stall") do |manager|
-      IO.popen([RbConfig.ruby, "-I", lib, "-e", script], "r+") do |child|
+      IO.popen([RbConfig.ruby, "-I", lib, "-e", child_script(script)], "r+") do |child|
         blocked = Array.new(5) do
           child.puts
           seconds = Float(child.gets)
@@ -183,7 +183,8 @@ class TestX11ClipboardManager < Minitest::Test
   def test_contents_reach_a_clipboard_manager_when_the_program_exits
     lib = File.expand_path("../../lib", __dir__)
     with_clipboard_manager("take") do |manager|
-      assert system(RbConfig.ruby, "-I", lib, "-e", %(require "ferro/arboard"; Ferro::Arboard::Clipboard.new.set_text("handed over at exit")))
+      script = child_script(%(require "ferro/arboard"; Ferro::Arboard::Clipboard.new.set_text("handed over at exit")))
+      assert system(RbConfig.ruby, "-I", lib, "-e", script)
 
       assert_equal ["asked for SAVE_TARGETS", "handed over at exit"], lines_of(manager)
     end

@@ -144,7 +144,7 @@ class TestWindows < Minitest::Test
   private def run_child_unlocked(limit, *sizes)
     Dir.mktmpdir("ferro-arboard-child") do |dir|
       script = File.join(dir, "child.rb")
-      File.write(script, CHILD)
+      File.write(script, child_script(CHILD))
       lib = File.expand_path("../../lib", __dir__)
       Open3.popen2e(RbConfig.ruby, "-I", lib, script, *sizes.map(&:to_s)) do |input, output, waiter|
         input.close

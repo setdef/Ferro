@@ -50,7 +50,7 @@ class TestLinuxClipboard < Minitest::Test
   def test_wait_returns_once_another_thread_replaces_the_text
     lib = File.expand_path("../../lib", __dir__)
     watchdog_script = %(sleep 30; require "ferro/arboard"; Ferro::Arboard::Clipboard.new.set_text("watchdog"))
-    watchdog = spawn(RbConfig.ruby, "-I", lib, "-e", watchdog_script)
+    watchdog = spawn(RbConfig.ruby, "-I", lib, "-e", child_script(watchdog_script))
     replaced = false
     setter = Thread.new do
       sleep 0.1
@@ -117,7 +117,7 @@ class TestLinuxClipboard < Minitest::Test
     lib = File.expand_path("../../lib", __dir__)
     fired, marker = IO.pipe
     watchdog_script = %(sleep 30; puts "fired"; $stdout.flush; require "ferro/arboard"; Ferro::Arboard::Clipboard.new.set_text("watchdog"))
-    watchdog = spawn(RbConfig.ruby, "-I", lib, "-e", watchdog_script, out: marker)
+    watchdog = spawn(RbConfig.ruby, "-I", lib, "-e", child_script(watchdog_script), out: marker)
     marker.close
     probe = Ferro::Arboard::Clipboard.new
     probe.set_text("probe owns the selection")
@@ -126,7 +126,7 @@ class TestLinuxClipboard < Minitest::Test
 
     assert_predicate setter, :alive?, "wait_once returned before anything else read the text"
     reader = %(require "ferro/arboard"; print Ferro::Arboard::Clipboard.new.get_text)
-    assert_equal "served once", IO.popen([RbConfig.ruby, "-I", lib, "-e", reader], &:read)
+    assert_equal "served once", IO.popen([RbConfig.ruby, "-I", lib, "-e", child_script(reader)], &:read)
     setter.join
     Process.kill(:KILL, watchdog)
     Process.wait(watchdog)
@@ -152,7 +152,7 @@ class TestLinuxClipboard < Minitest::Test
   def test_a_process_that_waits_serves_its_text_until_another_program_takes_the_clipboard
     lib = File.expand_path("../../lib", __dir__)
     script = %(require "ferro/arboard"; Ferro::Arboard::Clipboard.new.set.wait.text("Hello, world!"))
-    daemon = spawn(RbConfig.ruby, "-I", lib, "-e", script, in: File::NULL, out: File::NULL, chdir: "/")
+    daemon = spawn(RbConfig.ruby, "-I", lib, "-e", child_script(script), in: File::NULL, out: File::NULL, chdir: "/")
     exited = Process.detach(daemon)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
     until (clipboard.get_text rescue nil) == "Hello, world!" # rubocop:disable Style/RescueModifier

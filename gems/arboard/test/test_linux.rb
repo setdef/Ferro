@@ -37,7 +37,7 @@ class TestLinux < Minitest::Test
         puts e.description, e.message
       end
     RUBY
-    output = IO.popen({ "WAYLAND_DISPLAY" => nil, "DISPLAY" => nil }, [RbConfig.ruby, "-I", lib, "-e", script], &:read)
+    output = IO.popen({ "WAYLAND_DISPLAY" => nil, "DISPLAY" => nil }, [RbConfig.ruby, "-I", lib, "-e", child_script(script)], &:read)
 
     description = "X11 server connection timed out because it was unreachable"
     assert_equal [description, "Unknown error while interacting with the clipboard: #{description}"],
@@ -74,7 +74,7 @@ class TestLinux < Minitest::Test
       finished = clock.call
       puts error, finished - started, noted.count { |time| time > started + 0.3 && time < finished - 0.2 }
     RUBY
-    child = IO.popen({ "WAYLAND_DISPLAY" => nil, "DISPLAY" => "127.0.0.1:#{display}" }, [RbConfig.ruby, "-I", lib, "-e", script])
+    child = IO.popen({ "WAYLAND_DISPLAY" => nil, "DISPLAY" => "127.0.0.1:#{display}" }, [RbConfig.ruby, "-I", lib, "-e", child_script(script)])
     flunk "the child never connected" unless server.wait_readable(30)
     connection = server.accept
     sleep 1

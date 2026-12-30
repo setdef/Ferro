@@ -49,7 +49,7 @@ class TestSystemLock < Minitest::Test
   private def in_child(script)
     Dir.mktmpdir("ferro-system-lock") do |dir|
       path = File.join(dir, "child.rb")
-      File.write(path, <<~RUBY)
+      File.write(path, child_script(<<~RUBY))
         require "ferro/arboard"
         Warning[:experimental] = false
         #{WORK}
