@@ -10,6 +10,7 @@ require "bounded_child"
 require "through_another_gem"
 require_relative "test_builders"
 require_relative "test_clipboard"
+require_relative "test_ctrl_c"
 require_relative "test_debug"
 require_relative "test_error"
 require_relative "test_gvl"
@@ -34,6 +35,7 @@ require_relative "test_x11_clipboard_manager"
   TestClipboard
   TestClipboardDebug
   TestClipboardError
+  TestCtrlC
   TestGvl
   TestGvlLinux
   TestClipboardImageData
