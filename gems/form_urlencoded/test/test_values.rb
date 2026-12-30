@@ -1012,6 +1012,148 @@ class TestValues < Minitest::Test
     GC.enable
   end
 
+  # peek answers the item the iterator stands before, not one it has passed,
+  # and next moves past it and answers the same object.
+  def test_peek_and_next_answer_one_object_for_each_item
+    [F.parse("a=1&b=2"), F.parse("a=1&b=2").into_owned, F.byte_serialize("a b")].each do |iterator|
+      first = iterator.peek
+
+      assert_same first, iterator.next, iterator.class.name
+      second = iterator.peek
+
+      refute_equal first, second, iterator.class.name
+      assert_same second, iterator.next, iterator.class.name
+    end
+  end
+
+  # peek takes &mut self to keep what it takes, so a frozen iterator
+  # refuses a peek that has to take an item, at its end too, and answers one
+  # it already has.
+  def test_a_frozen_iterator_peeks_only_what_it_already_has
+    makers = [
+      -> (text) { F.parse(text) },
+      -> (text) { F.parse(text).into_owned },
+      -> (text) { F.byte_serialize(text) },
+    ]
+    makers.each do |make|
+      exhausted = make.call("").freeze
+
+      assert_raises(FrozenError, exhausted.class.name) { exhausted.peek }
+      holding = make.call("a")
+      item = holding.peek
+
+      assert_same item, holding.freeze.peek
+    end
+  end
+
+  # next takes &mut self, so a walk whose block freezes the iterator stops
+  # before it moves past what it yielded.
+  def test_a_parse_into_owned_frozen_during_its_walk_yields_no_more
+    owned = F.parse("a=1&b=2").into_owned
+    yielded = []
+
+    assert_raises(FrozenError) do
+      owned.each do |pair|
+        yielded << pair
+        owned.freeze
+      end
+    end
+    assert_equal [%w[a 1]], yielded
+  end
+
+  # The crate's override answers bytes, so the gem takes a String alone, not
+  # what only converts to one.
+  def test_an_encoding_override_that_answers_no_string_is_refused_by_name
+    converts = Class.new { def to_str = "a" }
+    { 1 => Integer, nil => NilClass, converts.new => converts }.each do |answer, answered|
+      target = +""
+      serializer = F::Serializer.new(target).encoding_override(-> (_) { answer })
+      error = assert_raises(TypeError) { serializer.append_key_only("a") }
+
+      assert_equal "an encoding override must return a String, not #{answered}", error.message
+      assert_empty target
+    end
+  end
+
+  # Ruby asks an object that has no respond_to? by its methods and its
+  # respond_to_missing?, never by method_missing, so a proxy that only
+  # forwards answers for nothing.
+  def test_a_proxy_that_does_not_say_it_responds_is_refused_with_type_error
+    text = +""
+    lender = Object.new
+    lender.define_singleton_method(:as_mut_string) { text }
+    lender.define_singleton_method(:finish) { text }
+    lends_proxy = Object.new
+    proxied = silent_proxy(text)
+    lends_proxy.define_singleton_method(:as_mut_string) { proxied }
+    lends_proxy.define_singleton_method(:finish) { text }
+    override = silent_proxy(:upcase.to_proc)
+    answers_proxy = -> (value) { silent_proxy(value.upcase) }
+    calls = {
+      override: -> { F::Serializer.new(+"").encoding_override(override) },
+      target: -> { F::Serializer.new(silent_proxy(lender)) },
+      lent: -> { F::Serializer.new(lends_proxy) },
+      override_answer: -> { F::Serializer.new(+"").encoding_override(answers_proxy).append_key_only("a") },
+      pairs: -> { F::Serializer.new(+"").extend_pairs(silent_proxy([%w[a 1]])) },
+      keys: -> { F::Serializer.new(+"").extend_keys_only(silent_proxy(["a"])) },
+    }
+
+    calls.each { |name, call| assert_raises(TypeError, name.to_s) { call.call } }
+  end
+
+  # A finished serializer, and one a block has ended the loan of, are refused
+  # for being frozen before anything else, as Rust has no &mut to them.
+  def test_a_frozen_serializer_that_is_used_up_raises_frozen_error
+    finished = F::Serializer.new(+"")
+    finished.finish
+    dropped = F::Serializer.new(+"")
+    dropped.__send__(:drop, "a block")
+
+    [finished.freeze, dropped.freeze].each do |serializer|
+      [
+        -> { serializer.append_key_only("a") },
+        -> { serializer.clear },
+        -> { serializer.finish },
+        -> { serializer.encoding_override(1) },
+      ].each { |call| assert_raises(FrozenError) { call.call } }
+    end
+  end
+
+  # A trap handler that interrupts a call on its own thread is code that the
+  # call runs, and a call in it can't have the serializer.
+  def test_a_call_in_a_trap_handler_that_interrupts_a_call_raises_runtime_error
+    printed, errors, status = in_child(<<~RUBY)
+      require "ferro/form_urlencoded"
+      serializer = Ferro::FormUrlencoded::Serializer.new(+"")
+      raised = nil
+      trap("INT") do
+        serializer.append_key_only("trapped")
+      rescue => e
+        raised = e
+      end
+      serializer.encoding_override(lambda { |text|
+        Process.kill("INT", Process.pid)
+        sleep 0.01 until raised
+        text.b
+      })
+      written = serializer.append_key_only("a").finish
+      print raised.class, ": ", raised.message, "; ", written
+    RUBY
+
+    assert_predicate status, :success?, errors
+    assert_equal "RuntimeError: can't call a Serializer while another of its calls runs; a", printed
+  end
+
+  private def silent_proxy(object)
+    Class.new(BasicObject) do
+      def initialize(object) = @object = object
+
+      def method_missing(name, ...) = @object.__send__(name, ...)
+
+      private def respond_to_missing?(_name, _include_private = false) = false
+    end.new(object)
+  end
+
   # A subclass of Serializer is made by the same class methods.
   def test_a_subclass_of_serializer_makes_instances_of_itself
     subclass = Class.new(F::Serializer)
