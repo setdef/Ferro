@@ -7,15 +7,11 @@
 //! mac-notification-sys's two application functions, which notify-rust
 //! deprecates there.
 
-use ferro_notify_rust_dylib::ferro_notify_rust_core::un_values::{
-    mac_os_error_named, settings_names,
-};
+use ferro_notify_rust_dylib::ferro_notify_rust_core::un_values::mac_os_error_named;
 use ferro_notify_rust_dylib::notification::change;
 use ferro_notify_rust_dylib::notify_rust::{self, InterruptionLevel, NsNotificationExt, Urgency};
 use ferro_notify_rust_dylib::schedule::time_at;
-use ferro_notify_rust_dylib::{
-    mac_usernotifications, parts, platform, Handle, Holds, Notification,
-};
+use ferro_notify_rust_dylib::{parts, platform, Handle, Holds, Notification};
 use magnus::{
     function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, RString, Ruby,
     Symbol, TryConvert, TypedData, Value,
@@ -70,28 +66,13 @@ fn interruption_level_from_urgency(ruby: &Ruby, name: Value) -> Result<Symbol, E
     Ok(ruby.to_symbol(format!("{level:?}")))
 }
 
-/// `InterruptionLevel` from its name (mac-usernotifications
-/// `src/interrupt.rs:7-20`).
-fn interruption_level_from_ruby(ruby: &Ruby, name: Symbol) -> Result<InterruptionLevel, Error> {
-    match name.name()?.as_ref() {
-        "Passive" => Ok(InterruptionLevel::Passive),
-        "Active" => Ok(InterruptionLevel::Active),
-        "TimeSensitive" => Ok(InterruptionLevel::TimeSensitive),
-        "Critical" => Ok(InterruptionLevel::Critical),
-        other => Err(Error::new(
-            ruby.exception_type_error(),
-            format!("{other} is not an InterruptionLevel"),
-        )),
-    }
-}
-
 /// `#native_interruption_level` (`src/notification.rs:256-268`).
 pub fn interruption_level<T: Holds + TypedData>(
     ruby: &Ruby,
     rb_self: Obj<T>,
     name: Symbol,
 ) -> Result<(), Error> {
-    let level = interruption_level_from_ruby(ruby, name)?;
+    let level = parts::interruption_level_from_ruby(ruby, name)?;
     change(ruby, rb_self, |notification| {
         notification.interruption_level(level);
     })
@@ -114,7 +95,7 @@ pub fn urgency<T: Holds + TypedData>(
             notification.urgency(urgency);
         })
     } else {
-        let level = interruption_level_from_ruby(ruby, Symbol::try_convert(name)?)?;
+        let level = parts::interruption_level_from_ruby(ruby, Symbol::try_convert(name)?)?;
         change(ruby, rb_self, |notification| {
             notification.urgency(level);
         })
@@ -250,12 +231,6 @@ fn check_bundle(ruby: &Ruby) -> Result<(), Error> {
     platform::check_bundle(ruby)
 }
 
-/// [`settings_names`] as the Symbols a settings tag holds.
-fn settings_tag(ruby: &Ruby, settings: mac_usernotifications::NotificationSettings) -> RArray {
-    let names = settings_names(settings);
-    ruby.ary_from_iter(names.iter().map(|name| ruby.to_symbol(name)))
-}
-
 /// `Native.request_auth_blocking`.
 fn request_auth_blocking(ruby: &Ruby) -> Result<bool, Error> {
     platform::request_auth_blocking(ruby)
@@ -269,13 +244,13 @@ fn request_auth(ruby: &Ruby) -> Result<bool, Error> {
 /// `Native.get_notification_settings_blocking`.
 fn get_notification_settings_blocking(ruby: &Ruby) -> Result<RArray, Error> {
     let settings = platform::get_notification_settings_blocking(ruby)?;
-    Ok(settings_tag(ruby, settings))
+    Ok(parts::settings_to_ruby(ruby, settings))
 }
 
 /// `Native.get_notification_settings`.
 fn get_notification_settings(ruby: &Ruby) -> Result<RArray, Error> {
     let settings = platform::get_notification_settings(ruby)?;
-    Ok(settings_tag(ruby, settings))
+    Ok(parts::settings_to_ruby(ruby, settings))
 }
 
 /// `Native.un_set_application`.
@@ -292,90 +267,30 @@ fn get_bundle_identifier_or_default(ruby: &Ruby, app_name: RString) -> Result<St
 
 /// `Native.interruption_level_debug`.
 fn interruption_level_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
-    Ok(format!("{:?}", interruption_level_from_ruby(ruby, name)?))
-}
-
-/// mac-usernotifications's `AuthorizationStatus` from its name
-/// (`src/settings.rs:11-25`).
-fn authorization_status(
-    ruby: &Ruby,
-    name: &str,
-) -> Result<mac_usernotifications::AuthorizationStatus, Error> {
-    use mac_usernotifications::AuthorizationStatus;
-
-    Ok(match name {
-        "NotDetermined" => AuthorizationStatus::NotDetermined,
-        "Denied" => AuthorizationStatus::Denied,
-        "Authorized" => AuthorizationStatus::Authorized,
-        "Provisional" => AuthorizationStatus::Provisional,
-        "Ephemeral" => AuthorizationStatus::Ephemeral,
-        "Unknown" => AuthorizationStatus::Unknown,
-        other => {
-            return Err(Error::new(
-                ruby.exception_type_error(),
-                format!("{other} is not an AuthorizationStatus"),
-            ))
-        }
-    })
-}
-
-/// mac-usernotifications's `NotificationSettingStatus` from its name
-/// (`src/settings.rs:40-51`).
-fn setting_status(
-    ruby: &Ruby,
-    name: &str,
-) -> Result<mac_usernotifications::NotificationSettingStatus, Error> {
-    use mac_usernotifications::NotificationSettingStatus;
-
-    Ok(match name {
-        "NotSupported" => NotificationSettingStatus::NotSupported,
-        "Disabled" => NotificationSettingStatus::Disabled,
-        "Enabled" => NotificationSettingStatus::Enabled,
-        "Unknown" => NotificationSettingStatus::Unknown,
-        other => {
-            return Err(Error::new(
-                ruby.exception_type_error(),
-                format!("{other} is not a NotificationSettingStatus"),
-            ))
-        }
-    })
+    Ok(format!(
+        "{:?}",
+        parts::interruption_level_from_ruby(ruby, name)?
+    ))
 }
 
 /// `Native.authorization_status_debug`.
 fn authorization_status_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
-    Ok(format!("{:?}", authorization_status(ruby, &name.name()?)?))
+    Ok(format!(
+        "{:?}",
+        parts::authorization_status(ruby, &name.name()?)?
+    ))
 }
 
 /// `Native.notification_setting_status_debug`.
 fn notification_setting_status_debug(ruby: &Ruby, name: Symbol) -> Result<String, Error> {
-    Ok(format!("{:?}", setting_status(ruby, &name.name()?)?))
+    Ok(format!("{:?}", parts::setting_status(ruby, &name.name()?)?))
 }
 
 /// `Native.notification_settings_debug`: the derived `Debug` of
-/// `NotificationSettings` (mac-usernotifications `src/settings.rs:70`),
-/// built from the six names a settings tag holds.
+/// `NotificationSettings` (mac-usernotifications `src/settings.rs:70`), built
+/// from the six names a settings tag holds.
 fn notification_settings_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> {
-    if tag.len() != 6 {
-        return Err(Error::new(
-            ruby.exception_arg_error(),
-            "NotificationSettings has six fields",
-        ));
-    }
-    let name = |index: isize| -> Result<String, Error> {
-        Ok(tag.entry::<Symbol>(index)?.name()?.into_owned())
-    };
-    let setting = |index: isize| setting_status(ruby, &name(index)?);
-    Ok(format!(
-        "{:?}",
-        mac_usernotifications::NotificationSettings {
-            authorization_status: authorization_status(ruby, &name(0)?)?,
-            alert_enabled: setting(1)?,
-            badge_enabled: setting(2)?,
-            sound_enabled: setting(3)?,
-            lock_screen_enabled: setting(4)?,
-            notification_center_enabled: setting(5)?,
-        }
-    ))
+    Ok(format!("{:?}", parts::settings_from_ruby(ruby, tag)?))
 }
 
 /// `Native.mac_os_error_debug`: the `Debug` text of the error a Ruby-made

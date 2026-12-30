@@ -107,7 +107,9 @@ class TestMacOS < Minitest::Test
     refute_respond_to notification, :app_id
     deprecated = Warning[:deprecated]
     Warning[:deprecated] = true
-    _, warnings = capture_io { NotifyRust::Urgency }
+    # Ruby warns the first time a line names the constant, and this test runs
+    # twice in a process (test_sharing_calls.rb).
+    _, warnings = capture_io { NotifyRust.const_get(:Urgency) }
 
     assert_includes warnings, "constant Ferro::NotifyRust::Urgency is deprecated"
   ensure

@@ -3,13 +3,11 @@
 
 //! mac-notification-sys's errors, as Ruby's `MacOsError` classes hold them.
 
+use notify_rust::error::{ApplicationError, MacOsError, NotificationError};
+
 /// An `ApplicationError`'s variant name and the bundle identifier it holds.
 #[must_use]
-pub const fn application_parts(
-    error: &notify_rust::error::ApplicationError,
-) -> (&'static str, &str) {
-    use notify_rust::error::ApplicationError;
-
+pub const fn application_parts(error: &ApplicationError) -> (&'static str, &str) {
     match error {
         ApplicationError::AlreadySet(name) => ("AlreadySet", name.as_str()),
         ApplicationError::CouldNotSet(name) => ("CouldNotSet", name.as_str()),
@@ -18,9 +16,7 @@ pub const fn application_parts(
 
 /// A `NotificationError`'s variant name.
 #[must_use]
-pub const fn notification_leaf(error: &notify_rust::error::NotificationError) -> &'static str {
-    use notify_rust::error::NotificationError;
-
+pub const fn notification_leaf(error: &NotificationError) -> &'static str {
     match error {
         NotificationError::ScheduleInThePast => "ScheduleInThePast",
         NotificationError::UnableToSchedule => "UnableToSchedule",
@@ -28,41 +24,54 @@ pub const fn notification_leaf(error: &notify_rust::error::NotificationError) ->
     }
 }
 
-/// The mac-notification-sys error a Ruby `MacOsError`, `ApplicationError`,
-/// or `NotificationError` stands for, as its `Debug` text.
-///
-/// `outer` names the `MacOsError` variant, or is `None` for an inner error alone. `None`
-/// for a name mac-notification-sys has no variant of, such as the base
-/// classes'.
+/// The `ApplicationError` of the variant `leaf` that holds `name`, or `None` for
+/// a name mac-notification-sys has no variant of, such as the base class's.
 #[must_use]
-pub fn mac_os_error_text(outer: Option<&str>, leaf: &str, name: Option<&str>) -> Option<String> {
-    use notify_rust::error::{ApplicationError, MacOsError, NotificationError};
-
-    let application = || match leaf {
-        "AlreadySet" => Some(ApplicationError::AlreadySet(
-            name.unwrap_or_default().to_owned(),
-        )),
-        "CouldNotSet" => Some(ApplicationError::CouldNotSet(
-            name.unwrap_or_default().to_owned(),
-        )),
+pub fn application_error(leaf: &str, name: &str) -> Option<ApplicationError> {
+    match leaf {
+        "AlreadySet" => Some(ApplicationError::AlreadySet(name.to_owned())),
+        "CouldNotSet" => Some(ApplicationError::CouldNotSet(name.to_owned())),
         _ => None,
-    };
-    let notification = || match leaf {
+    }
+}
+
+/// The `NotificationError` of the variant `leaf`, or `None` as
+/// [`application_error`] has it.
+#[must_use]
+pub fn notification_error(leaf: &str) -> Option<NotificationError> {
+    match leaf {
         "ScheduleInThePast" => Some(NotificationError::ScheduleInThePast),
         "UnableToSchedule" => Some(NotificationError::UnableToSchedule),
         "UnableToDeliver" => Some(NotificationError::UnableToDeliver),
         _ => None,
-    };
-    match outer {
-        Some("Application") => application().map(|inner| format!("{:?}", MacOsError::from(inner))),
-        Some("Notification") => {
-            notification().map(|inner| format!("{:?}", MacOsError::from(inner)))
-        }
-        Some(_) => None,
-        None => application()
-            .map(|inner| format!("{inner:?}"))
-            .or_else(|| notification().map(|inner| format!("{inner:?}"))),
     }
+}
+
+/// The `MacOsError` of the variant `outer` around the inner error that `leaf`
+/// and `name` stand for, or `None` as [`application_error`] has it.
+#[must_use]
+pub fn mac_os_error(outer: &str, leaf: &str, name: &str) -> Option<MacOsError> {
+    match outer {
+        "Application" => application_error(leaf, name).map(MacOsError::from),
+        "Notification" => notification_error(leaf).map(MacOsError::from),
+        _ => None,
+    }
+}
+
+/// The `Debug` text of the mac-notification-sys error a Ruby `MacOsError`,
+/// `ApplicationError`, or `NotificationError` stands for.
+///
+/// `outer` names the `MacOsError` variant, or is `None` for an inner error
+/// alone.
+#[must_use]
+pub fn mac_os_error_text(outer: Option<&str>, leaf: &str, name: Option<&str>) -> Option<String> {
+    let name = name.unwrap_or_default();
+    if let Some(outer) = outer {
+        return mac_os_error(outer, leaf, name).map(|error| format!("{error:?}"));
+    }
+    application_error(leaf, name)
+        .map(|error| format!("{error:?}"))
+        .or_else(|| notification_error(leaf).map(|error| format!("{error:?}")))
 }
 
 // SPDX-SnippetBegin

@@ -4,6 +4,11 @@
 module Ferro
   module NotifyRust
     module Native
+      # The error of notify-rust's that an exception keeps, for another gem's
+      # Rust.
+      class Kept
+      end
+
       def self.features: () -> Array[String]
       def self.urgency_try_from: (String string) -> urgency_tag
       def self.urgency_from: (Integer? value) -> urgency_tag

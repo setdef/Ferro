@@ -27,10 +27,11 @@ use ferro_notify_rust_core::durations::schedule_delay;
 use ferro_notify_rust_core::slot::Slot;
 use mac_usernotifications::NotificationSettings;
 use magnus::rb_sys::{AsRawValue, FromRawValue};
-use magnus::{Error, Ruby, TryConvert, Value};
+use magnus::{prelude::*, Error, Exception, Ruby, TryConvert, Value};
 use notify_rust::error::MacOsError;
 use notify_rust::{CloseReason, NotificationId, NotificationResponse};
 
+use crate::kept::{CrateError, Kept, KEPT};
 use crate::notification::Holds;
 use crate::{error, finish, gvl, settle};
 
@@ -173,7 +174,7 @@ impl Handle {
         let shown = gvl::without_gvl(ruby, || refused_show().and_then(|()| operation()))?;
         finish(ruby, shown)?
             .map(Self::new)
-            .map_err(|failure| error::notify_error(ruby, &failure))
+            .map_err(|failure| error::raised(ruby, failure))
     }
 
     /// Sends `notification`, and answers its handle (`src/notification.rs:567-572`;
@@ -200,11 +201,11 @@ impl Handle {
         ruby: &Ruby,
         notification: &notify_rust::Notification,
     ) -> Result<Self, Error> {
-        refused_show().map_err(|failure| error::notify_error(ruby, &failure))?;
+        refused_show().map_err(|failure| error::raised(ruby, failure))?;
         let sent = gvl::wait(ruby, pin!(notification.show_async()))?;
         finish(ruby, sent)?
             .map(Self::new)
-            .map_err(|failure| error::notify_error(ruby, &failure))
+            .map_err(|failure| error::raised(ruby, failure))
     }
 
     /// `NotificationHandle::new` (`unusernotifications.rs:25-40`): sends
@@ -217,7 +218,7 @@ impl Handle {
     /// bundle, the exception for notify-rust's error or panic, and the one an
     /// interrupt raised, which takes effect once notify-rust returns.
     pub fn of(ruby: &Ruby, notification: notify_rust::Notification) -> Result<Self, Error> {
-        refused_show().map_err(|failure| error::notify_error(ruby, &failure))?;
+        refused_show().map_err(|failure| error::raised(ruby, failure))?;
         let sent = gvl::without_gvl(ruby, move || {
             notify_rust::NotificationHandle::new(notification)
         })?;
@@ -320,7 +321,7 @@ impl Handle {
     pub fn update(&self, ruby: &Ruby) -> Result<(), Error> {
         Arc::clone(&self.0)
             .borrowed(ruby, |handle| refused_show().and_then(|()| handle.update()))?
-            .map_err(|failure| error::notify_error(ruby, &failure))
+            .map_err(|failure| error::raised(ruby, failure))
     }
 
     /// Sends the changed notification again as `update_async` does
@@ -332,7 +333,7 @@ impl Handle {
     /// thread's own update or close holds it, the exception for
     /// notify-rust's error or panic, a missing bundle among them, and the one an interrupt raised.
     pub fn update_async(&self, ruby: &Ruby) -> Result<(), Error> {
-        refused_show().map_err(|failure| error::notify_error(ruby, &failure))?;
+        refused_show().map_err(|failure| error::raised(ruby, failure))?;
         let held = Arc::clone(&self.0);
         let mut guard = held.lock(ruby)?;
         let handle = guard.get_mut().map_err(|by| error::consumed(ruby, by))?;
@@ -340,7 +341,7 @@ impl Handle {
         let outcome = gvl::wait(ruby, pin!(handle.update_async()));
         drop(turn);
         drop(guard);
-        finish(ruby, outcome?)?.map_err(|failure| error::notify_error(ruby, &failure))
+        finish(ruby, outcome?)?.map_err(|failure| error::raised(ruby, failure))
     }
 
     /// Asks the notification center to remove the notification, and returns at
@@ -412,7 +413,7 @@ impl Handle {
                 })
                 .map(|()| seen)
         })?;
-        outcome.map_err(|failure| error::notify_error(ruby, &failure))
+        outcome.map_err(|failure| error::raised(ruby, failure))
     }
 
     /// Waits for the notification to close, and answers why, or `None` where
@@ -476,6 +477,11 @@ const MAC_OS_ERRORS: &[&str] = &[
 /// `#[non_exhaustive]`, with its `Display` text and its `Debug` text.
 #[must_use]
 pub fn mac_os_error(ruby: &Ruby, failure: &MacOsError) -> Error {
+    error::raising(mac_os_exception(ruby, failure))
+}
+
+/// The exception that [`mac_os_error`] raises.
+pub(crate) fn mac_os_exception(ruby: &Ruby, failure: &MacOsError) -> Result<Exception, Error> {
     let debug = format!("{failure:?}");
     let name: String = debug
         .chars()
@@ -485,7 +491,8 @@ pub fn mac_os_error(ruby: &Ruby, failure: &MacOsError) -> Error {
         .iter()
         .find(|known| **known == name)
         .map_or_else(|| vec!["MacOsError"], |known| vec!["MacOsError", known]);
-    error::raise(ruby, &path, &[failure.to_string()], Some(debug))
+    let debug = ruby.str_new(&debug).as_value();
+    error::exception(ruby, &path, &[failure.to_string()], &[("@debug", debug)])
 }
 
 /// Whether the process has a bundle identifier: `check_bundle`
@@ -591,9 +598,19 @@ pub fn set_application(ruby: &Ruby, bundle_ident: &str) -> Result<(), Error> {
         notify_rust::set_application(bundle_ident)
     });
     settle(ruby, outcome)?.map_err(|failure| {
-        let path = ["Error", "MacNotificationSys"];
-        let debug = format!("{failure:?}");
-        error::raise(ruby, &path, &[failure.to_string()], Some(debug))
+        // The class is notify-rust's variant's, with mac-notification-sys's
+        // texts, since notify-rust answers that crate's error bare here.
+        let message = [failure.to_string()];
+        let debug = ruby.str_new(&format!("{failure:?}")).as_value();
+        let failure = notify_rust::error::Error::from(failure);
+        let kept = Kept::of(ruby, CrateError::Notify(Arc::new(failure)));
+        let keep = [("@debug", debug), (KEPT, kept)];
+        error::raising(error::exception(
+            ruby,
+            &["Error", "MacNotificationSys"],
+            &message,
+            &keep,
+        ))
     })
 }
 

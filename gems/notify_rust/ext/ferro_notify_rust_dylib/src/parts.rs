@@ -14,6 +14,8 @@ use notify_rust::{
     ActionResponse, CloseReason, Hint, NotificationId, NotificationResponse, Timeout, Urgency,
 };
 
+use crate::values::ActionAnswer;
+
 fn symbol(ruby: &Ruby, name: &str) -> Value {
     ruby.to_symbol(name).as_value()
 }
@@ -145,6 +147,24 @@ pub fn response_to_ruby(ruby: &Ruby, response: &NotificationResponse) -> RArray 
             ruby.ary_new_from_values(&[symbol(ruby, "Closed"), close_reason_to_ruby(ruby, *reason)])
         }
     }
+}
+
+/// `ActionResponse` from its tag (`src/response.rs:110-116`), owned.
+///
+/// # Errors
+///
+/// `TypeError` or `RangeError` for a tag that stands for no such value.
+pub fn action_answer_from_ruby(ruby: &Ruby, tag: RArray) -> Result<ActionAnswer, Error> {
+    Ok(match tag_name(tag.entry(0)?)?.as_str() {
+        "Custom" => ActionAnswer::Custom(field(tag, 1)?),
+        "Closed" => ActionAnswer::Closed(close_reason_from_ruby(ruby, tag.entry(1)?)?),
+        other => {
+            return Err(type_error(
+                ruby,
+                format!("{other} is not an ActionResponse"),
+            ))
+        }
+    })
 }
 
 /// `response` as its tag (`src/response.rs:110-116`).
@@ -282,4 +302,126 @@ pub fn path_from_ruby(path: Value) -> Result<std::path::PathBuf, Error> {
     Ok(std::path::PathBuf::from(std::ffi::OsString::from_vec(
         bytes,
     )))
+}
+
+/// `InterruptionLevel` from its name (mac-usernotifications
+/// `src/interrupt.rs:7-20`).
+///
+/// # Errors
+///
+/// `TypeError` for a name no variant has.
+#[cfg(all(target_os = "macos", feature = "preview-macos-un"))]
+pub fn interruption_level_from_ruby(
+    ruby: &Ruby,
+    name: Symbol,
+) -> Result<notify_rust::InterruptionLevel, Error> {
+    match name.name()?.as_ref() {
+        "Passive" => Ok(notify_rust::InterruptionLevel::Passive),
+        "Active" => Ok(notify_rust::InterruptionLevel::Active),
+        "TimeSensitive" => Ok(notify_rust::InterruptionLevel::TimeSensitive),
+        "Critical" => Ok(notify_rust::InterruptionLevel::Critical),
+        other => Err(type_error(
+            ruby,
+            format!("{other} is not an InterruptionLevel"),
+        )),
+    }
+}
+
+/// mac-usernotifications's `AuthorizationStatus` from its name
+/// (`src/settings.rs:11-25`).
+///
+/// # Errors
+///
+/// `TypeError` for a name no variant has.
+#[cfg(all(target_os = "macos", feature = "preview-macos-un"))]
+pub fn authorization_status(
+    ruby: &Ruby,
+    name: &str,
+) -> Result<mac_usernotifications::AuthorizationStatus, Error> {
+    use mac_usernotifications::AuthorizationStatus;
+
+    Ok(match name {
+        "NotDetermined" => AuthorizationStatus::NotDetermined,
+        "Denied" => AuthorizationStatus::Denied,
+        "Authorized" => AuthorizationStatus::Authorized,
+        "Provisional" => AuthorizationStatus::Provisional,
+        "Ephemeral" => AuthorizationStatus::Ephemeral,
+        "Unknown" => AuthorizationStatus::Unknown,
+        other => {
+            return Err(Error::new(
+                ruby.exception_type_error(),
+                format!("{other} is not an AuthorizationStatus"),
+            ))
+        }
+    })
+}
+
+/// mac-usernotifications's `NotificationSettingStatus` from its name
+/// (`src/settings.rs:40-51`).
+///
+/// # Errors
+///
+/// `TypeError` for a name no variant has.
+#[cfg(all(target_os = "macos", feature = "preview-macos-un"))]
+pub fn setting_status(
+    ruby: &Ruby,
+    name: &str,
+) -> Result<mac_usernotifications::NotificationSettingStatus, Error> {
+    use mac_usernotifications::NotificationSettingStatus;
+
+    Ok(match name {
+        "NotSupported" => NotificationSettingStatus::NotSupported,
+        "Disabled" => NotificationSettingStatus::Disabled,
+        "Enabled" => NotificationSettingStatus::Enabled,
+        "Unknown" => NotificationSettingStatus::Unknown,
+        other => {
+            return Err(Error::new(
+                ruby.exception_type_error(),
+                format!("{other} is not a NotificationSettingStatus"),
+            ))
+        }
+    })
+}
+
+/// `settings` as its tag: the names of its six fields' values, in order
+/// (mac-usernotifications `src/settings.rs:70-84`).
+#[cfg(all(target_os = "macos", feature = "preview-macos-un"))]
+#[must_use]
+pub fn settings_to_ruby(
+    ruby: &Ruby,
+    settings: mac_usernotifications::NotificationSettings,
+) -> RArray {
+    let names = ferro_notify_rust_core::un_values::settings_names(settings);
+    ruby.ary_from_iter(names.iter().map(|name| ruby.to_symbol(name)))
+}
+
+/// The `NotificationSettings` a tag stands for.
+///
+/// # Errors
+///
+/// `ArgumentError` for a tag without six names, and `TypeError` for a name no
+/// variant has.
+#[cfg(all(target_os = "macos", feature = "preview-macos-un"))]
+pub fn settings_from_ruby(
+    ruby: &Ruby,
+    tag: RArray,
+) -> Result<mac_usernotifications::NotificationSettings, Error> {
+    if tag.len() != 6 {
+        return Err(Error::new(
+            ruby.exception_arg_error(),
+            "NotificationSettings has six fields",
+        ));
+    }
+    let name = |index: isize| -> Result<String, Error> {
+        Ok(tag.entry::<Symbol>(index)?.name()?.into_owned())
+    };
+    let setting = |index: isize| setting_status(ruby, &name(index)?);
+    Ok(mac_usernotifications::NotificationSettings {
+        authorization_status: authorization_status(ruby, &name(0)?)?,
+        alert_enabled: setting(1)?,
+        badge_enabled: setting(2)?,
+        sound_enabled: setting(3)?,
+        lock_screen_enabled: setting(4)?,
+        notification_center_enabled: setting(5)?,
+    })
 }

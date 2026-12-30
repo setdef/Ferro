@@ -226,5 +226,5 @@ pub fn try_change<T: Holds + TypedData>(
 ) -> Result<(), Error> {
     holder.check_frozen()?;
     let outcome = holder.with_released(ruby, |notification| capture(|| operation(notification)))?;
-    settle(ruby, outcome)?.map_err(|failure| crate::error::notify_error(ruby, &failure))
+    settle(ruby, outcome)?.map_err(|failure| crate::error::raised(ruby, failure))
 }

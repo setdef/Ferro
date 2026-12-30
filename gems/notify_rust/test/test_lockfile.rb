@@ -17,9 +17,12 @@ require "open3"
 # locks and builds the crate of each library it uses as that library's gem
 # does, and takes every crate its program shares from such a gem
 # (gems/notify_rust/docs/contributors/design.md, "The crates it
-# shares").
+# shares"). The fixture that stands for a gem that uses this one locks and
+# builds notify-rust and the crates below it as this gem does.
 class TestLockfile < Minitest::Test
   include NotifySuite
+
+  FIXTURE = File.join(ROOT, "test", "fixtures", "dependent")
 
   # The crate of each gem whose library this one uses, by the gem's
   # feature: the gem's name, with a hyphen for each underscore where the
@@ -148,20 +151,37 @@ class TestLockfile < Minitest::Test
     end
   end
 
+  # The crates that the lockfile in +dir+ locks, each as its name and version,
+  # but for +extension+, which that workspace builds.
+  private def locked(dir, extension)
+    File.read(File.join(dir, "Cargo.lock")).scan(/^name = "([^"]+)"\nversion = "([^"]+)"$/).reject { |name, _| name == extension }
+  end
+
+  # A lockfile locks the crates of every feature, so this holds for each option
+  # set.
+  def test_the_fixture_locks_every_crate_as_the_gem_does
+    ours = locked(ROOT, "ferro_notify_rust")
+
+    assert_operator ours.size, :>, 100
+    assert_equal ours.sort, locked(FIXTURE, "dependent").sort
+  end
+
   def test_the_gem_takes_the_patched_magnus_from_ferro_magnuss_path
     patch = /^\[patch\.crates-io\]\nmagnus = \{ path = "([^"]+)" \}$/
     theirs = File.read(File.join(NotifySuite.dir_of("ferro/magnus"), "Cargo.toml"))[patch, 1]
 
     assert_equal "vendor/magnus_magnus", theirs
     assert_equal theirs, File.read(File.join(ROOT, "Cargo.toml"))[patch, 1]
+    assert_equal theirs, File.read(File.join(FIXTURE, "Cargo.toml"))[patch, 1]
   end
 
   def test_the_release_profile_is_ferro_rb_syss
-    theirs, ours = [NotifySuite.dir_of("ferro/rb_sys"), ROOT].map do |dir|
+    theirs, ours, fixture = [NotifySuite.dir_of("ferro/rb_sys"), ROOT, FIXTURE].map do |dir|
       File.read(File.join(dir, "Cargo.toml"))[/^\[profile\.release\]\n(?:[^\[\n].*\n)+/]
     end
 
     refute_nil theirs
     assert_equal theirs, ours
+    assert_equal theirs, fixture
   end
 end

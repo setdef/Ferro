@@ -53,6 +53,7 @@ mod platform;
 mod platform;
 
 use ferro_notify_rust_dylib::ferro_notify_rust_core::FEATURES;
+use ferro_notify_rust_dylib::kept;
 use ferro_notify_rust_dylib::platform::NAME;
 use magnus::{function, prelude::*, Error, Ruby};
 
@@ -208,6 +209,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     #[cfg(feature = "test-hooks")]
     define_test_hooks(native)?;
 
+    kept::define(ruby, native)?;
     notification::define(ruby, notify_rust)?;
     platform::define(ruby, notify_rust, native)
 }

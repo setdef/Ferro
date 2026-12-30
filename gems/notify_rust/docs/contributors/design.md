@@ -78,7 +78,10 @@ this document names a file without its crate.
 
 The features an installer chooses are the extension's, whose `Cargo.toml`
 hands each on to the library, and the library's to the core, which asks
-notify-rust for them.
+notify-rust for them. `extconf.rb` records them beside the library, for a gem
+that uses it ("A gem that uses ferro-notify_rust"). A precompiled gem holds the
+default build, so whoever installs ferro-notify_rust with another choice installs
+each gem that uses its library from source.
 
 ## One of each for the process
 
@@ -90,7 +93,7 @@ shares them:
   notification center's delegate, and the answers it waits for;
 - with `preview-macos-un`, the record that the process had no application
   bundle when it first called `set_application` (`bundle.rs`), after which the
-  crate's own check passes, and mac-usernotifications's worker thread and
+  crate's check passes, and mac-usernotifications's worker thread and
   action categories; and
 - on Linux, `SPEC_VERSION`, which notify-rust asks the server for once, and the
   runtime that zbus runs its connections on.
@@ -146,6 +149,166 @@ each library it imports from; by an install name of
 macOS; and on Windows through ferro-std's `DllFolders`, which
 `lib/ferro/notify_rust.rb` gives the extension's folder before it requires the
 extension.
+
+## Values in another gem
+
+`RubyValue` (`values.rs`) gives each of notify-rust's types a `from_ruby` and
+an `into_ruby`, which carry every field across, as ferro-global_hotkey's does
+([its design](../../../global_hotkey/docs/contributors/design.md), "Plain Ruby
+objects", has the ways that lost). They rest on the tags that the extension and
+the Ruby classes pass each other (`parts.rs`).
+
+- **A notification crosses as notify-rust's `Notification`, a copy,** which
+  leaves the Ruby object usable, frozen or not, since notify-rust's calls take
+  `&self`. For a function that takes `&mut`, `change` runs a closure on the
+  notification that the Ruby object, or a handle, holds, as a setter does.
+- **A handle crosses as the library's `Handle`,** which a function takes from
+  Ruby as a `&Handle` and gives Ruby by returning it. Its functions show,
+  schedule, wait, update, and close, each as ferro-notify_rust's method of that
+  name does, and those that notify-rust gives `self` use the Ruby object up in
+  every gem.
+- **`handle_action` answers an `ActionAnswer`,** notify-rust's `ActionResponse`
+  owned, since that one borrows its key.
+- **`Version` doesn't cross.** notify-rust keeps the type in a private module,
+  so no other crate can name it, and `platform::spec_version` answers its two
+  numbers.
+
+Other ways for a notification to cross lost:
+
+- **As settings,** as arboard's builders do. notify-rust's fields and setters are
+  public, where only arboard can read what its builders were told, so the
+  settings would write the crate's struct a second time.
+- **Used up as another gem takes it.** notify-rust never consumes one.
+
+Other ways for a handle to cross lost:
+
+- **As notify-rust's `NotificationHandle`.** With `d` it can't leave the thread
+  it lives on. Elsewhere each author would write what `Handle` does: the release
+  of the GVL, the wait an interrupt ends, and on macOS the drop that sends.
+- **A closure over notify-rust's handle,** which the library would run. The
+  library couldn't tell a wait for the person from a call that returns at once,
+  so an interrupt and the process's exit would wait for the person too.
+
+The library doesn't serve a crate that shows a notification itself and answers
+notify-rust's handle: its gem has no `Handle` to give Ruby. No Ferro gem binds
+one.
+
+**A Ruby `Future` doesn't cross.** It holds a block of Ruby's and no value of
+notify-rust's, whose async methods answer an `impl Future` of a type nothing
+names. Another gem has the calls behind each, such as `Handle::show_async` and
+`Handle::wait_for_action_async`, which wait until an interrupt ends them, and it
+gets what a caller's `Future` holds by calling its `value`. Nothing in the
+library makes a `Future`, since no gem needs one.
+
+`test/through_another_gem.rb` runs the gem's tests again with each method that
+reaches notify-rust replaced by a fixture's, which stands for another gem's, so
+a test of a promise in the reference is a test of what that gem's users get.
+
+## Errors in another gem
+
+`error::raised` makes the exception for one of notify-rust's errors, so its
+class, message, and `debug` are the same in every gem. The exception keeps the
+error itself, shared through an `Arc`, in a native object that Ruby's API doesn't
+show (`kept.rs`), and `from_ruby` answers it. Most of notify-rust's errors hold
+another crate's, such as zbus's, and the exception's text can't rebuild those.
+Rebuilding what text can, and refusing the rest, lost for that reason: zbus's is
+the error a caller on Linux meets most.
+
+An exception that Ruby code made, or that Marshal loaded, doesn't keep an error.
+It stands for the one that its class and text make, where the variant holds text
+alone, and is refused as holding none otherwise. So is the base `Error`, which
+the gem raises for a panic. `ImageError` keeps its error the same way.
+mac-notification-sys's and mac-usernotifications's errors hold only names, so
+each crosses by those.
+
+Ruby code does with such an exception what it does with any other:
+
+- **`dup` and another Ractor share the kept error,** which is frozen, and `Send`
+  and `Sync` in every build, as `kept.rs` asserts when it compiles.
+- **`Marshal` writes the exception without it,** through the object's two private
+  hooks, since the error has no serialized form.
+
+## A gem that uses ferro-notify_rust
+
+Another gem's Rust uses this library when its build matches the library's.
+`test/fixtures/dependent` stands for such an extension, and
+`test/test_sharing.rb` builds it and loads it with ferro-notify_rust and without
+it. Such a gem uses every gem `needs.yml` lists, and does for each what its
+design document lists. For notify-rust it:
+
+- holds `ferro_notify_rust_dylib` at `ext/ferro_notify_rust_dylib` and
+  `ferro_notify_rust_core` at `ext/ferro_notify_rust_core`, the paths they have
+  here, since Cargo hashes a path into the names of their symbols, both copied
+  from the ferro-notify_rust it requires with ferro-rb_sys's
+  `FerroRbSysLibraryCrate`;
+- depends on `ferro_notify_rust_dylib` and refers to it in its code;
+- takes and makes notify-rust's values as "Values in another gem" says, and
+  raises an error of notify-rust's with `error::raised`;
+- calls the library's functions in place of notify-rust's or
+  mac-notification-sys's that show, schedule, wait, or ask the system ("Calls to
+  notify-rust itself");
+- marks its extension Ractor-safe, where the rest of it is, so that a Ractor
+  other than the main one can call it;
+- asks notify-rust for no feature the library lacks;
+- has a feature for each of the library's, which turns that one on, since its
+  `Cargo.lock` lists only the crates its features can reach;
+- locks notify-rust and every crate below it at the versions this gem's
+  `Cargo.lock` locks;
+- builds with this gem's release profile and ferro-std's toolchain, whose
+  `rustflags` it gives every crate;
+- builds with the features the installed ferro-notify_rust was built with, and
+  records them, and on macOS with those ferro-time was built with, in a second
+  record ("Two records on macOS");
+- requires ferro-notify_rust at its exact version, and requires
+  `ferro/notify_rust` before its extension; and
+- checks its record against `Ferro::NotifyRust::FEATURES`, and on macOS the other
+  against `Ferro::Time::FEATURES`, before it requires its extension.
+
+### Calls to notify-rust itself
+
+Such a gem reads and changes a `notify_rust::Notification` as any Rust does. It
+never makes these calls of notify-rust's or mac-notification-sys's itself, and
+calls the library's function of the same name instead:
+
+- **`set_application`, with `preview-macos-un`.** The call hides from
+  `check_bundle` that a process has no application bundle, and the library
+  records that first (`bundle.rs`). Without the record, the next show ends the
+  process.
+- **`show`, `schedule`, `update`, and the authorization and settings functions,
+  with `preview-macos-un`.** The library refuses them outside a bundle once
+  `set_application` has run. Called directly, they end the process there.
+- **The waits, and `handle_action`.** The other Ruby threads would stop until the
+  person answers, and an interrupt or the process's exit would wait as long.
+- **The rest that reach the system:** `show`, `schedule`, `update`, and `close` in
+  the other builds, a handle's drop on macOS, which sends the notification,
+  `get_bundle_identifier_or_default`, `get_capabilities`,
+  `get_server_information`, and the first read of `SPEC_VERSION`. The other Ruby
+  threads would stop until the system answers.
+- **`set_application` without `preview-macos-un`.** The first call still wins for
+  the process, but its error wouldn't be the exception ferro-notify_rust raises.
+
+A panic in any of them would end the process, since magnus turns one into Ruby's
+`fatal`.
+
+Checking for a missing bundle at each call, in place of recording it, would make
+the first rule unnecessary. The swap that `set_application` makes answers for
+every later question to the main bundle, so such a check would need the original
+method by the selector mac-notification-sys gives it, which is no part of that
+crate's API.
+
+### Two records on macOS
+
+`FEATURES` lists what notify-rust was built with, and says nothing of ferro-time,
+whose `large-dates` changes the names that an extension imports from this
+library too: of the 62 names that ferro-notify_rust's extension imported from the
+default build of the library, on arm64, the build with `large-dates` exported
+none. So a dependent keeps a record for each gem, and says which to install
+again. Two other ways lost:
+
+- **One record for both.** It would list features that `FEATURES` doesn't.
+- **The record of ferro-notify_rust's features alone.** With both gems installed
+  again with `large-dates`, it would still match, and the extension would then
+  fail to load with a missing symbol and no advice.
 
 ## The count of releases
 

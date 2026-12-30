@@ -3,7 +3,8 @@
 
 //! notify-rust as a Rust shared library, the one copy that every Ferro gem's
 //! extension in a process uses, with the Ruby objects that hold its
-//! notifications, handles, and images, and its calls
+//! notifications, handles, and images, its calls, and the conversions of its
+//! values to and from Ruby's
 //! (`gems/notify_rust/docs/contributors/design.md`, "The crates").
 //!
 //! rustc links notify-rust, and the crates that only notify-rust uses, into
@@ -115,6 +116,7 @@ pub use notify_rust;
 mod descriptors;
 pub mod error;
 mod gvl;
+pub mod kept;
 pub mod notification;
 pub mod parts;
 #[cfg(target_os = "macos")]
@@ -137,9 +139,11 @@ pub mod platform;
 #[cfg(windows)]
 #[path = "windows.rs"]
 pub mod platform;
+pub mod values;
 
 pub use notification::{Holds, Notification};
 pub use platform::Handle;
+pub use values::RubyValue;
 
 use ferro_notify_rust_core::{panic_of, Panic};
 use magnus::{Error, Ruby};

@@ -503,7 +503,7 @@ impl Handle {
         answered(ruby, answer)?
             .flatten()
             .ok_or_else(|| gone(ruby))?
-            .map_err(|failure| error::notify_error(ruby, &failure))
+            .map_err(|failure| error::raised(ruby, failure))
     }
 
     /// The server's number for the notification: `id` (`src/xdg/mod.rs:319-327`).
@@ -617,7 +617,7 @@ fn shown_then(
         let mut retried = false;
         match again.take() {
             Some(next) if descriptors::run_again(ruby, &failure, &mut retried) => make = next,
-            _ => return Err(error::notify_error(ruby, &failure)),
+            _ => return Err(error::raised(ruby, failure)),
         }
     }
 }

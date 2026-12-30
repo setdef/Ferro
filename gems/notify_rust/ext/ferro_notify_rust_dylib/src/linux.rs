@@ -14,14 +14,17 @@
 //! which nothing could interrupt.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use ferro_notify_rust_core::capture;
 use ferro_notify_rust_core::image_source::os_code;
 use ferro_notify_rust_core::lock::Owner;
 use magnus::rb_sys::{AsRawValue, FromRawValue};
-use magnus::{prelude::*, Error, Ruby, TryConvert, Value};
-use notify_rust::{ActionResponse, CloseReason, ImageError};
+use magnus::{prelude::*, Error, Exception, Ruby, TryConvert, Value};
+use notify_rust::ImageError;
 
+use crate::kept::{CrateError, Kept, KEPT};
+use crate::values::ActionAnswer;
 use crate::{descriptors, error, finish, gvl, panic_of, settle, wait_thread};
 
 #[cfg(not(any(feature = "d", feature = "d_vendored")))]
@@ -139,28 +142,41 @@ impl Image {
     ) -> Result<Self, Error> {
         settle(ruby, made)?
             .map(Self)
-            .map_err(|failure| image_error(ruby, &failure))
+            .map_err(|failure| image_error(ruby, failure))
     }
 }
 
-/// The `ImageError` subclass for `failure`, with notify-rust's text
-/// (`src/image.rs:126-165`), keeping its `Debug` text.
+/// What a function called from Ruby returns to raise one of notify-rust's
+/// `ImageError`s: the exception that stands for it.
+///
+/// It keeps the error's `Debug` text and the error itself, as [`error::raised`]
+/// has it for an `Error`.
 #[must_use]
-pub fn image_error(ruby: &Ruby, failure: &ImageError) -> Error {
-    let leaf = match failure {
+pub fn image_error(ruby: &Ruby, failure: impl Into<Arc<ImageError>>) -> Error {
+    error::raising(image_exception(ruby, failure.into()))
+}
+
+/// The `ImageError` subclass's exception for `failure`, with notify-rust's
+/// text (`src/image.rs:126-165`).
+pub(crate) fn image_exception(ruby: &Ruby, failure: Arc<ImageError>) -> Result<Exception, Error> {
+    let leaf = match *failure {
         ImageError::TooBig => "TooBig",
         ImageError::WrongDataSize => "WrongDataSize",
         ImageError::CantOpen(_) => "CantOpen",
         ImageError::CantConvert => "CantConvert",
     };
-    let source = held_source(ruby, failure);
-    error::raise_keeping(
-        ruby,
-        &["ImageError", leaf],
-        &[failure.to_string()],
-        Some(format!("{failure:?}")),
-        source.as_ref().map(|value| ("@source", *value)),
-    )
+    let message = [failure.to_string()];
+    let debug = ruby.str_new(&format!("{failure:?}")).as_value();
+    let source = held_source(ruby, &failure);
+    let kept = Kept::of(ruby, CrateError::Image(failure));
+    let keep = [
+        ("@debug", debug),
+        (KEPT, kept),
+        ("@source", source.unwrap_or_else(|| ruby.qnil().as_value())),
+    ];
+    // Only a variant that holds an error has a source to keep.
+    let kept = if source.is_some() { 3 } else { 2 };
+    error::exception(ruby, &["ImageError", leaf], &message, &keep[..kept])
 }
 
 /// The image crate's error that `ImageError::CantOpen` holds, which is its
@@ -211,7 +227,7 @@ fn blocking<T>(
         let outcome = finish(ruby, gvl::without_gvl(ruby, &mut work)?)?;
         match outcome {
             Err(failure) if descriptors::run_again(ruby, &failure, &mut retried) => {}
-            outcome => return outcome.map_err(|failure| error::notify_error(ruby, &failure)),
+            outcome => return outcome.map_err(|failure| error::raised(ruby, failure)),
         }
     }
 }
@@ -265,36 +281,6 @@ pub fn spec_version(ruby: &Ruby) -> Result<(u64, u64), Error> {
     finish(ruby, read)
 }
 
-/// What [`handle_action`] saw, owned, since notify-rust's `ActionResponse`
-/// borrows its key.
-#[derive(Clone, Debug)]
-pub enum ActionAnswer {
-    /// The key of the action the person chose.
-    Custom(String),
-    /// Why the notification closed.
-    Closed(CloseReason),
-}
-
-impl ActionAnswer {
-    /// The answer as notify-rust's type.
-    #[must_use]
-    pub fn as_response(&self) -> ActionResponse<'_> {
-        match self {
-            Self::Custom(key) => ActionResponse::Custom(key),
-            Self::Closed(reason) => ActionResponse::Closed(*reason),
-        }
-    }
-}
-
-impl From<&ActionResponse<'_>> for ActionAnswer {
-    fn from(response: &ActionResponse<'_>) -> Self {
-        match response {
-            ActionResponse::Custom(key) => Self::Custom((*key).to_owned()),
-            ActionResponse::Closed(reason) => Self::Closed(*reason),
-        }
-    }
-}
-
 /// Waits for the person to act on the notification `id`, and answers what
 /// `handle_action` passes its closure (`src/xdg/mod.rs:574-586`), or `None`
 /// when it calls none.
@@ -319,7 +305,7 @@ pub fn handle_action(ruby: &Ruby, id: u32) -> Result<Option<ActionAnswer>, Error
             Ok(Ok(seen)) => return Ok(seen),
             Ok(Err(failure)) => {
                 if !descriptors::run_again(ruby, &failure, &mut retried) {
-                    return Err(error::notify_error(ruby, &failure));
+                    return Err(error::raised(ruby, failure));
                 }
             }
             Err(payload) => {

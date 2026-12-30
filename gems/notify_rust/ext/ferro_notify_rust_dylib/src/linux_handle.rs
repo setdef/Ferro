@@ -222,7 +222,7 @@ impl Handle {
                 Ok(handle) => return Ok(Self::new(handle)),
                 Err(failure) => {
                     if !descriptors::run_again(ruby, &failure, &mut retried) {
-                        return Err(error::notify_error(ruby, &failure));
+                        return Err(error::raised(ruby, failure));
                     }
                 }
             }
@@ -417,7 +417,7 @@ impl Handle {
     pub fn update(&self, ruby: &Ruby) -> Result<(), Error> {
         Arc::clone(&self.0)
             .exclusive(ruby, false, notify_rust::NotificationHandle::update)?
-            .map_err(|failure| error::notify_error(ruby, &failure))
+            .map_err(|failure| error::raised(ruby, failure))
     }
 
     /// The server's number for the notification: `id` (`src/xdg/mod.rs:319-327`).

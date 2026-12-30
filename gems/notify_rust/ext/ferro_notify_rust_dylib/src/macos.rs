@@ -18,7 +18,7 @@ use std::sync::{Mutex, PoisonError};
 use ferro_notify_rust_core::capture;
 use ferro_notify_rust_core::mac_os_error::{application_parts, notification_leaf};
 use ferro_notify_rust_core::slot::Slot;
-use magnus::{prelude::*, Error, RClass, Ruby};
+use magnus::{prelude::*, Error, Exception, Ruby};
 use notify_rust::error::MacOsError;
 use notify_rust::{CloseReason, NotificationResponse};
 
@@ -77,7 +77,7 @@ impl Handle {
     ) -> Result<Self, Error> {
         finish(ruby, gvl::without_gvl(ruby, operation)?)?
             .map(Self::new)
-            .map_err(|failure| error::notify_error(ruby, &failure))
+            .map_err(|failure| error::raised(ruby, failure))
     }
 
     /// A handle that holds a copy of `notification` (`src/notification.rs:567-572`).
@@ -197,7 +197,7 @@ impl Handle {
                 })
                 .map(|()| seen)
         })?;
-        outcome.map_err(|failure| error::notify_error(ruby, &failure))
+        outcome.map_err(|failure| error::raised(ruby, failure))
     }
 
     /// Waits for the notification to close, and answers why, or `None` where
@@ -256,6 +256,11 @@ pub fn set_application(ruby: &Ruby, bundle_ident: &str) -> Result<(), Error> {
 /// `ApplicationError` holds (mac-notification-sys 0.6.15 `src/error.rs:9-79`).
 #[must_use]
 pub fn mac_os_error(ruby: &Ruby, failure: &MacOsError) -> Error {
+    error::raising(mac_os_exception(ruby, failure))
+}
+
+/// The exception that [`mac_os_error`] raises.
+pub(crate) fn mac_os_exception(ruby: &Ruby, failure: &MacOsError) -> Result<Exception, Error> {
     let (outer, leaf, name) = match failure {
         MacOsError::Application(inner) => {
             let (leaf, name) = application_parts(inner);
@@ -263,13 +268,8 @@ pub fn mac_os_error(ruby: &Ruby, failure: &MacOsError) -> Error {
         }
         MacOsError::Notification(inner) => ("Notification", notification_leaf(inner), None),
     };
-    let made = error::class_at(ruby, &["MacOsError"]).and_then(|class: RClass| {
-        class.funcall::<_, _, magnus::Exception>(
-            "from_native",
-            (ruby.to_symbol(outer), ruby.to_symbol(leaf), name),
-        )
-    });
-    made.map_or_else(|lookup| lookup, Error::from)
+    let names = (ruby.to_symbol(outer), ruby.to_symbol(leaf), name);
+    error::class_at(ruby, &["MacOsError"])?.funcall("from_native", names)
 }
 
 /// The bundle identifier of the application `app_name`, or Finder's

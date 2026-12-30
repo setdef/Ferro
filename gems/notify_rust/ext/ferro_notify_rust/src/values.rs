@@ -12,9 +12,9 @@ use ferro_notify_rust_dylib::notify_rust::{
     self, ActionResponse, CloseReason, Hint, NotificationId, NotificationResponse, Timeout, Urgency,
 };
 use ferro_notify_rust_dylib::parts::{
-    action_response_to_ruby, close_reason_from_ruby, close_reason_to_ruby, field, hint_from_ruby,
-    hint_to_ruby, notification_id_from_ruby, notification_id_to_ruby, response_from_ruby,
-    response_to_ruby, tag_name, timeout_from_ruby, timeout_to_ruby, type_error, urgency_from_ruby,
+    action_answer_from_ruby, action_response_to_ruby, close_reason_from_ruby, close_reason_to_ruby,
+    hint_from_ruby, hint_to_ruby, notification_id_from_ruby, notification_id_to_ruby,
+    response_from_ruby, response_to_ruby, timeout_from_ruby, timeout_to_ruby, urgency_from_ruby,
     urgency_to_ruby,
 };
 use ferro_notify_rust_dylib::settle;
@@ -25,7 +25,7 @@ use magnus::{Error, RArray, RString, Ruby, TryConvert, Value};
 pub fn urgency_try_from(ruby: &Ruby, string: String) -> Result<Value, Error> {
     match settle(ruby, capture(move || Urgency::try_from(string.as_str())))? {
         Ok(urgency) => Ok(urgency_to_ruby(ruby, urgency)),
-        Err(failure) => Err(error::notify_error(ruby, &failure)),
+        Err(failure) => Err(error::raised(ruby, failure)),
     }
 }
 
@@ -156,26 +156,10 @@ pub fn notification_response_debug(ruby: &Ruby, tag: RArray) -> Result<String, E
     Ok(format!("{:?}", response_from_ruby(ruby, tag)?))
 }
 
-/// `Native.action_response_debug` (`src/response.rs:110`). The key is
-/// copied out of Ruby first, since `ActionResponse` borrows it.
+/// `Native.action_response_debug` (`src/response.rs:110`).
 pub fn action_response_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> {
-    let text = match tag_name(tag.entry(0)?)?.as_str() {
-        "Custom" => {
-            let key: String = field(tag, 1)?;
-            format!("{:?}", ActionResponse::Custom(&key))
-        }
-        "Closed" => format!(
-            "{:?}",
-            ActionResponse::Closed(close_reason_from_ruby(ruby, tag.entry(1)?)?)
-        ),
-        other => {
-            return Err(type_error(
-                ruby,
-                format!("{other} is not an ActionResponse"),
-            ))
-        }
-    };
-    Ok(text)
+    let answer = action_answer_from_ruby(ruby, tag)?;
+    Ok(format!("{:?}", answer.as_response()))
 }
 
 /// `Native.hint_debug` (`src/hints.rs:39`).

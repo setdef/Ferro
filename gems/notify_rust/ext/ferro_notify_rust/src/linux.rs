@@ -347,7 +347,7 @@ where
 {
     let parsed =
         capture(|| text.parse::<T>().map(read)).map_err(|panic| error::panicked(ruby, &panic))?;
-    parsed.map_err(|failure| error::notify_error(ruby, &failure))
+    parsed.map_err(|failure| error::raised(ruby, failure))
 }
 
 /// `Native.version_from_str`: `[major, minor]` from `miniver::Version`'s

@@ -77,7 +77,7 @@ impl Handle {
     pub fn show(ruby: &Ruby, notification: &notify_rust::Notification) -> Result<Self, Error> {
         finish(ruby, gvl::without_gvl(ruby, || notification.show())?)?
             .map(Self::new)
-            .map_err(|failure| error::notify_error(ruby, &failure))
+            .map_err(|failure| error::raised(ruby, failure))
     }
 
     /// Ends the handle's scope, which `by` names, where Rust drops it, unless
@@ -134,7 +134,7 @@ impl Handle {
                 })
                 .map(|()| seen)
         })?;
-        outcome.map_err(|failure| error::notify_error(ruby, &failure))
+        outcome.map_err(|failure| error::raised(ruby, failure))
     }
 
     /// Waits for the notification to close, and answers why, or `None` where
