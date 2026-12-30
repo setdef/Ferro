@@ -377,10 +377,11 @@ CHANGELOG marks each such change *Breaking*.
 
 == Cargo features
 
-raw-window-handle has three features. The library is built with +std+ and
-+alloc+. <tt>wasm-bindgen-0-2</tt> is for WebAssembly, where Ruby's extensions
-don't run. You can't choose them at install: each extension that uses the
-library has to be built with the features the library was built with.
+raw-window-handle has four features. The library is built with +std+ and
++alloc+. <tt>wasm-bindgen-0-2</tt> and +wasm-bindgen+ are for WebAssembly,
+where Ruby's extensions don't run. You can't choose them at install: each
+extension that uses the library has to be built with the features the library
+was built with.
 
 == Documentation
 

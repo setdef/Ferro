@@ -180,8 +180,9 @@ ferro-rfd's. Cargo hashes a crate's features into the names of its symbols,
 so a gem that uses the library builds raw-window-handle with these, and no
 feature is one an installer can choose
 ([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)).
-`wasm-bindgen-0-2` is dropped, since it reaches only WebAssembly, where no
-Ruby extension runs.
+`wasm-bindgen-0-2` is dropped, and with it `wasm-bindgen`, the feature that
+Cargo makes of its optional dependency, since both reach only WebAssembly,
+where no Ruby extension runs.
 
 ## A gem that uses ferro-raw_window_handle
 
@@ -215,5 +216,7 @@ The gem binds every other public item of raw-window-handle 0.6.2.
 | raw-window-handle 0.6.2 | Citation | Why |
 |---|---|---|
 | `WebCanvasWindowHandle` and `WebOffscreenCanvasWindowHandle`'s `from_wasm_bindgen_0_2` and `as_wasm_bindgen_0_2`, and the features `wasm-bindgen-0-2` and `wasm-bindgen` | `src/web.rs:125-149`, `:194-218` | compiled for WebAssembly alone, where Ruby's extensions don't run |
+| `AppKitWindowHandle`'s `ns_view` | `src/appkit.rs:87-91` | translated to `window_number`, since no Ruby value can keep a view alive ("AppKit windows by number") |
+| `debug` of an `AppKitWindowHandle` off macOS | `src/appkit.rs:87` | the text shows `ns_view`, and only AppKit leads from a window's number to its view |
 | the impls of `HasWindowHandle` and `HasDisplayHandle` for `&H`, `&mut H`, `Box<H>`, `Rc<H>`, and `Arc<H>` | `src/borrowed.rs:38-72`, `:166-200` | translated: a Ruby variable is a reference to the object that has the method |
 | `Send` and `Sync` | auto traits | translated ("Choices the translation table leaves open") |
