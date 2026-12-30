@@ -346,6 +346,7 @@ class TestValues < Minitest::Test
     owned.to_a
 
     assert_equal [%w[a 1], %w[b 2]], owned.rewind.to_a
+    assert_equal [%w[a 1], %w[b 2]], owned.rewind.to_a
     assert_equal %w[a 1], pairs.peek
   end
 
@@ -775,6 +776,53 @@ class TestValues < Minitest::Test
 
     assert_predicate status, :success?, errors
     assert_equal "a", printed
+  end
+
+  # rewind starts from a copy of the iterator the Parse was made with, so
+  # the iterator there stays at the first pair however often it goes back.
+  def test_a_parse_rewinds_to_the_first_pair_every_time
+    pairs = F.parse("a=1&b=2")
+    3.times do
+      assert_equal %w[a 1], pairs.next
+      assert_equal %w[b 2], pairs.next
+      pairs.rewind
+    end
+  end
+
+  # extend_pairs and clear take &mut String of the target whether or not
+  # they change it (src/lib.rs:233-239, :282-302).
+  def test_a_call_that_changes_nothing_still_refuses_a_frozen_target
+    assert_raises(FrozenError) { F::Serializer.new("a=1").extend_pairs([]) }
+    assert_raises(FrozenError) { F::Serializer.for_suffix("a=1", 3).clear }
+  end
+
+  # String::truncate does nothing for a length past the end (src/lib.rs:233-239).
+  def test_clear_of_a_target_shortened_past_the_start_changes_nothing
+    target = +"abcdef"
+    serializer = F::Serializer.for_suffix(target, 4)
+    target.replace("ab")
+    serializer.clear
+
+    assert_equal "ab", target
+  end
+
+  # A slice past the end of a String would panic in Rust, so the native
+  # layer refuses it, which no public method asks for.
+  def test_the_native_slice_past_the_end_raises_range_error
+    native = F.const_get(:Native)
+    [[1, 2], [3, 0], [1, (2 ** 64) - 1]].each do |start, length|
+      error = assert_raises(RangeError, "#{start}, #{length}") { native.slice_bytes("ab", start, length) }
+
+      assert_equal "slice is past the end of the String", error.message
+    end
+  end
+
+  # A target that writes the pairs itself still has to finish as one.
+  def test_a_target_that_writes_the_pairs_itself_is_refused_without_finish
+    target = Class.new { private def form_urlencoded_serialize(operation, encodings) = nil }.new
+    error = assert_raises(TypeError) { F::Serializer.new(target) }
+
+    assert_includes error.message, "as_mut_string and finish"
   end
 
   # A subclass of Serializer is made by the same class methods.
