@@ -12,8 +12,6 @@ own API. Releases are tagged `ferro-dpi/vX.Y.Z`.
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-30
-
 ### Added
 
 - `Ferro::Dpi`, which binds dpi 0.1.2: the structs `LogicalUnit`, `PhysicalUnit`, `LogicalPosition`, `PhysicalPosition`, `LogicalSize`, `PhysicalSize`, `LogicalInsets`, and `PhysicalInsets`, the enums `PixelUnit`, `Position`, `Size`, and `Insets`, the `Pixel` conversions, and `validate_scale_factor`. A scale factor or a clamp that dpi would panic on raises `ArgumentError` with dpi's text. Every value is frozen and shareable between Ractors.
@@ -21,5 +19,4 @@ own API. Releases are tagged `ferro-dpi/vX.Y.Z`.
 - Installing the gem from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang. On Linux with musl, as on Alpine, an install from source needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with dpi's shared library beside each. Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-dpi/v0.1.0...HEAD
-[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-dpi/v0.1.0
+[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/dpi

@@ -12,8 +12,6 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 
 ## [Unreleased]
 
-## [0.8.0] - 2026-12-30
-
 ### Added
 
 - ferro-kdl carries kdl, with the crates only kdl uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. It takes and makes a document, a node, an entry, an identifier, or any other value or error of the gem's as the crate's, and it runs with the features you installed ferro-kdl with, `v1` and `v1-fallback` among them. Where you have since installed ferro-kdl with others, requiring that gem raises `LoadError`, which says to install it again from source.
@@ -174,8 +172,7 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - `Ferro::Kdl::KdlDocument` binding kdl 6.7.1: `parse`, `parse_v2`, and `from_str` read a KDL version 2 document, `to_s` prints it with the comments, spacing, and number formats it was read with, and `debug`, `==`, `eql?`, `hash`, `dup`, and `clone` follow the crate's impls. Parsing and printing run with Ruby's global VM lock released. The rest of the crate (the document's nodes, `KdlNode`, `KdlEntry`, `KdlIdentifier`, `KdlValue`, the formatting types, `serde`, `v1`, and `v1-fallback`) is not bound yet.
 - `KdlError`, an exception with the text and the `KdlDiagnostic` of each fault, and `KdlDiagnostic`, a `Data` value with the crate's fields. A diagnostic's `span` is a Range of byte offsets that `String#byteslice` reads, and its `severity` is a Symbol. A panic inside kdl raises `Ferro::Kdl::Error` instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.8.0...HEAD
-[0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.8.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-kdl/v0.7.0...HEAD
 [0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.7.0
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.6.0
 [0.5.0]: https://github.com/setdef/Ferro/releases/tag/ferro-kdl/v0.5.0

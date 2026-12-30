@@ -12,8 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.9.0] - 2026-12-30
-
 ### Added
 
 - ferro-arboard carries arboard, with the crates only arboard uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a `Clipboard`, an `ImageData`, a `LinuxClipboardKind`, a `Get`, a `Set`, a `Clear`, or an `Error` of ferro-arboard's as arboard's value, and what it does with the clipboard keeps what this gem's reference says of threads, interrupts, Ractors, errors, and the program's exit. It runs with the build you chose for ferro-arboard. Where you have since installed ferro-arboard with another, requiring that gem raises `LoadError`, which says to install it again from source.
@@ -221,8 +219,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.9.0...HEAD
-[0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.9.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.8.4...HEAD
 [0.8.4]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.4
 [0.8.3]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.3
 [0.8.2]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.2

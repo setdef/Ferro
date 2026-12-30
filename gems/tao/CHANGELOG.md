@@ -12,8 +12,6 @@ own API. Releases are tagged `ferro-tao/vX.Y.Z`.
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-30
-
 ### Added
 
 - `require "ferro/tao"`, which binds the event loop of tao 0.38.0 on Linux, macOS, and Windows, under tao's names: `EventLoop` with `new`, `run`, and `run_return`, `EventLoopBuilder`, `EventLoopWindowTarget`, `ControlFlow`, `StartCause`, the variants of `Event` that need no window, the device events (`DeviceEvent`, `DeviceId`, and `ElementState`), the keyboard's `KeyCode`, `NativeKeyCode`, `RawKeyEvent`, and `ModifiersState`, and `MouseScrollDelta`, `MouseButton`, and `TouchPhase`. Where tao panics, the gem raises `Ferro::Tao::Error`, or `ThreadError` for a loop built or used on the wrong thread.
@@ -25,5 +23,4 @@ own API. Releases are tagged `ferro-tao/vX.Y.Z`.
 - On Linux, ferro-tao links the system's GTK 3, D-Bus, and the libraries below them, and contains none of them, so the precompiled gem needs GTK 3 and D-Bus installed, and `require "ferro/tao"` raises `LoadError` where one is missing. Its `LICENSE-DEPENDENCIES.md` lists each library of the system it links, with its license and the text of each version of the LGPL among them.
 - Installing from source needs Ruby 4.0 or newer, rustc 1.100.1, and libclang, and stops with an error, before it builds anything, for any other rustc. On Linux it needs the development packages of GTK 3 and D-Bus. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang. On Linux with musl, as on Alpine, an install from source needs Alpine's `build-base`, `clang-dev`, `lld`, `rustup`, `pkgconf`, `gtk+3.0-dev`, and `dbus-dev` packages.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-tao/v0.1.0...HEAD
-[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-tao/v0.1.0
+[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/tao

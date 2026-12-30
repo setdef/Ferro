@@ -28,8 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Linux in a build with `z`, the default, a wait for the person, and `handle_action`, get every signal the notification server sends while they go on. A signal that arrived while a wait handled another, such as one of several sent at once, was lost, so the wait could miss the action the person chose or the notification's closing, and go on waiting.
 - On macOS without `preview-macos-un`, the gem no longer leaks the memory of each notification it shows, or of that notification's images, and `get_bundle_identifier_or_default` no longer leaks the script it runs.
 
-## [0.12.0] - 2026-12-30
-
 ### Added
 
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding the default build, with an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system. On Windows, use the Ruby 4.1 extension only on Outfit's build: another Ruby 4.1 of the same ABI loads it without an error and then reads wrong String and Array lengths.
@@ -296,8 +294,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.12.0...HEAD
-[0.12.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.12.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.6...HEAD
 [0.11.6]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.6
 [0.11.5]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.5
 [0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.4

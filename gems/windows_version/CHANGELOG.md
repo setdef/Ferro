@@ -12,13 +12,10 @@ its own API. Releases are tagged `ferro-windows_version/vX.Y.Z`.
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-30
-
 ### Added
 
 - `require "ferro/windows_version"`, which on Windows loads windows-version 0.1.7, through which Rust reads which version of Windows is running, as one shared library that the gem carries beside its extension. 0.1.7 isn't windows-version's latest release: it is the release the crates in the other Ferro gems build with. ferro-windows_version loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-windows_link. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of windows-version once ferro-windows_version is loaded. On Linux and macOS, where no Ferro gem uses windows-version, it defines the `Ferro::WindowsVersion` module and loads nothing else. The gem doesn't bind any item of windows-version yet.
 - Precompiled gems, which install without Rust or libclang: Windows on x64 and arm64, holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with windows-version's shared library beside each; and Linux on x86_64 and arm64 with glibc 2.28 or newer, and macOS on arm64, holding no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires.
 - Installing from source on Windows needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang. On Linux and macOS the gem has nothing to compile, and needs what the gems it requires need. On Linux with musl, as on Alpine, an install from source needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-windows_version/v0.1.0...HEAD
-[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-windows_version/v0.1.0
+[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/windows_version

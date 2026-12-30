@@ -7,6 +7,6 @@
 
 module Ferro
   module Arboard
-    VERSION = "0.9.0"
+    VERSION = "0.8.4"
   end
 end
