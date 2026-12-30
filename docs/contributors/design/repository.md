@@ -586,25 +586,28 @@ the same one would move with the gem.
 
 ### Changing a workflow file
 
-Land a change to a file under `.github/workflows/` while no release is
-under way. A release is under way from when Cutter's `prepare` job pushes
-its `chore: release` commit until a run tags that commit or the build cop
-takes it back ([how to see whether a release is
-out](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/stop-a-release.md#see-whether-its-out)).
-A push that edits, renames, or removes a workflow file meanwhile stops the
-release, since GitHub then refuses the run's token the tags
+A push that edits, renames, or removes a file under `.github/workflows/`
+while a release is under way can stop that release, since GitHub may then
+refuse the run's token the release's tags
 ([what a GitHub App is
 for](https://github.com/setdef/Cutter/blob/v3.1.0/docs/reference/github-app.md#what-its-for)).
-Cutter takes its commit back, files an issue, and releases the changes
-from a later run ([when a version doesn't come
+A release is under way from when Cutter's `prepare` job pushes its
+`chore: release` commit until a run tags that commit or the build cop takes
+it back. Where GitHub refuses the tags, Cutter takes its commit back, files
+an issue, and releases the changes from a later run ([when a version doesn't
+come
 out](https://github.com/setdef/Cutter/blob/v3.1.0/docs/reference/release.md#when-a-version-doesnt-come-out)).
-Where the revert of its commit conflicts, `trunk` waits for a person to
-revert it ([#730](https://github.com/setdef/Ferro/issues/730)).
+The revert of its commit conflicts where a later push changed a line beside
+one that the commit changed, such as by adding a CHANGELOG entry
+([setdef/Cutter#344](https://github.com/setdef/Cutter/issues/344)), and
+then `trunk` waits for a person to revert it
+([#730](https://github.com/setdef/Ferro/issues/730)).
 
-So adding a gem, or giving one precompiled gems for a platform, doesn't
-change a workflow file, except where the gem outgrows a job's limit, such as a
-part of the gate's ([`gate.md`](gate.md), "Parts of the gate"). Raising a
-limit is a change to a workflow file like any other. Two other ways lost:
+Since such a push can stop a release, adding a gem, or giving one
+precompiled gems for a platform, doesn't change a workflow file, except where
+the gem outgrows a job's limit, such as a part of the gate's
+([`gate.md`](gate.md), "Parts of the gate"). Raising a limit is a change to a
+workflow file like any other. Two other ways lost:
 
 - **A GitHub App**, whose token gets past the refusal. Its key is a stored
   credential that can push to the repository and change its workflows
