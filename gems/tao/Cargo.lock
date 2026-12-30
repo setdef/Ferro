@@ -723,6 +723,27 @@ dependencies = [
 name = "ferro_tao"
 version = "0.1.0"
 dependencies = [
+ "ferro_magnus_dylib",
+ "ferro_rb_sys_dylib",
+ "ferro_tao_core",
+ "ferro_tao_dylib",
+ "magnus",
+ "rb-sys",
+ "tao",
+]
+
+[[package]]
+name = "ferro_tao_core"
+version = "0.0.0"
+dependencies = [
+ "bitflags",
+ "tao",
+]
+
+[[package]]
+name = "ferro_tao_dylib"
+version = "0.0.0"
+dependencies = [
  "ferro_bitflags_dylib",
  "ferro_block2_dylib",
  "ferro_cfg_if_dylib",
@@ -745,7 +766,6 @@ dependencies = [
  "ferro_parking_lot_dylib",
  "ferro_pin_project_lite_dylib",
  "ferro_raw_window_handle_dylib",
- "ferro_rb_sys_dylib",
  "ferro_smallvec_dylib",
  "ferro_tao_core",
  "ferro_url_dylib",
@@ -756,14 +776,6 @@ dependencies = [
  "magnus",
  "objc2",
  "rb-sys",
- "tao",
-]
-
-[[package]]
-name = "ferro_tao_core"
-version = "0.0.0"
-dependencies = [
- "bitflags",
  "tao",
 ]
 

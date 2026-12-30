@@ -8,40 +8,35 @@
 use std::cmp::Ordering;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
+use ferro_tao_dylib::NativeDeviceId;
 use magnus::{prelude::*, Error, RModule, Ruby};
 use tao::event::DeviceId;
 
-/// A tao `DeviceId`.
-#[magnus::wrap(class = "Ferro::Tao::Native::DeviceId", free_immediately, size)]
-pub struct NativeDeviceId(pub DeviceId);
+/// `Native::DeviceId#eql`: tao's derived `PartialEq`.
+fn eql(rb_self: &NativeDeviceId, other: &NativeDeviceId) -> bool {
+    rb_self.0 == other.0
+}
 
-impl NativeDeviceId {
-    /// `Native::DeviceId#eql`: tao's derived `PartialEq`.
-    fn eql(&self, other: &Self) -> bool {
-        self.0 == other.0
+/// `Native::DeviceId#cmp`: tao's derived `Ord`, as `<=>` answers it.
+fn cmp(rb_self: &NativeDeviceId, other: &NativeDeviceId) -> i8 {
+    match rb_self.0.cmp(&other.0) {
+        Ordering::Less => -1,
+        Ordering::Equal => 0,
+        Ordering::Greater => 1,
     }
+}
 
-    /// `Native::DeviceId#cmp`: tao's derived `Ord`, as `<=>` answers it.
-    fn cmp(&self, other: &Self) -> i8 {
-        match self.0.cmp(&other.0) {
-            Ordering::Less => -1,
-            Ordering::Equal => 0,
-            Ordering::Greater => 1,
-        }
-    }
+/// `Native::DeviceId#hash`: tao's derived `Hash`, fed to std's
+/// `DefaultHasher`, whose keys are fixed, so equal ids hash alike.
+fn hash(rb_self: &NativeDeviceId) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    rb_self.0.hash(&mut hasher);
+    hasher.finish()
+}
 
-    /// `Native::DeviceId#hash`: tao's derived `Hash`, fed to std's
-    /// `DefaultHasher`, whose keys are fixed, so equal ids hash alike.
-    fn hash(&self) -> u64 {
-        let mut hasher = DefaultHasher::new();
-        self.0.hash(&mut hasher);
-        hasher.finish()
-    }
-
-    /// `Native::DeviceId#debug`: tao's derived `Debug` text.
-    fn debug(&self) -> String {
-        format!("{:?}", self.0)
-    }
+/// `Native::DeviceId#debug`: tao's derived `Debug` text.
+fn debug(rb_self: &NativeDeviceId) -> String {
+    format!("{:?}", rb_self.0)
 }
 
 /// `Native.device_id_dummy`: `DeviceId::dummy` (tao 0.38.0
@@ -64,10 +59,10 @@ pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("device_id_dummy", magnus::function!(device_id_dummy, 0))?;
     let class = native.define_class("DeviceId", ruby.class_object())?;
     class.undef_default_alloc_func();
-    class.define_method("eql", magnus::method!(NativeDeviceId::eql, 1))?;
-    class.define_method("cmp", magnus::method!(NativeDeviceId::cmp, 1))?;
-    class.define_method("hash", magnus::method!(NativeDeviceId::hash, 0))?;
-    class.define_method("debug", magnus::method!(NativeDeviceId::debug, 0))?;
+    class.define_method("eql", magnus::method!(eql, 1))?;
+    class.define_method("cmp", magnus::method!(cmp, 1))?;
+    class.define_method("hash", magnus::method!(hash, 0))?;
+    class.define_method("debug", magnus::method!(debug, 0))?;
     // Resolve magnus's lazy class lookup now, on the main Ractor, as
     // tasks/class_lookups.rb asks.
     let _ = <NativeDeviceId as magnus::TypedData>::class(ruby);

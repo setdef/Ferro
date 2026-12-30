@@ -7,14 +7,17 @@ edition = "2021"
 license = "Apache-2.0"
 publish = false
 
-# The native layer's Rust that calls nothing in Ruby. The extension links
+# The native layer's Rust that calls nothing in Ruby. tao's library links
 # it, and its unit tests build a test binary of their own, which links tao
 # and no Ruby (gems/tao/docs/contributors/design.md, "The crates").
 [lib]
 doctest = false
 
 [dependencies]
-tao = "=0.38.0"
+# The features the gem builds in, and those of tao's defaults it is still to
+# offer (gems/tao/docs/contributors/design.md, "tao's features"). Every crate
+# of the gem's gets them from here.
+tao = { version = "=0.38.0", default-features = false, features = ["rwh_06", "x11", "dbus"] }
 
 [dev-dependencies]
 # ModifiersState gets its FLAGS table from bitflags' Flags trait, which tao

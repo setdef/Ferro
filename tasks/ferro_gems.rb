@@ -27,9 +27,9 @@ require_relative "../vendor/patched_crates"
 #   platform needs only gems that have one for it too
 #   (FerroGem.check_precompiled).
 # [system_libraries] Whether the gem's precompiled gems for Linux list the
-#   system's libraries that their extensions link in LICENSE-DEPENDENCIES.md,
-#   as ferro-tao's do, whose extension links GTK 3 (SystemLibraries); false
-#   by default.
+#   system's libraries that the files they carry link in
+#   LICENSE-DEPENDENCIES.md, as ferro-tao's do, whose library of tao links
+#   GTK 3 (SystemLibraries); false by default.
 # [unlinted_sets] The option sets Clippy skips: those that compile no Rust
 #   of the gem's that its default build doesn't, since the gem asks about
 #   their features with <tt>cfg!(...)</tt>, whose two sides always compile,
@@ -3213,11 +3213,25 @@ FERRO_GEMS = [
     platform_sigs: {},
     platform_probe: %(require "ferro/tao"; print Ferro::Tao.const_get(:Native)::PLATFORM),
     needs: %w[std rb_sys bytes magnus percent_encoding form_urlencoded stable_deref_trait writeable zerofrom libc smallvec bitflags cfg_if log once_cell crossbeam_utils crossbeam_channel pin_project_lite futures_core windows_link windows_core futures_io parking windows_version windows parking_lot litemap yoke utf8_iter icu_properties_data zerovec zerotrie tinystr potential_utf memchr icu_locale_core icu_collections icu_provider icu_properties objc2 block2 dispatch2 objc2_core_foundation objc2_foundation objc2_core_graphics objc2_uniform_type_identifiers objc2_app_kit core_foundation_sys raw_window_handle dpi idna url],
+    # The library holds the wrapped event loop, and links ferro_tao_core, whose
+    # symbols' names Cargo hashes with each crate's path in a workspace, so a
+    # gem that uses the library holds both crates at the paths they have here
+    # (gems/tao/docs/contributors/design.md, "A gem that uses ferro-tao").
+    library_crates: {
+      "ext/ferro_tao_core" => "ext/ferro_tao_core",
+      "ext/ferro_tao_dylib" => "ext/ferro_tao_dylib",
+    },
     smoke: <<~RUBY),
       require "ferro/tao"
       # The extension loads and names the platform tao was compiled for.
       platform = Ferro::Tao.const_get(:Native)::PLATFORM
       abort "the extension names no platform: \#{platform.inspect}" unless %i[linux macos windows].include?(platform)
+      # The extension loads only with tao's shared library beside it
+      # (gems/tao/test/test_linking.rb), so the package carries it there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_tao.") && !path.end_with?(".rb") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_tao_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of tao beside \#{extension}" unless dylib
       puts "ferro-tao \#{Ferro::Tao::VERSION} loads its extension (\#{platform})"
     RUBY
 ].freeze

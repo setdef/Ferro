@@ -60,8 +60,8 @@ class SystemLibraries
       "",
       "## Libraries of the system",
       "",
-      "The gem's compiled extensions link the libraries below. The gem uses the system's copy of each and doesn't " \
-        "contain it.",
+      "The gem's compiled extensions, and the shared library beside each, link the libraries below. The gem uses " \
+        "the system's copy of each and doesn't contain it.",
       "",
     ]
     libraries.each do |library, found|

@@ -424,9 +424,10 @@ cover the folder:
   The lockfile.
 
 When you install the gem from source, Cargo downloads the crates the
-extension is built from, each under its license. A precompiled gem has a
+extension is built from, each under its license. A precompiled gem carries the
+extension and tao's shared library, and has a
 <tt>LICENSE-DEPENDENCIES.md</tt>, which lists those crates with their
-licenses, and on Linux the system's libraries that the extension links, with
+licenses, and on Linux the system's libraries that the two link, with
 theirs.
 
 == How ferro-tao is made

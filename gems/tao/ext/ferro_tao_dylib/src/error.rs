@@ -17,10 +17,12 @@ fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
         .const_get("Error")
 }
 
-/// The Ruby exception a caught panic becomes
-/// (`docs/contributors/design/translation.md`, the error rule):
+/// The Ruby exception a caught panic becomes.
+///
+/// By `docs/contributors/design/translation.md`, the error rule, that is
 /// `ThreadError` with tao's text for tao's refusal of a thread, and the
 /// gem's base `Error` as "tao panicked: ..." for any other.
+#[must_use]
 pub fn raised(ruby: &Ruby, panic: Panic) -> Error {
     if off_main_thread(&panic) {
         return Error::new(ruby.exception_thread_error(), panic.0);

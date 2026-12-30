@@ -510,13 +510,13 @@ not on an older image.
 
 #### Libraries of the system
 
-ferro-tao's Linux extension links the system's GTK 3, D-Bus, and the
-libraries below them, as a source install does, and its precompiled gem
-contains none of them. A gem whose `FerroGem` says `system_libraries` lists
-each library that its Linux extensions link in `LICENSE-DEPENDENCIES.md`,
-with its license, and quotes each version of the LGPL among those licenses
-(`tasks/system_libraries.rb`), so whoever distributes the gem passes on what
-the LGPL asks
+ferro-tao's library of tao links the system's GTK 3, D-Bus, and the
+libraries below them on Linux, as a source install does, and its precompiled
+gem contains none of them. A gem whose `FerroGem` says `system_libraries`
+lists each library that its Linux extensions and the library beside them link
+in `LICENSE-DEPENDENCIES.md`, with its license, and quotes each version of
+the LGPL among those licenses (`tasks/system_libraries.rb`), so whoever
+distributes the gem passes on what the LGPL asks
 ([#656](https://github.com/setdef/Ferro/issues/656)). Only ferro-tao says
 so.
 

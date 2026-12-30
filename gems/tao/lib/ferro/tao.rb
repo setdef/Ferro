@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #++
 
-# The extension runs on the shared libraries of std, rb-sys, bytes, magnus,
+# The extension and tao's shared library run on the shared libraries of std, rb-sys, bytes, magnus,
 # and the crates tao shares with other gems, which these gems put in the
 # process. On a system where a crate isn't used, its gem loads nothing.
 require "ferro/std"
@@ -61,6 +61,22 @@ require "ferro/dpi"
 require "ferro/idna"
 require "ferro/url"
 require_relative "tao/version"
+
+module Ferro
+  module Tao
+    # Windows finds the DLL the extension imports, tao's, only in a folder
+    # added to its DLL search, so the extension's folder goes there before
+    # Ruby loads the extension, by the means ferro-std uses for its own
+    # (gems/tao/docs/contributors/design.md, "Where the library is found").
+    dll_folders = Ferro::Std.const_get(:DllFolders)
+    dll_folders.for_this_process.add(
+      dll_folders.native_folder(
+        File.join(File.dirname(File.expand_path(__FILE__)), "tao"), "ferro_tao", $LOAD_PATH.resolve_feature_path("ferro/tao/ferro_tao")
+      )
+    )
+  end
+end
+
 require "ferro/tao/ferro_tao"
 
 module Ferro

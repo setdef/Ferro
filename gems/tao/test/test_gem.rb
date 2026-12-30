@@ -19,16 +19,27 @@ class TestGem < Minitest::Test
     File.read(File.join(ROOT, "Cargo.lock"))[/^name = "#{name}"\nversion = "([^"]+)"$/, 1]
   end
 
+  private def manifest(crate)
+    File.read(File.join(ROOT, "ext", crate, "Cargo.toml"))
+  end
+
   def test_the_metadata_names_the_locked_tao
     assert_equal locked("tao"), SPEC.metadata.fetch("tao_version")
   end
 
   def test_the_manifest_pins_that_tao
-    %w[ferro_tao ferro_tao_core].each do |crate|
-      manifest = File.read(File.join(ROOT, "ext", crate, "Cargo.toml"))
-
-      assert_includes manifest, %(tao = "=#{locked('tao')}")
+    pinned = %(tao = { version = "=#{locked('tao')}", default-features = false)
+    %w[ferro_tao ferro_tao_core ferro_tao_dylib].each do |crate|
+      assert_includes manifest(crate), pinned, crate
     end
+  end
+
+  # The library is built with the features the design sorts as built in, and
+  # with tao's defaults among those it is still to offer, so that the gem's
+  # tao is what a Rust program that depends on tao gets
+  # (gems/tao/docs/contributors/design.md, "tao's features").
+  def test_the_library_builds_taos_default_features
+    assert_includes manifest("ferro_tao_core"), %(features = ["rwh_06", "x11", "dbus"])
   end
 
   def test_the_readme_names_that_tao

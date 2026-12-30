@@ -81,11 +81,6 @@ unrounded lost: `LineDelta.new(0.1, 0.0)` would then
 differ from the same delta handed over by tao, and its `debug` would
 print digits no `f32` holds.
 
-tao's Cargo features are not yet sorted into built in, dropped, and
-offered ([`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)),
-so the extension builds tao's defaults: `rwh_06`, `x11`, and `dbus`
-(`Cargo.toml:59-77`).
-
 ## The dpi module
 
 tao re-exports the dpi crate as `tao::dpi` (`src/lib.rs:170`), so
@@ -97,7 +92,7 @@ binding decides
 tao locks the dpi that ferro-dpi binds, and `test/test_gem.rb` fails when
 the two differ.
 
-tao, inside the extension, uses dpi from ferro-dpi's library. None of
+tao's library uses dpi from ferro-dpi's. None of
 dpi's values cross the extension: a `MouseScrollDelta::PixelDelta`'s
 position is built in Ruby from two Floats.
 
@@ -201,35 +196,83 @@ nothing happened.
 
 ## The crates
 
-`ext/ferro_tao` is the extension Ruby loads, and `ext/ferro_tao_core` the
-Rust it links that calls nothing in Ruby: catching panics, the table of
-thread-bound values, and the texts and numbers that cross to Ruby.
+`ext/ferro_tao_dylib`, the library, is a Rust `dylib` that depends on tao from
+crates.io, re-exports it, and holds what another gem's Rust needs to use tao as
+this gem does: the Ruby objects that hold tao's event loop and its target, the
+loop's run, the conversions of tao's values, and the exceptions its panics
+become. `ext/ferro_tao` is the extension Ruby loads, a `cdylib`, for the
+reasons ferro-rb_sys's design document gives for the same pair
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
+"Two crates"). `ext/ferro_tao_core` holds the Rust that calls nothing in Ruby:
+catching panics, the table of thread-bound values, and the texts and numbers
+that cross to Ruby. The library links the core, and rustc has the extension
+take it from there, so a process holds one table of those values, whichever
+gems use it.
+
 tao and the crates that only tao uses, such as GTK's on Linux and
-core-graphics on macOS, are compiled into the extension. Every other crate
-of tao's program comes from the shared library of its gem: the extension
-depends on the library crates and refers to each, so that rustc links
-against the library instead of building a copy. `extconf.rb` copies into
-`ext/` the library crates of the gems `needs.yml` lists, and into
-`vendor/magnus_magnus` the patched magnus, and the gem carries none of
-their libraries. `needs.yml` lists the gems for every system, since a
-gemspec has one list of dependencies, and on a system that doesn't use a
-crate its gem loads nothing
+core-graphics on macOS, are compiled into the library. Every other crate of
+tao's program comes from the shared library of its gem: tao's library depends
+on the library crates and refers to each, so that rustc links against them
+instead of building copies. `extconf.rb` copies into `ext/` the library crates
+of the gems `needs.yml` lists, and into `vendor/magnus_magnus` the patched
+magnus, and the gem carries none of their libraries. `needs.yml` lists the gems
+for every system, since a gemspec has one list of dependencies, and on a
+system that doesn't use a crate its gem loads nothing
 ([`repository.md`](../../../../docs/contributors/design/repository.md),
-"A crate that only some systems use"). The `Cargo.toml` of the extension
-gives each library the systems whose tao uses its crate. On Linux
-ferro-std's toolchain links the extension with LLD where there is one, so
-that it records each library it imports from
-([ferro-std's design](../../../std/docs/contributors/design.md), "The
-linker on Linux").
+"A crate that only some systems use"). The library's `Cargo.toml` gives each
+library crate the systems whose tao uses its crate.
 
 smallvec is the crate whose features tao's program changes: glib asks for
 `const_new` and `union`, which ferro-smallvec's library builds, so tao uses
 that library as ferro-idna does (#504).
 
-The split is for the tests. An extension on magnus's shared library can't build
-a Rust test binary (#554), so every Rust test is in `ferro_tao_core`, which
-links tao and no Ruby and so drives tao's real panics. Test hooks,
-the other way to keep the tests, lost as they did for ferro-idna.
+The core is separate for the tests. An extension or library that links magnus's
+shared library can't build a Rust test binary (#554), so every Rust test is in
+`ferro_tao_core`, which links tao and no Ruby and so drives tao's real panics.
+Test hooks, the other way to keep the tests, lost as they did for ferro-idna. A
+file of one name in two crates holds the halves of one part, and this document
+names a file without its crate.
+
+## Where the library is found
+
+- Linux: the library's soname is its file name, which `build.rs` gives it, and
+  the extension carries a run-time search path of `$ORIGIN`. The library links
+  with the LLD that rustup's toolchain has, so that it records each shared
+  library it imports from
+  ([ferro-std's design](../../../std/docs/contributors/design.md), "The linker
+  on Linux"). A toolchain with none links with the C compiler's linker, and
+  its library may lack a record, as an extension built there may. On musl it
+  is the LLD on `PATH` (ferro-std's design, "Linux with musl").
+- macOS: the library's install name is `@rpath/libferro_tao_dylib.dylib`, and
+  the extension carries an rpath of `@loader_path`.
+- Windows: `lib/ferro/tao.rb` adds the extension's folder to the DLL search,
+  with ferro-std's `DllFolders`, before it requires the extension.
+
+Beside a library it wasn't built against, the extension imports names the
+library lacks, and Ruby raises `LoadError` as it requires the gem, on every
+system: on macOS because `build.rs` links the extension with `-bind_at_load`.
+
+## tao's features
+
+tao's features (`Cargo.toml:59-77`) sort as
+[`cargo-features.md`](../../../../docs/contributors/design/cargo-features.md)
+has it:
+
+| tao 0.38.0 feature | Kind | Why |
+|---|---|---|
+| `rwh_06` (a default) | built in | adds the window and display handles that ferro-raw_window_handle binds, and excludes nothing |
+| `x11` (a default) | offered | with it, a loop on X11 delivers `DeviceEvent::Key` (`src/platform_impl/linux/event_loop.rs:259-285`) |
+| `dbus` (a default) | offered | with it, tao hears of a change of the system's theme (`src/platform_impl/linux/event_loop.rs:289-296`), and links libdbus, which not every machine has |
+| `serde` | dropped | reaches only Rust's serde; it also turns on dpi's `serde`, which ferro-dpi's library lacks |
+| `rwh_04`, `rwh_05` | dropped | give the same handles as types of raw-window-handle 0.4 and 0.5, which Cargo treats as other crates, and which no Ferro gem binds |
+
+The library is built with `rwh_06`, `x11`, and `dbus`, tao's defaults, in every
+install. `x11` and `dbus` are still to be offered (#347, item 8). Each changes
+what tao answers, so a library that other gems share may offer them. The
+library then records the installer's choice with ferro-std's `LibraryFeatures`,
+as ferro-rfd's does
+([its design](../../../rfd/docs/contributors/design.md), "Backends and Cargo
+features"), since Cargo hashes the features into the names of tao's symbols.
 
 ## Threads
 

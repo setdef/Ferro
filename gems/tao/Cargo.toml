@@ -4,14 +4,19 @@
 # The ferro-tao gem's Cargo workspace. It ships in the gem beside
 # Cargo.lock, so an installed gem compiles against exactly the dependency
 # versions this repository tests (docs/contributors/design/repository.md).
+# ext/ferro_tao_dylib is tao as a shared library, ext/ferro_tao the extension
+# Ruby loads, which refers to it, and ext/ferro_tao_core the Rust they link
+# that calls nothing in Ruby (gems/tao/docs/contributors/design.md, "The
+# crates").
 
 [workspace]
-members = ["ext/ferro_tao", "ext/ferro_tao_core"]
+members = ["ext/ferro_tao", "ext/ferro_tao_core", "ext/ferro_tao_dylib"]
 # vendor/ holds ferro-magnus's patched magnus, which extconf.rb copies
 # there. The library crates it copies into ext/ from the gems of the crates
 # this one uses are checked in those gems, so they are no members here.
 exclude = [
   "vendor",
+  "test",
   "ext/ferro_rb_sys_dylib",
   "ext/ferro_bytes_dylib",
   "ext/ferro_magnus_dylib",
