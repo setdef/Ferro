@@ -26,10 +26,13 @@ doctest = false
 
 # urlpattern, magnus, and rb-sys by name, as a gem asks for them, with no
 # feature their libraries lack; and the dylib crates, so that rustc takes each
-# from its shared library.
+# from its shared library. ferro_serde_dylib is there for a gem that uses
+# serde besides urlpattern: rustc builds it only where urlpattern's library
+# holds no serde of its own.
 [dependencies]
 ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
+ferro_serde_dylib = { path = "ext/ferro_serde_dylib" }
 ferro_urlpattern_dylib = { path = "ext/ferro_urlpattern_dylib" }
 magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
 rb-sys = "=0.9.130"

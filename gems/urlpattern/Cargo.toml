@@ -21,6 +21,8 @@ exclude = [
   "ext/ferro_rb_sys_dylib",
   "ext/ferro_bytes_dylib",
   "ext/ferro_magnus_dylib",
+  "ext/ferro_serde_core_dylib",
+  "ext/ferro_serde_dylib",
   "ext/ferro_smallvec_dylib",
   "ext/ferro_stable_deref_trait_dylib",
   "ext/ferro_zerofrom_dylib",

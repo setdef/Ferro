@@ -73,6 +73,7 @@ version = "0.0.0"
 dependencies = [
  "ferro_magnus_dylib",
  "ferro_rb_sys_dylib",
+ "ferro_serde_dylib",
  "ferro_urlpattern_dylib",
  "magnus",
  "rb-sys",
@@ -254,6 +255,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferro_serde_core_dylib"
+version = "0.0.0"
+dependencies = [
+ "serde_core",
+]
+
+[[package]]
+name = "ferro_serde_dylib"
+version = "0.0.0"
+dependencies = [
+ "ferro_serde_core_dylib",
+ "serde",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "ferro_smallvec_dylib"
 version = "0.0.0"
 dependencies = [
@@ -304,6 +321,7 @@ dependencies = [
  "ferro_icu_properties_dylib",
  "ferro_magnus_dylib",
  "ferro_regex_dylib",
+ "ferro_serde_dylib",
  "ferro_url_dylib",
  "rb-sys",
  "urlpattern",

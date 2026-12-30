@@ -15,8 +15,9 @@ require "yaml"
 # std that ferro-std carries, so they build with ferro-std's toolchain. Both
 # reach Ruby through magnus, whose shared library ferro-magnus carries, on
 # the shared libraries of rb-sys and bytes that ferro-rb_sys and ferro-bytes
-# carry. urlpattern's library takes url, regex, and icu_properties, and the
-# crates below them, from the shared libraries that their gems carry. So they
+# carry. urlpattern's library takes url, regex, icu_properties, serde, and
+# serde_core, and the crates below them, from the shared libraries that their
+# gems carry. So they
 # compile against the library crates of those gems and the patched magnus
 # that ferro-magnus holds
 # (gems/urlpattern/docs/contributors/design.md, "The crates"). Each gem
@@ -36,6 +37,8 @@ begin
   rb_sys_dir = needs.dir("ferro-rb_sys")
   bytes_dir = needs.dir("ferro-bytes")
   magnus_dir = needs.dir("ferro-magnus")
+  serde_core_dir = needs.dir("ferro-serde_core")
+  serde_dir = needs.dir("ferro-serde")
   smallvec_dir = needs.dir("ferro-smallvec")
   stable_deref_trait_dir = needs.dir("ferro-stable_deref_trait")
   zerofrom_dir = needs.dir("ferro-zerofrom")
@@ -79,6 +82,8 @@ FerroRbSysLibraryCrate.new.write(gem_dir)
   File.join(bytes_dir, "ext", "ferro_bytes_dylib") => "ext/ferro_bytes_dylib",
   File.join(magnus_dir, "ext", "ferro_magnus_dylib") => "ext/ferro_magnus_dylib",
   File.join(magnus_dir, "vendor", "magnus_magnus") => "vendor/magnus_magnus",
+  File.join(serde_core_dir, "ext", "ferro_serde_core_dylib") => "ext/ferro_serde_core_dylib",
+  File.join(serde_dir, "ext", "ferro_serde_dylib") => "ext/ferro_serde_dylib",
   File.join(smallvec_dir, "ext", "ferro_smallvec_dylib") => "ext/ferro_smallvec_dylib",
   File.join(stable_deref_trait_dir, "ext", "ferro_stable_deref_trait_dylib") => "ext/ferro_stable_deref_trait_dylib",
   File.join(zerofrom_dir, "ext", "ferro_zerofrom_dylib") => "ext/ferro_zerofrom_dylib",

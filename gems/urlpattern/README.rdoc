@@ -81,7 +81,7 @@ ferro-urlpattern needs Ruby 4.0 or newer, on Linux, macOS, and Windows. A
 precompiled gem holds an extension for Ruby 4.0 and one for Ruby 4.1,
 compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), each
 with the urlpattern crate's shared library beside it, and installs with the
-precompiled gems of the twenty-six gems it requires, for the same system.
+precompiled gems of the twenty-eight gems it requires, for the same system.
 This is what each way of installing needs:
 
   Install          Ruby                            Systems                         Also needs
@@ -111,8 +111,8 @@ libclang is <tt>libclang-dev</tt> on Debian and Ubuntu, Xcode's
 command-line tools on macOS, and LLVM's libclang on x64 Windows. Get rustc
 and Cargo from {rustup}[https://rustup.rs/]. On Windows, use
 {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with its MSYS2
-DevKit. The extension runs on twenty-six other Ferro gems, ferro-url and
-ferro-regex among them; "Installation" lists them.
+DevKit. The extension runs on twenty-eight other Ferro gems, ferro-url and
+ferro-regex among them.
 
 RubyGems offers the precompiled gems that hold an extension, those
 ferro-urlpattern requires among them, to Ruby 4.0 and 4.1, and to no Ruby
@@ -151,7 +151,7 @@ installs it:
 
   bundle add ferro-urlpattern
 
-The twenty-six other Ferro gems that ferro-urlpattern requires come with it.
+The twenty-eight other Ferro gems that ferro-urlpattern requires come with it.
 On a system and Ruby that "Compatibility" lists for the precompiled gem, you
 need nothing else: no Rust, and no compiler. Anywhere else, the same
 commands compile the gem, so follow "Install from source" first.

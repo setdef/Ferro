@@ -344,7 +344,7 @@ once it has. Steep loads the signatures of every target again for each
 target (Steep 2.1.0, `TypeCheckService#update_signature`), so that run has
 one target, the gem's, with the gems it needs as a group of it that Steep
 reads and doesn't check (`Steepfile`). With a target for each needed gem,
-ferro-urlpattern, which needs 26, took 11.4 s on macOS, against 3.6 s, and
+ferro-urlpattern, which then needed 26, took 11.4 s on macOS, against 3.6 s, and
 ferro-smallvec, which needs 4, took 3.3 s against 2.6. Three other ways
 lost. One Steep over every gem, as rake's default task
 runs it, has each worker load every gem's target, and took 260 to 450 s

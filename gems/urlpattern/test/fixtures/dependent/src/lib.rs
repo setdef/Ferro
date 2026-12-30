@@ -8,10 +8,11 @@
 //! from the shared libraries by name.
 
 // rustc links a crate only where the code names it, so naming the dylib
-// crates is what makes rustc take rb-sys and magnus from the shared
+// crates is what makes rustc take rb-sys, magnus, and serde from the shared
 // libraries.
 use ferro_magnus_dylib as _;
 use ferro_rb_sys_dylib as _;
+use ferro_serde_dylib as _;
 use ferro_urlpattern_dylib::ecma::Ecma;
 use ferro_urlpattern_dylib::pattern::{NativePattern, Shared};
 use magnus::{function, prelude::*, typed_data::Obj, Error, Ruby};

@@ -18,7 +18,7 @@ its own API. Releases are tagged `ferro-urlpattern/vX.Y.Z`.
 
 ### Changed
 
-- Requires the releases of ferro-rb_sys, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
+- Requires the releases of ferro-rb_sys, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. Those gems include ferro-serde and ferro-serde_core, which 0.3.0 doesn't require: urlpattern takes serde and serde_core from their libraries, so a process holds one copy of each, where the gem's library held its own. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
 
 ### Fixed
 

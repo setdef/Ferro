@@ -25,13 +25,12 @@ test = false
 doctest = false
 
 # urlpattern has no Cargo features (gems/urlpattern/docs/contributors/design.md,
-# "Cargo features"). serde and serde_core, which only urlpattern uses, are in
-# this library with it.
+# "Cargo features").
 #
-# urlpattern's url, regex, and icu_properties come from the libraries of
-# ferro-url, ferro-regex, and ferro-icu_properties, through the library crates
-# of those gems, which extconf.rb, and the Rakefile in the repository, copy
-# from them into ext/.
+# urlpattern's url, regex, icu_properties, and serde, with serde_core below
+# it, come from the libraries of their gems, through the library crates of
+# those gems, which extconf.rb, and the Rakefile in the repository, copy from
+# them into ext/.
 #
 # The library wraps urlpattern's types as Ruby objects with magnus, from
 # ferro-magnus's library. Cargo hands rb-sys's report of Ruby's library to the
@@ -43,6 +42,7 @@ urlpattern = "=0.6.0"
 ferro_icu_properties_dylib = { path = "../ferro_icu_properties_dylib" }
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_regex_dylib = { path = "../ferro_regex_dylib" }
+ferro_serde_dylib = { path = "../ferro_serde_dylib" }
 ferro_url_dylib = { path = "../ferro_url_dylib" }
 rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
 

@@ -923,6 +923,8 @@ PATH
       ferro-potential_utf (= 0.1.0)
       ferro-rb_sys (= 0.1.0)
       ferro-regex (= 0.1.0)
+      ferro-serde (= 0.1.0)
+      ferro-serde_core (= 0.1.0)
       ferro-smallvec (= 0.1.0)
       ferro-stable_deref_trait (= 0.1.0)
       ferro-std (= 0.1.0)

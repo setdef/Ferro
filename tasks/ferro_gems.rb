@@ -3207,7 +3207,7 @@ FERRO_GEMS = [
     packaged: %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Urlpattern",
     platform_sigs: {},
-    needs: %w[std rb_sys bytes magnus smallvec stable_deref_trait zerofrom yoke zerovec tinystr litemap writeable zerotrie icu_locale_core potential_utf utf8_iter icu_collections icu_provider icu_properties_data icu_properties percent_encoding form_urlencoded idna memchr regex url],
+    needs: %w[std rb_sys bytes magnus serde_core serde smallvec stable_deref_trait zerofrom yoke zerovec tinystr litemap writeable zerotrie icu_locale_core potential_utf utf8_iter icu_collections icu_provider icu_properties_data icu_properties percent_encoding form_urlencoded idna memchr regex url],
     library_crates: { "ext/ferro_urlpattern_dylib" => "ext/ferro_urlpattern_dylib" },
     platform_probe: %(require "ferro/urlpattern"; print "any"),
     smoke: <<~RUBY),

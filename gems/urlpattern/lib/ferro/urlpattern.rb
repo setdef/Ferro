@@ -8,13 +8,15 @@
 # The extension and urlpattern's shared library run on the shared library of
 # std that ferro-std puts in the process, and on the ones of rb-sys, bytes,
 # and magnus that ferro-rb_sys, ferro-bytes, and ferro-magnus put there.
-# urlpattern's library takes url, regex, and icu_properties from the libraries
-# their gems put there, and macOS records in it the libraries of the crates
-# below them, those with no code too.
+# urlpattern's library takes url, regex, icu_properties, serde, and serde_core
+# from the libraries their gems put there, and macOS records in it the libraries
+# of the crates below them, those with no code too.
 require "ferro/std"
 require "ferro/rb_sys"
 require "ferro/bytes"
 require "ferro/magnus"
+require "ferro/serde_core"
+require "ferro/serde"
 require "ferro/smallvec"
 require "ferro/stable_deref_trait"
 require "ferro/zerofrom"

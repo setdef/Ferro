@@ -22,4 +22,5 @@ pub mod pattern;
 // the library's crate, and would otherwise build it into this one.
 use ferro_icu_properties_dylib as _;
 use ferro_regex_dylib as _;
+use ferro_serde_dylib as _;
 use ferro_url_dylib as _;
