@@ -25,6 +25,7 @@ mod raw;
 // libraries.
 use ferro_magnus_dylib as _;
 use ferro_rb_sys_dylib as _;
+use ferro_tao_dylib::Kept;
 use magnus::{prelude::*, Error, Ruby};
 
 /// The platform this extension was built for, as tao's `cfg` decides it.
@@ -43,6 +44,14 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .define_module("Tao")?
         .define_module("Native")?;
     native.const_set("PLATFORM", ruby.to_symbol(PLATFORM))?;
+    // Marshal makes an empty one, since a value that only tao builds has no
+    // serialized form (`lib/ferro/tao/internal/kept.rb`).
+    native
+        .define_class("Kept", ruby.class_object())?
+        .define_alloc_func::<Kept>();
+    // Resolve magnus's lazy class lookup now, on the main Ractor, as
+    // tasks/class_lookups.rb asks.
+    let _ = <Kept as magnus::TypedData>::class(ruby);
     device::define(ruby, native)?;
     event_loop::define(ruby, native)?;
     keyboard::define(native)?;

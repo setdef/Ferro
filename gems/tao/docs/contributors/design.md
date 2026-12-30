@@ -67,10 +67,8 @@ value, wrapped, and compares, hashes, and formats it through tao's
 derives; its `Ord` is the platform's id, which only the Rust value can
 compare. tao marks `DeviceId::dummy` unsafe because a dummy passed into a
 tao function is undefined behavior, and no method of the gem passes a
-`DeviceId` to tao. The struct variants of `DeviceEvent` keep tao's `Debug`
-text, taken when tao hands them over, as `StartCause`'s do, since Rust
-formats an `f64` differently from Ruby, and nothing outside tao can build them
-again.
+`DeviceId` to tao. "Values across the boundary" says what the struct variants of
+`DeviceEvent` keep.
 
 `MouseScrollDelta::LineDelta` holds two `f32`s, the only `f32` fields
 of tao's events. Its `new` rounds each Float to an `f32`, as magnus
@@ -140,9 +138,12 @@ keep a removed one, at the next tao release, and nothing else would
 notice: outside tao, a `match` on a `#[non_exhaustive]` enum needs a
 wildcard, so the compiler cannot check one for completeness.
 
-The native layer keeps no table. A unit variant crosses as its name,
-which is its derived `Debug` text, and the Ruby side looks up the
-constant.
+A unit variant crosses to Ruby as its name, which is its derived `Debug`
+text, and the Ruby side looks up the constant. The way back needs a table:
+tao's `FromStr` doesn't read the names (`src/keyboard.rs:672-822`), and its
+`serde` feature, which does, is dropped ("tao's features"). The same script
+writes the table, `ext/ferro_tao_core/src/keyboard/units.rs`, so it has the
+variants Ruby has.
 
 The signatures link each variant's documentation on docs.rs instead of
 copying it, for the license reason `tasks/tao_keyboard.rb` gives. The
@@ -360,7 +361,8 @@ past.
 tao's `run` is `run_return` and then `std::process::exit` with its code
 on every platform (`src/platform_impl/macos/event_loop.rs:196-202`,
 `linux/event_loop.rs:1027-1033`, `windows/event_loop.rs:221-227`). The
-gem's `run` is the same composition with Ruby's `exit`. Calling tao's
+gem's `run` is the same composition with Ruby's `exit`, in the library's
+`run_block`. Calling tao's
 `run` would end the process from inside the extension, skipping Ruby's
 `at_exit` blocks and losing Ruby's buffered output, where Rust's `exit`
 flushes Rust's own (`library/std/src/process.rs:2585-2588`); `exit!`
@@ -370,22 +372,114 @@ SystemExit` can stop it, as it can any Ruby program's `exit`.
 
 ## Values across the boundary
 
-The native layer hands Ruby each event and control flow as a tagged
-Array, a variant's name as a Symbol and then its fields (`raw.rs`), and
-the gem's Ruby builds the values, so the enums are plain frozen Ruby
-objects that RDoc, RBS, and Steep read. An `Instant` crosses as a signed
-count of nanoseconds from a reading of now that each side takes, as
-ferro-time's do, so a time can differ from Rust's by the microseconds
-between the two readings.
+The library hands Ruby each event and control flow as a tagged Array, a
+variant's name as a Symbol and then its fields (`raw.rs`), and the gem's Ruby
+builds the values, so the enums are plain frozen Ruby objects that RDoc, RBS,
+and Steep read. An `Instant` crosses as a signed count of nanoseconds from a
+reading of now that each side takes, as ferro-time's do, so a time can differ
+from Rust's by the microseconds between the two readings.
 
-tao marks `StartCause`'s struct variants and `Event::Reopen`
-`#[non_exhaustive]`, so no code outside tao can build one, and their
-Ruby `new` is private. A `StartCause` with times keeps tao's `Debug`
-text, taken when tao hands it over, since nothing can build the Rust
-value again to format it, and Rust prints an `Instant` in each system's
-own form. The other values' `debug` is the text Rust's derived `Debug`
-prints for their fields, and `ControlFlow::WaitUntil`'s is formatted from
-an `Instant` built again from its time.
+tao marks `StartCause`'s struct variants, those of `DeviceEvent`,
+`Event::DeviceEvent`, and `Event::Reopen` `#[non_exhaustive]`, so no code
+outside tao can build one, and their Ruby `new` is private. Each but `Reopen`,
+whose text Ruby writes, keeps tao's `Debug` text, taken when tao hands it over,
+since Rust prints an `Instant` in each system's form and an `f64` differently
+from Ruby. The other values' `debug` is the text Rust's derived `Debug` prints
+for their fields, and `ControlFlow::WaitUntil`'s is formatted from an `Instant`
+built again from its time.
+
+## Values in another gem
+
+`RubyValue` (`values.rs`) gives each of tao's types that a plain Ruby object
+stands for `from_ruby` and `into_ruby`, which carry every field across, as
+ferro-global_hotkey's does
+([its design](../../../global_hotkey/docs/contributors/design.md), "Plain Ruby
+objects", has the ways that lost). The loop's run gives a block its events and
+reads its control flows with the same conversions. An object of
+`ModifiersState::Flag`, bitflags' `Flag`, doesn't cross: tao doesn't re-export
+the type, and none of its functions takes or answers one.
+
+A value that only tao builds can't be built again from the fields Ruby has. So
+its Ruby object holds tao's value as well, in a private `Native::Kept`
+(`kept.rs`), and `from_ruby` answers that value, with its times to the
+nanosecond. A `Kept` is frozen and holds a value that is `Send` and `Sync`, so
+the object that holds it is shareable where it was. Marshal leaves the value
+out, as it does usage's in ferro-usage_lib's `KdlError`: the copy answers what
+Ruby reads, and `from_ruby` refuses it with a `TypeError` that says why. The
+hooks Marshal calls are written in Ruby, since a Ractor other than the main one
+may not call a method of this extension's.
+
+Other ways for such a value to cross lost:
+
+- **A type of the library's for each such variant,** with the fields public.
+  Another gem would get something that no function of tao's takes, where #470
+  asks for the crate's value.
+- **A patched tao without the attribute.** The gem would bind a tao that isn't
+  the release.
+- **No crossing.** Another gem's method couldn't take an event that ferro-tao's
+  loop handed a Rubyist.
+
+## A loop in another gem
+
+`NativeEventLoop` (`event_loop.rs`) makes a loop, takes the one a Ruby
+`EventLoop` holds (`held_by`), and gives Ruby one (`into_ruby`). `run_return`
+and `run` take a handler written in Rust, which gets tao's event, the target,
+and the control flow, and answers the control flow to store or an error.
+`run_return_block` and `run_block` take a Ruby block, which they give Ruby's
+values, and are what ferro-tao's methods call. All four check the thread,
+hand the GVL over at the end of each turn, catch a panic, and end the loop after
+an error, an exception, or a `break`, so the other gem's author writes none of
+it (#470). `create_proxy` answers tao's proxy of the loop. The library has a
+function for each part of the loop that ferro-tao binds, and a part it comes to
+bind, such as a window, brings the functions that part needs.
+
+`UserEvent` is an alias for the user event's type, tao's `()` until #347 binds
+`with_user_event`, so that another gem's Rust follows a change of it.
+
+A panic in another gem's handler unwinds through tao's code, and raises
+`Ferro::Tao::Error` as one of tao's does.
+
+Other ways for another gem to run a loop lost:
+
+- **The forms for a block alone.** A gem whose Rust handles events, as one that
+  puts a web view in a window does, would make Ruby objects of every event, or
+  call tao's `run_return` itself and write the hand-off and the refusals again.
+- **A closure lent tao's loop,** beside the four or in place of them. The
+  closure could call tao's `run_return` itself, and skip the hand-off, the
+  refusals, and the end after an exception.
+
+`test/through_another_gem.rb` runs the gem's tests again with each method that
+reaches tao replaced by a fixture's, which stands for another gem's, so a test
+of a promise in the reference is a test of what that gem's users get.
+
+## A gem that uses ferro-tao
+
+Another gem's Rust uses this library when its build matches the library's.
+`test/fixtures/dependent` stands for such an extension, and
+`test/test_sharing.rb` builds it and loads it with ferro-tao and without it.
+Such a gem uses every gem `needs.yml` lists, and does for each what its design
+document lists. For tao it:
+
+- holds `ferro_tao_dylib` at `ext/ferro_tao_dylib` and `ferro_tao_core` at
+  `ext/ferro_tao_core`, the paths they have here, since Cargo hashes a path
+  into the names of their symbols, both copied from the ferro-tao it requires
+  with ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- depends on `ferro_tao_dylib` and refers to it in its code;
+- takes and makes tao's values as "Values in another gem" says, and runs a loop
+  as "A loop in another gem" says, never with tao's `run_return` or `run`;
+- makes every other call into tao through `error::caught`, which raises a panic
+  as this gem does;
+- asks tao for no feature the library lacks;
+- locks tao and every crate below it at the versions this gem's `Cargo.lock`
+  locks;
+- builds with this gem's release profile, gives every crate
+  `-C prefer-dynamic`, and uses ferro-std's toolchain; and
+- requires ferro-tao at its exact version, and requires `ferro/tao` before its
+  extension.
+
+On Linux such a gem's build links the library, which links the system's GTK 3
+and D-Bus, so whoever compiles it needs their development packages, as whoever
+compiles ferro-tao does.
 
 ## Dependencies
 

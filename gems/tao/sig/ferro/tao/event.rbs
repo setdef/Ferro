@@ -201,7 +201,9 @@ module Ferro
       # - **Others:** Never emitted.
       #
       # tao marks the variant `#[non_exhaustive]`, so only tao builds one,
-      # and its `new` is private.
+      # and its `new` is private. A copy that `Marshal` makes answers what the
+      # original does, but a method of another gem that hands it to tao raises
+      # `TypeError`, since the copy has no value of tao's.
       #
       # ### Example
       #

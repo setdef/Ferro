@@ -24,10 +24,15 @@ module Ferro
 
     class EventLoop < EventLoopWindowTarget
       def self.new
+        from_native(Native.event_loop_new)
+      end
+
+      def self.from_native(native) # :nodoc:
         loop = allocate
-        loop.__send__(:initialize, Native.event_loop_new)
+        loop.__send__(:initialize, native)
         loop
       end
+      private_class_method :from_native
 
       def self.default
         new
@@ -43,23 +48,13 @@ module Ferro
       def run_return(&event_handler)
         raise ArgumentError, "run_return needs a block to handle the events" unless event_handler
 
-        target = @window_target
-        @native.run_return(lambda do |event, control_flow|
-          answer = event_handler.call(Event.__send__(:from_native, event), target,
-            ControlFlow.__send__(:from_native, control_flow))
-          ControlFlow.__send__(:to_native, answer)
-        end)
+        Native.run_return(self, event_handler)
       end
 
       def run(&event_handler)
         raise ArgumentError, "run needs a block to handle the events" unless event_handler
 
-        begin
-          code = run_return(&event_handler)
-        ensure
-          @native.consume
-        end
-        exit(code)
+        Native.run(self, event_handler)
       end
 
       def debug

@@ -85,6 +85,11 @@ module TaoSuite
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
     .to_h { |name| [name, nil] }.freeze
 
+  # Load paths a child needs from the bundle: Fiddle, which the macOS tests
+  # reach AppKit with, is a bundled gem in Ruby 4.0, not a default one, so an
+  # unbundled child finds it only if told where.
+  BUNDLED_PATHS = %w[fiddle].flat_map { |name| Gem.loaded_specs[name]&.full_require_paths || [] }.freeze
+
   # How long a child may run before it is killed, in seconds: well under
   # the watchdog's limit, so a loop that never ends never outlives its
   # test.
@@ -105,7 +110,7 @@ module TaoSuite
       value = eval(#{script.dump}, TOPLEVEL_BINDING)
       $stdout.binmode.write(JSON.generate(value))
     RUBY
-    Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, *LIBS.flat_map { |lib| ["-I", lib] }, "-") do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED.merge(env), RbConfig.ruby, *[*LIBS, *BUNDLED_PATHS].flat_map { |lib| ["-I", lib] }, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       output = Thread.new { stdout.binmode.read }

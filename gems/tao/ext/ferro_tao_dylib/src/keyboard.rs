@@ -9,9 +9,10 @@
 //! variant with a field; a `NativeKeyCode` as `:Unidentified` or
 //! `[:Gtk, 38]`. The Ruby side holds a constant for each unit variant
 //! (`lib/ferro/tao/key_code/variants.rb`, written by
-//! `tasks/tao_keyboard.rb`), so no table of names is kept here.
+//! `tasks/tao_keyboard.rb`), and `ferro_tao_core` a table of them for the way
+//! back (`values.rs`).
 
-use magnus::{prelude::*, Error, Ruby, Value};
+use magnus::{prelude::*, Error, Ruby, TryConvert, Value};
 use tao::keyboard::{KeyCode, NativeKeyCode};
 
 /// A tagged Array of a name and one field.
@@ -59,4 +60,25 @@ pub fn key_code(ruby: &Ruby, code: KeyCode) -> Result<Value, Error> {
         }
         unit => Ok(ruby.to_symbol(format!("{unit:?}")).as_value()),
     }
+}
+
+/// The `NativeKeyCode` that `name` and `code` stand for, converting `code`
+/// through magnus, which raises `RangeError` past the field's type.
+///
+/// # Errors
+///
+/// That one, and `ArgumentError` for a name no variant with a field has.
+pub fn native_key_code_from(ruby: &Ruby, name: &str, code: Value) -> Result<NativeKeyCode, Error> {
+    Ok(match name {
+        "Windows" => NativeKeyCode::Windows(u16::try_convert(code)?),
+        "MacOS" => NativeKeyCode::MacOS(u16::try_convert(code)?),
+        "Gtk" => NativeKeyCode::Gtk(u16::try_convert(code)?),
+        "Android" => NativeKeyCode::Android(i32::try_convert(code)?),
+        other => {
+            return Err(Error::new(
+                ruby.exception_arg_error(),
+                format!("no NativeKeyCode variant {other} with a field"),
+            ))
+        }
+    })
 }

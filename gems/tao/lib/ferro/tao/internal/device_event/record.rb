@@ -17,8 +17,9 @@ module Ferro
           variant.private_class_method :new
         end
 
-        private def initialize(fields, debug)
+        private def initialize(fields, debug, kept)
           @debug = debug
+          @kept = kept
           hold(fields)
         end
 
@@ -29,6 +30,8 @@ module Ferro
         def ==(other)
           other.instance_of?(self.class) && other.deconstruct_keys(nil) == @fields
         end
+
+        private attr_reader :kept # :nodoc:
       end
       private_constant :Record
     end

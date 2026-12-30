@@ -30,7 +30,10 @@ module Ferro
     # its own copy, as tao's `StartCause` is `Copy`. `eql?` and `hash` are
     # Ruby's identity, since tao derives no `Hash` for it. tao marks
     # `ResumeTimeReached` and `WaitCancelled` `#[non_exhaustive]`, so no code
-    # outside tao builds one, and their `new` is private.
+    # outside tao builds one, and their `new` is private. A copy that
+    # `Marshal` makes of one answers what the original does, but a method of
+    # another gem that hands it to tao raises `TypeError`, since the copy has
+    # no value of tao's.
     #
     # tao's [`StartCause`](https://docs.rs/tao/0.38.0/tao/event/enum.StartCause.html)
     # ([source](https://docs.rs/crate/tao/0.38.0/source/src/event.rs)).

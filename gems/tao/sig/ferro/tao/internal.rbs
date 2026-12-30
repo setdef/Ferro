@@ -7,6 +7,16 @@ module Ferro
     # frozen. Each class defines its public methods itself, where its
     # signature documents them.
     module Variants
+      # What each enum's `to_native` answers for a value, which the native
+      # layer reads it from: the variant's name and its fields, as
+      # `[:ExitWithCode, 3]`, or `[:Kept, kept]` for a value that only tao
+      # builds.
+      type parts = Array[Symbol | Integer | Float | StartCause | RawKeyEvent | NativeKeyCode | Native::Kept | nil]
+
+      # The TypeError for a `value` that is no value of the enum `enum`, in the
+      # words Ruby has for a wrong argument.
+      def self.refusal: (Object value, Module enum) -> TypeError
+
       # A variant with no fields, such as ControlFlow::Poll: one frozen
       # instance per variant, made when the gem loads.
       module Unit
@@ -29,7 +39,7 @@ module Ferro
     # as Process.clock_gettime(Process::CLOCK_MONOTONIC) answers
     # (docs/contributors/design/translation.md, the Instant row). An
     # Instant crosses to the native layer as a signed count of nanoseconds
-    # from now, which each side reads for itself (ext/ferro_tao/src/raw.rs).
+    # from now, which each side reads for itself (ext/ferro_tao_dylib/src/raw.rs).
     module Instants
       NANOSECONDS: Integer
 
@@ -73,22 +83,30 @@ module Ferro
       end
 
       class ResumeTimeReached
-        private def self.new: (Float start, Float requested_resume, String debug) -> instance
-        def initialize: (Float start, Float requested_resume, String debug) -> void
+        @kept: Native::Kept?
+
+        private def self.new: (Float start, Float requested_resume, String debug, Native::Kept? kept) -> instance
+        def initialize: (Float start, Float requested_resume, String debug, Native::Kept? kept) -> void
+        private attr_reader kept: Native::Kept?
       end
 
       class WaitCancelled
-        private def self.new: (Float start, Float? requested_resume, String debug) -> instance
-        def initialize: (Float start, Float? requested_resume, String debug) -> void
+        @kept: Native::Kept?
+
+        private def self.new: (Float start, Float? requested_resume, String debug, Native::Kept? kept) -> instance
+        def initialize: (Float start, Float? requested_resume, String debug, Native::Kept? kept) -> void
+        private attr_reader kept: Native::Kept?
       end
 
       # The tagged Array the native layer gives for a start cause, with tao's
-      # `Debug` text last: `[:Init, 0, nil, "Init"]`, or
-      # `[:WaitCancelled, start, requested_resume, text]` with nanoseconds
-      # from now.
-      type raw = [Symbol, Integer, Integer?, String]
+      # `Debug` text and, for a variant with times, tao's value last:
+      # `[:Init, 0, nil, "Init", nil]`, or
+      # `[:WaitCancelled, start, requested_resume, text, kept]` with
+      # nanoseconds from now.
+      type raw = [Symbol, Integer, Integer?, String, Native::Kept?]
 
       private def self.from_native: (raw raw) -> StartCause
+      private def self.to_native: (Object cause) -> Variants::parts
     end
 
     module Event
@@ -101,27 +119,35 @@ module Ferro
       end
 
       class Reopen
-        private def self.new: (bool has_visible_windows) -> instance
-        def initialize: (bool has_visible_windows) -> void
+        @kept: Native::Kept?
+
+        private def self.new: (bool has_visible_windows, Native::Kept? kept) -> instance
+        def initialize: (bool has_visible_windows, Native::Kept? kept) -> void
+        private attr_reader kept: Native::Kept?
       end
 
       class DeviceEvent
-        private def self.new: (DeviceId device_id, Tao::DeviceEvent event, String debug) -> instance
-        def initialize: (DeviceId device_id, Tao::DeviceEvent event, String debug) -> void
+        @kept: Native::Kept?
+
+        private def self.new: (DeviceId device_id, Tao::DeviceEvent event, String debug, Native::Kept? kept) -> instance
+        def initialize: (DeviceId device_id, Tao::DeviceEvent event, String debug, Native::Kept? kept) -> void
+        private attr_reader kept: Native::Kept?
       end
 
       # The tagged Array the native layer gives for an event:
       # `[:LoopDestroyed, nil, false, nil]`, `[:NewEvents, cause, false, nil]`,
-      # `[:Reopen, nil, has_visible_windows, nil]`, or
-      # `[:DeviceEvent, nil, false, device]`.
-      type raw = [Symbol, StartCause::raw?, bool, device_raw?]
+      # `[:Reopen, nil, has_visible_windows, nil, kept]`, or
+      # `[:DeviceEvent, nil, false, device, kept]`, with tao's value last for
+      # the two that only tao builds.
+      type raw = [Symbol, StartCause::raw?, bool, device_raw?, Native::Kept?]
 
       # An event's device: the native DeviceId, the DeviceEvent, and tao's
       # `Debug` text of the whole event.
       type device_raw = [Native::DeviceId, Tao::DeviceEvent::raw, String]
 
       private def self.from_native: (raw raw) -> Event
-      private def self.device_event: (device_raw raw) -> Event::DeviceEvent
+      private def self.to_native: (Object event) -> Variants::parts
+      private def self.device_event: (device_raw raw, Native::Kept? kept) -> Event::DeviceEvent
     end
 
     class DeviceId
@@ -146,6 +172,7 @@ module Ferro
       end
 
       private def self.from_native: (Symbol name) -> ElementState
+      private def self.to_native: (Object state) -> Variants::parts
     end
 
     module NativeKeyCode
@@ -162,6 +189,7 @@ module Ferro
       type raw = Symbol | [Symbol, Integer]
 
       private def self.from_native: (raw raw) -> NativeKeyCode
+      private def self.to_native: (Object code) -> Variants::parts
     end
 
     module KeyCode
@@ -178,6 +206,7 @@ module Ferro
       type raw = Symbol | [:Unidentified, NativeKeyCode::raw]
 
       private def self.from_native: (raw raw) -> KeyCode
+      private def self.to_native: (Object code) -> Variants::parts
     end
 
     module TouchPhase
@@ -190,6 +219,7 @@ module Ferro
       end
 
       private def self.from_native: (Symbol name) -> TouchPhase
+      private def self.to_native: (Object phase) -> Variants::parts
     end
 
     module MouseButton
@@ -205,6 +235,7 @@ module Ferro
       type raw = Symbol | [:Other, Integer]
 
       private def self.from_native: (raw raw) -> MouseButton
+      private def self.to_native: (Object button) -> Variants::parts
     end
 
     module MouseScrollDelta
@@ -213,6 +244,7 @@ module Ferro
       type raw = [Symbol, Float, Float]
 
       private def self.from_native: (raw raw) -> MouseScrollDelta
+      private def self.to_native: (Object delta) -> Variants::parts
     end
 
     module DeviceEvent
@@ -234,8 +266,11 @@ module Ferro
         include Variants::Fields[T]
         include DeviceEvent
 
+        @kept: Native::Kept?
+
         def self.included: (Module variant) -> void
-        private def initialize: (T fields, String debug) -> void
+        private def initialize: (T fields, String debug, Native::Kept? kept) -> void
+        private attr_reader kept: Native::Kept?
 
         # The fields by name, for pattern matching; `keys` limits them.
         def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, field]
@@ -246,33 +281,34 @@ module Ferro
       end
 
       class MouseMotion
-        private def self.new: ({ delta: [Float, Float] } fields, String debug) -> instance
+        private def self.new: ({ delta: [Float, Float] } fields, String debug, Native::Kept? kept) -> instance
       end
 
       class MouseWheel
-        private def self.new: ({ delta: MouseScrollDelta } fields, String debug) -> instance
+        private def self.new: ({ delta: MouseScrollDelta } fields, String debug, Native::Kept? kept) -> instance
       end
 
       class Motion
-        private def self.new: ({ axis: Integer, value: Float } fields, String debug) -> instance
+        private def self.new: ({ axis: Integer, value: Float } fields, String debug, Native::Kept? kept) -> instance
       end
 
       class Button
-        private def self.new: ({ button: Integer, state: ElementState } fields, String debug) -> instance
+        private def self.new: ({ button: Integer, state: ElementState } fields, String debug, Native::Kept? kept) -> instance
       end
 
       class Text
-        private def self.new: ({ codepoint: String } fields, String debug) -> instance
+        private def self.new: ({ codepoint: String } fields, String debug, Native::Kept? kept) -> instance
       end
 
       # The tagged Array the native layer gives for a device event: its
       # name, two Floats, an Integer, an ElementState's name, a character,
-      # a RawKeyEvent's key code and state, tao's `Debug` text, and a
-      # MouseScrollDelta's, as `[:Motion, value, 0.0, axis, nil, nil, nil,
-      # text, nil]`.
-      type raw = [Symbol, Float, Float, Integer, Symbol?, String?, [KeyCode::raw, Symbol]?, String, MouseScrollDelta::raw?]
+      # a RawKeyEvent's key code and state, tao's `Debug` text, a
+      # MouseScrollDelta's, and tao's value for a variant that only tao builds,
+      # as `[:Motion, value, 0.0, axis, nil, nil, nil, text, nil, kept]`.
+      type raw = [Symbol, Float, Float, Integer, Symbol?, String?, [KeyCode::raw, Symbol]?, String, MouseScrollDelta::raw?, Native::Kept?]
 
       private def self.from_native: (raw raw) -> DeviceEvent
+      private def self.to_native: (Object event) -> Variants::parts
       private def self.raw_key_event: ([KeyCode::raw, Symbol] raw) -> RawKeyEvent
     end
 
@@ -302,6 +338,7 @@ module Ferro
     end
 
     class EventLoop
+      private def self.from_native: (Native::EventLoop native) -> EventLoop
       def initialize: (Native::EventLoop native) -> void
       private def initialize_copy: (EventLoop original) -> bot
     end

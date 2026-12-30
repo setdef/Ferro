@@ -8,7 +8,8 @@
 //! order, so `[:WaitUntil, offset]` is `ControlFlow::WaitUntil(instant)`.
 //! Each kind has one length, with a variant's unused places `0`, `nil`,
 //! or `false`, so the Ruby that reads them is typed without unions of
-//! tuples.
+//! tuples. A variant that only tao builds has tao's value after them, in the
+//! object that keeps it (`kept.rs`).
 //!
 //! An `Instant` crosses as a signed count of nanoseconds from an `Instant`
 //! of now that each side takes for itself, as ferro-time's do
@@ -27,6 +28,7 @@ use tao::event_loop::ControlFlow;
 
 use crate::device::NativeDeviceId;
 use crate::event_loop::UserEvent;
+use crate::kept::Built;
 use crate::keyboard;
 
 /// The `Instant` `offset` nanoseconds from `now`, or `RangeError` with
@@ -36,7 +38,7 @@ fn instant(ruby: &Ruby, now: Instant, offset: i128) -> Result<Instant, Error> {
 }
 
 /// A tagged Array of `name` and `fields`.
-fn tagged(ruby: &Ruby, name: &str, fields: &[Value]) -> Value {
+pub(crate) fn tagged(ruby: &Ruby, name: &str, fields: &[Value]) -> Value {
     let array = ruby.ary_new_capa(fields.len() + 1);
     // Pushing onto a new Array of our own cannot fail: it is not frozen.
     let _ = array.push(ruby.to_symbol(name));
@@ -46,11 +48,16 @@ fn tagged(ruby: &Ruby, name: &str, fields: &[Value]) -> Value {
     array.as_value()
 }
 
+/// Adds `field` to the tagged Array `raw`.
+fn push(raw: Value, field: Value) -> Result<(), Error> {
+    RArray::try_convert(raw)?.push(field)
+}
+
 /// A `StartCause` (tao 0.38.0 `src/event.rs:281-307`), with tao's `Debug`
-/// text last. Its struct variants are `#[non_exhaustive]`, so nothing
-/// outside tao can build one again to format it later.
-#[must_use]
-pub fn start_cause(ruby: &Ruby, cause: StartCause, now: Instant) -> Value {
+/// text and, for a variant with times, tao's value last. Those are
+/// `#[non_exhaustive]`, so nothing outside tao can build one again to format
+/// it later or to give it back to tao.
+pub(crate) fn start_cause(ruby: &Ruby, cause: StartCause, now: Instant) -> Value {
     let debug = ruby.str_new(&format!("{cause:?}")).as_value();
     let zero = ruby.into_value(0);
     let nil = ruby.qnil().as_value();
@@ -66,6 +73,7 @@ pub fn start_cause(ruby: &Ruby, cause: StartCause, now: Instant) -> Value {
                 ruby.into_value(offset(start, now)),
                 ruby.into_value(offset(requested_resume, now)),
                 debug,
+                Built::StartCause(cause).keep(ruby),
             ],
         ),
         StartCause::WaitCancelled {
@@ -79,11 +87,12 @@ pub fn start_cause(ruby: &Ruby, cause: StartCause, now: Instant) -> Value {
                 ruby.into_value(offset(start, now)),
                 ruby.into_value(requested_resume.map(|resume| offset(resume, now))),
                 debug,
+                Built::StartCause(cause).keep(ruby),
             ],
         ),
-        StartCause::Poll => tagged(ruby, "Poll", &[zero, nil, nil, debug]),
-        StartCause::Init => tagged(ruby, "Init", &[zero, nil, nil, debug]),
-        _ => tagged(ruby, "Unknown", &[zero, nil, nil, debug]),
+        StartCause::Poll => tagged(ruby, "Poll", &[zero, nil, nil, debug, nil]),
+        StartCause::Init => tagged(ruby, "Init", &[zero, nil, nil, debug, nil]),
+        _ => tagged(ruby, "Unknown", &[zero, nil, nil, debug, nil]),
     }
 }
 
@@ -108,7 +117,7 @@ fn not_bound(ruby: &Ruby, item: &str) -> Error {
 /// A `MouseScrollDelta` (tao 0.38.0 `src/event.rs:1005-1023`), as its
 /// variant's name and its two amounts, or `NotImplementedError` for a
 /// variant a later tao adds, since the enum is `#[non_exhaustive]`.
-fn mouse_scroll_delta(ruby: &Ruby, delta: MouseScrollDelta) -> Result<Value, Error> {
+pub(crate) fn mouse_scroll_delta(ruby: &Ruby, delta: MouseScrollDelta) -> Result<Value, Error> {
     match delta {
         MouseScrollDelta::LineDelta(x, y) => Ok(tagged(
             ruby,
@@ -126,17 +135,18 @@ fn mouse_scroll_delta(ruby: &Ruby, delta: MouseScrollDelta) -> Result<Value, Err
 
 /// An `ElementState` (tao 0.38.0 `src/event.rs:985-992`), as its
 /// variant's name.
-fn element_state(ruby: &Ruby, state: ElementState) -> Value {
+pub(crate) fn element_state(ruby: &Ruby, state: ElementState) -> Value {
     ruby.to_symbol(format!("{state:?}")).as_value()
 }
 
 /// A `DeviceEvent` (tao 0.38.0 `src/event.rs:718-770`): its name, two
 /// Floats, an Integer, an `ElementState`, a `char`, a `RawKeyEvent` as its
-/// `KeyCode` and `ElementState`, and tao's `Debug` text, or
-/// `NotImplementedError` for a variant the gem does not bind yet.
-/// The struct variants are `#[non_exhaustive]`, so nothing outside tao can
-/// build one again to format it later.
-fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
+/// `KeyCode` and `ElementState`, tao's `Debug` text, a `MouseScrollDelta`,
+/// and, for a struct variant, tao's value, or `NotImplementedError` for a
+/// variant the gem does not bind yet. The struct variants are
+/// `#[non_exhaustive]`, so nothing outside tao can build one again to format it
+/// later or to give it back to tao.
+pub(crate) fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
     let float = |value: f64| ruby.into_value(value);
     let zero = float(0.0);
     let none = ruby.into_value(0_u32);
@@ -216,7 +226,14 @@ fn device_event(ruby: &Ruby, event: &DeviceEvent) -> Result<Value, Error> {
         }
         _ => return Err(not_bound(ruby, "DeviceEvent variant")),
     };
-    Ok(tagged(ruby, name, &fields))
+    let raw = tagged(ruby, name, &fields);
+    if !matches!(
+        event,
+        DeviceEvent::Added | DeviceEvent::Removed | DeviceEvent::Key(_)
+    ) {
+        push(raw, Built::DeviceEvent(event.clone()).keep(ruby))?;
+    }
+    Ok(raw)
 }
 
 /// An `Event::DeviceEvent`'s device id, event, and tao's `Debug` text of
@@ -236,24 +253,29 @@ fn device(
 }
 
 /// An `Event` (tao 0.38.0 `src/event.rs:52-171`), or `NotImplementedError`
-/// for a variant the gem does not bind yet.
+/// for a variant the gem does not bind yet. `Event::DeviceEvent` and
+/// `Event::Reopen` are `#[non_exhaustive]`, so tao's value is last for them.
 ///
 /// # Errors
 ///
 /// That one.
-pub fn event(ruby: &Ruby, event: &Event<'_, UserEvent>, now: Instant) -> Result<Value, Error> {
+pub(crate) fn event(
+    ruby: &Ruby,
+    event: Event<'_, UserEvent>,
+    now: Instant,
+) -> Result<Value, Error> {
     let nil = ruby.qnil().as_value();
     let no = ruby.qfalse().as_value();
-    Ok(match event {
-        Event::NewEvents(cause) => tagged(
-            ruby,
-            "NewEvents",
-            &[start_cause(ruby, *cause, now), no, nil],
-        ),
-        Event::UserEvent(()) => tagged(ruby, "UserEvent", &[nil, no, nil]),
-        Event::MainEventsCleared => tagged(ruby, "MainEventsCleared", &[nil, no, nil]),
-        Event::RedrawEventsCleared => tagged(ruby, "RedrawEventsCleared", &[nil, no, nil]),
-        Event::LoopDestroyed => tagged(ruby, "LoopDestroyed", &[nil, no, nil]),
+    let unit = |name: &str| Ok(tagged(ruby, name, &[nil, no, nil]));
+    let raw = match &event {
+        Event::NewEvents(cause) => {
+            let cause = start_cause(ruby, *cause, now);
+            return Ok(tagged(ruby, "NewEvents", &[cause, no, nil]));
+        }
+        Event::UserEvent(()) => return unit("UserEvent"),
+        Event::MainEventsCleared => return unit("MainEventsCleared"),
+        Event::RedrawEventsCleared => return unit("RedrawEventsCleared"),
+        Event::LoopDestroyed => return unit("LoopDestroyed"),
         Event::Reopen {
             has_visible_windows,
             ..
@@ -269,15 +291,19 @@ pub fn event(ruby: &Ruby, event: &Event<'_, UserEvent>, now: Instant) -> Result<
         } => tagged(
             ruby,
             "DeviceEvent",
-            &[nil, no, device(ruby, event, *device_id, device_event)?],
+            &[nil, no, device(ruby, &event, *device_id, device_event)?],
         ),
         other => return Err(not_bound(ruby, &format!("Event::{}", unbound(other)))),
-    })
+    };
+    // Neither variant borrows, so tao answers each as an event of its own.
+    if let Some(event) = event.to_static() {
+        push(raw, Built::Event(event).keep(ruby))?;
+    }
+    Ok(raw)
 }
 
 /// A `ControlFlow` (tao 0.38.0 `src/event_loop.rs:143-178`).
-#[must_use]
-pub fn control_flow(ruby: &Ruby, flow: ControlFlow, now: Instant) -> Value {
+pub(crate) fn control_flow(ruby: &Ruby, flow: ControlFlow, now: Instant) -> Value {
     match flow {
         ControlFlow::Poll => tagged(ruby, "Poll", &[ruby.into_value(0)]),
         ControlFlow::Wait => tagged(ruby, "Wait", &[ruby.into_value(0)]),
@@ -290,7 +316,7 @@ pub fn control_flow(ruby: &Ruby, flow: ControlFlow, now: Instant) -> Value {
 }
 
 /// The variant name and fields of a tagged Array.
-fn untag(value: Value) -> Result<(String, RArray), Error> {
+pub(crate) fn untag(value: Value) -> Result<(String, RArray), Error> {
     let array = RArray::try_convert(value)?;
     let name: Symbol = array.entry(0)?;
     Ok((name.name()?.into_owned(), array))

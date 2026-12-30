@@ -58,7 +58,7 @@ class TestKeyboard < Minitest::Test
   end
 
   # tao's Display quotes "Unidentified" as Debug prints a &str
-  # (src/keyboard.rs:824-831); ext/ferro_tao/src/keyboard.rs pins the text.
+  # (src/keyboard.rs:824-831); ext/ferro_tao_core/src/keyboard.rs pins the text.
   def test_unidentified_holds_a_native_key_code
     code = KeyCode::Unidentified.new(NativeKeyCode::Gtk.new(248))
 

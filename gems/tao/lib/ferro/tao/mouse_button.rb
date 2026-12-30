@@ -79,7 +79,15 @@ module Ferro
         else raise ArgumentError, "no MouseButton variant #{raw}"
         end
       end
-      private_class_method :from_native
+
+      def self.to_native(button) # :nodoc:
+        case button
+        when Value then [button.__send__(:name)]
+        when Other then [:Other, *button.deconstruct]
+        else raise Variants.refusal(button, self)
+        end
+      end
+      private_class_method :from_native, :to_native
     end
   end
 end

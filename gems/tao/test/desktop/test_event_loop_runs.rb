@@ -76,33 +76,89 @@ class TestEventLoopRuns < Minitest::Test
     assert_equal "broke", run_scenario("event_loop.run_return { break :broke }.to_s")
   end
 
+  def test_throw_leaves_the_loop_for_its_catch
+    assert_equal "caught", run_scenario("catch(:done) { event_loop.run_return { throw :done, :caught } }.to_s")
+  end
+
+  # Ruby's exit isn't reached, and run has used the loop up all the same.
+  def test_break_leaves_run_with_its_value
+    assert_equal ["broke", "Ferro::Tao::EventLoop consumed by EventLoop#run"],
+      run_scenario('[event_loop.run { break "broke" }, (event_loop.debug rescue $!.message)]')
+  end
+
+  # Ctrl-C, which Ruby gets as SIGINT, raises Interrupt in the main thread,
+  # where the loop runs. The loop polls, so nothing else ends it.
+  def test_an_interrupt_ends_the_loop
+    raised, after = run_scenario(<<~RUBY)
+      sent = false
+      after = []
+      begin
+        event_loop.run_return do |event|
+          after << event.debug if sent
+          if event == Event::MainEventsCleared && !sent
+            sent = true
+            Thread.new { Process.kill(:INT, Process.pid) }
+          end
+          ControlFlow::Poll
+        end
+      rescue Interrupt => e
+        [e.class.name, after]
+      end
+    RUBY
+
+    assert_equal "Interrupt", raised
+    refute_includes after, "LoopDestroyed"
+  end
+
   def test_the_block_answers_a_control_flow
     assert_equal "wrong argument type NilClass (expected Ferro::Tao::ControlFlow)",
       run_scenario("begin; event_loop.run_return { nil }; rescue TypeError => e; e.message; end")
   end
 
-  # A deadline already past, which tao checks before it waits: on Linux tao
+  # Runs the loop until a deadline already past resumes it, and leaves the
+  # StartCause as resumed. tao checks the deadline before it waits: on Linux tao
   # waits for GTK's next event with no timer for the deadline
   # (tao 0.38.0 src/platform_impl/linux/event_loop.rs:1118-1143, :1186),
   # and a loop with no window gets none.
-  def test_wait_until_resumes_once_its_instant_has_passed
-    answer = run_scenario(<<~RUBY)
-      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 0.05
-      resumed = nil
-      turns = 0
-      event_loop.run_return do |event|
-        if event in Event::NewEvents[cause]
-          turns += 1
-          resumed = cause if cause in StartCause::ResumeTimeReached
-        end
-        next ControlFlow::Exit if resumed || turns > 20
-
-        ControlFlow::WaitUntil.new(deadline)
+  RESUMED = <<~RUBY
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 0.05
+    resumed = nil
+    turns = 0
+    Ferro::Tao::EventLoop.new.run_return do |event|
+      if event in Ferro::Tao::Event::NewEvents[cause]
+        turns += 1
+        resumed = cause if cause in Ferro::Tao::StartCause::ResumeTimeReached
       end
+      next Ferro::Tao::ControlFlow::Exit if resumed || turns > 20
+
+      Ferro::Tao::ControlFlow::WaitUntil.new(deadline)
+    end
+  RUBY
+
+  def test_wait_until_resumes_once_its_instant_has_passed
+    answer = answer_of(<<~RUBY)
+      #{RESUMED}
       resumed && [resumed.class.name, (resumed.requested_resume - deadline).abs < 0.01, resumed.start >= deadline]
     RUBY
 
     assert_equal ["Ferro::Tao::StartCause::ResumeTimeReached", true, true], answer
+  end
+
+  # A value that only tao builds is frozen with all it holds, and Marshal copies
+  # what Ruby reads of it.
+  def test_a_start_cause_with_times_is_shareable_and_marshal_copies_what_it_shows
+    shareable, copied = answer_of(<<~RUBY)
+      #{RESUMED}
+      copy = Marshal.load(Marshal.dump(resumed))
+      ractor = Ractor.new(resumed) { |cause| Marshal.load(Marshal.dump(cause)) == cause }
+      [
+        [Ractor.shareable?(resumed), ractor.value],
+        [copy == resumed, copy.debug == resumed.debug, copy.deconstruct_keys(nil) == resumed.deconstruct_keys(nil)],
+      ]
+    RUBY
+
+    assert_equal [true, true], shareable
+    assert_equal [true] * 3, copied
   end
 
   # Without the hand-off, Ruby's timer lets the worker in about ten times

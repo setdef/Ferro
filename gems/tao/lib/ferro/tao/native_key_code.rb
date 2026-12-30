@@ -120,7 +120,18 @@ module Ferro
         else raise ArgumentError, "no NativeKeyCode #{raw.inspect}"
         end
       end
-      private_class_method :from_native
+
+      def self.to_native(code) # :nodoc:
+        case code
+        when Value then [code.__send__(:name)]
+        when Windows then [:Windows, *code.deconstruct]
+        when MacOS then [:MacOS, *code.deconstruct]
+        when Gtk then [:Gtk, *code.deconstruct]
+        when Android then [:Android, *code.deconstruct]
+        else raise Variants.refusal(code, self)
+        end
+      end
+      private_class_method :from_native, :to_native
     end
   end
 end

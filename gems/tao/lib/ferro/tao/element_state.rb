@@ -37,7 +37,13 @@ module Ferro
         else raise ArgumentError, "no ElementState variant #{name}"
         end
       end
-      private_class_method :from_native
+
+      def self.to_native(state) # :nodoc:
+        raise Variants.refusal(state, self) unless state.is_a?(Value)
+
+        [state.__send__(:name)]
+      end
+      private_class_method :from_native, :to_native
     end
   end
 end

@@ -7,6 +7,8 @@ module Ferro
       PLATFORM: :linux | :macos | :windows
 
       def self.event_loop_new: () -> EventLoop
+      def self.run_return: (Tao::EventLoop event_loop, ^(Event event, Tao::EventLoopWindowTarget target, ControlFlow control_flow) -> ControlFlow block) -> Integer
+      def self.run: (Tao::EventLoop event_loop, ^(Event event, Tao::EventLoopWindowTarget target, ControlFlow control_flow) -> ControlFlow block) -> bot
       def self.control_flow_debug: (ControlFlow::raw raw) -> String
       def self.device_id_dummy: () -> DeviceId
       def self.key_code_from_str: (String string) -> KeyCode::raw
@@ -20,6 +22,17 @@ module Ferro
       def self.modifiers_state_from_name: (String name) -> Integer?
       def self.modifiers_state_flag_debug: (String name, Integer bits) -> String
 
+      # tao's value of a variant that only tao builds, for another gem's Rust
+      # (ext/ferro_tao_dylib/src/kept.rs). It is empty in the copy that Marshal
+      # makes: Marshal asks an object for what to write, and gives it to the
+      # one it allocates, and these answer and take `nil`. They are written in
+      # Ruby, not in the extension, so that a Ractor other than the main one can
+      # copy a value that holds a Kept.
+      class Kept
+        private def _dump_data: () -> nil
+        private def _load_data: (nil _data) -> nil
+      end
+
       class DeviceId
         def eql: (DeviceId other) -> bool
         def cmp: (DeviceId other) -> Integer
@@ -29,8 +42,6 @@ module Ferro
 
       class EventLoop
         def window_target: () -> EventLoopWindowTarget
-        def run_return: (^(Event::raw event, ControlFlow::raw control_flow) -> ControlFlow::raw handler) -> Integer
-        def consume: () -> void
         def debug: () -> String
       end
 

@@ -7,14 +7,13 @@
 pub use ferro_tao_core::panic::{capture, Panic};
 
 use ferro_tao_core::panic::off_main_thread;
-use magnus::{prelude::*, Error, ExceptionClass, RModule, Ruby};
+use magnus::{prelude::*, Error, ExceptionClass, Ruby};
+
+use crate::gem;
 
 /// The gem's base `Error` class, which Ruby defines.
 fn base_error(ruby: &Ruby) -> Result<ExceptionClass, Error> {
-    ruby.class_object()
-        .const_get::<_, RModule>("Ferro")?
-        .const_get::<_, RModule>("Tao")?
-        .const_get("Error")
+    gem(ruby)?.const_get("Error")
 }
 
 /// The Ruby exception a caught panic becomes.
@@ -31,4 +30,14 @@ pub fn raised(ruby: &Ruby, panic: Panic) -> Error {
         Ok(class) => Error::new(class, format!("tao panicked: {}", panic.0)),
         Err(error) => error,
     }
+}
+
+/// What `operation`, a call into tao, answers, with a panic raised as
+/// [`raised`] raises it.
+///
+/// # Errors
+///
+/// That exception.
+pub fn caught<T>(ruby: &Ruby, operation: impl FnOnce() -> T) -> Result<T, Error> {
+    capture(operation).map_err(|panic| raised(ruby, panic))
 }

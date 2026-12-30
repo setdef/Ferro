@@ -87,7 +87,15 @@ module Ferro
         code = const_get(raw, false) if raw.is_a?(Symbol) && const_defined?(raw, false)
         code.instance_of?(Value) ? code : raise(ArgumentError, "no KeyCode #{raw.inspect}")
       end
-      private_class_method :from_native
+
+      def self.to_native(code) # :nodoc:
+        case code
+        when Value then [code.__send__(:name)]
+        when Unidentified then [:Unidentified, *code.deconstruct]
+        else raise Variants.refusal(code, self)
+        end
+      end
+      private_class_method :from_native, :to_native
     end
   end
 end

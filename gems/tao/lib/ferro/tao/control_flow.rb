@@ -101,7 +101,7 @@ module Ferro
         when Value then [flow.__send__(:name), 0]
         when WaitUntil then [:WaitUntil, Instants.offset(flow.deconstruct.first)]
         when ExitWithCode then [:ExitWithCode, flow.deconstruct.first]
-        else raise TypeError, "wrong argument type #{flow.class} (expected Ferro::Tao::ControlFlow)"
+        else raise Variants.refusal(flow, self)
         end
       end
       private_class_method :from_native, :to_native

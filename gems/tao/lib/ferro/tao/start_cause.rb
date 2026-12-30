@@ -23,8 +23,9 @@ module Ferro
 
         private_class_method :new
 
-        def initialize(start, requested_resume, debug) # :nodoc:
+        def initialize(start, requested_resume, debug, kept) # :nodoc:
           @debug = debug
+          @kept = kept
           hold({ start:, requested_resume: })
         end
 
@@ -43,6 +44,8 @@ module Ferro
         def ==(other)
           other.instance_of?(self.class) && other.deconstruct_keys(nil) == @fields
         end
+
+        private attr_reader :kept # :nodoc:
       end
 
       class WaitCancelled
@@ -51,8 +54,9 @@ module Ferro
 
         private_class_method :new
 
-        def initialize(start, requested_resume, debug) # :nodoc:
+        def initialize(start, requested_resume, debug, kept) # :nodoc:
           @debug = debug
+          @kept = kept
           hold({ start:, requested_resume: })
         end
 
@@ -71,6 +75,8 @@ module Ferro
         def ==(other)
           other.instance_of?(self.class) && other.deconstruct_keys(nil) == @fields
         end
+
+        private attr_reader :kept # :nodoc:
       end
 
       def debug
@@ -88,18 +94,26 @@ module Ferro
       end
 
       def self.from_native(raw) # :nodoc:
-        name, start, resume, debug = raw
+        name, start, resume, debug, kept = raw
         case name
         when :Poll then Poll
         when :Init then Init
         when :ResumeTimeReached
-          ResumeTimeReached.__send__(:new, Instants.from_offset(start), Instants.from_offset(resume || 0), debug.freeze)
+          ResumeTimeReached.__send__(:new, Instants.from_offset(start), Instants.from_offset(resume || 0), debug.freeze, kept)
         when :WaitCancelled
-          WaitCancelled.__send__(:new, Instants.from_offset(start), resume && Instants.from_offset(resume), debug.freeze)
+          WaitCancelled.__send__(:new, Instants.from_offset(start), resume && Instants.from_offset(resume), debug.freeze, kept)
         else raise ArgumentError, "no StartCause variant #{name}"
         end
       end
-      private_class_method :from_native
+
+      def self.to_native(cause) # :nodoc:
+        case cause
+        when Value then [cause.__send__(:name)]
+        when ResumeTimeReached, WaitCancelled then [:Kept, cause.__send__(:kept)]
+        else raise Variants.refusal(cause, self)
+        end
+      end
+      private_class_method :from_native, :to_native
     end
   end
 end

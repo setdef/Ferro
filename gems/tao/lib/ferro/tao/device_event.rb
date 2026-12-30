@@ -103,16 +103,16 @@ module Ferro
       end
 
       def self.from_native(raw) # :nodoc:
-        name, first, second, number, state, text, key, debug, delta = raw
+        name, first, second, number, state, text, key, debug, delta, kept = raw
         debug = debug.freeze
         case name
         when :Added then Added
         when :Removed then Removed
-        when :MouseMotion then MouseMotion.__send__(:new, { delta: [first, second].freeze }, debug)
-        when :MouseWheel then MouseWheel.__send__(:new, { delta: MouseScrollDelta.__send__(:from_native, delta) }, debug)
-        when :Motion then Motion.__send__(:new, { axis: number, value: first }, debug)
-        when :Button then Button.__send__(:new, { button: number, state: ElementState.__send__(:from_native, state) }, debug)
-        when :Text then Text.__send__(:new, { codepoint: text.to_s.freeze }, debug)
+        when :MouseMotion then MouseMotion.__send__(:new, { delta: [first, second].freeze }, debug, kept)
+        when :MouseWheel then MouseWheel.__send__(:new, { delta: MouseScrollDelta.__send__(:from_native, delta) }, debug, kept)
+        when :Motion then Motion.__send__(:new, { axis: number, value: first }, debug, kept)
+        when :Button then Button.__send__(:new, { button: number, state: ElementState.__send__(:from_native, state) }, debug, kept)
+        when :Text then Text.__send__(:new, { codepoint: text.to_s.freeze }, debug, kept)
         when :Key then Key.new(raw_key_event(key || raise(ArgumentError, "no key")))
         else raise ArgumentError, "no DeviceEvent variant #{name}"
         end
@@ -122,7 +122,16 @@ module Ferro
         code, state = raw
         RawKeyEvent.new(KeyCode.__send__(:from_native, code), ElementState.__send__(:from_native, state))
       end
-      private_class_method :from_native, :raw_key_event
+
+      def self.to_native(event) # :nodoc:
+        case event
+        when Value then [event.__send__(:name)]
+        when Key then [:Key, *event.deconstruct]
+        when MouseMotion, MouseWheel, Motion, Button, Text then [:Kept, event.__send__(:kept)]
+        else raise Variants.refusal(event, self)
+        end
+      end
+      private_class_method :from_native, :raw_key_event, :to_native
     end
   end
 end

@@ -1,11 +1,24 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: Apache-2.0
 
-//! The `Debug` texts of `ModifiersState` (tao 0.38.0
-//! `src/keyboard.rs:105-130`), and the tests of the texts the gem's Ruby
+//! The unit variants of `KeyCode` by name, the `Debug` texts of
+//! `ModifiersState` (tao 0.38.0 `src/keyboard.rs:105-130`), and the tests of the texts the gem's Ruby
 //! copies from tao.
 
-use tao::keyboard::ModifiersState;
+mod units;
+
+use tao::keyboard::{KeyCode, ModifiersState};
+
+use units::UNITS;
+
+/// The unit variant of `KeyCode` named `name`, which is its derived `Debug`
+/// text. tao's `FromStr` reads other names (`src/keyboard.rs:672-822`).
+#[must_use]
+pub fn unit(name: &str) -> Option<KeyCode> {
+    UNITS
+        .iter()
+        .find_map(|(each, code)| (*each == name).then_some(*code))
+}
 
 /// bitflags' `Debug` text of the `ModifiersState` that holds `bits`.
 #[must_use]
@@ -41,7 +54,16 @@ mod tests {
     use tao::event::{DeviceEvent, ElementState, RawKeyEvent};
     use tao::keyboard::{KeyCode, ModifiersState, NativeKeyCode};
 
-    use super::{flag_text, modifiers_state_text};
+    use super::{flag_text, modifiers_state_text, unit, units::UNITS};
+
+    /// Each name in the generated table is the one Ruby has for the variant.
+    #[test]
+    fn every_unit_key_code_is_found_by_its_debug_text() {
+        for (_, code) in UNITS {
+            assert_eq!(unit(&format!("{code:?}")), Some(*code));
+        }
+        assert_eq!(unit("Unidentified"), None);
+    }
 
     /// The flags `lib/ferro/tao/modifiers_state.rb` defines, with the bits
     /// it gives each, are tao's, in tao's order.

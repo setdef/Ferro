@@ -45,7 +45,10 @@ module Ferro
     # tao's derived `PartialEq` does; `eql?` and `hash` are Ruby's identity,
     # since tao derives no `Hash` for it. tao marks the struct variants
     # `#[non_exhaustive]`, so only tao builds one, and their `new` is
-    # private; `Key` is not, and its `new` is public.
+    # private; `Key` is not, and its `new` is public. A copy that `Marshal`
+    # makes of a struct variant answers what the original does, but a method
+    # of another gem that hands it to tao raises `TypeError`, since the copy
+    # has no value of tao's.
     #
     # tao's [`DeviceEvent`](https://docs.rs/tao/0.38.0/tao/event/enum.DeviceEvent.html)
     # ([source](https://docs.rs/crate/tao/0.38.0/source/src/event.rs)).

@@ -22,11 +22,15 @@ pub use tao;
 pub mod device;
 pub mod error;
 pub mod event_loop;
+pub mod kept;
 pub mod keyboard;
 pub mod raw;
+pub mod values;
 
 pub use device::NativeDeviceId;
 pub use event_loop::{NativeEventLoop, NativeWindowTarget, UserEvent};
+pub use kept::Kept;
+pub use values::RubyValue;
 
 // rustc takes a crate from its shared library only where the code refers to
 // the library's crate, and would otherwise build it into this one.
@@ -78,3 +82,12 @@ use ferro_windows_dylib as _;
 use ferro_windows_link_dylib as _;
 #[cfg(windows)]
 use ferro_windows_version_dylib as _;
+use magnus::{prelude::*, Error, RModule, Ruby};
+
+/// `Ferro::Tao`, which `ferro/tao` defines before any extension that uses this
+/// library loads.
+pub(crate) fn gem(ruby: &Ruby) -> Result<RModule, Error> {
+    ruby.class_object()
+        .const_get::<_, RModule>("Ferro")?
+        .const_get("Tao")
+}

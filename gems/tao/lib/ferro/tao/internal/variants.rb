@@ -8,6 +8,10 @@
 module Ferro
   module Tao
     module Variants # :nodoc:
+      def self.refusal(value, enum)
+        TypeError.new("wrong argument type #{value.class} (expected #{enum})")
+      end
+
       module Unit # :nodoc:
         private def hold(name)
           @name = name

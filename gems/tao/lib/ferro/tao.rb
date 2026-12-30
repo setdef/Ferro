@@ -89,6 +89,7 @@ module Ferro
   end
 end
 
+require_relative "tao/internal/kept"
 require_relative "tao/error"
 require_relative "tao/control_flow"
 require_relative "tao/start_cause"

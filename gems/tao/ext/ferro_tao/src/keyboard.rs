@@ -7,7 +7,7 @@
 
 use ferro_tao_core::keyboard::{flag_text, modifiers_state_text};
 use ferro_tao_dylib::error::{capture, raised};
-use ferro_tao_dylib::keyboard::key_code;
+use ferro_tao_dylib::keyboard::{key_code, native_key_code_from};
 use magnus::{prelude::*, Error, RString, Ruby, Symbol, Value};
 use tao::keyboard::{KeyCode, ModifiersState, NativeKeyCode};
 
@@ -27,27 +27,11 @@ fn key_code_from_scancode(ruby: &Ruby, scancode: u32) -> Result<Value, Error> {
     key_code(ruby, code)
 }
 
-/// The `NativeKeyCode` that `name` and `code` stand for, converting `code`
-/// through magnus, which raises `RangeError` past the field's type.
-fn native_key_code_from(ruby: &Ruby, name: Symbol, code: Value) -> Result<NativeKeyCode, Error> {
-    Ok(match &*name.name()? {
-        "Windows" => NativeKeyCode::Windows(u16::try_convert(code)?),
-        "MacOS" => NativeKeyCode::MacOS(u16::try_convert(code)?),
-        "Gtk" => NativeKeyCode::Gtk(u16::try_convert(code)?),
-        "Android" => NativeKeyCode::Android(i32::try_convert(code)?),
-        other => {
-            return Err(Error::new(
-                ruby.exception_arg_error(),
-                format!("no NativeKeyCode variant {other} with a field"),
-            ))
-        }
-    })
-}
-
 /// `Native.native_key_code_debug`: tao's derived `Debug` text of the
 /// variant `name` holding `code`.
 fn native_key_code_debug(ruby: &Ruby, name: Symbol, code: Value) -> Result<String, Error> {
-    Ok(format!("{:?}", native_key_code_from(ruby, name, code)?))
+    let code = native_key_code_from(ruby, &name.name()?, code)?;
+    Ok(format!("{code:?}"))
 }
 
 /// `Native.u32`: `value` as a `u32`, converted by magnus, which raises

@@ -13,9 +13,13 @@ require "test_helper"
 # (gems/rb_sys/docs/contributors/design.md, "A gem that uses ferro-rb_sys"),
 # and, for the patched magnus, its path in the workspace
 # (gems/magnus/docs/contributors/design.md, "magnus's path"). So this gem
-# locks the crate of each library it uses as that library's gem does.
+# locks the crate of each library it uses as that library's gem does, and the
+# fixture that stands for a gem that uses this one locks and builds tao and the
+# crates below it as this gem does.
 class TestLockfile < Minitest::Test
   include TaoSuite
+
+  FIXTURE = File.join(ROOT, "test", "fixtures", "dependent")
 
   # The crate of each gem whose library the extension uses, by the gem's
   # feature: the gem's name, with a hyphen for each underscore where the
@@ -72,6 +76,15 @@ class TestLockfile < Minitest::Test
     end
   end
 
+  def test_the_fixture_locks_tao_and_rb_sys_and_the_crates_below_them_as_the_gem_does
+    %w[tao rb-sys].each do |crate|
+      ours = TestLockfile.locked_below(File.join(ROOT, "Cargo.lock"), crate)
+
+      assert_operator ours.size, :>, 1
+      assert_equal ours, TestLockfile.locked_below(File.join(FIXTURE, "Cargo.lock"), crate), crate
+    end
+  end
+
   # A crate that gets a gem, or that tao comes to use, fails this until the
   # gem requires it, so that a process holds one copy.
   def test_every_crate_of_taos_that_has_a_gem_is_one_the_gem_requires
@@ -88,14 +101,16 @@ class TestLockfile < Minitest::Test
 
     assert_equal "vendor/magnus_magnus", theirs
     assert_equal theirs, File.read(File.join(ROOT, "Cargo.toml"))[patch, 1]
+    assert_equal theirs, File.read(File.join(FIXTURE, "Cargo.toml"))[patch, 1]
   end
 
   def test_the_release_profile_is_ferro_rb_syss
-    theirs, ours = [File.dirname(TaoSuite.lib_of("ferro/rb_sys")), ROOT].map do |dir|
+    theirs, ours, fixture = [File.dirname(TaoSuite.lib_of("ferro/rb_sys")), ROOT, FIXTURE].map do |dir|
       File.read(File.join(dir, "Cargo.toml"))[/^\[profile\.release\]\n(?:[^\[\n].*\n)+/]
     end
 
     refute_nil theirs
     assert_equal theirs, ours
+    assert_equal theirs, fixture
   end
 end

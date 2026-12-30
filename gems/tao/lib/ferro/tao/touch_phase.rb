@@ -43,7 +43,13 @@ module Ferro
         else raise ArgumentError, "no TouchPhase variant #{name}"
         end
       end
-      private_class_method :from_native
+
+      def self.to_native(phase) # :nodoc:
+        raise Variants.refusal(phase, self) unless phase.is_a?(Value)
+
+        [phase.__send__(:name)]
+      end
+      private_class_method :from_native, :to_native
     end
   end
 end

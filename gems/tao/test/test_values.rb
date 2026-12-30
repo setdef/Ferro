@@ -22,7 +22,7 @@ class TestValues < Minitest::Test
   Native = Ferro::Tao.const_get(:Native)
 
   # What tao hands the loop for a device event, as the native layer gives
-  # it (ext/ferro_tao/src/raw.rs, device_event).
+  # it (ext/ferro_tao_dylib/src/raw.rs, device_event).
   private def device_event(name, first: 0.0, second: 0.0, number: 0, state: nil, text: nil, key: nil,
     debug: name.to_s, delta: nil
   )

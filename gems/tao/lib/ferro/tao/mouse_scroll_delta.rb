@@ -86,7 +86,17 @@ module Ferro
         else raise ArgumentError, "no MouseScrollDelta variant #{name}"
         end
       end
-      private_class_method :from_native
+
+      def self.to_native(delta) # :nodoc:
+        case delta
+        when LineDelta then [:LineDelta, *delta.deconstruct]
+        when PixelDelta
+          position = delta.deconstruct.first
+          [:PixelDelta, position.x, position.y]
+        else raise Variants.refusal(delta, self)
+        end
+      end
+      private_class_method :from_native, :to_native
     end
   end
 end

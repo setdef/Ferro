@@ -83,7 +83,8 @@ module Ferro
 
         private_class_method :new
 
-        def initialize(has_visible_windows) # :nodoc:
+        def initialize(has_visible_windows, kept) # :nodoc:
+          @kept = kept
           hold({ has_visible_windows: })
         end
 
@@ -102,6 +103,8 @@ module Ferro
         def debug
           "Reopen { has_visible_windows: #{has_visible_windows} }"
         end
+
+        private attr_reader :kept # :nodoc:
       end
 
       class DeviceEvent
@@ -110,8 +113,9 @@ module Ferro
 
         private_class_method :new
 
-        def initialize(device_id, event, debug) # :nodoc:
+        def initialize(device_id, event, debug, kept) # :nodoc:
           @debug = debug
+          @kept = kept
           hold({ device_id:, event: })
         end
 
@@ -130,6 +134,8 @@ module Ferro
         def ==(other)
           other.instance_of?(self.class) && other.deconstruct_keys(nil) == @fields
         end
+
+        private attr_reader :kept # :nodoc:
       end
 
       def debug
@@ -137,25 +143,35 @@ module Ferro
       end
 
       def self.from_native(raw) # :nodoc:
-        name, cause, flag, device = raw
+        name, cause, flag, device, kept = raw
         case name
         when :NewEvents then NewEvents.new(StartCause.__send__(:from_native, cause || raise(ArgumentError, "no cause")))
         when :UserEvent then UserEvent.new(nil)
         when :MainEventsCleared then MainEventsCleared
         when :RedrawEventsCleared then RedrawEventsCleared
         when :LoopDestroyed then LoopDestroyed
-        when :Reopen then Reopen.__send__(:new, flag)
-        when :DeviceEvent then device_event(device || raise(ArgumentError, "no device"))
+        when :Reopen then Reopen.__send__(:new, flag, kept)
+        when :DeviceEvent then device_event(device || raise(ArgumentError, "no device"), kept)
         else raise ArgumentError, "no Event variant #{name}"
         end
       end
 
-      def self.device_event(raw) # :nodoc:
+      def self.device_event(raw, kept) # :nodoc:
         native_id, event, debug = raw
         DeviceEvent.__send__(:new, DeviceId.__send__(:new, native_id), Tao::DeviceEvent.__send__(:from_native, event),
-          debug.freeze)
+          debug.freeze, kept)
       end
-      private_class_method :from_native, :device_event
+
+      def self.to_native(event) # :nodoc:
+        case event
+        when Value then [event.__send__(:name)]
+        when NewEvents then [:NewEvents, *event.deconstruct]
+        when UserEvent then [:UserEvent]
+        when Reopen, DeviceEvent then [:Kept, event.__send__(:kept)]
+        else raise Variants.refusal(event, self)
+        end
+      end
+      private_class_method :from_native, :device_event, :to_native
     end
   end
 end
