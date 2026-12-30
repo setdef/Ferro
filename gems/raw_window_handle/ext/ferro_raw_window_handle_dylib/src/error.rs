@@ -11,7 +11,7 @@ use ferro_magnus_dylib::magnus::{
     value::ReprValue, Error, Exception, ExceptionClass, Module, Ruby, TryConvert, Value,
 };
 use ferro_raw_window_handle_core::{
-    handle_error_name, handle_error_named, Panic, Refusal, OFF_MAIN,
+    capture, handle_error_name, handle_error_named, Panic, Refusal, OFF_MAIN,
 };
 use raw_window_handle::HandleError;
 
@@ -49,6 +49,17 @@ pub fn panicked(ruby: &Ruby, panic: &Panic) -> Error {
     )
 }
 
+/// What `call`, which reaches raw-window-handle's code or a caller's
+/// implementation of its traits, answers, run under `catch_unwind`, since a
+/// panic that reached magnus would end the process.
+///
+/// # Errors
+///
+/// The `RuntimeError` of a panic.
+pub fn caught<T>(ruby: &Ruby, call: impl FnOnce() -> T) -> Result<T, Error> {
+    capture(call).map_err(|panic| panicked(ruby, &panic))
+}
+
 /// The `RangeError` for a zero where raw-window-handle holds a number or a
 /// pointer that can't be zero, with the text Rust gives when it converts one
 /// (`TryFromIntError`).
@@ -67,7 +78,8 @@ impl RubyValue for HandleError {
         let base: ExceptionClass = gem(&ruby)?.const_get("HandleError")?;
         for name in ["NotSupported", "Unavailable"] {
             if value.is_kind_of(base.const_get::<_, ExceptionClass>(name)?) {
-                return handle_error_named(name).ok_or_else(|| wrong_type(&ruby, value, base));
+                return caught(&ruby, || handle_error_named(name))?
+                    .ok_or_else(|| wrong_type(&ruby, value, base));
             }
         }
         if value.is_kind_of(base) {
@@ -85,7 +97,7 @@ impl RubyValue for HandleError {
     fn into_ruby(self, ruby: &Ruby) -> Result<Value, Error> {
         gem(ruby)?
             .const_get::<_, ExceptionClass>("HandleError")?
-            .const_get::<_, ExceptionClass>(handle_error_name(&self))?
+            .const_get::<_, ExceptionClass>(caught(ruby, || handle_error_name(&self))?)?
             .funcall("new", ())
     }
 }

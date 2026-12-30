@@ -99,6 +99,29 @@ impl HasWindowHandle for Window {
     }
 }
 
+/// A window and a display whose handle methods panic.
+struct Panicking;
+
+impl HasWindowHandle for Panicking {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        panic!("boom")
+    }
+}
+
+impl HasDisplayHandle for Panicking {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        panic!("boom")
+    }
+}
+
+fn panicking_window(ruby: &Ruby) -> Result<Value, Error> {
+    window_into_ruby(ruby, &Panicking)
+}
+
+fn panicking_display(ruby: &Ruby) -> Result<Value, Error> {
+    display_into_ruby(ruby, &Panicking)
+}
+
 /// The Ruby handle of this extension's window.
 fn window(ruby: &Ruby, hwnd: isize) -> Result<Value, Error> {
     window_into_ruby(ruby, &Window(hwnd))
@@ -127,6 +150,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.define_singleton_method("cross_error", function!(cross_error, 1))?;
     module.define_singleton_method("held", function!(held, 2))?;
     module.define_singleton_method("panics", function!(panics, 1))?;
+    module.define_singleton_method("panicking_window", function!(panicking_window, 0))?;
+    module.define_singleton_method("panicking_display", function!(panicking_display, 0))?;
     module.define_singleton_method("wait_for_release", function!(wait_for_release, 1))?;
     module.define_singleton_method("release", function!(release, 0))?;
     module.define_singleton_method("window", function!(window, 1))?;

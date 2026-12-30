@@ -26,5 +26,5 @@ mod error;
 mod gvl;
 mod values;
 
-pub use error::{raised, refused};
+pub use error::{caught, raised, refused};
 pub use values::{display_into_ruby, window_into_ruby, with_held, RubyValue};

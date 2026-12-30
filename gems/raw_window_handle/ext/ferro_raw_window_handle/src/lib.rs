@@ -15,7 +15,7 @@ use std::fmt::Debug;
 use ferro_raw_window_handle_core::{
     self as core, handle_error_description, DisplayNumbers, HeldWindow, WindowNumbers,
 };
-use ferro_raw_window_handle_dylib::{raised, with_held, RubyValue};
+use ferro_raw_window_handle_dylib::{caught, raised, with_held, RubyValue};
 // rustc links a crate only where the code names it, so naming the dylib
 // crates is what makes rustc take rb-sys, bytes, and magnus from the shared
 // libraries.
@@ -42,8 +42,9 @@ fn window_text(
     handle: Value,
     text: fn(RawWindowHandle) -> String,
 ) -> Result<String, Error> {
-    if let Some(raw) = WindowNumbers::from_ruby(handle)?.raw() {
-        return Ok(text(raw));
+    let numbers = WindowNumbers::from_ruby(handle)?;
+    if let Some(found) = caught(ruby, || numbers.raw().map(text))? {
+        return Ok(found);
     }
     with_held(ruby, handle, ruby.qnil().as_value(), move |window, _| {
         window
@@ -88,40 +89,45 @@ fn window_handle_debug(ruby: &Ruby, handle: Value) -> Result<String, Error> {
 }
 
 /// `text` of the raw handle that `handle`, a display's, stands for.
-fn display_text(handle: Value, text: fn(RawDisplayHandle) -> String) -> Result<String, Error> {
+fn display_text(
+    ruby: &Ruby,
+    handle: Value,
+    text: fn(RawDisplayHandle) -> String,
+) -> Result<String, Error> {
+    let numbers = DisplayNumbers::from_ruby(handle)?;
     // Every display's numbers stand for a raw handle.
-    Ok(DisplayNumbers::from_ruby(handle)?
-        .raw()
-        .map_or_else(String::new, text))
+    caught(ruby, || numbers.raw().map_or_else(String::new, text))
 }
 
 /// `Native.display_struct_debug`: the text of the struct a display's handle
 /// holds.
-fn display_struct_debug(handle: Value) -> Result<String, Error> {
-    display_text(handle, DisplayNumbers::struct_debug)
+fn display_struct_debug(ruby: &Ruby, handle: Value) -> Result<String, Error> {
+    display_text(ruby, handle, DisplayNumbers::struct_debug)
 }
 
 /// `Native.raw_display_handle_debug`: the text of the struct in its variant.
-fn raw_display_handle_debug(handle: Value) -> Result<String, Error> {
-    display_text(handle, raw_text)
+fn raw_display_handle_debug(ruby: &Ruby, handle: Value) -> Result<String, Error> {
+    display_text(ruby, handle, raw_text)
 }
 
 /// `Native.display_handle_debug`: the text of the variant in a
 /// `DisplayHandle`.
-fn display_handle_debug(handle: Value) -> Result<String, Error> {
-    display_text(handle, core::display_handle_debug)
+fn display_handle_debug(ruby: &Ruby, handle: Value) -> Result<String, Error> {
+    display_text(ruby, handle, core::display_handle_debug)
 }
 
 /// `Native.handle_error_debug`: raw-window-handle's derived `Debug` of a
 /// `HandleError` (0.6.2 `src/lib.rs:347`).
-fn handle_error_debug(error: Value) -> Result<String, Error> {
-    HandleError::from_ruby(error).map(raw_text)
+fn handle_error_debug(ruby: &Ruby, error: Value) -> Result<String, Error> {
+    let error = HandleError::from_ruby(error)?;
+    caught(ruby, || raw_text(error))
 }
 
 /// `Native.handle_error_description`: what std's deprecated
 /// `Error::description` answers for a `HandleError`.
-fn handle_error_description_text(error: Value) -> Result<String, Error> {
-    HandleError::from_ruby(error).map(|error| handle_error_description(&error))
+fn handle_error_description_text(ruby: &Ruby, error: Value) -> Result<String, Error> {
+    let error = HandleError::from_ruby(error)?;
+    caught(ruby, || handle_error_description(&error))
 }
 
 #[magnus::init]

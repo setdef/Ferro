@@ -196,6 +196,15 @@ class TestSharing < Minitest::Test
     assert_equal "the work with a raw-window-handle handle panicked: boom", error.message
   end
 
+  # A panic that reaches magnus is Ruby's fatal, which ends the process.
+  def test_a_panic_in_a_handle_method_is_a_ruby_exception
+    %i[panicking_window panicking_display].each do |method|
+      error = assert_raises(RuntimeError) { D.public_send(method) }
+
+      assert_equal "the work with a raw-window-handle handle panicked: boom", error.message
+    end
+  end
+
   # The work can end only if another Ruby thread runs meanwhile.
   def test_other_threads_run_during_the_work
     releaser = Thread.new do

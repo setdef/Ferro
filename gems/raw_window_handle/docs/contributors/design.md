@@ -153,8 +153,12 @@ for the same messages.
   trait's after `using`, as every such type has in Rust, and no program that
   only loads the gem sees a method on its objects. `WindowHandle` and
   `DisplayHandle` have the method without `using`.
-- **`with_held` raises `RuntimeError` for a panic,** since raw-window-handle
-  has no error type for one. A gem that has an error class of its own for its
+- **Every call into the crate runs under `catch_unwind`,** its traits'
+  methods as a caller implements them among them (`caught`, `error.rs`). The
+  crate's constructors and derived traits don't panic, so only a caller's
+  method can show it.
+- **`with_held` and `caught` raise `RuntimeError` for a panic,** since
+  raw-window-handle has no error type for one. A gem that has an error class of its own for its
   crate's panics catches them in the work it gives.
 
 ## Where the library is found

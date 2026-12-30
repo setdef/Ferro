@@ -17,7 +17,7 @@ use ferro_raw_window_handle_core::{
 };
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 
-use crate::error::{panicked, raised, refused, zero};
+use crate::error::{caught, panicked, raised, refused, zero};
 use crate::gvl::without_gvl;
 
 /// A type whose Ruby counterpart is a plain Ruby object.
@@ -276,13 +276,11 @@ impl RubyValue for DisplayNumbers {
 /// # Errors
 ///
 /// The gem's `HandleError` where `window` answers one, `ThreadError` for an
-/// `AppKit` window off the main thread, and `ArgumentError` for a view that is
-/// no window's content view.
+/// `AppKit` window off the main thread, `ArgumentError` for a view that is no
+/// window's content view, and `RuntimeError` for a panic.
 pub fn window_into_ruby(ruby: &Ruby, window: &impl HasWindowHandle) -> Result<Value, Error> {
-    let lent = window
-        .window_handle()
-        .map_err(|error| raised(ruby, error))?;
-    WindowNumbers::of(lent)
+    caught(ruby, || window.window_handle().map(WindowNumbers::of))?
+        .map_err(|error| raised(ruby, error))?
         .map_err(|refusal| refused(ruby, refusal))?
         .into_ruby(ruby)
 }
@@ -291,12 +289,11 @@ pub fn window_into_ruby(ruby: &Ruby, window: &impl HasWindowHandle) -> Result<Va
 ///
 /// # Errors
 ///
-/// The gem's `HandleError` where `display` answers one.
+/// The gem's `HandleError` where `display` answers one, and `RuntimeError` for
+/// a panic.
 pub fn display_into_ruby(ruby: &Ruby, display: &impl HasDisplayHandle) -> Result<Value, Error> {
-    let lent = display
-        .display_handle()
-        .map_err(|error| raised(ruby, error))?;
-    DisplayNumbers::of(lent)
+    caught(ruby, || display.display_handle().map(DisplayNumbers::of))?
+        .map_err(|error| raised(ruby, error))?
         .map_err(|refusal| refused(ruby, refusal))?
         .into_ruby(ruby)
 }

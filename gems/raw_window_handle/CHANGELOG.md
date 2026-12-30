@@ -23,6 +23,10 @@ its own API. Releases are tagged `ferro-raw_window_handle/vX.Y.Z`.
 - **Breaking:** A display handle of a class of your own with no `display` raises `NoMethodError` where a gem reads it, as a handle that lacks any other field does. Before, Ruby's `Kernel#display` printed the object, and the gem read its `nil`.
 - **Breaking:** `from` of a variant's class, such as `RawWindowHandle::Xlib.from`, raises `TypeError` for another variant's handle, where it answered that variant. On a subclass of a variant's class it answers the subclass.
 
+### Fixed
+
+- An extension that gives Ruby a handle with `window_into_ruby` or `display_into_ruby` raises `RuntimeError` where its handle method panics, in place of Ruby's `fatal`, which ended the process.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added
