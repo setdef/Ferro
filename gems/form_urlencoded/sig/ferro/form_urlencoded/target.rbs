@@ -1,0 +1,70 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module FormUrlencoded
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0
+    # SPDX-SnippetCopyrightText: 2013-2016 The rust-url developers
+    # SPDX-SnippetComment: the Target impls for String and the trait's
+    #   methods from form_urlencoded 1.2.3 src/lib.rs:182-206
+    #++
+
+    # The crate's `Target` trait as it implements it for `String`, a
+    # refinement of String, brought into scope with `using`.
+    #
+    # Code that writes to a serializer's target sometimes takes the target
+    # itself, to read or finish it, and it may be a String or an object of
+    # yours that answers `as_mut_string` and `finish`. After
+    # `using Ferro::FormUrlencoded::Target`, a String answers both too, so
+    # the code calls them alike on each. In Rust, a caller who brings the
+    # trait into scope, with `use form_urlencoded::Target`, calls them on a
+    # `String`. Serializer takes a String without it.
+    #
+    # The methods are there where the `using` is in force: from that line to
+    # the end of the file, or of the class or module body it is in, and
+    # nowhere else: a String elsewhere has neither. Changing
+    # String for every program that loads the gem would reach code whose
+    # authors never asked for it. The crate implements the trait for
+    # `&mut String` too, a reference to a caller's String, which in Ruby is
+    # the same String. Mirrors the crate's `impl Target for String`
+    # ([src/lib.rs:188-206](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#188-206)).
+    #
+    # ### Example
+    #
+    #     using Ferro::FormUrlencoded::Target
+    #
+    #     body = +"a=1"
+    #     body.as_mut_string.equal?(body) # => true
+    #     body.finish.equal?(body) # => true
+    module Target : String
+      # The String a serializer appends to, which is this one. A frozen
+      # String raises `FrozenError`, since the crate's `as_mut_string` takes
+      # `&mut self` (lends the String to change).
+      #
+      # ### Example
+      #
+      #     using Ferro::FormUrlencoded::Target
+      #
+      #     body = +"a=1"
+      #     body.as_mut_string << "&b=2"
+      #     body # => "a=1&b=2"
+      def as_mut_string: () -> String
+
+      # What a serializer of this String finishes as, which is the String
+      # itself.
+      #
+      # ### Example
+      #
+      #     using Ferro::FormUrlencoded::Target
+      #
+      #     "a=1".finish # => "a=1"
+      def finish: () -> String
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

@@ -12,6 +12,10 @@ its own API. Releases are tagged `ferro-form_urlencoded/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `Ferro::FormUrlencoded::Target`, the crate's implementation of its `Target` trait for `String`: after `using Ferro::FormUrlencoded::Target`, a String answers `as_mut_string` and `finish`.
+
 ### Changed
 
 - **Breaking:** `ParseIntoOwned` is one iterator, as the crate's type is: `next` and a walk move it, so a walk yields the pairs that remain and leaves it past them, and a second `to_a` answers `[]`. A walk started from where the `ParseIntoOwned` was made, whatever `next` had taken. `rewind` still goes back there.

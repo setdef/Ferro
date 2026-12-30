@@ -61,6 +61,7 @@ module Ferro
   #++
 end
 
+require_relative "form_urlencoded/target"
 require_relative "form_urlencoded/parse"
 require_relative "form_urlencoded/parse_into_owned"
 require_relative "form_urlencoded/byte_serialize"

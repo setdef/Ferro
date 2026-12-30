@@ -60,7 +60,8 @@ module Ferro
   # *   A trait, a named set of methods a type can implement: Serializer
   #     takes a String, or any object that responds to `as_mut_string` and
   #     `finish`, as the crate takes any `Target`. Serializer says how
-  #     ferro-url's `UrlQuery` and `Url` differ.
+  #     ferro-url's `UrlQuery` and `Url` differ. The crate's implementation
+  #     of the trait for `String` is the refinement Target.
   # *   A panic, Rust's crash: the one input the crate is known to panic on,
   #     a Serializer#clear from a start inside a character, raises
   #     `ArgumentError` with Rust's message before the crate runs. The crate
@@ -131,7 +132,8 @@ module Ferro
   #     to ends.
   #
   # FrozenError
-  # :   A Serializer that writes to a frozen String, such as a `""` literal
+  # :   `as_mut_string` of a frozen String, under `using` Target.
+  #     A Serializer that writes to a frozen String, such as a `""` literal
   #     in a file with `# frozen_string_literal: true`, or to a frozen Url.
   #     Also a frozen Serializer's #clear, `append_*`, `extend_*`,
   #     #encoding_override, and #finish.
