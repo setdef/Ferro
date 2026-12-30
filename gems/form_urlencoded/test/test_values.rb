@@ -862,6 +862,56 @@ class TestValues < Minitest::Test
     assert_equal "A&B", serializer.append_key_only("a").extend_keys_only(items).finish
   end
 
+  # A proxy built on BasicObject answers respond_to? itself, and is asked,
+  # as Ruby asks any object.
+  def test_a_proxy_that_answers_respond_to_is_taken
+    target = +""
+    lender = Object.new
+    lender.define_singleton_method(:as_mut_string) { target }
+    lender.define_singleton_method(:finish) { target }
+    serializer = F::Serializer.new(proxy(lender)).encoding_override(proxy(:upcase.to_proc))
+    serializer.extend_keys_only(proxy(["a"]))
+
+    assert_equal "A", target
+  end
+
+  # A proxy of a String says it is one, to is_a?, as String's own subclasses
+  # do.
+  def test_a_proxy_of_a_string_is_taken_where_a_string_is_asked_for
+    target = +""
+    lender = Object.new
+    proxied = proxy(target)
+    lender.define_singleton_method(:as_mut_string) { proxied }
+    lender.define_singleton_method(:finish) { target }
+    override = -> (text) { proxy(text.upcase) }
+    F::Serializer.new(lender).encoding_override(override).append_key_only("a")
+
+    assert_equal "A", target
+  end
+
+  # Ruby asks a respond_to? that takes the name alone with the name alone.
+  def test_a_respond_to_that_takes_only_the_name_is_asked_with_it
+    override = Class.new do
+      def respond_to?(name) = name == :call || super
+
+      def call(text) = text.upcase
+    end
+
+    assert_equal "A", F::Serializer.new(+"").encoding_override(override.new).append_key_only("a").finish
+  end
+
+  # A proxy built on BasicObject that passes every question and message on to
+  # +object+.
+  private def proxy(object)
+    Class.new(BasicObject) do
+      def initialize(object) = @object = object
+
+      def respond_to?(name, include_private = false) = @object.respond_to?(name, include_private)
+
+      def method_missing(name, ...) = @object.__send__(name, ...)
+    end.new(object)
+  end
+
   # A subclass of Serializer is made by the same class methods.
   def test_a_subclass_of_serializer_makes_instances_of_itself
     subclass = Class.new(F::Serializer)

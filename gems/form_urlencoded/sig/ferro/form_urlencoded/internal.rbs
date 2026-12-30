@@ -43,8 +43,12 @@ module Ferro
     # Converts the gem's Ruby values to what the native layer takes. Private
     # to the gem.
     module Arguments
-      # `object.respond_to?(name, include_private)`, for a BasicObject too.
+      # Whether `object` says it responds to `name`, as Ruby asks any object,
+      # one with no `respond_to?` included.
       def self.responds?: (top object, Symbol name, ?bool include_private) -> bool
+      # Whether `object` is a String, or says it is one to `is_a?`, as a
+      # proxy of one does.
+      def self.string?: (top object) -> bool
       # `object.class`, for a BasicObject too.
       def self.class_of: (top object) -> Class
       # Raises `FrozenError` for a frozen `object`. A method that stands for

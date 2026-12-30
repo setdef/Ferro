@@ -6,6 +6,8 @@ module Ferro
     module Native
       def self.no_clone: () -> NoClone
       def self.text: (Object text) -> String
+      # Whether `object` says it responds to `name`, as Ruby asks any object.
+      def self.responds: (top object, Symbol name, bool include_private) -> bool
       # A new, unfrozen binary String with the `length` bytes of `bytes` from
       # `start`.
       def self.slice_bytes: (String bytes, Integer start, Integer length) -> String

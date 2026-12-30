@@ -225,7 +225,7 @@ module Ferro
         encoding = @encoding
         return unless encoding
 
-        texts.map { |text| [text, Arguments.encoded(Kernel.instance_method(:method).bind_call(encoding, :call).call(text))] }
+        texts.map { |text| [text, Arguments.encoded((_ = encoding).__send__(:call, text))] }
       end
     end
 

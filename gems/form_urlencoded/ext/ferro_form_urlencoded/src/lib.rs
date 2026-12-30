@@ -23,7 +23,7 @@ use ferro_form_urlencoded_core::{capture, panicked, Panic};
 use ferro_form_urlencoded_dylib::{NativeByteSerialize, NativeParse};
 use ferro_magnus_dylib::magnus;
 use ferro_rb_sys_dylib::rb_sys;
-use magnus::{function, prelude::*, Error, RString, Ruby};
+use magnus::{function, prelude::*, Error, RString, Ruby, Symbol, Value};
 
 /// The `RuntimeError` a panic raises.
 pub(crate) fn error_of(ruby: &Ruby, panic: &Panic) -> Error {
@@ -60,6 +60,15 @@ const fn no_clone() -> NoClone {
 /// converted to UTF-8, `TypeError` or `EncodingError` otherwise.
 const fn text(text: String) -> String {
     text
+}
+
+/// `Native.responds`: whether `object` says it responds to `name`, as Ruby
+/// asks it (`rb_obj_respond_to`, `vm_method.c` at v4.0.1): by its own
+/// `respond_to?`, given `include_private` only where it is true, or, for an
+/// object with none, such as a `BasicObject`, by its methods and its
+/// `respond_to_missing?`. No Ruby method asks that of every object.
+fn responds(object: Value, name: Symbol, include_private: bool) -> Result<bool, Error> {
+    object.respond_to(name, include_private)
 }
 
 /// `Native.slice_bytes`: a new binary String with the `length` bytes of
@@ -123,6 +132,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         .undef_default_alloc_func();
     native.define_singleton_method("no_clone", function!(no_clone, 0))?;
     native.define_singleton_method("text", function!(text, 1))?;
+    native.define_singleton_method("responds", function!(responds, 3))?;
     native.define_singleton_method("slice_bytes", function!(slice_bytes, 3))?;
     // Ruby 4.1 does allocate a `Parse`, for the copy it sends to another
     // Ractor, and loads the copy into it (`copy.rs`).

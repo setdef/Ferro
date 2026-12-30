@@ -13,12 +13,13 @@ module Ferro
       end
 
       def self.responds?(object, name, include_private = false)
-        # A BasicObject has no respond_to? of its own, so it is asked as
-        # Ruby asks it, through Kernel's.
-        case object
-        when Kernel then object.respond_to?(name, include_private)
-        else Kernel.instance_method(:respond_to?).bind_call(object, name, include_private)
-        end
+        Native.responds(object, name, include_private)
+      end
+
+      def self.string?(object)
+        # A proxy of a String answers is_a?, where String === asks its class
+        # alone.
+        String === object || (responds?(object, :is_a?) && (_ = object).is_a?(String))
       end
 
       def self.class_of(object)
@@ -41,7 +42,7 @@ module Ferro
         when String then target
         else
           string = target.as_mut_string
-          raise TypeError, "#{class_of(_ = target)}#as_mut_string must return a String, not #{class_of(string)}" unless String === string
+          raise TypeError, "#{class_of(_ = target)}#as_mut_string must return a String, not #{class_of(string)}" unless string?(string)
 
           string
         end
@@ -61,9 +62,9 @@ module Ferro
       end
 
       def self.encoded(bytes)
-        raise TypeError, "an encoding override must return a String, not #{class_of(bytes)}" unless String === bytes
+        raise TypeError, "an encoding override must return a String, not #{class_of(bytes)}" unless string?(bytes)
 
-        bytes
+        _ = bytes
       end
 
       def self.enumerable(value, name)
