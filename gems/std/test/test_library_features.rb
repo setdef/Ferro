@@ -54,8 +54,17 @@ class TestLibraryFeatures < Minitest::Test
   def test_make_install_puts_the_record_beside_the_extension
     rules = features("v1").makefile_rules
 
-    assert_includes rules, "install: install-library-features\n"
+    assert_includes rules, "install: install-ferro_ink_well_features\n"
     assert_includes rules, "\n\t$(INSTALL_DATA) ferro_ink_well_features $(RUBYARCHDIR)\n"
+  end
+
+  # A gem's build records the features of its own library and those of one it
+  # is built on, as ferro-notify_rust's does with ferro-time's. Make keeps one
+  # recipe for a target, so with one name for both, it would install one record.
+  def test_two_records_in_one_makefile_are_two_targets
+    targets = %w[ferro-ink_well ferro-paper].map { |name| LibraryFeatures.new(name, []).makefile_rules[/^install-\S+(?=: install-so$)/] }
+
+    assert_equal %w[install-ferro_ink_well_features install-ferro_paper_features], targets
   end
 
   def test_a_checkout_s_record_is_in_its_lib

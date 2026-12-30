@@ -54,11 +54,11 @@ module Ferro
 
           # The features the gem's shared library was built with, beside the
           # extension (lib/ferro/std/internal/library_features.rb in ferro-std).
-          install-library-features: install-so
+          install-#{record}: install-so
           \t$(Q) $(MAKEDIRS) $(RUBYARCHDIR)
           \t$(INSTALL_DATA) #{record} $(RUBYARCHDIR)
 
-          install: install-library-features
+          install: install-#{record}
         MAKE
       end
 
