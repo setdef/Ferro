@@ -29,6 +29,7 @@ Gem::Specification.new do |spec|
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/thiserror"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/thiserror/CHANGELOG.md"
+  spec.metadata["documentation_uri"] = "https://ferro.setdef.com/docs/thiserror/"
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.metadata["thiserror_version"] = "2.0.27"
 

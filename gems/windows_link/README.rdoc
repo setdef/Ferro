@@ -278,6 +278,11 @@ windows-link has no Cargo features, so there is nothing to choose.
 
 == Documentation
 
+The
+{ferro-windows_link docs site}[https://ferro.setdef.com/docs/windows_link/]
+has the reference online, with this README and the CHANGELOG, for
++trunk+ and for releases of the gem.
+
 The reference ships with the gem, written as doc comments on the RBS
 signatures in the gem's +sig+ folder, with this README as its first
 page.

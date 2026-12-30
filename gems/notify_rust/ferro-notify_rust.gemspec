@@ -24,6 +24,7 @@ Gem::Specification.new do |spec|
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/notify_rust"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/notify_rust/CHANGELOG.md"
+  spec.metadata["documentation_uri"] = "https://ferro.setdef.com/docs/notify_rust/"
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.metadata["notify_rust_version"] = "4.19.1"
 

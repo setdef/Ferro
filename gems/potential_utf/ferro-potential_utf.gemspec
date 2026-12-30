@@ -29,6 +29,7 @@ Gem::Specification.new do |spec|
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/potential_utf"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/potential_utf/CHANGELOG.md"
+  spec.metadata["documentation_uri"] = "https://ferro.setdef.com/docs/potential_utf/"
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.metadata["potential_utf_version"] = "0.1.6"
 

@@ -33,6 +33,7 @@ Gem::Specification.new do |spec|
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/kdl"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/kdl/CHANGELOG.md"
+  spec.metadata["documentation_uri"] = "https://ferro.setdef.com/docs/kdl/"
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.metadata["kdl_version"] = "6.7.1"
 

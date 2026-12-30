@@ -619,6 +619,11 @@ marks each such change *Breaking*.
 
 == Documentation
 
+The
+{ferro-global_hotkey docs site}[https://ferro.setdef.com/docs/global_hotkey/]
+has the reference online, with this README and the CHANGELOG, for
++trunk+ and for releases of the gem.
+
 The reference ships with the gem: an entry for each module, class, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
 folder, with this README as its first page. Start at
@@ -637,8 +642,8 @@ translates the crate's Rust.
 - Your editor shows the doc comments beside your code through a language
   server that reads RBS signatures, such as
   {Steep}[https://github.com/soutaro/steep]'s, and needs no build.
-- A terminal or a browser needs the reference built on your machine,
-  as "Read the reference" says.
+- For +ri+, or for HTML of the version you installed, build the
+  reference on your machine, as "Read the reference" says.
 
 === Read the reference
 

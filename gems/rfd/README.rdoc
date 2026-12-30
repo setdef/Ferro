@@ -540,13 +540,17 @@ needs no change.
 
 == Documentation
 
+The {ferro-rfd docs site}[https://ferro.setdef.com/docs/rfd/] has the
+reference online, with this README and the CHANGELOG, for +trunk+ and
+for releases of the gem.
+
 The reference ships with the gem: an entry for every class, module, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
 folder, with this README as its first page. Start at Ferro::Rfd, the
 overview: it lists the gem's classes, says which dialog each system
 shows and what each build changes, lists every exception the gem raises,
-and translates rfd's Rust under "Coming from Rust". Read it in a
-terminal or in your editor, or build it as HTML.
+and translates rfd's Rust under "Coming from Rust". Read it on the
+docs site, in a terminal, or in your editor, or build it as HTML.
 
 CHANGELOG.md, beside this README, lists each release's changes. rfd's
 {documentation}[https://docs.rs/rfd/0.18.0/rfd/] describes each item

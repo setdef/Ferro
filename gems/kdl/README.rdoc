@@ -824,6 +824,10 @@ the API; the CHANGELOG marks each such change *Breaking*.
 
 == Documentation
 
+The {ferro-kdl docs site}[https://ferro.setdef.com/docs/kdl/] has the
+reference online, with this README and the CHANGELOG, for +trunk+ and
+for releases of the gem.
+
 The reference ships with the gem: an entry for each module, class, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
 folder, with this README as its first page.

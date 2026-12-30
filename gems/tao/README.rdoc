@@ -277,6 +277,10 @@ minor release can break the API, and the CHANGELOG says how.
 
 == Documentation
 
+The {ferro-tao docs site}[https://ferro.setdef.com/docs/tao/] has the
+reference online, with this README and the CHANGELOG, for +trunk+ and
+for releases of the gem.
+
 The reference ships with the gem: an entry for each method, written as
 doc comments on the RBS signatures in the gem's +sig+ folder, with this
 README as its first page.

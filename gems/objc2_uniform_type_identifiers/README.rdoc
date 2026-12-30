@@ -280,6 +280,11 @@ it has them.
 
 == Documentation
 
+The
+{ferro-objc2_uniform_type_identifiers docs site}[https://ferro.setdef.com/docs/objc2_uniform_type_identifiers/]
+has the reference online, with this README and the CHANGELOG, for
++trunk+ and for releases of the gem.
+
 The reference ships with the gem, written as doc comments on the RBS
 signatures in the gem's +sig+ folder, with this README as its first
 page.

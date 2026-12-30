@@ -29,6 +29,7 @@ Gem::Specification.new do |spec|
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/memchr"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/memchr/CHANGELOG.md"
+  spec.metadata["documentation_uri"] = "https://ferro.setdef.com/docs/memchr/"
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.metadata["memchr_version"] = "2.8.4"
 

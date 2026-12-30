@@ -31,6 +31,7 @@ Gem::Specification.new do |spec|
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/parking_lot"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/parking_lot/CHANGELOG.md"
+  spec.metadata["documentation_uri"] = "https://ferro.setdef.com/docs/parking_lot/"
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.metadata["parking_lot_version"] = "0.12.5"
 

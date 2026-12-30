@@ -29,6 +29,7 @@ Gem::Specification.new do |spec|
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/stable_deref_trait"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/stable_deref_trait/CHANGELOG.md"
+  spec.metadata["documentation_uri"] = "https://ferro.setdef.com/docs/stable_deref_trait/"
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.metadata["stable_deref_trait_version"] = "1.2.1"
 

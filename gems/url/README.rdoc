@@ -649,6 +649,10 @@ minor release can break the API, and the CHANGELOG says how.
 
 == Documentation
 
+The {ferro-url docs site}[https://ferro.setdef.com/docs/url/] has the
+reference online, with this README and the CHANGELOG, for +trunk+ and
+for releases of the gem.
+
 Each kind of documentation has a place:
 
 [The reference]
@@ -657,12 +661,12 @@ Each kind of documentation has a place:
   Ferro::Url, which says which release of the url crate the gem binds,
   lists every class and every exception, says under "Subclasses" what a
   class method returns on a subclass of your own, and translates the
-  crate's Rust; then read Ferro::Url::Url. Read it with +ri+, as HTML,
-  or in your editor: a Ruby language server that reads RBS, such as
-  Steep's, shows the doc comments on the signatures beside the code you
-  write. Ferro::FormUrlencoded and its classes are documented in
-  ferro-form_urlencoded's reference, which "Build the reference" builds
-  too.
+  crate's Rust; then read Ferro::Url::Url. Read it on the docs site,
+  with +ri+, as HTML that you build, or in your editor: a Ruby language
+  server that reads RBS, such as Steep's, shows the doc comments on the
+  signatures beside the code you write. Ferro::FormUrlencoded and its
+  classes are documented in ferro-form_urlencoded's reference, which
+  "Build the reference" builds too.
   "Build the reference" gives the commands for +ri+ and HTML.
 [CHANGELOG.md]
   Beside this README, it lists every change you can see, by version.

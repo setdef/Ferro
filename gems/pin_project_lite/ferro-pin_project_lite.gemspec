@@ -30,6 +30,7 @@ Gem::Specification.new do |spec|
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["source_code_uri"] = "https://github.com/setdef/Ferro/tree/trunk/gems/pin_project_lite"
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/pin_project_lite/CHANGELOG.md"
+  spec.metadata["documentation_uri"] = "https://ferro.setdef.com/docs/pin_project_lite/"
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.metadata["pin_project_lite_version"] = "0.2.19"
 

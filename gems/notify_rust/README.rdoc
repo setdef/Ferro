@@ -659,6 +659,11 @@ break the API, and the CHANGELOG marks each such change *Breaking*.
 
 == Documentation
 
+The
+{ferro-notify_rust docs site}[https://ferro.setdef.com/docs/notify_rust/]
+has the reference online, with this README and the CHANGELOG, for
++trunk+ and for releases of the gem.
+
 The reference ships with the gem: an entry for each module, class, and
 method, written as doc comments on the RBS signatures in the gem's +sig+
 folder, with this README as its first page. It documents every system's
@@ -671,8 +676,8 @@ which holds every setter.
 CHANGELOG.md, beside this README, lists each release's changes.
 notify-rust's {documentation}[https://docs.rs/notify-rust/4.19.1] describes
 each item under the name the gem keeps, and its source is at
-https://github.com/hoodie/notify-rust. There are three ways to read the
-reference:
+https://github.com/hoodie/notify-rust. Besides the docs site, there are
+three ways to read the reference:
 
 - In a terminal, with {ri}[https://ruby.github.io/rdoc/RI_md.html],
   Ruby's reader for documentation. Build what +ri+ reads first, as

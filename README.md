@@ -47,6 +47,8 @@ Compared with what you may use now:
 Install a gem by its name, such as `gem install ferro-url`, or add it to an
 app with `bundle add ferro-url`. Each gem has a folder under `gems/`, and its
 README there says what it runs on, what an install needs, and how to use it.
+[ferro.setdef.com/docs](https://ferro.setdef.com/docs/) lists a docs site for
+each gem, with its reference online.
 
 ### Gems to use from Ruby
 

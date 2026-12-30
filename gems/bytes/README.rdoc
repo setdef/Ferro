@@ -261,6 +261,10 @@ a minor release can break the API; the CHANGELOG marks each such change
 
 == Documentation
 
+The {ferro-bytes docs site}[https://ferro.setdef.com/docs/bytes/] has
+the reference online, with this README and the CHANGELOG, for +trunk+
+and for releases of the gem.
+
 The reference ships with the gem, written as doc comments on the RBS
 signatures in the gem's +sig+ folder, with this README as its first
 page.

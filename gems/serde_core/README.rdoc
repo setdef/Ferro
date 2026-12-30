@@ -281,6 +281,11 @@ adds.
 
 == Documentation
 
+The
+{ferro-serde_core docs site}[https://ferro.setdef.com/docs/serde_core/]
+has the reference online, with this README and the CHANGELOG, for
++trunk+ and for releases of the gem.
+
 The reference ships with the gem, written as doc comments on the RBS
 signatures in the gem's +sig+ folder, with this README as its first
 page.
