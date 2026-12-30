@@ -153,7 +153,8 @@ module Ferro
   #     `None`. `next` moves each as Rust's does. A walk with `each` or
   #     another Enumerable method leaves a FormUrlencoded::Parse where it
   #     was, as a Rust `for` loop over that `Copy` iterator does, and moves a
-  #     FormUrlencoded::ByteSerialize to its end. An iterator type from
+  #     FormUrlencoded::ByteSerialize or a FormUrlencoded::ParseIntoOwned to
+  #     its end. An iterator type from
   #     Rust's standard library, such as the one Url#path_segments returns,
   #     is a plain `Enumerator`.
   # *   `Clone`, Rust's explicit copy: `dup` and `clone` copy a Url.
