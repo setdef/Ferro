@@ -17,8 +17,18 @@ module Ferro
       private_class_method :new
 
       def self.from(handle)
-        return handle.as_raw if handle.is_a?(WindowHandle)
+        if handle.is_a?(WindowHandle)
+          raw = handle.as_raw
+          return raw if raw.is_a?(self)
 
+          handle = raw.deconstruct.first
+        end
+        own, = VARIANTS.find { |_, variant| self <= variant }
+        if own
+          raise TypeError, "wrong argument type #{handle.class} (expected #{own})" unless handle.is_a?(own)
+
+          return new(handle)
+        end
         _, variant = VARIANTS.find { |struct, _| handle.is_a?(struct) }
         raise TypeError, "wrong argument type #{handle.class} (expected one of the handle classes of #{self}'s variants)" unless variant
 

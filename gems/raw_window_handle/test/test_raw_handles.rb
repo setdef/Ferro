@@ -57,6 +57,37 @@ class TestRawHandles < Minitest::Test
     assert_equal RWH::RawDisplayHandle.from(RWH::WebDisplayHandle.new), RWH::RawDisplayHandle.from(RWH::DisplayHandle.web)
   end
 
+  # For each enum: a struct, its variant, another variant, and the borrowed
+  # handle with the word its structs' names share.
+  FROM_CASES = [
+    [RWH::RawWindowHandle, RWH::Win32WindowHandle.new(7), :Win32, :Xlib, RWH::WindowHandle, "Window"],
+    [RWH::RawDisplayHandle, RWH::DrmDisplayHandle.new(3), :Drm, :Web, RWH::DisplayHandle, "Display"],
+  ].freeze
+
+  # The crate's From of each struct answers its variant alone, so from of a
+  # variant's class answers that variant or raises.
+  def test_from_of_a_variant_answers_that_variant_or_raises
+    FROM_CASES.each do |enum, struct, own, other, borrowed, kind|
+      raw = enum.from(struct)
+      sources = [struct, borrowed.borrow_raw(raw)]
+      sources.each do |source|
+        assert_instance_of enum.const_get(own), enum.const_get(own).from(source)
+        error = assert_raises(TypeError) { enum.const_get(other).from(source) }
+        assert_equal "wrong argument type #{struct.class} (expected Ferro::RawWindowHandle::#{other}#{kind}Handle)", error.message
+      end
+      assert_same raw, enum.const_get(own).from(sources.last)
+    end
+  end
+
+  # A class method that makes a value answers an instance of its receiver.
+  def test_from_of_a_subclass_of_a_variant_answers_the_subclass
+    subclass = Class.new(RWH::RawWindowHandle::Win32)
+    raw = RWH::RawWindowHandle.from(RWH::Win32WindowHandle.new(7))
+
+    assert_instance_of subclass, subclass.from(RWH::Win32WindowHandle.new(7))
+    assert_instance_of subclass, subclass.from(RWH::WindowHandle.borrow_raw(raw))
+  end
+
   def test_only_the_variants_struct_is_taken
     error = assert_raises(TypeError) { RWH::RawWindowHandle::Win32.new(RWH::XlibWindowHandle.new(5)) }
     assert_equal "wrong argument type Ferro::RawWindowHandle::XlibWindowHandle (expected Ferro::RawWindowHandle::Win32WindowHandle)",

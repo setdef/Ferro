@@ -57,13 +57,21 @@ module Ferro
       # :   One of the display handle classes, or the DisplayHandle of which
       #     this answers the raw handle. Anything else raises `TypeError`.
       #
+      # A variant's class answers that variant or raises `TypeError`, so
+      # `RawDisplayHandle::Drm.from` takes a DrmDisplayHandle, or a DisplayHandle that
+      # holds one.
+      #
       # Mirrors raw-window-handle's `From` impls for `RawDisplayHandle`
       # ([src/lib.rs:403-415](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#403-415)),
       # ([src/borrowed.rs:130-134](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#130-134)).
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3)).class # => Ferro::RawWindowHandle::RawDisplayHandle::Drm
+      #
+      # A variant's class takes its own struct alone:
+      #
+      #     Ferro::RawWindowHandle::RawDisplayHandle::Web.from(Ferro::RawWindowHandle::DrmDisplayHandle.new(3)) # raises TypeError
       def self.from: (display_struct | DisplayHandle handle) -> RawDisplayHandle
 
       # The handle inside, in an Array of one, which a pattern such as `in

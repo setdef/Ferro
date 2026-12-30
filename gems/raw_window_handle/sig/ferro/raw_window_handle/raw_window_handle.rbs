@@ -58,13 +58,21 @@ module Ferro
       # :   One of the window handle classes, or the WindowHandle of which
       #     this answers the raw handle. Anything else raises `TypeError`.
       #
+      # A variant's class answers that variant or raises `TypeError`, so
+      # `RawWindowHandle::Win32.from` takes a Win32WindowHandle, or a WindowHandle that
+      # holds one.
+      #
       # Mirrors raw-window-handle's `From` impls for `RawWindowHandle`
       # ([src/lib.rs:417-436](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#417-436)),
       # ([src/borrowed.rs:272-276](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#272-276)).
       #
-      # ### Example
+      # ### Examples
       #
       #     Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(0x40A2C)).class # => Ferro::RawWindowHandle::RawWindowHandle::Win32
+      #
+      # A variant's class takes its own struct alone:
+      #
+      #     Ferro::RawWindowHandle::RawWindowHandle::Xlib.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7)) # raises TypeError
       def self.from: (window_struct | WindowHandle handle) -> RawWindowHandle
 
       # The handle inside, in an Array of one, which a pattern such as `in
