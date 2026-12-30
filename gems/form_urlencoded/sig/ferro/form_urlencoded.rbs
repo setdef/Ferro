@@ -135,9 +135,9 @@ module Ferro
   #     in a file with `# frozen_string_literal: true`, or to a frozen Url.
   #     Also a frozen Serializer's #clear, `append_*`, `extend_*`,
   #     #encoding_override, and #finish.
-  #     Also #next, or a #peek that has to take an item, of a frozen Parse or
-  #     ByteSerialize, and a walk of a frozen ByteSerialize, before the
-  #     iterator moves.
+  #     Also #next, or a #peek that has to take an item, of a frozen Parse,
+  #     ParseIntoOwned, or ByteSerialize, and a walk of either of the last
+  #     two, before the iterator moves.
   #
   # RuntimeError
   # :   The crate panicked, with the message `form_urlencoded panicked: ...`.

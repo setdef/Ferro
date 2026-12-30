@@ -19,11 +19,19 @@ module Ferro
     # instead of copying it). A Ruby pair is always two Strings of the
     # caller's, so this yields the same pairs as the Parse it came from.
     #
-    # It is an Enumerator, with `peek` and `rewind`, and `next` raises
-    # `StopIteration` at the end. A walk with `each`, `to_a`, or any other
-    # Enumerable method starts from the pair the Parse stood at when it
-    # was made, whatever `next` has taken since, and `rewind` goes back to
-    # that pair.
+    # It is an Enumerator, with `peek` and `rewind`, and #next raises
+    # `StopIteration` at the end. #next moves it, and so does a walk with
+    # `each`, `to_a`, or any other Enumerable method, which yields the
+    # pairs that remain and leaves it past what it took, as a Rust `for`
+    # loop takes this iterator. #rewind goes back to the pair the Parse
+    # stood at when this was made. Any thread may call #next. A frozen one
+    # cannot move, so #next, a walk, and a #peek that has to take a pair
+    # raise `FrozenError`, as the crate's `next` takes `&mut self` (changes
+    # the iterator).
+    #
+    # A walk leaves a ParseIntoOwned at its end, so a second `to_a` returns
+    # `[]`, with no error. A FormUrlencoded::Parse walks the other way and
+    # stays where it was.
     #
     # The crate's type derives neither `Copy` nor `Clone`, so a Rust caller
     # cannot copy one. `dup` and `clone` raise `TypeError`, and so does
@@ -41,11 +49,13 @@ module Ferro
     #
     #     owned = Ferro::FormUrlencoded.parse("a=1&b=2").into_owned
     #     owned.next # => ["a", "1"]
-    #     owned.to_a # => [["a", "1"], ["b", "2"]]
-    #     owned.next # => ["b", "2"]
+    #     owned.to_a # => [["b", "2"]]
     #     owned.next
     #     # raises StopIteration: iteration reached an end
+    #     owned.rewind.next # => ["a", "1"]
     class ParseIntoOwned < Enumerator[[String, String], nil]
+      @start: Native::Parse
+      @start_peeked: [String, String]?
       @native: Native::Parse
       @peeked: [String, String]?
 
@@ -57,8 +67,54 @@ module Ferro
       # :   The pair the Parse had peeked, or `nil`.
       private def self.new: (Native::Parse native, [String, String]? peeked) -> instance
 
-      # Yields to `pairs` the pair the Parse had peeked, if any, then each
-      # pair of a copy of the iterator, for `each`.
+      # The next `[name, value]` pair, which moves the iterator past it, or
+      # `StopIteration` at the end. A frozen one raises `FrozenError`.
+      # Mirrors `ParseIntoOwned`'s `Iterator::next`
+      # ([src/lib.rs:106-114](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#106-114)),
+      # which returns `None` at the end.
+      #
+      # ### Example
+      #
+      #     owned = Ferro::FormUrlencoded.parse("a=1").into_owned
+      #     owned.next # => ["a", "1"]
+      #     owned.next
+      #     # raises StopIteration: iteration reached an end
+      def next: () -> [String, String]
+      # The pair #next would return, which stays to come, or
+      # `StopIteration` at the end, as Enumerator#peek does. A frozen one
+      # raises `FrozenError` unless an earlier call already took the pair.
+      #
+      # ### Example
+      #
+      #     owned = Ferro::FormUrlencoded.parse("a=1").into_owned
+      #     owned.peek # => ["a", "1"]
+      #     owned.next # => ["a", "1"]
+      def peek: () -> [String, String]
+      # #next, in an Array, as Enumerator#next_values returns it.
+      #
+      # ### Example
+      #
+      #     Ferro::FormUrlencoded.parse("a=1").into_owned.next_values # => [["a", "1"]]
+      def next_values: () -> [[String, String]]
+      # #peek, in an Array, as Enumerator#peek_values returns it.
+      #
+      # ### Example
+      #
+      #     Ferro::FormUrlencoded.parse("a=1").into_owned.peek_values # => [["a", "1"]]
+      def peek_values: () -> [[String, String]]
+      # Goes back to the pair the Parse stood at when this was made, as
+      # Enumerator#rewind does, and returns `self`. The crate's iterator
+      # cannot go back.
+      #
+      # ### Example
+      #
+      #     owned = Ferro::FormUrlencoded.parse("a=1").into_owned
+      #     owned.to_a # => [["a", "1"]]
+      #     owned.rewind.to_a # => [["a", "1"]]
+      def rewind: () -> self
+
+      # Yields to `pairs` the pair #peek took, if any, then each pair that
+      # remains, for `each`.
       private def walk: (Enumerator::Yielder pairs) -> nil
       # Raises `TypeError`, as the crate's type has neither `Copy` nor `Clone`.
       private def initialize_copy: (ParseIntoOwned source) -> void

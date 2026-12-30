@@ -311,15 +311,52 @@ class TestValues < Minitest::Test
     assert_instance_of F::ParseIntoOwned, owned
     assert_kind_of Enumerator, owned
     assert_equal [%w[b é], %w[c 3]], owned.to_a
-    assert_equal [%w[b é], %w[c 3]], owned.to_a
-    assert_equal %w[b é], owned.next
+    assert_empty owned.to_a
+    assert_raises(StopIteration) { owned.next }
+    assert_raises(StopIteration) { owned.peek }
     assert_equal %w[b é], pairs.peek
     assert_equal [%w[b é], %w[c 3]], pairs.into_owned.to_a
     assert_equal %w[b é], pairs.next
     assert_equal [%w[c 3]], pairs.into_owned.to_a
-    name, = owned.first
+    name, = pairs.into_owned.first
 
     refute_predicate name, :frozen?
+  end
+
+  # ParseIntoOwned is one iterator: a walk that stops early has moved it
+  # past what it took, as a Rust loop over by_ref does, and peek leaves its
+  # pair to come.
+  def test_parse_into_owned_moves_as_it_is_walked
+    owned = F.parse("a=1&b=2&c=3").into_owned
+
+    assert_equal [%w[a 1]], owned.first(1)
+    assert_equal [%w[b 2]], owned.peek_values
+    assert_equal %w[b 2], owned.peek
+    assert_equal [%w[b 2]], owned.next_values
+    assert_equal [[%w[c 3], 0]], owned.each_with_index.to_a
+  end
+
+  # rewind starts again where the ParseIntoOwned was made, a pair the Parse
+  # had peeked included, and each start yields Strings of its own.
+  def test_parse_into_owned_rewinds_to_where_it_was_made
+    pairs = F.parse("a=1&b=2")
+    pairs.peek
+    owned = pairs.into_owned
+    owned.next.first << "!"
+    owned.to_a
+
+    assert_equal [%w[a 1], %w[b 2]], owned.rewind.to_a
+    assert_equal %w[a 1], pairs.peek
+  end
+
+  # next takes &mut self, so a frozen ParseIntoOwned is refused.
+  def test_a_frozen_parse_into_owned_raises_frozen_error_without_moving
+    %i[next peek to_a].each do |method|
+      owned = F.parse("a=1&b=2").into_owned
+      owned.freeze
+
+      assert_raises(FrozenError, method.to_s) { owned.public_send(method) }
+    end
   end
 
   # form_urlencoded 1.2.3's ParseIntoOwned derives nothing (src/lib.rs:102-104),
@@ -624,6 +661,23 @@ class TestValues < Minitest::Test
     pairs.into_owned.first.last << "?"
 
     assert_equal %w[a 1], pairs.next
+  end
+
+  # ParseIntoOwned is neither Copy nor Clone (src/lib.rs:102-115), so next
+  # moves the one iterator there is, and a walk yields what remains.
+  def test_parse_into_owned_walks_from_where_next_left_it
+    owned = F.parse("a=1&b=2").into_owned
+
+    assert_equal %w[a 1], owned.next
+    assert_equal [%w[b 2]], owned.to_a
+  end
+
+  # ParseIntoOwned is Send, so any one thread after another may call next.
+  def test_parse_into_owned_next_may_come_from_another_thread
+    owned = F.parse("a=1&b=2").into_owned
+
+    assert_equal %w[a 1], owned.next
+    assert_equal %w[b 2], Thread.new { owned.next }.value
   end
 
   # A subclass of Serializer is made by the same class methods.

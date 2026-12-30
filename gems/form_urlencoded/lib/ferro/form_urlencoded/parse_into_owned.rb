@@ -19,15 +19,51 @@ module Ferro
       private_class_method :new
 
       def initialize(native, peeked) # :nodoc:
-        @native = native
-        @peeked = peeked
+        @start = native
+        @start_peeked = peeked
+        @native = Native.parse_copy(native)
+        @peeked = peeked&.map(&:dup)
         # A lambda rather than a block: Steep fails on a block given to
         # super, as ferro-global_hotkey's IterNames says.
         super(&-> (pairs) { walk(pairs) })
       end
 
+      def next
+        Arguments.writable!(self)
+        pair = peek
+        @peeked = nil
+        pair
+      end
+
+      def peek
+        peeked = @peeked
+        return peeked if peeked
+
+        Arguments.writable!(self)
+        @peeked = Native.parse_next(@native)
+        @peeked || raise(StopIteration, "iteration reached an end")
+      end
+
+      def next_values
+        [self.next]
+      end
+
+      def peek_values
+        [peek]
+      end
+
+      def rewind
+        @native = Native.parse_copy(@start)
+        @peeked = @start_peeked&.map(&:dup)
+        self
+      end
+
       private def walk(pairs)
-        Parse.__send__(:walk_from, @native, @peeked, pairs)
+        Arguments.writable!(self)
+        while (pair = @peeked || Native.parse_next(@native))
+          @peeked = nil
+          pairs << pair
+        end
       end
 
       private def initialize_copy(_source)

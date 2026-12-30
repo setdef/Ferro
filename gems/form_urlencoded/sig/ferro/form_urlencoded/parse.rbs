@@ -169,10 +169,8 @@ module Ferro
       #     # raises StopIteration: iteration reached an end
       def into_owned: () -> ParseIntoOwned
 
-      # Yields to `pairs` the pair `peeked` holds, if any, then each pair
-      # of a copy of `native`.
-      private def self.walk_from: (Native::Parse native, [String, String]? peeked, Enumerator::Yielder pairs) -> nil
-      # Walks from where the Parse stands, for `each`.
+      # Walks a copy from where the Parse stands, for `each`: the pair
+      # #peek took, if any, then each pair to come.
       private def walk: (Enumerator::Yielder pairs) -> nil
       # Copies the iterator where `source` stands, and points the copy's
       # walks at the copy.

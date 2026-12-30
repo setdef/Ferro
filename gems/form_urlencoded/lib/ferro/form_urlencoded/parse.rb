@@ -63,17 +63,13 @@ module Ferro
         ParseIntoOwned.__send__(:new, snapshot, peeked)
       end
 
-      def self.walk_from(native, peeked, pairs)
+      private def walk(pairs)
+        peeked = @peeked
         pairs << peeked.map(&:dup) if peeked
-        parse = Native.parse_copy(native)
+        parse = Native.parse_copy(@native)
         while (pair = Native.parse_next(parse))
           pairs << pair
         end
-      end
-      private_class_method :walk_from
-
-      private def walk(pairs)
-        Parse.__send__(:walk_from, @native, @peeked, pairs)
       end
 
       private def initialize_copy(source)
