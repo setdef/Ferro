@@ -40,7 +40,7 @@ module Ferro
         live!
         text = implicit_string(text)
         consume("Set#text")
-        @clipboard.__send__(:native_set_text, text, options)
+        @clipboard.__send__(:native_set_text, text, settings)
       end
 
       def html(html, alt_text)
@@ -48,7 +48,7 @@ module Ferro
         html = implicit_string(html)
         alt_text = implicit_string(alt_text) unless alt_text.nil?
         consume("Set#html")
-        @clipboard.__send__(:native_set_html, html, alt_text, options)
+        @clipboard.__send__(:native_set_html, html, alt_text, settings)
       end
 
       def image(image)
@@ -56,20 +56,28 @@ module Ferro
         raise TypeError, "wrong argument type #{image.class} (expected #{ImageData})" unless image.is_a?(ImageData)
 
         consume("Set#image")
-        @clipboard.__send__(:native_set_image, image.width, image.height, image.bytes, options)
+        @clipboard.__send__(:native_set_image, image.width, image.height, image.bytes, settings)
       end
 
       def file_list(paths)
         live!
         list = implicit_array(paths).map { |path| File.path(_ = path) }
         consume("Set#file_list")
-        @clipboard.__send__(:native_set_file_list, list, options)
+        @clipboard.__send__(:native_set_file_list, list, settings)
       end
 
-      private def options
+      private def settings
         wait = @wait
         wait -= Process.clock_gettime(Process::CLOCK_MONOTONIC) if wait.is_a?(Float)
         [@selection, wait, @exclude_from_history, @exclude_from_monitoring, @exclude_from_cloud]
+      end
+
+      private def keep(selection, wait, exclude_from_history, exclude_from_monitoring, exclude_from_cloud)
+        @selection = selection
+        @wait = wait.is_a?(Float) ? wait + Process.clock_gettime(Process::CLOCK_MONOTONIC) : wait
+        @exclude_from_history = exclude_from_history
+        @exclude_from_monitoring = exclude_from_monitoring
+        @exclude_from_cloud = exclude_from_cloud
       end
     end
 

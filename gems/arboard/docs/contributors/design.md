@@ -107,6 +107,81 @@ each library it imports from; by an install name of
 and on Windows through ferro-std's `DllFolders`, which `lib/ferro/arboard.rb`
 gives the extension's folder before it requires the extension.
 
+## Values in another gem
+
+`RubyValue` (`values.rs`) gives arboard's `ImageData`, `LinuxClipboardKind`, and
+`Error` a `from_ruby` and an `into_ruby`, which carry every field across, as
+ferro-global_hotkey's does
+([its design](../../../global_hotkey/docs/contributors/design.md), "Plain Ruby
+objects", has the ways that lost). An error crosses as its variant and, for
+`Unknown`, its description, so a message a Ruby caller gave the exception stays
+in Ruby. `Ferro::Arboard::Error` itself, which the gem raises for a panic, is no
+variant of arboard's, and is refused.
+
+Another gem uses the clipboard with `Clipboard`'s functions (`clipboard.rs`),
+which take the settings of a call and not arboard's builder. The library then
+makes the builder after the clipboard's turn has come and with the GVL released,
+so it refuses the images arboard would panic on, serves a write that waits on a
+thread of its own, and raises an error or a panic, and the other gem's author
+writes none of it (#470). A closure over arboard's builder, which a gem would
+hand the library to run, lost: only arboard can read what a builder was told, so
+the library couldn't tell a write that waits, whose Ruby call would then hold up
+an interrupt and the process's exit.
+
+**A `Get`, a `Set`, or a `Clear` crosses as its clipboard and its settings**
+(`Builder`). Taking one uses it up, under the name the caller gives, since
+arboard's builders have no `Clone` and its terminal methods take `self`, so
+there is no `from_ruby` that leaves the Ruby object usable, as there is for one
+of rfd's dialogs. `Builder::check` is apart from `Builder::take` so that a
+function which also takes what to write can refuse a used `Set` first, and an
+argument it can't convert before it uses the `Set` up, as `Set#text` does. Not
+letting builders cross lost: a method of another gem's that takes arboard's
+`Set` in Rust couldn't take a Rubyist's.
+
+A deadline is an `Instant` in Rust and a reading of the monotonic clock in Ruby,
+which share no number, so each crossing converts the time left, and moves the
+deadline by the time between two readings of the clock.
+
+`test/through_another_gem.rb` runs the gem's tests again with each method that
+reaches arboard replaced by a fixture's, which stands for another gem's, so a
+test of a promise in the reference is a test of what that gem's users get.
+`test/desktop/test_desktop_sharing.rb` has what needs both gems in one process,
+such as their threads at the system's gate.
+
+## A gem that uses ferro-arboard
+
+Another gem's Rust uses this library when its build matches the library's.
+`test/fixtures/dependent` stands for such an extension, and
+`test/test_sharing.rb` builds it and loads it with ferro-arboard and without it.
+Such a gem uses every gem `needs.yml` lists, and does for each what its design
+document lists. For arboard it:
+
+- holds `ferro_arboard_dylib` at `ext/ferro_arboard_dylib` and
+  `ferro_arboard_core` at `ext/ferro_arboard_core`, the paths they have here,
+  since Cargo hashes a path into the names of their symbols, both copied from
+  the ferro-arboard it requires with ferro-rb_sys's `FerroRbSysLibraryCrate`;
+- depends on `ferro_arboard_dylib` and refers to it in its code;
+- opens a clipboard with `Clipboard::new`, takes one from Ruby as a
+  `&Clipboard`, uses it as "Values in another gem" says, and never makes an
+  `arboard::Clipboard` itself, which would miss the system's gate, and on Linux
+  the exit's wait for its contents;
+- raises an error of arboard's with `error::raised`;
+- marks its extension Ractor-safe, where the rest of it is, so that a Ractor
+  other than the main one can call it;
+- asks arboard for no feature the library lacks;
+- has a feature for `wayland-data-control`, which turns the library's on, since
+  its `Cargo.lock` lists only the crates its features can reach;
+- locks arboard and every crate below it at the versions this gem's
+  `Cargo.lock` locks;
+- builds with this gem's release profile and ferro-std's toolchain, whose
+  `rustflags` it gives every crate;
+- builds with the features the installed ferro-arboard was built with, and
+  records them ("Dependencies and Cargo features");
+- requires ferro-arboard at its exact version, and requires `ferro/arboard`
+  before its extension; and
+- checks its record against `Ferro::Arboard::FEATURES` before it requires its
+  extension.
+
 ## ImageData
 
 An image holds its bytes frozen, and `dup`, `clone`, and `with` share
@@ -288,9 +363,20 @@ the rules in [`cargo-features.md`](../../../../docs/contributors/design/cargo-fe
 | `wl-clipboard-rs` | dropped | it only turns on the optional dependency of that name, which no arboard code is gated on (`src/platform/linux/mod.rs:8`, `:22`, `:127-133`); `wayland-data-control` implies it |
 
 The library is built with the installer's choice, so a process's one arboard
-has it, and `extconf.rb` records the choice with ferro-std's `LibraryFeatures`
-([ferro-std's design](../../../std/docs/contributors/design.md), "The features
-a library was built with").
+has it. A gem that uses the library builds with the same choice, from the record
+that `extconf.rb` keeps with ferro-std's `LibraryFeatures`, and raises
+`LoadError` once ferro-arboard has been installed with the other
+([ferro-std's design](../../../std/docs/contributors/design.md), "The features a
+library was built with"). A precompiled gem holds the default build, so whoever
+installs ferro-arboard with `wayland-data-control` installs each gem that uses
+its library from source. Two other ways to serve both builds lost:
+
+- **A library for each choice,** each under another file name. A gem built for
+  one, beside a ferro-arboard of the other, would put two copies of arboard in a
+  process, and each would refuse the other's clipboards.
+- **`wayland-data-control` in every build.** arboard leaves it off, and on a
+  Wayland session it changes which clipboard a Ruby caller reaches, so the
+  default build would no longer be the crate's.
 
 ## What the gem does not bind
 

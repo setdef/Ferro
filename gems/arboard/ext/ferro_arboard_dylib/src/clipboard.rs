@@ -174,7 +174,11 @@ impl Clipboard {
         ruby: &Ruby,
         operation: impl FnOnce(&mut arboard::Clipboard) -> Result<T, arboard::Error>,
     ) -> Result<T, Error> {
-        let waiter = self.0.waiter();
+        // Another gem may hold the clipboard's Ruby object nowhere that Ruby's
+        // collector looks, and Ruby collects while the GVL is released, so the
+        // call keeps what it works on.
+        let clipboard = Arc::clone(&self.0);
+        let waiter = clipboard.waiter();
         let outcome = gvl::without_gvl(
             ruby,
             &waiter,
@@ -202,7 +206,9 @@ impl Clipboard {
         if !settings.waits() {
             return self.with(ruby, |clipboard| finish(settings.set(clipboard)));
         }
-        let outcome = wait_thread::run(ruby, &self.0.waiter(), move |clipboard| {
+        // As in `with`, the call keeps what it works on.
+        let held = Arc::clone(&self.0);
+        let outcome = wait_thread::run(ruby, &held.waiter(), move |clipboard| {
             capture(|| finish(settings.set(clipboard)))
         })?;
         settle(ruby, outcome)

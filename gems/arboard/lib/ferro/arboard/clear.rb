@@ -34,6 +34,10 @@ module Ferro
         consume("Clear#default")
         @clipboard.__send__(:native_clear, nil)
       end
+
+      private def settings
+        nil
+      end
     end
 
     #--

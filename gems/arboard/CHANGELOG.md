@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- ferro-arboard carries arboard, with the crates only arboard uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a `Clipboard`, an `ImageData`, a `LinuxClipboardKind`, a `Get`, a `Set`, a `Clear`, or an `Error` of ferro-arboard's as arboard's value, and what it does with the clipboard keeps what this gem's reference says of threads, interrupts, Ractors, errors, and the program's exit. It runs with the build you chose for ferro-arboard. Where you have since installed ferro-arboard with another, requiring that gem raises `LoadError`, which says to install it again from source.
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding the default build, without `wayland-data-control`, with an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system. On Windows, use the Ruby 4.1 extension only on Outfit's build: another Ruby 4.1 of the same ABI loads it without an error and then reads wrong String and Array lengths.
 
 ### Changed

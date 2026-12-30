@@ -16,9 +16,13 @@ require "open3"
 # (gems/magnus/docs/contributors/design.md, "magnus's path"). So this gem
 # locks and builds the crate of each library it uses as that library's gem
 # does, and takes every crate its program shares from such a gem
-# (gems/arboard/docs/contributors/design.md, "The crates").
+# (gems/arboard/docs/contributors/design.md, "The crates"). The fixture that
+# stands for a gem that uses this one locks and builds arboard and the crates
+# below it as this gem does.
 class TestLockfile < Minitest::Test
   include ClipboardSuite
+
+  FIXTURE = File.join(ROOT, "test", "fixtures", "dependent")
 
   # The crates whose names have hyphens, by their gems' features.
   HYPHENATED = %w[
@@ -139,6 +143,18 @@ class TestLockfile < Minitest::Test
     end
   end
 
+  # arboard's crates are those of both option sets, since a lockfile locks
+  # each feature's.
+  def test_the_fixture_locks_arboard_and_rb_sys_and_the_crates_below_them_as_the_gem_does
+    %w[arboard rb-sys].each do |name|
+      ours = TestLockfile.locked_below(File.join(ROOT, "Cargo.lock"), name)
+
+      assert_operator ours.size, :>, 1, name
+      assert_equal ours, TestLockfile.locked_below(File.join(FIXTURE, "Cargo.lock"), name), name
+    end
+    assert_includes TestLockfile.locked_below(File.join(FIXTURE, "Cargo.lock"), "arboard").map(&:first), "wl-clipboard-rs"
+  end
+
   def test_each_librarys_crate_and_those_below_it_build_as_its_gem_builds_them
     refute_empty OWNERS
     OWNERS.each do |(name, target, set), theirs|
@@ -152,14 +168,16 @@ class TestLockfile < Minitest::Test
 
     assert_equal "vendor/magnus_magnus", theirs
     assert_equal theirs, File.read(File.join(ROOT, "Cargo.toml"))[patch, 1]
+    assert_equal theirs, File.read(File.join(FIXTURE, "Cargo.toml"))[patch, 1]
   end
 
   def test_the_release_profile_is_ferro_rb_syss
-    theirs, ours = [ClipboardSuite.dir_of("ferro/rb_sys"), ROOT].map do |dir|
+    theirs, ours, fixture = [ClipboardSuite.dir_of("ferro/rb_sys"), ROOT, FIXTURE].map do |dir|
       File.read(File.join(dir, "Cargo.toml"))[/^\[profile\.release\]\n(?:[^\[\n].*\n)+/]
     end
 
     refute_nil theirs
     assert_equal theirs, ours
+    assert_equal theirs, fixture
   end
 end

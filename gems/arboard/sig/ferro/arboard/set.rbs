@@ -311,11 +311,6 @@ module Ferro
       #     clipboard.set.file_list("report.csv")
       #     # raises TypeError: no implicit conversion of String into Array
       def file_list: (Array[String | _ToPath] paths) -> void
-
-      # The options the native layer takes, in its order: the Linux selection,
-      # the Linux wait (the seconds left, for a deadline), and the three
-      # history exclusions.
-      private def options: () -> native_set_options
     end
 
     #--

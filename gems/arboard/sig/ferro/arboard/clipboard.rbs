@@ -3,7 +3,7 @@
 
 module Ferro
   module Arboard
-    type native_set_options = [Symbol?, (Symbol | Float)?, bool, bool, bool]
+    type native_set_settings = [Symbol?, (Symbol | Float)?, bool, bool, bool]
 
     #--
     # SPDX-SnippetBegin
@@ -578,10 +578,10 @@ module Ferro
       private def native_get_image: (Symbol? selection) -> [Integer, Integer, String]
       private def native_get_file_list: (Symbol? selection) -> Array[String]
       private def native_clear: (Symbol? selection) -> void
-      private def native_set_text: (String text, native_set_options options) -> void
-      private def native_set_html: (String html, String? alt_text, native_set_options options) -> void
-      private def native_set_image: (Integer width, Integer height, String bytes, native_set_options options) -> void
-      private def native_set_file_list: (Array[String] paths, native_set_options options) -> void
+      private def native_set_text: (String text, native_set_settings settings) -> void
+      private def native_set_html: (String html, String? alt_text, native_set_settings settings) -> void
+      private def native_set_image: (Integer width, Integer height, String bytes, native_set_settings settings) -> void
+      private def native_set_file_list: (Array[String] paths, native_set_settings settings) -> void
     end
 
     #--

@@ -85,6 +85,7 @@ mod exit;
 mod gvl;
 pub mod memory;
 pub mod parts;
+pub mod values;
 #[cfg(all(
     unix,
     not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
@@ -97,3 +98,4 @@ pub use clipboard::Clipboard;
     not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
 ))]
 pub use exit::finish_drops_at_exit;
+pub use values::{Builder, RubyValue};

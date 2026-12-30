@@ -52,6 +52,14 @@ module Ferro
         consume("Get#file_list")
         @clipboard.__send__(:native_get_file_list, @selection)
       end
+
+      private def settings
+        @selection
+      end
+
+      private def keep(selection)
+        @selection = selection
+      end
     end
 
     #--

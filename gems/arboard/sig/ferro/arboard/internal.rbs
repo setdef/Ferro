@@ -88,16 +88,36 @@ end
 # (https://github.com/setdef/Ferro/blob/trunk/docs/contributors/design/gate.md, "Doc comments in sig/").
 module Ferro
   module Arboard
+    # The library calls each builder's `settings`, and `keep` on a fresh one,
+    # for another gem's extension that takes or makes a builder
+    # (https://github.com/setdef/Ferro/blob/trunk/gems/arboard/docs/contributors/design.md, "Values in another gem").
     class Get
       def initialize: (Clipboard clipboard) -> void
+
+      # The selection the native layer takes, or `nil` for arboard's default.
+      private def settings: () -> Symbol?
+
+      # Keeps what `settings` answers. ferro-arboard's Ruby never calls it.
+      private def keep: (Symbol? selection) -> void
     end
 
     class Set
       def initialize: (Clipboard clipboard) -> void
+
+      # The settings the native layer takes, in its order: the Linux selection,
+      # the Linux wait (the seconds left, for a deadline), and the three
+      # history exclusions.
+      private def settings: () -> native_set_settings
+
+      # Keeps what `settings` answers. ferro-arboard's Ruby never calls it.
+      private def keep: (Symbol? selection, (:forever | :once | Float)? wait, bool exclude_from_history, bool exclude_from_monitoring, bool exclude_from_cloud) -> void
     end
 
     class Clear
       def initialize: (Clipboard clipboard) -> void
+
+      # A Clear has none.
+      private def settings: () -> nil
     end
   end
 end

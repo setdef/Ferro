@@ -209,6 +209,15 @@ pub fn owned_text(ruby: &Ruby, source: RString) -> Result<String, Error> {
         .map_err(|error| Error::new(ruby.exception_encoding_error(), error.to_string()))
 }
 
+/// A new Symbol named `name`.
+///
+/// # Errors
+///
+/// `NoMemoryError` where memory runs out.
+pub fn symbol(ruby: &Ruby, name: &str) -> Result<magnus::Symbol, Error> {
+    protected(|| ruby.to_symbol(name))
+}
+
 /// A new Array of `values`.
 ///
 /// # Errors
