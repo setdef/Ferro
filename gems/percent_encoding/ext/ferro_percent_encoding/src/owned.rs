@@ -47,9 +47,13 @@ impl<I, S: Send + Sync + 'static> Owned<I, S> {
         // clones the `Arc` with the iterator. Nothing changes the source:
         // an `Arc` gives only shared access, and the sources here, bytes,
         // text, and an `AsciiSet`, have no interior mutability. The
-        // `'static` borrow never leaves `Owned`: `make` keeps it in the
+        // `'static` borrow never outlives `source`: `make` keeps it in the
         // iterator alone, as `new` asks, `source` is private, and every
-        // function that reads `iter` copies what it returns.
+        // function that reads `iter` copies what it returns. Where the
+        // crate's method takes the iterator by value (`decode.rs`), the
+        // function moves `iter` out of a copy of the `Owned` that is a
+        // local of its own, so that copy's `source` is dropped only as the
+        // function returns, after the answer has been copied.
         #[allow(unsafe_code)]
         let borrowed: &'static S = unsafe { &*Arc::as_ptr(&source) };
         let iter = capture(|| make(borrowed))?;
