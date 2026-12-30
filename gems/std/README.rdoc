@@ -371,16 +371,12 @@ cover the folder:
 [MIT or Apache-2.0]
   ferro-std's code, and the reference in its signature files, at your
   choice, as std is.
-[MIT]
-  The copy of {magnus}[https://github.com/matsadler/magnus], a Rust
-  library for writing Ruby extensions, in the +vendor+ folder, as magnus
-  is.
 [CC-BY-4.0]
   This README and the CHANGELOG, which are prose.
 [MIT-0]
   The code examples in this README, so you can paste them with no notice.
 [CC0-1.0]
-  The lockfile and the license metadata that go with the vendored code.
+  The lockfile.
 
 When you install from source, Cargo downloads the crates the extension
 is built from, each under its license, and the build copies std's
