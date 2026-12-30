@@ -1,6 +1,8 @@
 name "ferro-time"
 tags "ferro-time/v*"
 versions "minor"
+// Earlier releases declare private modules in their published signatures.
+oldest-version "0.4.0"
 canonical-root "https://ferro.setdef.com/docs/time/"
 
 exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"

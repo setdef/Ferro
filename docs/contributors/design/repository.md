@@ -685,8 +685,7 @@ that lists them, in `tmp/sites/`.
 A gem's `.config/rdoculous/config.kdl` holds everything its site needs,
 so that whoever builds the site, `bin/docs` or another project that
 publishes the gems' docs, needs that file and nothing else from Ferro.
-The files are copies of one another but for the gem's name, tags, and
-address. RDoculous reads one settings file for each site and no file that
+The files differ in the gem's name, tags, address, and oldest version. RDoculous reads one settings file for each site and no file that
 another one names, so a list of exclusions in one place would have to be
 written into each anyway.
 
@@ -720,13 +719,15 @@ from the folder that holds the settings, so it leaves out those from
 before a gem's folder was renamed, such as ferro-global_hotkey's from
 `gems/global-hotkey`.
 
-An old release that declared its `Native` module in a published
-signature file, as ferro-url's v0.3.0 did, shows it, since RDoculous
-excludes files and not classes.
+RDoculous excludes files and not classes, so a release whose published
+signatures declare its `Native` module, or another private one, would show
+it. The `oldest-version` in the settings of ferro-arboard, ferro-idna,
+ferro-rfd, ferro-time, and ferro-url starts each of those sites at the
+first release after the last that did.
 
 GitHub Pages takes a site of 1 GB at most, and to it the sites are one.
 Built on Linux with RDoculous 0.14.1, the sites of 77 gems, with the
-releases of 3b89f41b, were 885 MB as `actions/upload-pages-artifact`
+releases of 3b89f41b, were 805 MB as `actions/upload-pages-artifact`
 packs them, with each hard link a file of its own. Each site's copy of
 RDoculous's scripts, 6.5 MB, made 500 MB of that. A minor release adds
 its version's docs, 0.8 MB for a gem on average and 14 MB for ferro-time.

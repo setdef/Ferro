@@ -1,6 +1,8 @@
 name "ferro-idna"
 tags "ferro-idna/v*"
 versions "minor"
+// Earlier releases declare private modules in their published signatures.
+oldest-version "0.2.1"
 canonical-root "https://ferro.setdef.com/docs/idna/"
 
 exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
