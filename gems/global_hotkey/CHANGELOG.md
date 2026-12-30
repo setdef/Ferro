@@ -12,12 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- Requires the releases of ferro-std, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
-
-## [0.13.0] - 2026-12-29
-
 ### Added
 
 - ferro-global_hotkey carries global-hotkey as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate: it reads the same event channel, meets the same event handler, registers hotkeys with a `GlobalHotKeyManager` this gem made, and takes and makes a `HotKey`, `Modifiers`, `Code`, `HotKeyState`, `GlobalHotKeyEvent`, or error as the crate's value.
@@ -271,8 +265,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.13.0...HEAD
-[0.13.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.13.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.12.0...HEAD
 [0.12.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.12.0
 [0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.4
 [0.11.3]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.11.3

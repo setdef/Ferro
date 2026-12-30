@@ -12,20 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- The `image` crate, which arboard uses for pictures, comes from ferro-image, where the extension held its own copy. The gem requires ferro-image, ferro-crossbeam_utils, and ferro-either too, each at one exact version, and loads them before its extension. An install from source compiles ferro-image with every image format it holds.
-- Requires the releases of ferro-std, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
-
-## [0.9.0] - 2026-12-29
-
 ### Added
 
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding the default build, without `wayland-data-control`, with an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system. On Windows, use the Ruby 4.1 extension only on Outfit's build: another Ruby 4.1 of the same ABI loads it without an error and then reads wrong String and Array lengths.
 
 ### Changed
 
-- **Breaking:** Requires ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-bitflags, ferro-cfg_if, ferro-num_traits, ferro-log, ferro-percent_encoding, ferro-memchr, ferro-thiserror, ferro-libc, ferro-smallvec, ferro-windows_link, ferro-windows_sys, ferro-rustix, ferro-x11rb, ferro-parking_lot, ferro-objc2, ferro-block2, ferro-dispatch2, ferro-objc2_core_foundation, ferro-objc2_foundation, ferro-objc2_core_graphics, ferro-objc2_uniform_type_identifiers, and ferro-objc2_app_kit, each at one exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-arboard's extension held a copy of each. The `image` crate, which arboard uses for pictures, stays in the extension. Update every Ferro gem in an app together, since they require each other at exact versions.
+- **Breaking:** Requires ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-bitflags, ferro-cfg_if, ferro-num_traits, ferro-log, ferro-percent_encoding, ferro-memchr, ferro-thiserror, ferro-libc, ferro-smallvec, ferro-crossbeam_utils, ferro-either, ferro-image, ferro-windows_link, ferro-windows_sys, ferro-rustix, ferro-x11rb, ferro-parking_lot, ferro-objc2, ferro-block2, ferro-dispatch2, ferro-objc2_core_foundation, ferro-objc2_foundation, ferro-objc2_core_graphics, ferro-objc2_uniform_type_identifiers, and ferro-objc2_app_kit, each at one exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-arboard's extension held a copy of each. ferro-image carries the `image` crate, which arboard uses for pictures. An install from source compiles ferro-image with every image format it holds. Update every Ferro gem in an app together, since they require each other at exact versions.
 - **Breaking:** Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc, where Rust 1.88 or newer built the gem. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
 - The gem builds with libc 0.2.192, log 0.4.35, memchr 2.8.4, rustix 1.1.7, smallvec 1.16.6, and thiserror 2.0.27, where it built with 0.2.191, 0.4.34, 2.8.3, 1.1.5, 1.16.4, and 2.0.21.
 
@@ -221,8 +214,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.9.0...HEAD
-[0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.9.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.8.4...HEAD
 [0.8.4]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.4
 [0.8.3]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.3
 [0.8.2]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.2

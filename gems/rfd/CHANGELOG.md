@@ -14,18 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- ferro-rfd carries rfd, with the crates only rfd uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a dialog, a `FileHandle`, a set of buttons, a level, an answer, or a `Future` of ferro-rfd's as rfd's value, and the dialogs it shows keep what this gem's reference says of threads, interrupts, parents, and errors. It runs with the build you chose for ferro-rfd. Where you have since installed ferro-rfd with another, requiring that gem raises `LoadError`, which says to install it again from source.
-
-### Changed
-
-- **Breaking:** On an object of your own class that includes `Ferro::Rfd::MessageDialogResult`, `to_s`, `debug`, and `==` with another object of that class raise `TypeError`, where they raised `NoMethodError`, or took what the class's `name` method answered for the name of rfd's variant.
-- Requires the releases of ferro-std, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
-
-## [0.8.0] - 2026-12-29
-
-### Added
-
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding the default build, with an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0). Each installs with the precompiled gems of the gems it requires, for the same system. On Windows, use the Ruby 4.1 extension only on Outfit's build: another Ruby 4.1 of the same ABI loads it without an error and then reads wrong String and Array lengths.
+- ferro-rfd carries rfd, with the crates only rfd uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a dialog, a `FileHandle`, a set of buttons, a level, an answer, or a `Future` of ferro-rfd's as rfd's value, and the dialogs it shows keep what this gem's reference says of threads, interrupts, parents, and errors. It runs with the build you chose for ferro-rfd. Where you have since installed ferro-rfd with another, requiring that gem raises `LoadError`, which says to install it again from source.
 
 ### Changed
 
@@ -34,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** Requires ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-log, ferro-percent_encoding, ferro-bitflags, ferro-cfg_if, ferro-libc, ferro-rustix, ferro-smallvec, ferro-memchr, ferro-futures_core, ferro-futures_io, ferro-pin_project_lite, ferro-objc2, ferro-block2, ferro-dispatch2, ferro-objc2_core_foundation, ferro-objc2_foundation, ferro-objc2_core_graphics, ferro-objc2_uniform_type_identifiers, ferro-objc2_app_kit, ferro-windows_link, ferro-windows_sys, and ferro-raw_window_handle, each at one exact version, and loads them before its extension. Each carries one Rust crate as a shared library that every Ferro gem in a process uses. Update every Ferro gem in an app together, since they require each other at exact versions.
 - **Breaking:** Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc, where any rustc from 1.92 on built the gem. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
 - The gem builds with bytes 1.12.2, libc 0.2.192, log 0.4.35, memchr 2.8.4, pin-project-lite 0.2.19, rustix 1.1.7, and smallvec 1.16.6, where it built with 1.12.1, 0.2.191, 0.4.34, 2.8.3, 0.2.17, 1.1.5, and 1.16.4.
+- **Breaking:** On an object of your own class that includes `Ferro::Rfd::MessageDialogResult`, `to_s`, `debug`, and `==` with another object of that class raise `TypeError`, where they raised `NoMethodError`, or took what the class's `name` method answered for the name of rfd's variant.
 
 ## [0.7.10] - 2026-12-29
 
@@ -230,8 +221,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs release Ruby's global VM lock while open. Calls rfd would panic on raise `ArgumentError` or `Ferro::Rfd::Error` instead: a NUL byte in a filter, a window handle the platform cannot use, and on macOS a dialog off the main thread without a running app; any other panic inside rfd raises `Ferro::Rfd::Error`.
 - On Linux, rfd's XDG desktop portal backend (rfd's default); its GTK backend and Windows' `common-controls-v6` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.8.0...HEAD
-[0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.8.0
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.7.10...HEAD
 [0.7.10]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.10
 [0.7.9]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.9
 [0.7.8]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.8

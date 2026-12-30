@@ -14,21 +14,13 @@ own API. Releases are tagged `ferro-std/vX.Y.Z`.
 
 ### Added
 
+- The code with which a Ferro gem records the Cargo features its shared library was built with, as ferro-time does with `large-dates`, and with which a gem on that library raises `LoadError` where the two builds differ. The Ferro gems that need it require this version.
 - The rustc flags that every Ferro gem builds with, which each gem takes from ferro-std. The Ferro gems require this version.
 
 ### Fixed
 
-- On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages, and stops with an error, before it builds anything, where LLD, clang, or libclang is missing. Alpine's `rust` package can't build it.
-
-## [0.1.1] - 2026-12-29
-
-### Added
-
-- The code with which a Ferro gem records the Cargo features its shared library was built with, as ferro-time does with `large-dates`, and with which a gem on that library raises `LoadError` where the two builds differ. The Ferro gems that need it require this version.
-
-### Fixed
-
 - On Linux, an install from source of a Ferro gem links its extension with LLD, where the Rust toolchain or `PATH` has one and the C compiler can use it, so that the extension records every shared library it imports from. GNU ld left some of them out.
+- On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages, and stops with an error, before it builds anything, where LLD, clang, or libclang is missing. Alpine's `rust` package can't build it.
 
 ## [0.1.0] - 2026-12-29
 
@@ -38,6 +30,5 @@ own API. Releases are tagged `ferro-std/vX.Y.Z`.
 - Installing from source needs rustc 1.100.1, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
 - Precompiled gems, which install without Rust: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with std's shared library beside each. A precompiled gem carries `LICENSE-RUST-STANDARD-LIBRARY.html`, Rust's notices for std, which give the license of each part of it.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-std/v0.1.1...HEAD
-[0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.1
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-std/v0.1.0...HEAD
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.0

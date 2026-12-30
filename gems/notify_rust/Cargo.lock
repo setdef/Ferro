@@ -546,7 +546,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_notify_rust"
-version = "0.12.0"
+version = "0.11.6"
 dependencies = [
  "chrono",
  "ferro_bitflags_dylib",

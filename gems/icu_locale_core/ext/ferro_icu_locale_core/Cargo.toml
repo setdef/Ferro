@@ -3,7 +3,7 @@
 
 [package]
 name = "ferro_icu_locale_core"
-version = "0.1.1"
+version = "0.1.0"
 edition = "2021"
 license = "Unicode-3.0"
 publish = false
