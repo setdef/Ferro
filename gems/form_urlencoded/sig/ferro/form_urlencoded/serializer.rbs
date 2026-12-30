@@ -43,8 +43,14 @@ module Ferro
     # to `extend_*`, a `to_str`, or a target's `as_mut_string`), a call of
     # any of these methods from that code raises `RuntimeError`, as Rust does
     # not compile it, and another thread's call waits for the first to end.
-    # An override that starts a thread which calls the Serializer, and waits
-    # for that thread, never returns.
+    # Two calls can't wait, and raise `ThreadError`: one from a Fiber that
+    # your code starts, since Ruby's Mutex counts each Fiber apart, and one
+    # in a trap handler while another thread's call has the Serializer.
+    #
+    # An override must not wait for a thread that calls the Serializer, since
+    # that call waits for the override's to end. Ruby ends the program with
+    # `fatal` ("No live threads left. Deadlock?") where no other thread can
+    # run, and otherwise both threads wait forever.
     #
     # In Rust the target is any value whose type implements `Target`, a
     # trait of the crate (a trait is a named set of methods a Rust type can

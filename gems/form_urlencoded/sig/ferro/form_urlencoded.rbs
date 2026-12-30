@@ -147,6 +147,11 @@ module Ferro
   #     Or a call of a Serializer from code that another of its calls runs,
   #     such as `finish` in an encoding override.
   #
+  # ThreadError
+  # :   A call of a Serializer that another call has, from a Fiber that code
+  #     of yours starts while that call runs it, or in a trap handler while
+  #     another thread's call runs.
+  #
   # StopIteration
   # :   `next` or `peek` past the end of a Parse, a ByteSerialize, or a
   #     ParseIntoOwned, as any Ruby Enumerator raises it. `loop` rescues it
