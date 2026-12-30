@@ -35,9 +35,9 @@ module Ferro
     # as a closed IO does, and so do `dup` and `clone`. A frozen one is not
     # used up, and raises `FrozenError` from #next, #rewind, and a walk,
     # which move it. `dup` and `clone` copy it where it stands, as the
-    # crate's `Clone` does, and each moves without the other. `==`, `eql?`,
-    # and `hash` are Ruby's, by identity, since the crate's type has no
-    # `PartialEq`. Sending one to another Ractor raises: `TypeError` on
+    # crate's `Clone` does, and each moves without the other, through every
+    # method of Enumerator and Enumerable. `==`, `eql?`, and `hash` are
+    # Ruby's, by identity, since the crate's type has no `PartialEq`. Sending one to another Ractor raises: `TypeError` on
     # Ruby 4.0, which can't copy an Enumerator, and `Ractor::Error` on Ruby
     # 4.1.
     #
@@ -196,6 +196,9 @@ module Ferro
       # Raises `IOError` when the iterator is used up, and `FrozenError`
       # when it is frozen.
       private def modifiable!: () -> void
+
+      # Gives this copy walks of its own, for #initialize_copy.
+      private def enumerate: () -> void
 
       # Copies the crate's iterator where it stands, as its `Clone` does.
       private def initialize_copy: (PercentDecode source) -> void

@@ -60,6 +60,12 @@ module Ferro
       attr_reader :native # :nodoc:
       protected :native
 
+      private def enumerate
+        # Enumerator's initialize_copy shares the source's generator, whose
+        # walks move the source, so each copy makes its own.
+        Enumerator.instance_method(:initialize).bind_call(self, &-> (slices) { walk(slices) })
+      end
+
       private def walk(slices)
         modifiable!
         while (slice = Native.percent_encode_next(@native))
@@ -77,6 +83,7 @@ module Ferro
       private def initialize_copy(source)
         super
         @native = Native.percent_encode_clone(source.native)
+        enumerate
       end
     end
   end

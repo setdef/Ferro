@@ -29,7 +29,8 @@ module Ferro
     # stands, and change nothing.
     #
     # `dup` and `clone` copy it where it stands, as the crate's `Clone`
-    # does, and the copy moves on its own. Two are `==` when the crate's
+    # does, and the copy moves on its own, through every method of
+    # Enumerator and Enumerable. Two are `==` when the crate's
     # `PartialEq` finds the same bytes left to encode and the same set;
     # `eql?` and `hash` are Ruby's, by identity, since the crate's type has
     # no `Hash`. A frozen one raises `FrozenError` from #next, #rewind, and
@@ -178,6 +179,9 @@ module Ferro
 
       # Raises `FrozenError` when the iterator is frozen.
       private def modifiable!: () -> void
+
+      # Gives this copy walks of its own, for #initialize_copy.
+      private def enumerate: () -> void
 
       # Copies the crate's iterator where it stands, as its `Clone` does.
       private def initialize_copy: (PercentEncode source) -> void

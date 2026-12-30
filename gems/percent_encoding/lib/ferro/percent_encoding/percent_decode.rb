@@ -66,6 +66,12 @@ module Ferro
         Native.percent_decode_debug(@native)
       end
 
+      private def enumerate
+        # Enumerator's initialize_copy shares the source's generator, whose
+        # walks move the source, so each copy makes its own.
+        Enumerator.instance_method(:initialize).bind_call(self, &-> (bytes) { walk(bytes) })
+      end
+
       private def walk(bytes)
         modifiable!
         while (byte = Native.percent_decode_next(@native))
@@ -99,6 +105,7 @@ module Ferro
         super
         unconsumed!
         @native = Native.percent_decode_clone(@native)
+        enumerate
       end
     end
   end

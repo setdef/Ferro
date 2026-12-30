@@ -147,4 +147,27 @@ class TestPercentDecodeInRuby < Minitest::Test
     assert_predicate status, :success?, errors
     assert_equal "a b", printed
   end
+
+  def test_a_copy_walks_itself_and_not_its_source
+    bytes = PE.percent_decode("ab")
+
+    [lambda(&:to_a), -> (copy) { copy.each.to_a }, -> (copy) { copy.each_with_index.to_a.map(&:first) }].each do |walk|
+      copy = bytes.dup
+
+      assert_equal [97, 98], walk.call(copy)
+      assert_equal "".b, copy.to_s
+      assert_equal "ab".b, bytes.to_s
+    end
+  end
+
+  def test_a_copy_outlives_the_decoding_that_uses_its_source_up
+    bytes = PE.percent_decode("ab")
+    copy = bytes.dup
+    bytes.decode_utf8
+    frozen = PE.percent_decode("ab").freeze
+
+    assert_equal [97, 98], copy.to_a
+    assert_equal [97, 98], frozen.dup.to_a
+    assert_raises(FrozenError) { frozen.clone.to_a }
+  end
 end

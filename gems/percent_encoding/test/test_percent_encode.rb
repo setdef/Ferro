@@ -155,4 +155,27 @@ class TestPercentEncodeInRuby < Minitest::Test
     assert_predicate status, :success?, errors
     assert_equal "a%20b", printed
   end
+
+  def test_a_copy_walks_itself_and_not_its_source
+    slices = PE.percent_encode("a b", PE::NON_ALPHANUMERIC)
+
+    [lambda(&:to_a), -> (copy) { copy.each.to_a }, -> (copy) { copy.each_with_index.to_a.map(&:first) }].each do |walk|
+      copy = slices.dup
+
+      assert_equal ["a", "%20", "b"], walk.call(copy)
+      assert_equal "", copy.to_s
+      assert_equal "a%20b", slices.to_s
+    end
+  end
+
+  def test_a_copy_of_a_frozen_or_used_up_iterator_walks_what_is_left_of_it
+    frozen = PE.percent_encode("a b", PE::NON_ALPHANUMERIC).freeze
+    used_up = PE.percent_encode("a b", PE::NON_ALPHANUMERIC)
+    used_up.to_a
+
+    assert_equal ["a", "%20", "b"], frozen.dup.to_a
+    assert_raises(FrozenError) { frozen.clone.to_a }
+    assert_equal [], used_up.dup.to_a
+    assert_equal ["a", "%20", "b"], used_up.dup.rewind.to_a
+  end
 end
