@@ -11,6 +11,7 @@ require "tmpdir"
 require_relative "../gems/rb_sys/ext/ferro_rb_sys/library_crate"
 require_relative "desktop"
 require_relative "ferro_gems"
+require_relative "gem_uses"
 
 # Checks that each gem works once packaged, not just in the repository.
 #
@@ -20,7 +21,7 @@ require_relative "ferro_gems"
 # in Tokra, the project Ferro spun out of (Tokra's commit 1c098a3,
 # https://github.com/setdef/Tokra/commit/3f6d791). This check builds each
 # gem with gem build, then proves the package on its own: its files, its
-# Cargo workspace and lockfile, and a smoke script that loads it in a fresh
+# Cargo workspace and lockfile, the gems it declares, and a smoke script that loads it in a fresh
 # process that sees only the gem and the gems it declares. RBS also loads
 # every signature the package ships, by the gem's name alone, as a user's
 # <tt>rbs -r</tt> does.
@@ -208,6 +209,7 @@ class PackageCheck
         verify_licensing(gem, unpacked[gem.name])
         write_library_crates(gem, unpacked)
         verify_crate(gem, unpacked[gem.name], specs[gem.name])
+        verify_declared(gem, unpacked[gem.name], specs[gem.name])
         verify_signatures(gem, specs, unpacked, work)
         gem.rebuild ? build_extension(gem, unpacked[gem.name], specs[gem.name], work) : copy_extension(gem, unpacked[gem.name])
       end
@@ -282,6 +284,7 @@ class PackageCheck
       unpacked = packages.transform_values { |package| unpack(package, work) }
       @gems.each do |gem|
         verify_files(gem, unpacked[gem.name])
+        verify_declared(gem, unpacked[gem.name], specs[gem.name])
         verify_signatures(gem, specs, unpacked, work)
       end
       env = isolated_env(home).merge(OPTIONS => nil)
@@ -344,8 +347,8 @@ class PackageCheck
   # Checks a precompiled gem (docs/contributors/design/repository.md,
   # "Precompiled gems"), built here or on another machine: refuses one that
   # is for every platform, has an extension to compile, or lacks its loader
-  # or the extension for an ABI in +abis+ (by default, the ABIs it holds);
-  # then, with each Ruby in +rubies+, installs it into an empty GEM_HOME
+  # or the extension for an ABI in +abis+ (by default, the ABIs it holds),
+  # or uses a Ferro gem it doesn't declare; then, with each Ruby in +rubies+, installs it into an empty GEM_HOME
   # with no directory holding cargo or rustc on PATH, failing if RubyGems
   # built anything, and runs the smoke script against the installed gem.
   # The precompiled gems in +dependencies+, those of the gems it needs, as
@@ -356,6 +359,7 @@ class PackageCheck
     Dir.mktmpdir("ferro-package") do |work|
       spec = Gem::Package.new(package).spec
       verify_precompiled(gem, spec, abis)
+      verify_declared(gem, unpack(package, work), spec)
       verify_own_licensing(gem, package, work, spec)
       rubies.each_with_index do |ruby, index|
         home = File.join(work, "gems-#{index}")
@@ -467,6 +471,17 @@ class PackageCheck
 
     built = gem.extension ? "precompiled for Ruby #{held.join(', ')}" : "with no extension on this platform"
     out.puts "✅ #{spec.full_name}: #{built}, and for Ruby #{spec.required_ruby_version}"
+  end
+
+  # Fails when the package unpacked in +dir+ uses a Ferro gem that +spec+
+  # doesn't declare (GemUses). The smoke script can't show that: it sees
+  # every gem that a declared gem brings in.
+  private def verify_declared(gem, dir, spec)
+    undeclared = GemUses.new(FERRO_GEMS).of(dir, gem.name).except(*spec.runtime_dependencies.map(&:name))
+    return if undeclared.empty?
+
+    raise Failure, "#{gem.name} uses gems that its gemspec doesn't declare:\n" +
+      undeclared.map { |name, file| "  #{name}, in #{file}" }.join("\n")
   end
 
   private def unpack(package, work)

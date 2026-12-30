@@ -139,6 +139,18 @@ library gives the library crate symbols of its own
 a library later doesn't move any dependent's copy. Each workspace excludes its
 copies, so Clippy checks a library crate in the gem that owns it.
 
+A gem declares every Ferro gem that it uses itself, though another gem that
+it declares would bring that one in: a release of the gem between them may
+drop it. A gem loads and builds all the same without the declaration, so the
+packaging check, of a source gem and of a precompiled one, reads each
+package for what it uses: each gem that its `lib/` requires or whose module
+it names, and each that `needs.yml` lists for its build (`tasks/gem_uses.rb`).
+Running the package with only its declared gems in reach lost, since those
+bring theirs along. The check reads no manifest of Cargo's: Rust reaches
+another gem's library only through the crates that `extconf.rb` copies, and
+`FerroStdNeeds` finds an installed gem to copy from only by the version that
+`needs.yml` lists, so a build outside a checkout fails for one that it lacks.
+
 The tooling follows the dependency: a `FerroGem` names the gems it
 `needs`, a change to a needed gem's code checks the gems that need it, the needed
 gem compiles first, RBS and Steep read its signatures with the gem's own,

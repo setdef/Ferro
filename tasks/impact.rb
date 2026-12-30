@@ -180,6 +180,7 @@ class Impact
     "tasks/docs.rake" => %w[docs:placement docs:visibility docs:pages],
     "tasks/fixture_builds.rb" => %w[test],
     "tasks/gem_rdoc.rb" => %w[docs:placement docs:visibility docs:pages],
+    "tasks/gem_uses.rb" => %w[package:check],
     "tasks/gate_part.rb" => [],
     "tasks/hook_checks.rb" => [],
     "tasks/impact.rb" => %w[rubocop rdoc:check],
@@ -240,6 +241,7 @@ class Impact
   PRECOMPILED = %w[
     tasks/cargo_output.rb
     tasks/desktop.rb
+    tasks/gem_uses.rb
     tasks/package_check.rb
     tasks/platform_gem.rb
     tasks/precompiled.rake
