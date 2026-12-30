@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "open3"
-require_relative "check_times"
 require_relative "gate_part"
 require_relative "macos_checks"
 require_relative "option_set_check"
@@ -40,23 +39,14 @@ end
 # Runs +tasks+, checks of the gate for some gems, in the gate's order: the
 # gems' strict compiles together first (compile_together), then the block
 # with the name of each other task, and their packaging checks together last
-# (check_packages_together), and prints how long each took (CheckTimes). With a compile and a packaging check for each
+# (check_packages_together). With a compile and a packaging check for each
 # gem, a job's time would grow with the gems its gems need.
 def run_checks(tasks)
   compiles, others = tasks.partition { |name| name.start_with?("compile:strict:") }
   packages, others = others.partition { |name| name.start_with?("package:check:") }
-  CheckTimes.print do |times|
-    times.of(together(compiles)) { compile_together(compiles) } if compiles.any?
-    others.each { |name| times.of(name) { yield name } }
-    times.of(together(packages)) { check_packages_together(packages) } if packages.any?
-  end
-end
-
-# The name CheckTimes gives +tasks+, one check of several gems: the check's,
-# and each gem's, as <tt>package:check: url idna</tt>.
-def together(tasks)
-  check = tasks.first[/\A.*(?=:)/]
-  "#{check}: #{tasks.map { |name| name.delete_prefix("#{check}:") }.join(' ')}"
+  compile_together(compiles)
+  others.each { |name| yield name }
+  check_packages_together(packages)
 end
 
 # CI's options jobs on each system (docs/contributors/design/gate.md,

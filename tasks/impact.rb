@@ -157,15 +157,13 @@ class Impact
   # every gem: those whose tasks are defined in the file, or call code
   # defined there. The checks every push runs whole are left out. The code
   # that chooses what the gate and CI check (this file, gate_part.rb,
-  # checked_runs.rb, hook_checks.rb, macos_checks.rb), and the code that says
-  # what CI's checks took (check_times.rb), runs in no other
+  # checked_runs.rb, hook_checks.rb, macos_checks.rb) runs in no other
   # check: the pushed code chooses what its own push runs, so a full run
   # would prove nothing more. A file in tasks/ that is neither here nor in
   # SHARED_TASK_FILES runs every check.
   TASK_FILES = {
     "tasks/cargo_output.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages lint:rust package:check],
     "tasks/cargo_metadata.rb" => %w[test],
-    "tasks/check_times.rb" => [],
     "tasks/checked_runs.rb" => [],
     "tasks/class_lookups.rb" => %w[test],
     "tasks/codes.rake" => [],
