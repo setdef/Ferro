@@ -41,6 +41,10 @@ module Ferro
   # or refuses it: the entry of each class says which. A wrong or stale number
   # can't make a Ferro gem read memory it shouldn't.
   #
+  # A number can still name the wrong window. Once a window closes, the system
+  # may give its number to another window, and a gem then takes the handle as
+  # that window's. Keep a window open while its handle is used.
+  #
   # ## Exceptions
   #
   # A handle holds only what the fields of the crate's struct can hold. `new`

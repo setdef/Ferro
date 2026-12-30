@@ -29,6 +29,15 @@ module Ferro
     # follow a number as a pointer refuses the handle with `ArgumentError`, so
     # a wrong number can't corrupt memory.
     #
+    # A handle does not keep its window open. Whoever holds a window's handle
+    # keeps the window while the handle is used, as raw-window-handle asks of
+    # Rust code
+    # ([src/borrowed.rs:152-155](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#152-155)).
+    # Once a window closes, its number may come to stand for another window,
+    # even one of another program under X11, and a gem then takes the handle
+    # as that window's
+    # ([src/borrowed.rs:233-246](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/borrowed.rs#233-246)).
+    #
     # It is a frozen value. Ractors share it when the handle in it is
     # shareable, as one whose fields are Integers is.
     #

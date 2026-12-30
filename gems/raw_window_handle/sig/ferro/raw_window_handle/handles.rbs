@@ -10,7 +10,10 @@ module Ferro
     # the `HINSTANCE` of the module that made the window.
     #
     # An `HWND` is a number Windows checks, not a pointer, so a wrong or stale
-    # one can't corrupt memory.
+    # one can't corrupt memory. raw-window-handle takes the `HWND` of a handle
+    # to belong to the current thread, and Rust code relies on that
+    # ([src/windows.rs:63-66](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/windows.rs#63-66)),
+    # so make a handle for a window on the thread that made the window.
     #
     # It is a frozen `Data` value, equal to another with the same fields.
     #
@@ -683,7 +686,11 @@ module Ferro
     # No Ferro gem's crate has a use for this window on Linux, macOS, or
     # Windows. The class is here because the crate has it on every system.
     #
-    # The ID is a number a page gives its canvas, not a pointer.
+    # The ID is the number a page gives its canvas in the element's
+    # `raw-handle` data attribute, which JavaScript reads as `rawHandle`
+    # ([src/web.rs:49-55](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/web.rs#49-55)).
+    # Each canvas a windowing system makes should have an ID of its own. It is
+    # not a pointer.
     #
     # It is a frozen `Data` value, equal to another with the same fields.
     #
@@ -1031,6 +1038,13 @@ module Ferro
     # `ArgumentError`, and a wrong Integer can't make one read memory it
     # shouldn't.
     #
+    # raw-window-handle strongly recommends setting `display`; `nil` asks
+    # EGL, a graphics API, for the default display
+    # ([src/unix.rs:11-12](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#11-12)).
+    # An X server can have several screens, which usually belong to different
+    # graphics cards, so graphics APIs work with one screen at a time
+    # ([src/unix.rs:18-20](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#18-20)).
+    #
     # It is a frozen `Data` value, equal to another with the same fields.
     #
     # Mirrors raw-window-handle's `XlibDisplayHandle`
@@ -1099,6 +1113,13 @@ module Ferro
     # so a Ferro gem whose crate would follow the address refuses the handle
     # with `ArgumentError`, and a wrong Integer can't make one read memory it
     # shouldn't.
+    #
+    # raw-window-handle strongly recommends setting `connection`; `nil` asks
+    # EGL, a graphics API, for the default display
+    # ([src/unix.rs:85-86](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#85-86)).
+    # An X server can have several screens, which usually belong to different
+    # graphics cards, so graphics APIs work with one screen at a time
+    # ([src/unix.rs:92-94](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/unix.rs#92-94)).
     #
     # It is a frozen `Data` value, equal to another with the same fields.
     #

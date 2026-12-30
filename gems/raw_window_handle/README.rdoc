@@ -24,7 +24,8 @@ different answer, and several are memory addresses, which crash a process when
 they are wrong. This gem's classes have
 {raw-window-handle}[https://github.com/rust-windowing/raw-window-handle]'s
 names and fields, and hold numbers that no Ferro gem follows as an address, so
-a wrong or stale handle can't crash your program.
+a wrong or stale handle can't crash your program. It can name the wrong
+window ("The life of a handle").
 
 It is for Ruby code that has a window from one library and passes it to
 another, such as {ferro-rfd}[https://github.com/setdef/Ferro/tree/trunk/gems/rfd]'s
@@ -271,10 +272,28 @@ holds:
            XcbWindowHandle                                        XcbDisplayHandle
   Wayland  WaylandWindowHandle   the address of its wl_surface    WaylandDisplayHandle
 
-Windows, AppKit, and the X server look such a number up, so the number of a
-window that has closed is an error, not a crash. Nothing can look a Wayland address
+Windows, AppKit, and the X server look such a number up, so a number that
+names no window is an error, not a crash. Nothing can look a Wayland address
 up, so a gem whose crate would follow one refuses it with +ArgumentError+; the
 gem's documentation says where that is.
+
+=== The life of a handle
+
+A handle does not keep its window open. Whoever holds a window's handle keeps
+the window while the handle is used. Once a window closes, its number may come
+to stand for another window, even one of another program under X11, and a gem
+then takes the handle as that window's.
+
+raw-window-handle says this of the kinds of handle, too:
+
+- An +HWND+ is taken to belong to the current thread, so make a
+  +Win32WindowHandle+ on the thread that made its window.
+- Set the +display+ of an +XlibDisplayHandle+, and the +connection+ of an
+  +XcbDisplayHandle+. The crate strongly recommends it; +nil+ asks EGL, a
+  graphics API, for the default display.
+- Graphics APIs work with one X11 screen at a time, the handle's +screen+.
+- The +id+ of a +WebWindowHandle+ is the one in the canvas's +raw-handle+ data
+  attribute.
 
 === Code that asks for a raw handle
 
