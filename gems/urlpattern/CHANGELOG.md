@@ -12,6 +12,8 @@ its own API. Releases are tagged `ferro-urlpattern/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-30
+
 ### Added
 
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with urlpattern's shared library beside each. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires.
@@ -67,7 +69,8 @@ its own API. Releases are tagged `ferro-urlpattern/vX.Y.Z`.
 - From the crate's `quirks` module, which a browser or a JavaScript runtime uses around the crate: `Quirks::UrlPatternInit`, a pattern dictionary whose base URL is text; `Quirks::StringOrInit`, a pattern string or such a dictionary; and `Quirks.process_construct_pattern_input`, which turns either, and a base URL as text, into a `UrlPatternInit`. It raises `Error::BaseUrlWithInit` for a dictionary given with a separate base URL, and `Error::Url` for a base URL that is no URL. `Quirks.process_match_input` turns the same kinds of input into a `UrlPatternMatchInput`, answering `nil` where the URL or its base is no URL, and `Quirks.parse_match_input` cuts a match input into a `Quirks::MatchInput`, the eight texts a pattern matches. `Quirks::UrlPatternComponent`, `Quirks::Matcher`, and `Quirks::InnerMatcher` hold a component, a matcher, and an inner matcher with the regular expression as text, and each one's `from` converts a `Component`, `Matcher`, or `InnerMatcher` of any regular expression type. `Quirks::Error` and `Quirks::Component` name `Error` and `Component`, as the crate re-exports them. `Quirks.parse_pattern` parses an init into a `Quirks::UrlPattern`, each component as text with whether the pattern has a regexp group, and `Quirks.parse_pattern_as_lib` into a `UrlPattern`; each takes the regular expression type as its first argument.
 - `debug` on `UrlPatternOptions`, `UrlPatternInit`, `UrlPatternMatchInput`, `UrlPatternResult`, `UrlPatternComponentResult`, `RegexSyntax`, each variant of `Error`, the `parser` module's `Options`, `PartType`, `PartModifier`, and `Part`, `Component`, `Matcher`, each `InnerMatcher` variant, `UrlPattern`, and the `quirks` module's `Quirks::UrlPatternInit`, `Quirks::StringOrInit`, `Quirks::MatchInput`, `Quirks::UrlPatternComponent`, `Quirks::Matcher`, `Quirks::InnerMatcher`, and `Quirks::UrlPattern`, answering urlpattern's `Debug` text as Rust formats it. A component result's groups are in a Rust `HashMap`, so with more than one the text shows them in an order that can differ from one call to the next. The crate derives `Debug` for `Component`, `Matcher`, `InnerMatcher`, and `UrlPattern` only where the regular expression type has it, as `regex::Regex` does and `Quirks::EcmaRegexp` and a class of your own do not, so for a value that holds one of those, `respond_to?(:debug)` answers `false` and `debug` raises `NoMethodError`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-urlpattern/v0.3.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-urlpattern/v0.3.1...HEAD
+[0.3.1]: https://github.com/setdef/Ferro/releases/tag/ferro-urlpattern/v0.3.1
 [0.3.0]: https://github.com/setdef/Ferro/releases/tag/ferro-urlpattern/v0.3.0
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-urlpattern/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-urlpattern/v0.1.0
