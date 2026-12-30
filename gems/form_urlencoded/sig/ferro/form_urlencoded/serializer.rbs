@@ -69,9 +69,10 @@ module Ferro
     # serializer from `Url#query_pairs_mut` borrows the URL, which means no
     # other code may use the URL until the serializer is dropped (goes out of
     # scope); the block's end stands for the drop. The crate's `Serializer`
-    # has no `Clone` (Rust's copy on request), and with an encoding override
-    # it is not `Send` either, so a Rust caller can neither copy one nor hand
-    # it to another thread.
+    # has no `Clone` (Rust's copy on request), and is neither `Send` nor
+    # `Sync` (safe to hand to, or share with, another thread), with an
+    # encoding override or without one, so a Rust caller can neither copy one
+    # nor use it from another thread.
     #
     # Each call appends to a String target in place, as the crate does, so
     # its cost grows with what it writes, not with the target's length, and
