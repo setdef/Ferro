@@ -45,6 +45,19 @@ class TestUrl < Minitest::Test
     assert_equal "/posts", parsed.pathname
   end
 
+  # The crate takes each Url by value, so no later change to a caller's
+  # reaches the value that holds it.
+  def test_an_init_and_a_match_input_hold_a_frozen_copy_of_their_url
+    url = Ferro::Url::Url.parse("https://example.com/a")
+    held = [init(base_url: url).base_url, Input::Url.new(url).to_a.first]
+
+    url.set_path("/b")
+
+    assert_equal %w[https://example.com/a https://example.com/a], held.map(&:as_str)
+    assert_equal [true, true], held.map(&:frozen?)
+    refute_predicate url, :frozen?
+  end
+
   # With Url.parse gone, a Url urlpattern answers can't have come from text.
   def test_a_url_urlpattern_answers_is_not_parsed_from_text
     answered = in_child(<<~RUBY)

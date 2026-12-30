@@ -30,6 +30,16 @@ class TestRegExp < Minitest::Test
     assert_nil regexp.matches("x")
   end
 
+  # The crate keeps the flags and compiles with regex's Regex, which ignores
+  # them (urlpattern 0.6.0 src/quirks.rs:197-199, src/regexp.rs:28-30), and
+  # no other method reads them. So "i" does not ignore case here either.
+  def test_ecma_regexp_flags_change_nothing
+    regexp = Ecma.parse("^a$", "ui", false)
+
+    assert_equal [], regexp.matches("a")
+    assert_nil regexp.matches("A")
+  end
+
   def test_ecma_regexp_checks_its_pattern_only_when_told_to
     unchecked = Ecma.parse("(", "u", false)
 

@@ -89,7 +89,7 @@ module Ferro
       # :   String, or `nil`.
       #
       # base_url
-      # :   Ferro::Url::Url, or `nil`.
+      # :   Ferro::Url::Url, or `nil`. The init holds a frozen copy.
       #
       # ### Example
       #
