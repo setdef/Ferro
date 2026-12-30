@@ -9,8 +9,8 @@
 use std::fmt::Display;
 
 use ferro_magnus_dylib::magnus::{
-    value::ReprValue, Error, Integer, IntoValue, Module, RArray, RClass, RModule, Ruby, TryConvert,
-    Value,
+    kwargs, value::ReprValue, ArgList, Error, Exception, Integer, IntoValue, Module, RArray,
+    RClass, RModule, Ruby, TryConvert, Value,
 };
 use ferro_raw_window_handle_core::{
     self as core, panic_of, DisplayNumbers, HeldDisplay, HeldWindow, Source, WindowNumbers, Written,
@@ -48,12 +48,60 @@ pub fn gem(ruby: &Ruby) -> Result<RModule, Error> {
         .const_get("RawWindowHandle")
 }
 
+/// Whether `value.display` would call `Kernel#display`, which prints the
+/// object and answers `nil`, or a copy of it, as Delegator has: a method
+/// written in C that takes a port, where a field's reader takes nothing.
+fn has_only_kernels_display(value: Value) -> Result<bool, Error> {
+    let display = Ruby::get_with(value).to_symbol("display");
+    let class = value.class();
+    if !class.funcall::<_, _, bool>("method_defined?", (display,))? {
+        return Ok(false);
+    }
+    let method: Value = class.funcall("instance_method", (display,))?;
+    let arity: i64 = method.funcall("arity", ())?;
+    let source: Value = method.funcall("source_location", ())?;
+    Ok(arity == -1 && source.is_nil())
+}
+
+/// The `NoMethodError` for `value`, which lacks the method `name`, as Ruby
+/// words it.
+fn no_method(value: Value, name: &str) -> Result<Error, Error> {
+    let ruby = Ruby::get_with(value);
+    let message = format!(
+        "undefined method '{name}' for an instance of {}",
+        real_class(&ruby, value)
+    );
+    ruby.exception_no_method_error()
+        .funcall::<_, _, Exception>(
+            "new",
+            (
+                message,
+                ruby.to_symbol(name),
+                ruby.ary_new(),
+                kwargs!(&ruby, "receiver" => value),
+            ),
+        )
+        .map(Error::from)
+}
+
+/// What `Kernel`'s method `name` answers when bound and called with `call`,
+/// the object and then the arguments, whatever methods of its own the object
+/// has, or lacks as a `BasicObject` does.
+fn bound_from_kernel<T: TryConvert>(
+    ruby: &Ruby,
+    name: &str,
+    call: impl ArgList,
+) -> Result<T, Error> {
+    let method: Value = ruby
+        .module_kernel()
+        .funcall("instance_method", (ruby.to_symbol(name),))?;
+    method.funcall("bind_call", call)
+}
+
 /// The class Ruby's messages name for `value`: the one `Kernel#class`
 /// answers, which no singleton method hides.
 fn real_class(ruby: &Ruby, value: Value) -> String {
-    ruby.module_kernel()
-        .funcall::<_, _, Value>("instance_method", (ruby.to_symbol("class"),))
-        .and_then(|class| class.funcall::<_, _, Value>("bind_call", (value,)))
+    bound_from_kernel::<Value>(ruby, "class", (value,))
         .map_or_else(|_| value.class().to_string(), |class| class.to_string())
 }
 
@@ -85,6 +133,10 @@ impl Source for Fields {
     type Error = Error;
 
     fn value(&self, name: &str) -> Result<Value, Error> {
+        // Of the fields' names, Kernel has a method for `display` alone.
+        if name == "display" && has_only_kernels_display(self.0)? {
+            return Err(no_method(self.0, name)?);
+        }
         self.0.funcall_public(name, ())
     }
 

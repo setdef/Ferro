@@ -47,11 +47,11 @@ module Ferro
   # and `with` raise `TypeError` for a field that is neither an Integer nor a
   # `nil` the field takes, and `RangeError` for a number the field can't hold,
   # zero among them where the system's are never zero. A gem holds a handle
-  # class of your own to the same as it reads one. An AppKitWindowHandle whose
-  # number no open window has raises `ArgumentError`, and `ThreadError` where
-  # nothing reaches the main thread.
-  # HandleError is raised only by an object's `window_handle` or
-  # `display_handle`.
+  # class of your own to the same as it reads one, and raises `NoMethodError`
+  # for a field your class lacks. An AppKitWindowHandle whose number no open
+  # window has raises `ArgumentError`, and `ThreadError` where nothing reaches
+  # the main thread. HandleError is raised only by an object's `window_handle`
+  # or `display_handle`.
   #
   # ## Ractors
   #

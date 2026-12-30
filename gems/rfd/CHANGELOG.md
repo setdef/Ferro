@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Breaking:** `set_parent` raises `TypeError` for a handle of a class of your own with a field that is neither an Integer nor a `nil` the field takes, such as a Float, which it converted to an Integer before. ferro-raw_window_handle's classes raise as they are made, so this comes with the release of that gem that ferro-rfd requires.
+- **Breaking:** `set_parent` raises `NoMethodError` for a display handle of a class of your own with no `display`, where it printed the object with Ruby's `Kernel#display` and read `nil`.
 
 ## [0.8.0] - 2026-12-30
 

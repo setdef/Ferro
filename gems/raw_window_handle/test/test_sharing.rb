@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "delegate"
 require "dependent_extension"
 
 # Another Ferro gem's extension, built in a workspace of its own against
@@ -26,6 +27,13 @@ class TestSharing < Minitest::Test
     AppKitWindowHandle = Data.define(:ns_view)
     MirWindowHandle = Data.define(:surface)
     XlibDisplayHandle = Data.define(:display, :screen)
+  end
+
+  # Handles that lack display, and one that hands it on to what it wraps, as
+  # Delegator does every method but Kernel's.
+  module Lacking
+    XlibDisplayHandle = Data.define(:screen)
+    WaylandDisplayHandle = Class.new(SimpleDelegator)
   end
 
   class MyWin32 < RWH::Win32WindowHandle
@@ -114,6 +122,20 @@ class TestSharing < Minitest::Test
     error = assert_raises(NoMethodError) { D.cross_window(Elsewhere::AppKitWindowHandle.new(0x10)) }
 
     assert_equal :window_number, error.name
+  end
+
+  # Ruby's Kernel#display would answer for the field: it prints the object and
+  # answers nil, which an Xlib display takes for its pointer.
+  def test_a_handle_that_lacks_display_does_not_answer_with_ruby_s
+    [Lacking::XlibDisplayHandle.new(screen: 0), Lacking::WaylandDisplayHandle.new(Object.new)].each do |handle|
+      error = nil
+      printed, = capture_io { error = assert_raises(NoMethodError) { D.cross_display(handle) } }
+
+      assert_empty printed
+      assert_equal :display, error.name
+      assert_same handle, error.receiver
+      assert_equal "undefined method 'display' for an instance of #{handle.class}", error.message
+    end
   end
 
   # A handle with no pointer in it is one a crate may follow.

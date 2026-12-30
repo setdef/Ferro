@@ -93,6 +93,12 @@ fields alone, since Xlib's and XCB's windows both have `window` and
 `visual_id`. Safety doesn't rest on the class: whatever class a number comes
 from, it is only a number until it is looked up.
 
+A class that lacks a field raises `NoMethodError` as the field is read. One
+name needs a check for that: every object has Ruby's `Kernel#display`, which
+prints the object and answers `nil`, a display's pointer not given. So the
+library refuses to call a `display` that is written in C and takes a port,
+which is Kernel's or a copy of it, such as the one `Delegator` carries.
+
 The two tables in `numbers.rs` list each struct with its fields and their
 types, and a macro makes each conversion from them, so that an audit reads
 one line against each struct of the crate's.
