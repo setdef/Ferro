@@ -38,9 +38,7 @@ module Ferro
         @finished = false
         @dropped = nil
         @no_clone = Native.no_clone
-        # Each of the crate's methods takes &mut self, so a call holds this
-        # while it runs.
-        @loan = Thread::Mutex.new
+        @loan = Loan.new
       end
 
       def clear
@@ -104,17 +102,11 @@ module Ferro
       private def lend
         # A call from the code this one runs raises, where Rust does not
         # compile it, and another thread waits, as for a Mutex around the
-        # crate's serializer. A trap handler cannot wait, so a free
-        # serializer is taken without waiting.
+        # crate's serializer.
         Arguments.writable!(self)
-        raise "can't call a Serializer while another of its calls runs" if @loan.owned?
+        raise "can't call a Serializer while another of its calls runs" if @loan.taken?
 
-        begin
-          @loan.lock unless @loan.try_lock
-          yield
-        ensure
-          @loan.unlock if @loan.owned?
-        end
+        @loan.take { yield }
       end
 
       private def run(name)

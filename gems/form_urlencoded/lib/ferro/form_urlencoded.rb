@@ -36,6 +36,7 @@ end
 
 require "ferro/form_urlencoded/ferro_form_urlencoded"
 require_relative "form_urlencoded/internal/arguments"
+require_relative "form_urlencoded/internal/loan"
 
 module Ferro
   #--
@@ -69,6 +70,6 @@ require_relative "form_urlencoded/serializer"
 
 module Ferro
   module FormUrlencoded
-    private_constant :Native, :Arguments
+    private_constant :Native, :Arguments, :Loan
   end
 end

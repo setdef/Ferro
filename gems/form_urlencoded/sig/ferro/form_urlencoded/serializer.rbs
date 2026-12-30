@@ -100,7 +100,7 @@ module Ferro
       @encoding: Object?
       @finished: bool
       @dropped: String?
-      @loan: Thread::Mutex
+      @loan: Loan
 
       # Creates a new `application/x-www-form-urlencoded`
       # serializer for the given target.

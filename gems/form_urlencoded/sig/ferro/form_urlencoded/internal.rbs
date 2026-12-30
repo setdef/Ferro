@@ -26,6 +26,20 @@ module Ferro
       def finish: () -> F
     end
 
+    # Lends a value to one call at a time, as Rust's `&mut self` does.
+    # Private to the gem.
+    class Loan
+      @mutex: Thread::Mutex
+
+      def initialize: () -> void
+      # Whether the calling Fiber has the loan.
+      def taken?: () -> bool
+      # Runs the block with the loan, once no other thread has it. A Fiber
+      # that has it already, or a trap handler that finds it taken, gets
+      # `ThreadError`.
+      def take: [T] () { () -> T } -> T
+    end
+
     # Converts the gem's Ruby values to what the native layer takes. Private
     # to the gem.
     module Arguments
