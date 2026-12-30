@@ -615,6 +615,17 @@ class TestValues < Minitest::Test
     end
   end
 
+  # Each pair a Rust caller takes is its own (src/lib.rs:48-71), so what
+  # one copy of a Parse answered changes nothing another answers.
+  def test_copies_of_a_parse_do_not_share_a_peeked_pair
+    pairs = F.parse("a=1")
+    pairs.peek
+    pairs.dup.next.first << "!"
+    pairs.into_owned.first.last << "?"
+
+    assert_equal %w[a 1], pairs.next
+  end
+
   # A subclass of Serializer is made by the same class methods.
   def test_a_subclass_of_serializer_makes_instances_of_itself
     subclass = Class.new(F::Serializer)

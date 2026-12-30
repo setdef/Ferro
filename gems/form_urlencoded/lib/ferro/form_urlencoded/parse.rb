@@ -64,7 +64,7 @@ module Ferro
       end
 
       def self.walk_from(native, peeked, pairs)
-        pairs << peeked if peeked
+        pairs << peeked.map(&:dup) if peeked
         parse = Native.parse_copy(native)
         while (pair = Native.parse_next(parse))
           pairs << pair
@@ -79,6 +79,7 @@ module Ferro
       private def initialize_copy(source)
         super
         @native = Native.parse_copy(source.__send__(:native))
+        @peeked = @peeked&.map(&:dup)
         Enumerator.instance_method(:initialize).bind_call(self, &-> (pairs) { walk(pairs) })
       end
 

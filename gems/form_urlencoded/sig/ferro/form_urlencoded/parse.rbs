@@ -24,7 +24,9 @@ module Ferro
     # moves its iterator, and a walk with `each`, `to_a`, `find`, or any
     # other Enumerable method goes over a copy from where #next stands and
     # leaves it there, as a Rust `for` loop over this `Copy` iterator does.
-    # A pair #peek has taken is still to come. #rewind goes back to the
+    # A pair #peek has taken is still to come. No copy or walk yields the
+    # Strings #peek returned, so changing those of one changes nothing
+    # another yields. #rewind goes back to the
     # first pair. `dup` and `clone` copy it where it stands, and the copy
     # goes on alone. It reads a copy of the input taken when it was made, so
     # a later change to the String or the Url it came from does not reach

@@ -16,6 +16,7 @@ its own API. Releases are tagged `ferro-form_urlencoded/vX.Y.Z`.
 
 - `next` and `peek` of a frozen `Parse` or `ByteSerialize`, and a walk of a frozen `ByteSerialize`, raise `FrozenError` without moving the iterator. They moved it first, so an item was lost.
 - A frozen `Serializer` raises `FrozenError` from `clear`, `append_pair`, `append_key_only`, `extend_pairs`, and `extend_keys_only`, and leaves its target as it was. They wrote to it.
+- A `dup`, a `clone`, a walk, and the `into_owned` of a `Parse` that had peeked a pair yield Strings of their own. They shared the peeked Strings, so changing them in one changed what another yielded.
 
 ## [0.1.1] - 2026-12-30
 
