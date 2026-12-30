@@ -51,8 +51,10 @@ jobs:
       actions: read
       issues: write
 
-  # Linux and Windows run the whole gate on each Ruby, in parts. macOS
-  # takes one job, the run's only macOS runner, which runs on one Ruby the
+  # Linux runs the whole gate on each Ruby, in parts, and Windows all of it
+  # but the checks that read the same files on every system
+  # (docs/contributors/design/gate.md, "The checks that run on Linux
+  # alone"). macOS takes one job, the run's only macOS runner, which runs on one Ruby the
   # checks whose result can differ on macOS, and builds the arm64-darwin
   # precompiled gems (docs/contributors/design/gate.md, "The macOS job").
   #
@@ -534,7 +536,8 @@ jobs:
   # Each option set a gem offers at install (docs/contributors/design/
   # cargo-features.md) builds code its default does not, so a gem's tests,
   # which branch on what its FEATURES report, run against each set's build,
-  # the desktop tests included, and so do its signature checks. One job on
+  # the desktop tests included, and so do its signature checks, those that
+  # read the same files on every system on Linux alone. One job on
   # each system takes the sets that change the code there of each gem whose
   # sets what changed since the gem's base can affect
   # (rake gate:option_sets, which runs the OptionSetCheck the pre-push hook
@@ -579,7 +582,7 @@ jobs:
       run:
         shell: bash
     steps:
-      # Each set builds in a git worktree of this checkout at its commit
+      # Each gem's sets build in a git worktree of this checkout at its commit
       # (OptionSetCheck), and the sets chosen are those of the gems that
       # changed since their bases, so the checkout holds the whole history.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

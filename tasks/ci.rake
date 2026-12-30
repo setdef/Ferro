@@ -74,7 +74,7 @@ namespace :gate do
 
     impact = Impact.for(args[:bases], gems: FERRO_GEMS)
     sets = impact.option_set_gems.flat_map { |gem| gem.option_sets_on.map { |set| [gem, set] } }
-    checks = OptionSetCheck.part(sets, args[:part]).map { |gem, set| OptionSetCheck.new(gem, set) }
+    checks = OptionSetCheck.part(sets, args[:part]).map { |gem, set| OptionSetCheck.new(gem, set, in_turn: true) }
     if checks.empty?
       puts "gate:option_sets: no option set of this system to check, for #{impact.description}"
       next
@@ -104,7 +104,7 @@ namespace :gate do
     checks = MacosChecks.new(impact, gems: FERRO_GEMS)
     puts "gate:macos: #{impact.description}"
     run_checks(checks.tasks) { |name| Rake::Task[name].invoke(args[:bases]) }
-    sets = checks.option_sets.map { |gem, set| OptionSetCheck.new(gem, set) }
+    sets = checks.option_sets.map { |gem, set| OptionSetCheck.new(gem, set, in_turn: true) }
     next if sets.empty?
 
     head, status = Open3.capture2("git", "rev-parse", "HEAD")

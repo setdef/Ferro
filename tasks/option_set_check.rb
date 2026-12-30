@@ -16,9 +16,10 @@ require_relative "beside"
 # FERRO_OPTIONS chooses a set as the Rakefile loads, and a build with a
 # set writes the gem's extension where the default build writes it, into
 # the gem's lib, which the gate's tests load, and into the target folder.
-# So each set builds in a checkout of its own, a git worktree at the
-# commit the gate checks, with a target folder of its own, and takes the
-# repository's bundle.
+# So a set builds in a git worktree at the commit the gate checks, with a
+# target folder in it, and takes the repository's bundle. The hook starts
+# several sets at once, each in a checkout of its own. CI checks a gem's
+# sets in turn, in one checkout, where the gems the gem needs compile once.
 class OptionSetCheck
   # The tasks a set's rake runs that leave the desktop alone, by the gem's
   # short name: test:<gem>'s tests that do, and the signature checks.
@@ -46,14 +47,22 @@ class OptionSetCheck
   # runner with other builds beside it (setdef/Ferro#335). A set that fails
   # does not stop the others, so one run reports every failed set.
   #
-  # [checks] OptionSetChecks, or anything with their #label, #start, and
-  #   #finish.
+  # The sets of a gem share a checkout (+in_turn+). The first starts it from
+  # nothing, and once one has passed, the next takes the gems the gem needs
+  # as that one compiled them.
+  #
+  # [checks] OptionSetChecks made with +in_turn+.
   # [head] The commit to check.
   # [out] Where each set's output goes, once its checks have ended.
   def self.run_all(checks, head, out: $stdout)
+    started = []
+    passed = []
     failures = checks.filter_map do |check|
-      check.start(head)
+      check.clear unless started.include?(check.gem)
+      started << check.gem
+      check.start(head, needs_compiled: passed.include?(check.gem))
       check.finish(out:)
+      passed << check.gem
       nil
     rescue Beside::Failure => e
       e.message
@@ -87,12 +96,13 @@ class OptionSetCheck
   # [gem] The FerroGem.
   # [set] The name of one of its option sets.
   # [root] The repository's checkout.
-  def initialize(gem, set, root: Dir.pwd)
+  # [in_turn] Whether the gem's sets are checked one after another, and so
+  #   share a checkout.
+  def initialize(gem, set, root: Dir.pwd, in_turn: false)
     @gem = gem
     @set = set
     @root = root
-    @beside = Beside.new("options:#{label}", log: File.join(root, "tmp", "options-#{gem.short_name}-#{set}.log"),
-      command: [Gem.ruby, "-S", "rake", *core_tasks], env:, chdir: dir)
+    @in_turn = in_turn
   end
 
   # The set as FERRO_OPTIONS names it: <tt>usage_lib:validation</tt>.
@@ -100,9 +110,10 @@ class OptionSetCheck
     "#{gem.short_name}:#{set}"
   end
 
-  # The set's checkout, under the repository's tmp.
+  # The set's checkout, under the repository's tmp, or the one of all the
+  # gem's sets where they are checked in turn.
   def dir
-    File.join(@root, "tmp", "option-sets", gem.short_name, set)
+    @in_turn ? File.join(@root, "tmp", "option-sets-in-turn", gem.short_name) : File.join(@root, "tmp", "option-sets", gem.short_name, set)
   end
 
   # What the set's rakes run with: FERRO_OPTIONS naming the set, the
@@ -124,11 +135,24 @@ class OptionSetCheck
     [*core_tasks, *desktop_tasks]
   end
 
+  # Deletes the set's checkout, with everything compiled in it. Cargo gives
+  # a gem's shared library one file name whatever its features, and takes the
+  # file there for a build it made before, though another set's build has
+  # replaced it since. So a checkout that sets share must not build one set
+  # twice (docs/contributors/design/gate.md, "Option sets in CI").
+  def clear
+    FileUtils.rm_rf(dir)
+  end
+
   # Moves the set's checkout to +head+, making it first if it has none,
   # and starts its checks that leave the desktop alone beside this rake.
-  def start(head)
+  # With +needs_compiled+, the gems the gem needs are compiled there
+  # already.
+  def start(head, needs_compiled: false)
     checkout(head)
-    @beside.start
+    assumed = needs_compiled ? assume(gem.with_needed - [gem]) : []
+    @beside = Beside.new("options:#{label}", log: File.join(@root, "tmp", "options-#{gem.short_name}-#{set}.log"),
+      command: [Gem.ruby, "-S", "rake", *assumed, *core_tasks], env:, chdir: dir).start
   end
 
   # Waits for the checks started beside this rake, then runs the set's
@@ -139,7 +163,7 @@ class OptionSetCheck
     @beside.wait!(out:)
     return if desktop_tasks.empty?
 
-    command = [Gem.ruby, "-S", "rake", "compile:assume:#{gem.short_name}", *desktop_tasks]
+    command = [Gem.ruby, "-S", "rake", *assume(gem.with_needed), *desktop_tasks]
     out.puts "#{label}: #{desktop_tasks.join(' ')}"
     raise Beside::Failure, "#{label}'s desktop tests failed" unless system(env, *command, chdir: dir)
   end
@@ -147,7 +171,12 @@ class OptionSetCheck
   # Waits for the checks started beside this rake, if they are still
   # running, and raises Beside::Failure if they failed.
   def wait!(out: $stdout)
-    @beside.wait!(out:)
+    @beside&.wait!(out:)
+  end
+
+  # The tasks that have a rake take +gems+ as compiled.
+  private def assume(gems)
+    gems.map { |each| "compile:assume:#{each.short_name}" }
   end
 
   # CORE, without the checks of STATIC where another run makes them, since

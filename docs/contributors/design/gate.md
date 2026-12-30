@@ -634,11 +634,29 @@ tests or its signature checks (`Impact#option_set_gems`). A
 set that changes the code everywhere is checked on all three systems.
 
 A job runs its sets one after another (`OptionSetCheck.run_all`), so no
-set's tests run while anything else in the job compiles or tests. A set
-compiles the gem's crates in a checkout and a target folder of its own,
-and a set's tests, its signature checks, and then its desktop tests run
-in turn. A set that fails does not stop the others, so one run reports
+set's tests run while anything else in the job compiles or tests. A
+set's tests, its signature checks, and then its desktop tests run in
+turn. A set that fails does not stop the others, so one run reports
 every failed set.
+
+The sets of one gem share a checkout and a target folder in a job, so the
+gems that gem needs compile for its first set alone, and Cargo compiles
+again only the crates whose features a set changes. For ferro-usage_lib,
+which needs 18 gems, a later set compiled 6 crates in place of 134 to 139,
+and took 86 s in place of 128 on a Linux machine. A checkout for each set
+lost for that reason: a job then compiled every needed gem once for each
+set, and the hook alone, which checks sets at once, gives each its own.
+
+A set's checks load what a build from nothing makes. In sets of
+ferro-usage_lib built after another in the shared checkout, the extension,
+the library, and the record of its features were the same byte for byte on
+Linux and macOS as in a build from nothing. On Windows two to four bytes of
+the extension and of the library differed, at the places where two builds
+from nothing differ too. One trap
+remains. Cargo names a gem's library file without its features, and counts a
+build it made before as fresh though another set's has replaced the file
+since. So no set builds twice in one checkout: a job deletes a gem's
+checkout before the gem's first set (`OptionSetCheck.run_all`).
 
 Each system's sets are dealt among its jobs, two on Linux and three on
 Windows: each job takes every COUNT-th set from the
@@ -675,20 +693,16 @@ Five other layouts lost. Three failed on GitHub's runners:
   (setdef/Ferro#333, setdef/Ferro#335).
 
 So the sets never go back into a gate job, to a job for each set, or to
-sets that run together. Two more lost for making room on Windows:
+sets that run together. Two more lost for making room:
 
-- **One target folder for all of a job's sets**, which Cargo can share,
-  since it tells a unit by package, features, and profile. On a Windows
-  machine with Cargo held to 4 jobs, ferro-usage_lib's later sets
-  compiled 6 crates each instead of about 110, and their release builds
-  took half as long, but the ten sets took 25.3 minutes against 26.0
-  with a folder each: a set's own crates, which no other set can share,
-  its tests, and its signature checks took nearly all of its time.
+- **One checkout for the sets of every gem in a job.** ferro-notify_rust
+  needs ferro-time, and a set of ferro-time builds the same library file
+  with other features, so ferro-notify_rust's sets could load it.
 - **A longer limit** would leave the job's time growing with each set a
   gem offers, toward any limit, where parts divide it.
 
-The jobs keep no cache of the sets' builds: each set has a target folder
-of its own, so a cache would hold each gem's dependencies once per set.
+The jobs keep no cache of the sets' builds: each gem has a target folder
+of its own, so a cache would hold the same dependencies once per gem.
 
 ## Parts of the gate
 
