@@ -9,13 +9,14 @@ require_relative "impact"
 # a check left out here still runs there.
 #
 # Every push runs the repository's checks, Impact::WHOLE, but for the
-# repository's tests, which write a Makefile for each option set. One gem whose
+# repository's tests, which write a Makefile for each option set, and with the
+# license check cut to the files the push changes (IN_ITS_PLACE). One gem whose
 # folder the push changes, the one with the most changed files, gets its own
 # checks, its strict compile, its tests that leave the desktop alone, and its
-# signature, document, and Rust checks, but not the checks of the gems that
-# need it. A gem's desktop tests, its packaging check, and each of its option
-# sets run only when the push changes a file of the gem that the check reads
-# and the others don't. A change to the tooling, to what every gem builds
+# signature, document, and Rust checks, RDoc coverage among them, but not the
+# checks of the gems that need it. A gem's desktop tests, its packaging
+# check, and each of its option sets run only when the push changes a file of
+# the gem that the check reads and the others don't. A change to the tooling, to what every gem builds
 # with, or to what Impact can't sort gets the repository's checks alone,
 # whatever Impact chooses for CI.
 class HookChecks
@@ -26,6 +27,16 @@ class HookChecks
 
   # The folder of a gem's desktop tests, relative to its folder.
   DESKTOP = %r{\Atest/desktop/}
+
+  # What the hook runs in place of a check that CI runs over the whole
+  # repository: nothing for the repository's tests, RDoc coverage for the gem
+  # it checks, and the license check for the files the push changes
+  # (docs/contributors/design/gate.md, "What the hook leaves to CI").
+  IN_ITS_PLACE = {
+    "test:repository" => nil,
+    "rdoc:check" => "rdoc:check:%s",
+    "reuse:lint" => "reuse:changed",
+  }.freeze
 
   # [impact] The Impact of the push's paths, for the gems it changes, and
   #   for what CI runs.
@@ -68,6 +79,12 @@ class HookChecks
     end
   end
 
+  # The files the hook's license check reads: each file the push changes that
+  # is still there, and for a <tt>.license</tt> file, the file it licenses.
+  def license_files
+    paths.map { |path| path.delete_suffix(".license") }.uniq.select { |path| File.file?(File.join(@root, path)) }
+  end
+
   # One line that says what the hook runs, and that CI runs the rest.
   def description
     checked = gems.empty? ? "the repository's checks" : "the checks of #{gems.map(&:short_name).join(' and ')} and the repository's"
@@ -85,10 +102,9 @@ class HookChecks
   end
 
   private def tasks(checks)
-    checks.values.flatten.uniq.flat_map do |name|
+    checks.values.flatten.uniq.filter_map { |name| IN_ITS_PLACE.fetch(name, name) }.flat_map do |name|
       if name.include?("%s") then gems.flat_map { |gem| gem_tasks(name, gem) }
       elsif Impact::TOGETHER.include?(name) then signatures? ? [name] : []
-      elsif name == "test:repository" then []
       else [name]
       end
     end.uniq

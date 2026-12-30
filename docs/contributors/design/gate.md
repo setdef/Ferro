@@ -356,6 +356,25 @@ Other ways lost:
   CI's jobs on Ruby 4.0 run them after the push
   ([#597](https://github.com/setdef/Ferro/issues/597)).
 
+### The license check and RDoc coverage
+
+CI runs `reuse lint` and RDoc coverage over the whole repository, and the time
+of each grows with the gems. In two runs in empty workspaces on Windows,
+`reuse lint` took 15 and 100 s and RDoc coverage 14 and 23 s, where the hook
+has a minute ([#601](https://github.com/setdef/Ferro/issues/601)). The hook
+runs `reuse lint-file` on each file the push changes, on the licensed file
+where a `.license` file changes, and RDoc coverage on the gem it checks. So
+these pass the hook and fail in CI:
+
+- a push that deletes a license text that a file it leaves alone is under, or
+  that leaves a text in `LICENSES/` that no file is under;
+- a change to `REUSE.toml` that leaves a file the push doesn't change without a
+  license or a copyright notice;
+- a license fault in a push with no base, such as a new branch, since the hook
+  can't tell which files such a push changes;
+- an undocumented item in a changed gem other than the one the hook checks, or
+  in a gem the push doesn't change, as after an RDoc upgrade.
+
 ### The base
 
 BASE is the commit the push replaces on the remote. A push that lands

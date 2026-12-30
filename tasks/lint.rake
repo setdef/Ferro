@@ -2,6 +2,7 @@
 
 require "rdoc/task"
 require "rubocop/rake_task"
+require_relative "hook_checks"
 
 # rubocop, rubocop:autocorrect, and rubocop:autocorrect_all.
 RuboCop::RakeTask.new
@@ -59,5 +60,15 @@ namespace :reuse do
   desc "Check licensing with the REUSE tool"
   task :lint do
     sh "reuse lint"
+  end
+
+  # The pre-push hook's license check (HookChecks). It takes the files a few
+  # hundred at a time, since Windows limits the length of a command line.
+  desc "Check the licensing of each file changed since BASE"
+  task :changed, [:base] do |_, args|
+    files = HookChecks.new(Impact.between(args[:base], gems: FERRO_GEMS)).license_files
+    next puts("reuse:changed: no changed file whose license to check") if files.empty?
+
+    files.each_slice(200) { |some| sh "reuse", "lint-file", *some }
   end
 end
