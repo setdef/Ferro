@@ -51,6 +51,11 @@ fn parse_peek(ruby: &Ruby, parse: &NativeParse) -> Result<At<(String, String)>, 
     peeked.map_err(|panic| error_of(ruby, &panic))
 }
 
+/// The position `parse` is at, which decodes no pair.
+fn parse_position(parse: &NativeParse) -> usize {
+    parse.lock().position()
+}
+
 /// `Parse`'s `Copy` (`src/lib.rs:43`): a copy where `parse` is.
 fn parse_copy(ruby: &Ruby, parse: &NativeParse) -> Result<NativeParse, Error> {
     capture(|| NativeParse::new(parse.lock().clone())).map_err(|panic| error_of(ruby, &panic))
@@ -112,6 +117,7 @@ pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method("parse_next", function!(parse_next, 1))?;
     native.define_singleton_method("parse_peek", function!(parse_peek, 1))?;
     native.define_singleton_method("parse_copy", function!(parse_copy, 1))?;
+    native.define_singleton_method("parse_position", function!(parse_position, 1))?;
     native.define_singleton_method("bytes", function!(bytes, 1))?;
     native.define_singleton_method("form_byte_serialize", function!(form_byte_serialize, 1))?;
     native.define_singleton_method("byte_serialize_next", function!(byte_serialize_next, 1))?;

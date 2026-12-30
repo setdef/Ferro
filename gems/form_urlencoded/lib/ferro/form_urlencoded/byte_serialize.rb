@@ -35,10 +35,12 @@ module Ferro
       end
 
       def peek
-        position, slice = Native.byte_serialize_peek(@native)
         peeked = @peeked
-        return peeked[1] if peeked && peeked[0] == position
+        # The position, the upper bound of size_hint, is asked alone, since
+        # asking for the slice copies it.
+        return peeked[1] if peeked && peeked[0] == Native.byte_serialize_size_hint(@native).last
 
+        position, slice = Native.byte_serialize_peek(@native)
         Arguments.writable!(self)
         raise StopIteration, "iteration reached an end" unless position && slice
 

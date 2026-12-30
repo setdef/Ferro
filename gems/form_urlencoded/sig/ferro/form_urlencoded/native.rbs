@@ -20,6 +20,8 @@ module Ferro
       # What #parse_next would answer, which moves nothing.
       def self.parse_peek: (Parse parse) -> [Integer, [String, String]]?
       def self.parse_copy: (Parse parse) -> Parse
+      # The position `parse` is at, which decodes no pair.
+      def self.parse_position: (Parse parse) -> Integer
       def self.bytes: (String input) -> String
       def self.form_byte_serialize: (String input) -> ByteSerialize
       # The next slice after the position it was at, which moves `bytes`.

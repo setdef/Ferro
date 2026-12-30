@@ -988,6 +988,30 @@ class TestValues < Minitest::Test
     end
   end
 
+  # Rust's Peekable decodes an item once, so a peek of an item that an
+  # earlier one answered costs nothing of the item's length.
+  def test_a_peek_of_a_peeked_item_decodes_it_no_more
+    long = "x" * 1_048_576
+    iterators = {
+      parse: F.parse("a=#{long}"),
+      parse_into_owned: F.parse("a=#{long}").into_owned,
+      byte_serialize: F.byte_serialize(long),
+    }
+    iterators.each do |name, iterator|
+      peeked = iterator.peek
+      GC.start
+      GC.disable
+      before = GC.stat(:malloc_increase_bytes)
+      10.times { assert_same peeked, iterator.peek }
+      grown = GC.stat(:malloc_increase_bytes) - before
+      GC.enable
+
+      assert_operator grown, :<, long.bytesize, "#{name}: 10 peeks allocated #{grown} bytes"
+    end
+  ensure
+    GC.enable
+  end
+
   # A subclass of Serializer is made by the same class methods.
   def test_a_subclass_of_serializer_makes_instances_of_itself
     subclass = Class.new(F::Serializer)

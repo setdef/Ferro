@@ -33,10 +33,11 @@ module Ferro
       end
 
       def peek
-        position, pair = Native.parse_peek(@native)
         peeked = @peeked
-        return peeked[1] if peeked && peeked[0] == position
+        # The position is asked alone, since asking for the pair decodes it.
+        return peeked[1] if peeked && peeked[0] == Native.parse_position(@native)
 
+        position, pair = Native.parse_peek(@native)
         Arguments.writable!(self)
         raise StopIteration, "iteration reached an end" unless position && pair
 
