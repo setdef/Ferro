@@ -87,7 +87,8 @@ changes the names of rb-sys's and magnus's symbols, as GTK4's macros do
   library it imports from
   ([ferro-std's design](../../../std/docs/contributors/design.md), "The linker
   on Linux"). A toolchain with none links with the C compiler's linker, and
-  its library may lack a record, as an extension built there may.
+  its library may lack a record, as an extension built there may. On musl it
+  is the LLD on `PATH` (ferro-std's design, "Linux with musl").
 - macOS: the library's install name is `@rpath/libferro_rfd_dylib.dylib`, and
   the extension carries an rpath of `@loader_path`.
 - Windows: `lib/ferro/rfd.rb` adds the extension's folder to the DLL search,

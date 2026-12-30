@@ -42,9 +42,17 @@ fn main() {
         _ => {
             link_arg(&format!("-Wl,-soname,lib{NAME}.so"));
             link_arg("-fuse-ld=lld");
-            link_arg(&format!("-B{}", gcc_ld()));
+            if !system_lld() {
+                link_arg(&format!("-B{}", gcc_ld()));
+            }
         }
     }
+}
+
+/// Whether ferro-std's toolchain says to link with the LLD on `PATH`, not
+/// the one rustc ships (`FerroStdToolchain#target_flags`).
+fn system_lld() -> bool {
+    env::var_os("CARGO_CFG_FERRO_SYSTEM_LLD").is_some()
 }
 
 /// The folder of rustc's `ld.lld` wrapper, which `-fuse-ld=lld` finds.

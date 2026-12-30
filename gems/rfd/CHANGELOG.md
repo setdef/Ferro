@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Breaking:** On an object of your own class that includes `Ferro::Rfd::MessageDialogResult`, `to_s`, `debug`, and `==` with another object of that class raise `TypeError`, where they raised `NoMethodError`, or took what the class's `name` method answered for the name of rfd's variant.
+- Requires the releases of ferro-std, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
 
 ## [0.8.0] - 2026-12-29
 

@@ -39,6 +39,14 @@ class FerroStdToolchain
   # The linker Rust's gnullvm target runs, which llvm-mingw provides.
   CLANG = "x86_64-w64-mingw32-clang"
 
+  # What a build on musl is missing, installed with Alpine's packages: LLD,
+  # in place of the toolchain's, clang and libclang for bindgen, and rustup
+  # for a rustc with std as a shared library.
+  MUSL_PACKAGES = "apk add build-base clang-dev lld rustup"
+
+  # Where Alpine and other musl systems install libclang.
+  LIBCLANG = ["/usr/lib/libclang.so*", "/usr/lib/llvm*/lib/libclang.so*"].freeze
+
   # The file name of std's shared library: libstd-<hash>.so on Linux,
   # libstd-<hash>.dylib on macOS, and std-<hash>.dll on Windows, where the
   # hash stands for the rustc build and the target.
@@ -55,8 +63,12 @@ class FerroStdToolchain
   # [lld_on_path] Whether an <tt>ld.lld</tt> is on PATH.
   # [cc_links] Answers whether the C compiler rustc links with links a
   #   shared library with the arguments it is given.
+  # [musl] Whether the Ruby is a Linux one with musl, as Alpine's is.
+  # [bindgen_clang] Whether a <tt>clang</tt> is on PATH, which bindgen asks
+  #   for the folders of the C headers.
+  # [libclang] Whether there is a libclang for bindgen to load.
   def initialize(rustc_version:, windows_x64:, clang:, target_libdir:, linux: false, lld_on_path: false,
-    cc_links: -> (_flags) { true }
+    cc_links: -> (_flags) { true }, musl: false, bindgen_clang: false, libclang: false
   )
     @rustc_version = rustc_version
     @windows_x64 = windows_x64
@@ -65,21 +77,32 @@ class FerroStdToolchain
     @linux = linux
     @lld_on_path = lld_on_path
     @cc_links = cc_links
+    @musl = musl
+    @bindgen_clang = bindgen_clang
+    @libclang = libclang
   end
 
   # The toolchain of this machine, asking +rustc+ (the rustc Cargo runs),
-  # searching +path+, and trying +cc+ (the C compiler rb_sys names as the
-  # linker).
+  # searching +path+, trying +cc+ (the C compiler rb_sys names as the
+  # linker), and looking for libclang where +env+ or musl's systems keep it.
   def self.of(rustc: ENV.fetch("RUSTC", "rustc"), windows_x64: windows_x64?, path: ENV.fetch("PATH", ""),
-    host_os: RbConfig::CONFIG["host_os"], cc: RbConfig::MAKEFILE_CONFIG["CC"]
+    host_os: RbConfig::CONFIG["host_os"], cc: RbConfig::MAKEFILE_CONFIG["CC"], env: ENV
   )
     target = windows_x64 ? ["--target", WINDOWS_X64] : []
     libdir = ask(rustc, "--print", "target-libdir", *target)
     libdir = nil unless libdir && File.directory?(libdir)
     clang = "#{CLANG}#{'.exe' if windows_x64}"
     new(rustc_version: ask(rustc, "-V"), windows_x64:, clang: on_path?(clang, path), target_libdir: libdir,
-      linux: host_os.include?("linux"), lld_on_path: on_path?("ld.lld", path), cc_links: -> (flags) { links?(cc, flags) })
+      linux: host_os.include?("linux"), lld_on_path: on_path?("ld.lld", path), cc_links: -> (flags) { links?(cc, flags) },
+      musl: host_os.include?("musl"), bindgen_clang: on_path?("clang", path), libclang: libclang?(env))
   end
+
+  # Whether LIBCLANG_PATH names a libclang, or a folder Alpine or another
+  # musl system installs one in has it.
+  def self.libclang?(env)
+    env.key?("LIBCLANG_PATH") || !Dir.glob(LIBCLANG).empty?
+  end
+  private_class_method :libclang?
 
   # Whether a folder of +path+ holds +program+.
   def self.on_path?(program, path)
@@ -134,7 +157,19 @@ class FerroStdToolchain
   # alone: without <tt>prefer-dynamic</tt> a Rust +dylib+ links std's
   # rlibs, and the extension that links it fails to build.
   def rustflags
-    ["-C", "prefer-dynamic"]
+    ["-C", "prefer-dynamic", *target_flags]
+  end
+
+  # The flags the system needs Cargo to give every crate of any gem, which
+  # rustflags holds too. On musl, rustc links the C library into what it
+  # builds unless told not to, and Cargo then refuses to build a shared
+  # library. <tt>--cfg ferro_system_lld</tt> tells the build scripts of the
+  # shared libraries, which see it as CARGO_CFG_FERRO_SYSTEM_LLD, to link
+  # with the LLD on PATH, as rustc_args does for the extension.
+  def target_flags
+    return [] unless @musl
+
+    ["-C", "target-feature=-crt-static", "--cfg", "ferro_system_lld"]
   end
 
   # The path of std's shared library, which the gem carries beside the
@@ -150,7 +185,8 @@ class FerroStdToolchain
 
   # Raises Refused unless this machine builds the gem as every other Ferro
   # gem expects: with rustc RUST, with a shared library of std for the
-  # target, and on Windows x64, with llvm-mingw's clang.
+  # target, on Windows x64, with llvm-mingw's clang, and on musl, with
+  # MUSL_PACKAGES.
   def check!
     release = @rustc_version.to_s[/\Arustc (\S+)/, 1]
     unless release == RUST
@@ -159,6 +195,7 @@ class FerroStdToolchain
         "and build with RUSTUP_TOOLCHAIN=#{RUST}."
     end
     check_std!
+    check_musl!
     return unless @windows_x64 && !@clang
 
     raise Refused, "ferro-std links with #{CLANG} on Windows x64, and none is on PATH. Install llvm-mingw " \
@@ -167,8 +204,9 @@ class FerroStdToolchain
   end
 
   # The C compiler's arguments that have it link with LLD: the toolchain's
-  # own, or else the one on PATH. None off Linux, where the machine has
-  # neither, or where the compiler can't use it, as GCC before 9 can't.
+  # own, or else the one on PATH, which on musl it always is. None off
+  # Linux, where the machine has neither, or where the compiler can't use
+  # it, as GCC before 9 can't.
   private def lld_flags
     return [] unless @linux
 
@@ -181,8 +219,10 @@ class FerroStdToolchain
 
   # The folder of the toolchain's <tt>ld.lld</tt>, beside the target's
   # libraries, or +nil+ where it has none, as a distribution's may not.
+  # Not on musl, where rustc's LLD is built without zlib and can't read the
+  # compressed debugging sections of Alpine's C objects.
   private def gcc_ld
-    return unless @target_libdir
+    return unless @target_libdir && !@musl
 
     folder = File.join(File.dirname(@target_libdir), "bin", "gcc-ld")
     folder if File.file?(File.join(folder, "ld.lld"))
@@ -195,6 +235,17 @@ class FerroStdToolchain
       raise Refused, "ferro-std builds for #{WINDOWS_X64} on Windows x64, and rustc #{RUST} has no standard " \
         "library for it. Install it with: rustup target add #{WINDOWS_X64} --toolchain #{RUST}"
     end
-    raise Refused, "rustc #{RUST} has no shared library of std in #{@target_libdir.inspect}, which ferro-std carries"
+    raise Refused, "rustc #{RUST} has no shared library of std in #{@target_libdir.inspect}, which ferro-std carries" \
+      "#{". Alpine's rust package has none: run #{MUSL_PACKAGES}, then rustup-init, and rustup toolchain install #{RUST}" if @musl}"
+  end
+
+  private def check_musl!
+    return unless @musl
+
+    missing = { "ld.lld" => @lld_on_path, "clang" => @bindgen_clang, "libclang" => @libclang }.reject { |_, found| found }
+    return if missing.empty?
+
+    raise Refused, "On Linux with musl, as on Alpine, the Ferro gems build with LLD and libclang, and this system " \
+      "lacks #{missing.keys.join(', ')}. Install what the build needs with: #{MUSL_PACKAGES}"
   end
 end

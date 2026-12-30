@@ -80,7 +80,8 @@ fn link_macos(fallbacks: bool) {
 /// GNU ld refuses a second version script ("anonymous version tag cannot
 /// be combined with other version tags"), and LLD takes it, so the library
 /// links with the LLD that ships with rustc, through rustc's `gcc-ld`
-/// folder, where the target's default linker would be GNU ld.
+/// folder, where the target's default linker would be GNU ld, or with the
+/// LLD on `PATH` where ferro-std's toolchain says so.
 fn link_linux(fallbacks: bool) {
     link_arg(&format!("-Wl,-soname,lib{NAME}.so"));
     if !fallbacks {
@@ -90,10 +91,18 @@ fn link_linux(fallbacks: bool) {
     fs::write(&script, "{ global: impl_*; };\n").expect("OUT_DIR is writable");
     link_arg(&format!("-Wl,--version-script={}", script.display()));
     link_arg("-fuse-ld=lld");
-    link_arg(&format!(
-        "-B{}",
-        gcc_ld(&env_var("RUSTC"), &env_var("HOST")).display()
-    ));
+    if !system_lld() {
+        link_arg(&format!(
+            "-B{}",
+            gcc_ld(&env_var("RUSTC"), &env_var("HOST")).display()
+        ));
+    }
+}
+
+/// Whether ferro-std's toolchain says to link with the LLD on `PATH`, not
+/// the one rustc ships (`FerroStdToolchain#target_flags`).
+fn system_lld() -> bool {
+    env::var_os("CARGO_CFG_FERRO_SYSTEM_LLD").is_some()
 }
 
 /// The folder of rustc's `ld.lld` wrapper, which `-fuse-ld=lld` finds.

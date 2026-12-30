@@ -95,7 +95,9 @@ extension built as another gem's is wouldn't find them.
   and the extension carries a run-time search path of `$ORIGIN`. The library
   links with the LLD that rustc ships, so that it records each shared library
   it imports from (`ext/ferro_usage_lib_dylib/build.rs` says how GNU ld leaves
-  some out).
+  some out). On musl it is the LLD on `PATH`
+  ([ferro-std's design](../../../std/docs/contributors/design.md), "Linux
+  with musl").
 - macOS: the library's install name is
   `@rpath/libferro_usage_lib_dylib.dylib`, and the extension carries an rpath
   of `@loader_path`.

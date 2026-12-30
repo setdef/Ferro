@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Requires ferro-image at one exact version, on every system, and no longer requires ferro-memchr or ferro-stable_deref_trait. On Linux, `Image.open` reads with ferro-image's copy of the `image` crate, which every Ferro gem in a process uses, where the extension held its own. Each format opens as before.
+- Requires the releases of ferro-std, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
 
 ## [0.12.0] - 2026-12-29
 

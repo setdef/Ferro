@@ -12,6 +12,14 @@ own API. Releases are tagged `ferro-std/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- The rustc flags that every Ferro gem builds with, which each gem takes from ferro-std. The Ferro gems require this version.
+
+### Fixed
+
+- On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages, and stops with an error, before it builds anything, where LLD, clang, or libclang is missing. Alpine's `rust` package can't build it.
+
 ## [0.1.1] - 2026-12-29
 
 ### Added

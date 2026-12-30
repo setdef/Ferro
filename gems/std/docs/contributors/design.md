@@ -58,6 +58,8 @@ every extension with `RTLD_GLOBAL`, which it doesn't where `Ruby::Box`
 is on (Ruby's `dln.c`, `dln_open`). LLD records a library wherever it
 stands.
 
+On musl it asks for the `ld.lld` on `PATH` ("Linux with musl").
+
 Which linker would run otherwise depends on the Ruby, since rb_sys gives
 rustc the C compiler that Ruby was built with as its linker. On x86_64,
 with rustc 1.100.1, the Ruby 4.1.0 whose compiler is `gcc` got GNU ld,
@@ -95,6 +97,61 @@ Other ways lost:
   that something ahead of the library needs it. It is code that does
   nothing, with dependencies the gem doesn't otherwise have, and it goes
   stale when the crate's calls change.
+
+## Linux with musl
+
+On Linux with musl, as on Alpine, an install needs three things that one
+with glibc doesn't, each of which stops it alone.
+
+- **The C library linked as a shared one.** musl's targets have
+  `crt-static` on, and Cargo then refuses to build a `cdylib` or a `dylib`
+  ("cannot produce cdylib ... does not support these crate types"). Cargo
+  asks rustc which crate types the target takes with the flags of
+  `RUSTFLAGS`, so rb_sys's `-C target-feature=-crt-static`, which it puts
+  after `cargo rustc --`, comes too late. `FerroStdToolchain#target_flags`
+  puts it in `RUSTFLAGS`, for every crate of every gem.
+- **A linker that reads compressed debugging sections.** The LLD that
+  ships with rustc 1.100.1 is built without zlib, and Alpine's `crti.o` and
+  `crtn.o` have sections compressed with it, as have the C objects that
+  rb-sys compiles for a Ruby newer than 4.0 ([ferro-rb_sys's
+  design](../../../rb_sys/docs/contributors/design.md), "rb-sys's C
+  fallbacks"). So the toolchain links with the `ld.lld` on `PATH`, from
+  Alpine's `lld` package. The extensions get it from `rustc_args`, and the
+  shared libraries whose `build.rs` asks for LLD from the
+  `--cfg ferro_system_lld` in `target_flags`, which Cargo shows a build
+  script as `CARGO_CFG_FERRO_SYSTEM_LLD`. So the rule for which system
+  takes which LLD is in the toolchain alone.
+- **clang, for bindgen.** With libclang alone, from the `clang-libclang`
+  package, bindgen didn't find clang's headers, and rb-sys's build failed
+  on Ruby 4.0 with `'stdckdint.h' file not found`. With `clang-dev` it
+  found them.
+
+Alpine's `rust` package can't build the gem, though its rustc may be the
+pinned release: it has std's rlibs and no shared library of std. rustup's
+toolchain for musl has one.
+
+`check!` refuses a musl system that lacks `ld.lld`, `clang`, or libclang,
+and names the packages. ferro-std itself builds without them, but every
+other gem needs them, and ferro-std builds first, so the refusal comes
+before anything builds.
+
+Other ways lost:
+
+- **Saying that Ferro doesn't install with musl.** RubyGems offers the
+  source gem there, and the gems work once built.
+- **The reader setting `RUSTFLAGS` and replacing the toolchain's
+  `ld.lld`.** It needs no code, and it changes a file of the reader's
+  toolchain, which every other build with it then uses, until the next
+  install of the toolchain undoes it.
+- **rustc's own copies of the C runtime's objects,** with
+  `-C link-self-contained=yes`, in place of Alpine's compressed ones. The
+  build scripts it linked crashed as they started.
+- **Decompressing the sections of Alpine's objects, or `CFLAGS=-gz=none`.**
+  The first changes the system's files. Neither got ferro-rb_sys built on
+  Ruby 4.1.
+- **GNU ld for the extensions.** ferro-rb_sys's library still needs LLD
+  for its second version script, and GNU ld leaves some shared libraries
+  out of an extension's records ("The linker on Linux").
 
 ## How the extension reaches Ruby
 

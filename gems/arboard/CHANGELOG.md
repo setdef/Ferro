@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The `image` crate, which arboard uses for pictures, comes from ferro-image, where the extension held its own copy. The gem requires ferro-image, ferro-crossbeam_utils, and ferro-either too, each at one exact version, and loads them before its extension. An install from source compiles ferro-image with every image format it holds.
+- Requires the releases of ferro-std, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
 
 ## [0.9.0] - 2026-12-29
 

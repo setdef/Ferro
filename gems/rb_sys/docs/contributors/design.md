@@ -129,7 +129,8 @@ so `ext/ferro_rb_sys_dylib/build.rs` adds them:
   own. GNU ld refuses a second version script ("anonymous version tag
   cannot be combined with other version tags", #470), so the library
   links with the LLD rustc ships, by `-fuse-ld=lld` and its `gcc-ld`
-  folder.
+  folder, or on musl with the one on `PATH` ([ferro-std's
+  design](../../../std/docs/contributors/design.md), "Linux with musl").
 - Windows: LLD's MinGW driver takes names, not patterns, so
   `fallbacks.txt` lists each name for `-Xlink=-export:`, and
   `test/test_fallbacks.rb` fails when the list and the locked rb-sys's

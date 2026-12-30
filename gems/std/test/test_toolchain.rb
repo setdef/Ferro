@@ -101,6 +101,65 @@ class TestToolchain < Minitest::Test
     end
   end
 
+  # A musl Linux, as Alpine is, with what the build needs unless a keyword
+  # takes it away.
+  private def musl_toolchain(libdir, **machine)
+    toolchain(libdir, linux: true, musl: true, lld_on_path: true, bindgen_clang: true, libclang: true, **machine)
+  end
+
+  def test_on_musl_every_crate_links_the_c_library_as_a_shared_one_too
+    built = toolchain(nil, linux: true, musl: true)
+
+    assert_equal ["-C", "target-feature=-crt-static", "--cfg", "ferro_system_lld"], built.target_flags
+    assert_equal ["-C", "prefer-dynamic", *built.target_flags], built.rustflags
+  end
+
+  def test_off_musl_the_system_adds_no_flags
+    [toolchain(nil), toolchain(nil, linux: true), toolchain(nil, windows_x64: true)].each do |built|
+      assert_empty built.target_flags
+    end
+  end
+
+  def test_on_musl_rustc_links_with_the_lld_on_path_and_not_the_toolchains
+    rustlib(gcc_ld: true) do |libdir, _|
+      assert_equal %w[-C prefer-dynamic -C link-arg=-fuse-ld=lld], musl_toolchain(libdir).rustc_args
+    end
+  end
+
+  def test_on_musl_with_what_the_build_needs_the_check_passes
+    target_libdir("libstd-0123abcd.so") do |dir|
+      assert_nil musl_toolchain(dir).check!
+    end
+  end
+
+  def test_on_musl_each_missing_tool_is_refused_with_the_packages_to_install
+    target_libdir("libstd-0123abcd.so") do |dir|
+      { lld_on_path: "ld.lld", bindgen_clang: "clang", libclang: "libclang" }.each do |keyword, tool|
+        error = assert_raises(FerroStdToolchain::Refused) { musl_toolchain(dir, keyword => false).check! }
+
+        assert_includes error.message, "lacks #{tool}."
+        assert_includes error.message, "apk add build-base clang-dev lld rustup"
+      end
+    end
+  end
+
+  def test_on_musl_a_rustc_without_std_as_a_shared_library_is_told_to_use_rustups
+    target_libdir("libstd-0123abcd.rlib") do |dir|
+      error = assert_raises(FerroStdToolchain::Refused) { musl_toolchain(dir).check! }
+
+      assert_includes error.message, "Alpine's rust package has none"
+      assert_includes error.message, "apk add build-base clang-dev lld rustup"
+    end
+  end
+
+  def test_a_musl_ruby_is_told_by_its_platform
+    musl = FerroStdToolchain.of(rustc: "rustc-that-is-missing", windows_x64: false, path: "", host_os: "linux-musl")
+    glibc = FerroStdToolchain.of(rustc: "rustc-that-is-missing", windows_x64: false, path: "", host_os: "linux")
+
+    refute_empty musl.target_flags
+    assert_empty glibc.target_flags
+  end
+
   def test_another_rustc_is_refused_with_both_versions
     target_libdir("libstd-0123abcd.dylib") do |dir|
       error = assert_raises(FerroStdToolchain::Refused) { toolchain(dir, rustc_version: "rustc 1.99.1 (abc 2026-10-01)").check! }

@@ -11,7 +11,8 @@
 //! records each shared library it imports from, where GNU ld leaves some out
 //! (`gems/std/docs/contributors/design.md`, "The linker on Linux"). A
 //! toolchain without one links with the C compiler's linker, as an extension
-//! does there.
+//! does there. On musl it is the LLD on `PATH` (the same document, "Linux
+//! with musl").
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -40,12 +41,20 @@ fn main() {
         }
         _ => {
             link_arg(&format!("-Wl,-soname,lib{NAME}.so"));
-            if let Some(folder) = gcc_ld() {
+            if system_lld() {
+                link_arg("-fuse-ld=lld");
+            } else if let Some(folder) = gcc_ld() {
                 link_arg("-fuse-ld=lld");
                 link_arg(&format!("-B{}", folder.display()));
             }
         }
     }
+}
+
+/// Whether ferro-std's toolchain says to link with the LLD on `PATH`, not
+/// the one rustc ships (`FerroStdToolchain#target_flags`).
+fn system_lld() -> bool {
+    env::var_os("CARGO_CFG_FERRO_SYSTEM_LLD").is_some()
 }
 
 /// The folder of the toolchain's `ld.lld`, which `-fuse-ld=lld` finds, or

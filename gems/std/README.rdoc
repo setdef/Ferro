@@ -90,7 +90,8 @@ master, <tt>require "ferro/std"</tt> raises +LoadError+, which says to
 install the source gem. Every other Ruby installs from source.
 
 On Linux with musl, as on Alpine, no precompiled gem applies. Install
-the source gem, which needs what the table's "From source" rows list.
+the source gem, which needs what the table's "From source" rows list, and
+what "Install from source" says for Alpine.
 
 On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with
 its MSYS2 DevKit. Its Ruby is a MinGW build, so on x64 Rust needs its
@@ -131,6 +132,16 @@ too. RubyGems and Bundler take the precompiled gem there, which loads and
 then reads wrong String and Array lengths ("Compatibility" says why).
 
 === Install from source
+
+On Alpine, first install what the build needs there, as root, and
+{rustup}[https://rustup.rs/]'s toolchain manager:
+
+  apk add build-base clang-dev lld rustup
+  rustup-init -y --default-toolchain none
+  . "$HOME/.cargo/env"
+
+Alpine's +rust+ package can't build a Ferro gem, since it lacks std as a
+shared library.
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 

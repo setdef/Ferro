@@ -50,6 +50,9 @@ create_rust_makefile("ferro/std/ferro_std") do |r|
   # rb_sys passes these after its own, to the extension's crate alone,
   # since they follow `cargo rustc --`.
   r.extra_rustc_args += toolchain.rustc_args
+  # What the system needs of every crate, which Cargo reads before it takes
+  # the extension's arguments, and which its build scripts need too.
+  r.extra_rustflags += toolchain.target_flags
   r.target = toolchain.target if toolchain.target
   r.env["FERRO_STD_RUBY_ABI_VERSION"] = abi_version if abi_version
   if short_target
