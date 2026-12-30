@@ -31,21 +31,19 @@ module Ferro
       end
 
       def next
-        Arguments.writable!(self)
-        slice = @peeked || Native.byte_serialize_next(@native) || raise(StopIteration, "iteration reached an end")
-        @peeked = nil
-        slice
+        advance || raise(StopIteration, "iteration reached an end")
       end
 
       def peek
+        position, slice = Native.byte_serialize_peek(@native)
         peeked = @peeked
-        return peeked if peeked
+        return peeked[1] if peeked && peeked[0] == position
 
         Arguments.writable!(self)
-        rest = Native.byte_serialize_size_hint(@native).last || 0
-        slice = Native.byte_serialize_next(@native) || raise(StopIteration, "iteration reached an end")
-        @unpeeked_from = @bytes.bytesize - rest
-        @peeked = slice
+        raise StopIteration, "iteration reached an end" unless position && slice
+
+        @peeked = [position, slice]
+        slice
       end
 
       def next_values
@@ -63,37 +61,26 @@ module Ferro
       end
 
       def size_hint
-        Native.byte_serialize_size_hint(unpeeked)
+        Native.byte_serialize_size_hint(@native)
       end
 
       def debug
-        Native.byte_serialize_debug(unpeeked)
-      end
-
-      private def unpeeked
-        return @native unless @peeked
-
-        # Ruby's peek leaves the slice it took to come, so the iterator as
-        # it stood is a ByteSerialize over the bytes from there on. The
-        # upper bound of form_urlencoded's size_hint is the length of the
-        # bytes left (src/lib.rs:165-171), which #peek read before it took
-        # the slice.
-
-        # The whole of the bytes is the rest from the start, and needs no
-        # slice or copy.
-        return Native.form_byte_serialize(@bytes) if @unpeeked_from.zero?
-
-        Native.form_byte_serialize(Arguments.slice(@bytes, @unpeeked_from, @bytes.bytesize - @unpeeked_from).freeze)
+        Native.byte_serialize_debug(@native)
       end
 
       private def walk(slices)
-        Arguments.writable!(self)
-        while (slice = @peeked || Native.byte_serialize_next(@native))
-          @peeked = nil
+        while (slice = advance)
           slices << slice
-          # The block may have frozen the iterator, which then stays put.
-          Arguments.writable!(self)
         end
+      end
+
+      private def advance
+        # Asked before each item, since a walk's block may freeze the iterator.
+        Arguments.writable!(self)
+        position, slice = Native.byte_serialize_next(@native)
+        peeked = @peeked
+        # The slice #peek answered is returned as the same object.
+        (peeked && peeked[0] == position) ? peeked[1] : slice
       end
 
       private def initialize_copy(_source)

@@ -15,11 +15,17 @@ module Ferro
       def self.form_serialize: (String target, Integer start_position, operation operation, encodings? encodings) -> String
       def self.form_serialize_tail: (bool has_suffix, operation operation, encodings? encodings) -> String
       def self.form_parse: (String input) -> Parse
-      def self.parse_next: (Parse parse) -> [String, String]?
+      # The next pair after the position it was at, which moves `parse`.
+      def self.parse_next: (Parse parse) -> [Integer, [String, String]]?
+      # What #parse_next would answer, which moves nothing.
+      def self.parse_peek: (Parse parse) -> [Integer, [String, String]]?
       def self.parse_copy: (Parse parse) -> Parse
       def self.bytes: (String input) -> String
       def self.form_byte_serialize: (String input) -> ByteSerialize
-      def self.byte_serialize_next: (ByteSerialize bytes) -> String?
+      # The next slice after the position it was at, which moves `bytes`.
+      def self.byte_serialize_next: (ByteSerialize bytes) -> [Integer, String]?
+      # What #byte_serialize_next would answer, which moves nothing.
+      def self.byte_serialize_peek: (ByteSerialize bytes) -> [Integer, String]?
       def self.byte_serialize_size_hint: (ByteSerialize bytes) -> [Integer, Integer?]
       def self.byte_serialize_debug: (ByteSerialize bytes) -> String
 

@@ -153,12 +153,12 @@ class TestRactor < Minitest::Test
     moved.__send__(:_load_data, snapshot)
 
     assert Ractor.shareable?(snapshot)
-    assert_equal ["b", "2"], native.parse_next(moved)
+    assert_equal [1, ["b", "2"]], native.parse_next(moved)
     assert_nil native.parse_next(moved)
     cloned = pairs.dup
 
-    assert_equal ["b", "2"], native.parse_next(cloned)
-    assert_equal ["b", "2"], native.parse_next(pairs)
+    assert_equal [1, ["b", "2"]], native.parse_next(cloned)
+    assert_equal [1, ["b", "2"]], native.parse_next(pairs)
   end
 
   def test_the_ractor_copy_hooks_refuse_a_frozen_copy_and_another_class

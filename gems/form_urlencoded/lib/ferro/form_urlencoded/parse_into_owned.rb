@@ -28,19 +28,19 @@ module Ferro
       end
 
       def next
-        Arguments.writable!(self)
-        pair = peek
-        @peeked = nil
-        pair
+        advance || raise(StopIteration, "iteration reached an end")
       end
 
       def peek
+        position, pair = Native.parse_peek(@native)
         peeked = @peeked
-        return peeked if peeked
+        return peeked[1] if peeked && peeked[0] == position
 
         Arguments.writable!(self)
-        @peeked = Native.parse_next(@native)
-        @peeked || raise(StopIteration, "iteration reached an end")
+        raise StopIteration, "iteration reached an end" unless position && pair
+
+        @peeked = [position, pair]
+        pair
       end
 
       def next_values
@@ -58,13 +58,18 @@ module Ferro
       end
 
       private def walk(pairs)
-        Arguments.writable!(self)
-        while (pair = @peeked || Native.parse_next(@native))
-          @peeked = nil
+        while (pair = advance)
           pairs << pair
-          # The block may have frozen the iterator, which then stays put.
-          Arguments.writable!(self)
         end
+      end
+
+      private def advance
+        # Asked before each item, since a walk's block may freeze the iterator.
+        Arguments.writable!(self)
+        position, pair = Native.parse_next(@native)
+        peeked = @peeked
+        # The pair #peek answered is returned as the same object.
+        (peeked && peeked[0] == position) ? peeked[1] : pair
       end
 
       private def initialize_copy(_source)

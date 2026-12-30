@@ -135,6 +135,15 @@ lock while it does, as ferro-url's does, where no Ruby code may run
 "Nothing of Ruby's under a Url's lock"), so String targets take the same
 path and both share one.
 
+Threads that share an iterator take items with no lock in Ruby. Each call
+of the native layer answers the item along with the position the iterator
+stood at before it, and runs under the iterator's lock with the GVL held,
+so no other thread gets the same item. The Ruby object keeps only what
+`peek` last answered, with its position, so that `next` answers the same
+Strings, and `peek` moves nothing. A `Thread::Mutex` in the Ruby object
+lost: Ruby 4.1 copies each instance variable of a `Parse` for another
+Ractor, and can't copy a Mutex.
+
 ## Target and AsRef<str>
 
 The crate's `Target` trait has a method that lends a `&mut String`

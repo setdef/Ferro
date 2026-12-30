@@ -912,6 +912,67 @@ class TestValues < Minitest::Test
     end.new(object)
   end
 
+  # next takes &mut self, so threads that share one iterator each get items
+  # no other gets. The TracePoint hands over the GVL at each line.
+  def test_threads_that_share_a_parse_each_get_their_own_pairs
+    pairs = F.parse((0...200).map { |number| "k#{number}" }.join("&"))
+
+    assert_equal pairs.to_a.sort, taken_by_threads("parse.rb") {
+      pairs.peek
+      pairs.next
+    }.sort
+  end
+
+  def test_threads_that_share_a_parse_into_owned_each_get_their_own_pairs
+    owned = F.parse((0...200).map { |number| "k#{number}" }.join("&")).into_owned
+    pairs = taken_by_threads("parse_into_owned.rb") do
+      owned.peek
+      owned.next
+    end
+
+    assert_equal (0...200).map { |number| "k#{number}" }.sort, pairs.map(&:first).sort
+  end
+
+  def test_threads_that_walk_and_call_next_share_a_parse_into_owned
+    owned = F.parse((0...200).map { |number| "k#{number}" }.join("&")).into_owned
+    walked = Thread::Queue.new
+    taken = taken_by_threads("parse_into_owned.rb") do
+      owned.first(1).each { |pair| walked << pair }
+      owned.next
+    end
+    pairs = taken + Array.new(walked.size) { walked.pop }
+
+    assert_equal (0...200).map { |number| "k#{number}" }.sort, pairs.map(&:first).sort
+  end
+
+  def test_threads_that_share_a_byte_serialize_each_get_their_own_slices
+    text = (0...100).map { |number| "k#{number}" }.join(" ")
+    chunks = F.byte_serialize(text)
+    taken = taken_by_threads("byte_serialize.rb") do
+      chunks.peek
+      chunks.next
+    end
+
+    assert_equal F.byte_serialize(text).to_a.sort, taken.sort
+  end
+
+  # Four threads that each take items with the block until the iterator
+  # ends, with a thread switch at each line of the file +name+ of the gem's,
+  # and all they took.
+  private def taken_by_threads(name)
+    switch = TracePoint.new(:line) { |point| Thread.pass if point.path.end_with?(name) }
+    switch.enable
+    Array.new(4) do
+      Thread.new do
+        taken = []
+        loop { taken << yield }
+        taken
+      end
+    end.flat_map(&:value)
+  ensure
+    switch.disable
+  end
+
   # A walk that the block freezes stops before it moves past what it yielded.
   def test_a_byte_serialize_frozen_during_its_walk_loses_no_slice
     chunks = F.byte_serialize("a b")

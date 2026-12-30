@@ -33,6 +33,10 @@ module Ferro
     # it. #into_owned returns a ParseIntoOwned of the pairs from where it
     # stands.
     #
+    # Threads that share a Parse and call #next each get pairs no other
+    # thread's #next gets, and none is lost. A walk or a copy goes over the
+    # pairs from where the Parse stands.
+    #
     # A frozen Parse cannot move: #next and a #peek that has to take a pair
     # raise `FrozenError`, as the crate's `next` takes `&mut self` (changes
     # the iterator). A walk still works, since it goes over a copy.
@@ -86,8 +90,7 @@ module Ferro
     class Parse < Enumerator[[String, String], nil]
       @start: Native::Parse
       @native: Native::Parse
-      @peeked: [String, String]?
-      @unpeeked: Native::Parse
+      @peeked: [Integer, [String, String]]?
 
       # Makes the Enumerator over `native`, the crate's iterator. Use
       # FormUrlencoded.parse or ferro-url's `Url#query_pairs`.
@@ -181,9 +184,12 @@ module Ferro
       private def marshal_dump: () -> [Native::Parse, Native::Parse]
       # Makes this copy from the state #marshal_dump gave.
       private def marshal_load: ([Native::Parse, Native::Parse] state) -> void
-      # The native iterator where the Parse stands, before any pair #peek
-      # took, which copies and walks start from.
+      # The native iterator where the Parse stands, which another gem's
+      # extension that takes the crate's Parse is handed.
       private def native: () -> Native::Parse
+      # The pair #next would return, or `nil` at the end, which moves the
+      # iterator past it.
+      private def advance: () -> [String, String]?
     end
 
     #--

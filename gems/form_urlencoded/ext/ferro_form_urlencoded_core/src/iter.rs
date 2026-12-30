@@ -8,6 +8,7 @@
 //! Each item is copied into an owned `String` before it leaves, so nothing
 //! borrowed escapes.
 
+use std::any::Any;
 use std::fmt::Debug;
 use std::sync::{Arc, OnceLock};
 
@@ -20,7 +21,8 @@ use crate::{capture, Panic};
 /// `iter` is declared first, so it is dropped before `owner`.
 pub struct Owned<I> {
     iter: I,
-    owner: Arc<dyn Send + Sync>,
+    owner: Arc<dyn Any + Send + Sync>,
+    taken: usize,
 }
 
 impl<I> Owned<I> {
@@ -62,7 +64,11 @@ impl<I> Owned<I> {
         #[allow(unsafe_code)]
         let borrowed: &'static O = unsafe { &*Arc::as_ptr(&owner) };
         let iter = capture(|| make(borrowed))?;
-        Ok(Self { iter, owner })
+        Ok(Self {
+            iter,
+            owner,
+            taken: 0,
+        })
     }
 }
 
@@ -95,6 +101,7 @@ impl<I: Copy> Clone for Owned<I> {
         Self {
             iter: self.iter,
             owner: Arc::clone(&self.owner),
+            taken: self.taken,
         }
     }
 }
@@ -102,9 +109,23 @@ impl<I: Copy> Clone for Owned<I> {
 impl Owned<Parse<'static>> {
     /// The next pair, owned.
     pub fn next_pair(&mut self) -> Option<(String, String)> {
-        self.iter
-            .next()
-            .map(|(name, value)| (name.into_owned(), value.into_owned()))
+        let (name, value) = self.iter.next()?;
+        self.taken += 1;
+        Some((name.into_owned(), value.into_owned()))
+    }
+
+    /// How many pairs `next_pair` has taken, which says where the iterator
+    /// stands: no two places of one iterator and its copies have the same.
+    #[must_use]
+    pub const fn position(&self) -> usize {
+        self.taken
+    }
+
+    /// The pair `next_pair` would take, from a copy, so the iterator stays
+    /// where it is.
+    #[must_use]
+    pub fn peek_pair(&self) -> Option<(String, String)> {
+        self.clone().next_pair()
     }
 }
 
@@ -112,6 +133,28 @@ impl Owned<ByteSerialize<'static>> {
     /// The next slice, owned.
     pub fn next_str(&mut self) -> Option<String> {
         self.iter.next().map(str::to_owned)
+    }
+
+    /// How many bytes are left to encode, which says where the iterator
+    /// stands: each slice takes at least one, so no two places have the
+    /// same.
+    #[must_use]
+    pub fn position(&self) -> usize {
+        // The upper bound of its `size_hint` is the length of the bytes left
+        // (`src/lib.rs:165-171`).
+        self.iter.size_hint().1.unwrap_or_default()
+    }
+
+    /// The slice `next_str` would take. `ByteSerialize` has no `Clone`, so
+    /// another one is made over the bytes left, as `byte_serialize` makes
+    /// it, and the iterator stays where it is.
+    #[must_use]
+    pub fn peek_str(&self) -> Option<String> {
+        let input = self.owner.downcast_ref::<Vec<u8>>()?;
+        let rest = input.get(input.len().checked_sub(self.position())?..)?;
+        form_urlencoded::byte_serialize(rest)
+            .next()
+            .map(str::to_owned)
     }
 }
 
@@ -253,11 +296,17 @@ mod tests {
             })
         }
         .expect("built");
+        assert_eq!(pairs.position(), 0);
         assert_eq!(pairs.next_pair(), Some(("a".to_owned(), "1".to_owned())));
         let mut copy = pairs.clone();
+        assert_eq!(copy.position(), 1);
+        assert_eq!(pairs.peek_pair(), Some(("b".to_owned(), "2".to_owned())));
+        assert_eq!(pairs.position(), 1);
         assert_eq!(pairs.next_pair(), Some(("b".to_owned(), "2".to_owned())));
         assert_eq!(pairs.next_pair(), Some(("c".to_owned(), String::new())));
         assert_eq!(pairs.next_pair(), None);
+        assert_eq!(pairs.peek_pair(), None);
+        assert_eq!(pairs.position(), 3);
         drop(pairs);
         assert_eq!(copy.next_pair(), Some(("b".to_owned(), "2".to_owned())));
     }
@@ -284,7 +333,11 @@ mod tests {
             Ok("ByteSerialize { bytes: [97, 32, 98] }")
         );
         assert_eq!(chunks.size_hint(), Ok((1, Some(3))));
+        assert_eq!(chunks.position(), 3);
+        assert_eq!(chunks.peek_str().as_deref(), Some("a"));
+        assert_eq!(chunks.position(), 3);
         assert_eq!(chunks.next_str().as_deref(), Some("a"));
+        assert_eq!(chunks.position(), 2);
         assert_eq!(
             chunks.debug().as_deref(),
             Ok("ByteSerialize { bytes: [32, 98] }")
@@ -293,6 +346,8 @@ mod tests {
         assert_eq!(chunks.next_str().as_deref(), Some("+"));
         assert_eq!(chunks.next_str().as_deref(), Some("b"));
         assert_eq!(chunks.next_str(), None);
+        assert_eq!(chunks.peek_str(), None);
+        assert_eq!(chunks.position(), 0);
         assert_eq!(chunks.debug().as_deref(), Ok("ByteSerialize { bytes: [] }"));
         assert_eq!(chunks.size_hint(), Ok((0, Some(0))));
         let rust = form_urlencoded::byte_serialize(b"a b");

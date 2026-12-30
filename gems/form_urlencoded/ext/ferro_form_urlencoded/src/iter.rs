@@ -27,10 +27,28 @@ fn form_parse(ruby: &Ruby, input: RString) -> Result<NativeParse, Error> {
     Ok(NativeParse::new(pairs))
 }
 
+/// An item after the position the iterator stood at before it, both read
+/// under one lock and with the GVL held, so that no other thread moves the
+/// iterator between the two.
+type At<T> = Option<(usize, T)>;
+
 /// `Parse::next` (`src/lib.rs:48-71`): the next pair, or `nil`.
-fn parse_next(ruby: &Ruby, parse: &NativeParse) -> Result<Option<(String, String)>, Error> {
+fn parse_next(ruby: &Ruby, parse: &NativeParse) -> Result<At<(String, String)>, Error> {
     let mut parse = parse.lock();
-    capture(|| parse.next_pair()).map_err(|panic| error_of(ruby, &panic))
+    let next = capture(|| {
+        let position = parse.position();
+        parse.next_pair().map(|pair| (position, pair))
+    });
+    drop(parse);
+    next.map_err(|panic| error_of(ruby, &panic))
+}
+
+/// The pair `parse_next` would answer, without moving `parse`.
+fn parse_peek(ruby: &Ruby, parse: &NativeParse) -> Result<At<(String, String)>, Error> {
+    let parse = parse.lock();
+    let peeked = capture(|| parse.peek_pair().map(|pair| (parse.position(), pair)));
+    drop(parse);
+    peeked.map_err(|panic| error_of(ruby, &panic))
 }
 
 /// `Parse`'s `Copy` (`src/lib.rs:43`): a copy where `parse` is.
@@ -55,9 +73,22 @@ fn bytes(ruby: &Ruby, input: RString) -> RString {
 }
 
 /// `ByteSerialize::next` (`src/lib.rs:138-163`): the next slice, or `nil`.
-fn byte_serialize_next(ruby: &Ruby, bytes: &NativeByteSerialize) -> Result<Option<String>, Error> {
+fn byte_serialize_next(ruby: &Ruby, bytes: &NativeByteSerialize) -> Result<At<String>, Error> {
     let mut bytes = bytes.lock();
-    capture(|| bytes.next_str()).map_err(|panic| error_of(ruby, &panic))
+    let next = capture(|| {
+        let position = bytes.position();
+        bytes.next_str().map(|slice| (position, slice))
+    });
+    drop(bytes);
+    next.map_err(|panic| error_of(ruby, &panic))
+}
+
+/// The slice `byte_serialize_next` would answer, without moving `bytes`.
+fn byte_serialize_peek(ruby: &Ruby, bytes: &NativeByteSerialize) -> Result<At<String>, Error> {
+    let bytes = bytes.lock();
+    let peeked = capture(|| bytes.peek_str().map(|slice| (bytes.position(), slice)));
+    drop(bytes);
+    peeked.map_err(|panic| error_of(ruby, &panic))
 }
 
 /// `ByteSerialize::size_hint` (`src/lib.rs:165-171`).
@@ -79,10 +110,12 @@ fn byte_serialize_debug(ruby: &Ruby, bytes: &NativeByteSerialize) -> Result<Stri
 pub fn define(native: RModule) -> Result<(), Error> {
     native.define_singleton_method("form_parse", function!(form_parse, 1))?;
     native.define_singleton_method("parse_next", function!(parse_next, 1))?;
+    native.define_singleton_method("parse_peek", function!(parse_peek, 1))?;
     native.define_singleton_method("parse_copy", function!(parse_copy, 1))?;
     native.define_singleton_method("bytes", function!(bytes, 1))?;
     native.define_singleton_method("form_byte_serialize", function!(form_byte_serialize, 1))?;
     native.define_singleton_method("byte_serialize_next", function!(byte_serialize_next, 1))?;
+    native.define_singleton_method("byte_serialize_peek", function!(byte_serialize_peek, 1))?;
     native.define_singleton_method(
         "byte_serialize_size_hint",
         function!(byte_serialize_size_hint, 1),

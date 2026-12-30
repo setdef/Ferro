@@ -22,7 +22,6 @@ module Ferro
         @start = native
         @native = Native.parse_copy(native)
         @peeked = nil
-        @unpeeked = native
         # A lambda rather than a block: Steep fails on a block given to
         # super, as ferro-global_hotkey's IterNames says.
         super(&-> (pairs) { walk(pairs) })
@@ -30,20 +29,19 @@ module Ferro
 
       def next
         Arguments.writable!(self)
-        pair = @peeked || Native.parse_next(@native) || raise(StopIteration, "iteration reached an end")
-        @peeked = nil
-        pair
+        advance || raise(StopIteration, "iteration reached an end")
       end
 
       def peek
+        position, pair = Native.parse_peek(@native)
         peeked = @peeked
-        return peeked if peeked
+        return peeked[1] if peeked && peeked[0] == position
 
         Arguments.writable!(self)
-        unpeeked = Native.parse_copy(@native)
-        pair = Native.parse_next(@native) || raise(StopIteration, "iteration reached an end")
-        @unpeeked = unpeeked
-        @peeked = pair
+        raise StopIteration, "iteration reached an end" unless position && pair
+
+        @peeked = [position, pair]
+        pair
       end
 
       def next_values
@@ -61,25 +59,25 @@ module Ferro
       end
 
       def into_owned
-        ParseIntoOwned.__send__(:new, Native.parse_copy(native))
+        ParseIntoOwned.__send__(:new, Native.parse_copy(@native))
       end
 
       private def walk(pairs)
-        parse = Native.parse_copy(native)
-        while (pair = Native.parse_next(parse))
-          pairs << pair
+        parse = Native.parse_copy(@native)
+        while (at = Native.parse_next(parse))
+          pairs << at[1]
         end
       end
 
       private def initialize_copy(source)
         super
-        @native = Native.parse_copy(source.__send__(:native))
+        @native = Native.parse_copy(@native)
         @peeked = nil
         Enumerator.instance_method(:initialize).bind_call(self, &-> (pairs) { walk(pairs) })
       end
 
       private def marshal_dump
-        [@start, native]
+        [@start, @native]
       end
 
       private def marshal_load(state)
@@ -89,9 +87,14 @@ module Ferro
       end
 
       private def native
-        # The pair #peek took is still to come, and is decoded anew, so that
-        # no String a caller may have changed reaches a copy.
-        @peeked ? @unpeeked : @native
+        @native
+      end
+
+      private def advance
+        position, pair = Native.parse_next(@native)
+        peeked = @peeked
+        # The pair #peek answered is returned as the same object.
+        (peeked && peeked[0] == position) ? peeked[1] : pair
       end
     end
 

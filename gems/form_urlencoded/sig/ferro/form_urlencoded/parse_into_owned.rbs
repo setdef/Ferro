@@ -24,7 +24,9 @@ module Ferro
     # `each`, `to_a`, or any other Enumerable method, which yields the
     # pairs that remain and leaves it past what it took, as a Rust `for`
     # loop takes this iterator. #rewind goes back to the pair the Parse
-    # stood at when this was made. Any thread may call #next. A frozen one
+    # stood at when this was made. Threads that share one and call
+    # #next, or walk it, each get pairs no other thread gets, and none is
+    # lost. A frozen one
     # cannot move, so #next, a walk, and a #peek that has to take a pair
     # raise `FrozenError`, as the crate's `next` takes `&mut self` (changes
     # the iterator).
@@ -58,7 +60,7 @@ module Ferro
     class ParseIntoOwned < Enumerator[[String, String], nil]
       @start: Native::Parse
       @native: Native::Parse
-      @peeked: [String, String]?
+      @peeked: [Integer, [String, String]]?
 
       # Makes the Enumerator over `native`. Use Parse#into_owned.
       #
@@ -112,9 +114,11 @@ module Ferro
       #     owned.rewind.to_a # => [["a", "1"]]
       def rewind: () -> self
 
-      # Yields to `pairs` the pair #peek took, if any, then each pair that
-      # remains, for `each`.
+      # Yields to `pairs` each pair that remains, for `each`.
       private def walk: (Enumerator::Yielder pairs) -> nil
+      # The pair #next would return, or `nil` at the end, which moves the
+      # iterator past it.
+      private def advance: () -> [String, String]?
       # Raises `TypeError`, as the crate's type has neither `Copy` nor `Clone`.
       private def initialize_copy: (ParseIntoOwned source) -> void
     end

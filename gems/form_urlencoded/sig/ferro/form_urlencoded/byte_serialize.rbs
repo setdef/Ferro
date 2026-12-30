@@ -44,6 +44,9 @@ module Ferro
     # bit-for-bit copy wherever it is passed) nor `Clone` (a copy on
     # request, as `dup` is Ruby's), so a Rust caller cannot copy one either.
     #
+    # Threads that share a ByteSerialize and call #next, or walk it, each get
+    # slices no other thread gets, and none is lost.
+    #
     # A frozen ByteSerialize cannot move: #next, a walk, and a #peek that
     # has to take a slice raise `FrozenError`, as the crate's `next` takes
     # `&mut self` (changes the iterator). #size_hint and #debug still answer.
@@ -77,8 +80,7 @@ module Ferro
     class ByteSerialize < Enumerator[String, nil]
       @bytes: String
       @native: Native::ByteSerialize
-      @peeked: String?
-      @unpeeked_from: Integer
+      @peeked: [Integer, String]?
 
       # Makes the Enumerator over `input`. Use FormUrlencoded.byte_serialize.
       #
@@ -159,12 +161,11 @@ module Ferro
       #     slices.debug # => "ByteSerialize { bytes: [97, 32, 98] }"
       def debug: () -> String
 
-      # Yields to `slices` the slice #peek took, if any, then each slice
-      # that remains, for `each`.
+      # Yields to `slices` each slice that remains, for `each`.
       private def walk: (Enumerator::Yielder slices) -> nil
-      # The crate's iterator as it stood before #peek took a slice, which
-      # #size_hint and #debug describe.
-      private def unpeeked: () -> Native::ByteSerialize
+      # The slice #next would return, or `nil` at the end, which moves the
+      # iterator past it.
+      private def advance: () -> String?
       # Refuses a copy, as the crate's type has neither `Copy` nor `Clone`.
       private def initialize_copy: (ByteSerialize source) -> void
     end
