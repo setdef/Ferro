@@ -101,6 +101,12 @@ class TestPercentEncodeInRuby < Minitest::Test
     assert_raises(EncodingError) { PE.utf8_percent_encode("\xFF".dup.force_encoding("UTF-8"), PE::CONTROLS) }
   end
 
+  def test_a_binary_string_is_text_where_every_byte_is_ascii
+    assert_equal "a%20b", PE.utf8_percent_encode("a b".b, PE::NON_ALPHANUMERIC).to_s
+    assert_raises(EncodingError) { PE.utf8_percent_encode("\xC3\xA9".b, PE::CONTROLS) }
+    assert_equal "%C3%A9", PE.percent_encode("\xC3\xA9".b, PE::CONTROLS).to_s
+  end
+
   def test_the_iterator_reads_copies_of_its_input_and_set
     input = +"a b"
     slices = PE.percent_encode(input, PE::CONTROLS.add(" ".ord))

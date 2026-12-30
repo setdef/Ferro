@@ -86,6 +86,12 @@ class TestPercentDecodeInRuby < Minitest::Test
     assert_equal Encoding::UTF_8, PE.percent_decode("a").decode_utf8.encoding
   end
 
+  def test_a_binary_string_is_text_where_every_byte_is_ascii
+    assert_equal "a b".b, PE.percent_decode_str("a%20b".b).to_s
+    assert_raises(EncodingError) { PE.percent_decode_str("\xC3\xA9".b) }
+    assert_equal "\xC3\xA9".b, PE.percent_decode("\xC3\xA9".b).to_s
+  end
+
   def test_the_iterator_reads_a_copy_of_its_input
     input = +"a%20b"
     bytes = PE.percent_decode(input)

@@ -56,7 +56,8 @@ module Ferro
   # AsciiSet#add or AsciiSet#remove takes, where the crate would panic.
   # PercentEncoding.utf8_percent_encode and
   # PercentEncoding.percent_decode_str raise `EncodingError` for a String
-  # that isn't valid in its encoding, and PercentDecode#decode_utf8 raises
+  # that has no UTF-8 form, one that isn't valid in its encoding or a
+  # binary one with a byte past ASCII, and PercentDecode#decode_utf8 raises
   # `Encoding::InvalidByteSequenceError` for decoded bytes that are not
   # UTF-8. A PercentDecode that a method used up raises `IOError`. Any other panic in the crate raises `RuntimeError`, as
   # "percent-encoding panicked: <message>".
@@ -153,8 +154,11 @@ module Ferro
     #
     # The crate takes a Rust `&str`, which is always UTF-8. A String in
     # another encoding is converted to UTF-8 first, so an ISO-8859-1 `"é"`
-    # becomes `%C3%A9`. A String that isn't valid in its encoding raises
-    # `EncodingError`. The set is copied as percent_encode copies it.
+    # becomes `%C3%A9`. A binary (`ASCII-8BIT`) String has characters for
+    # ASCII bytes alone, so one with a byte past ASCII, such as
+    # `"\xC3\xA9".b`, raises `EncodingError`; percent_encode takes its
+    # bytes as they are. A String that isn't valid in its encoding raises
+    # `EncodingError` too. The set is copied as percent_encode copies it.
     #
     # input
     # :   String. `nil` and other objects raise `TypeError`.
@@ -199,8 +203,11 @@ module Ferro
     # ([src/lib.rs:211-219](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#211-219)).
     #
     # The crate takes a Rust `&str`, which is always UTF-8. A String in
-    # another encoding is converted to UTF-8 first, and a String that isn't
-    # valid in its encoding raises `EncodingError`.
+    # another encoding is converted to UTF-8 first. A binary (`ASCII-8BIT`)
+    # String has characters for ASCII bytes alone, so one with a byte past
+    # ASCII raises `EncodingError`; percent_decode takes its bytes as they
+    # are. A String that isn't valid in its encoding raises `EncodingError`
+    # too.
     #
     # input
     # :   String. `nil` and other objects raise `TypeError`.
