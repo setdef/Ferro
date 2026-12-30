@@ -37,45 +37,53 @@ module Ferro
         @encoding = nil
         @finished = false
         @dropped = nil
+        # Each of the crate's methods takes &mut self, so a call holds this
+        # while it runs.
+        @loan = Thread::Mutex.new
         @no_clone = Native.no_clone
       end
 
       def clear
-        run(:clear, [])
+        run(:clear) { [] }
       end
 
       def encoding_override(new)
-        open!
-        raise TypeError, "#{new.class} does not respond to call" unless new.nil? || new.respond_to?(:call)
+        lend do
+          open!
+          raise TypeError, "#{new.class} does not respond to call" unless new.nil? || new.respond_to?(:call)
 
-        @encoding = new
+          @encoding = new
+        end
         self
       end
 
       def append_pair(name, value)
-        run(:append_pair, [name, value])
+        run(:append_pair) { [name, value] }
       end
 
       def append_key_only(name)
-        run(:append_key_only, [name])
+        run(:append_key_only) { [name] }
       end
 
       def extend_pairs(iter)
-        Arguments.writable!(self)
-        run(:extend_pairs, Arguments.pairs(iter, "iter").flatten(1))
+        run(:extend_pairs) { Arguments.pairs(iter, "iter").flatten(1) }
       end
 
       def extend_keys_only(iter)
-        Arguments.writable!(self)
-        run(:extend_keys_only, Arguments.as_ref_strs(iter, "iter"))
+        run(:extend_keys_only) { Arguments.as_ref_strs(iter, "iter") }
       end
 
       def finish
-        open!
-        raise IOError, "url::form_urlencoded::Serializer double finish" if @finished
+        # The target's finish runs after the loan: the crate takes the target
+        # out before it calls it.
+        target = lend do
+          open!
+          raise IOError, "url::form_urlencoded::Serializer double finish" if @finished
 
-        @finished = true
-        case (target = @target)
+          @finished = true
+          @target
+        end
+        case target
         when String then _ = target
         else (_ = target).__send__(:finish)
         end
@@ -93,19 +101,37 @@ module Ferro
         raise IOError, "url::form_urlencoded::Serializer dropped at the end of #{@dropped}" if @dropped
       end
 
-      private def run(name, texts)
+      private def lend
+        # A call from the code this one runs raises, where Rust does not
+        # compile it, and another thread waits, as for a Mutex around the
+        # crate's serializer. A trap handler cannot wait, so a free
+        # serializer is taken without waiting.
         Arguments.writable!(self)
-        open!
-        raise IOError, "url::form_urlencoded::Serializer finished" if @finished
+        raise "can't call a Serializer while another of its calls runs" if @loan.owned?
 
-        texts = texts.map { |text| Native.text(text) } if @encoding
-        operation = operation(name, texts)
-        target = @target
-        if Arguments.writes?(target)
-          (_ = target).__send__(:form_urlencoded_serialize, operation, encode(texts))
-        else
-          string = Arguments.target_string(_ = target)
-          write(string, operation, encode(texts))
+        begin
+          @loan.lock unless @loan.try_lock
+          yield
+        ensure
+          @loan.unlock if @loan.owned?
+        end
+      end
+
+      private def run(name)
+        lend do
+          open!
+          raise IOError, "url::form_urlencoded::Serializer finished" if @finished
+
+          texts = yield
+          texts = texts.map { |text| Native.text(text) } if @encoding
+          operation = operation(name, texts)
+          target = @target
+          if Arguments.writes?(target)
+            (_ = target).__send__(:form_urlencoded_serialize, operation, encode(texts))
+          else
+            string = Arguments.target_string(_ = target)
+            write(string, operation, encode(texts))
+          end
         end
         self
       end

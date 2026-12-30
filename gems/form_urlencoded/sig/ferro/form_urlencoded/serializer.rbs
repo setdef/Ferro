@@ -38,6 +38,14 @@ module Ferro
     # or changes it, as each of the crate's takes `&mut self` (changes the
     # serializer), and writes nothing.
     #
+    # For the same reason, one call at a time has a Serializer. While a call
+    # runs code of yours (an encoding override, the `each` of what you pass
+    # to `extend_*`, a `to_str`, or a target's `as_mut_string`), a call of
+    # any of these methods from that code raises `RuntimeError`, as Rust does
+    # not compile it, and another thread's call waits for the first to end.
+    # An override that starts a thread which calls the Serializer, and waits
+    # for that thread, never returns.
+    #
     # In Rust the target is any value whose type implements `Target`, a
     # trait of the crate (a trait is a named set of methods a Rust type can
     # implement): a `String`, a `&mut String` (a reference through which the
@@ -91,6 +99,7 @@ module Ferro
       @encoding: Object?
       @finished: bool
       @dropped: String?
+      @loan: Thread::Mutex
 
       # Creates a new `application/x-www-form-urlencoded`
       # serializer for the given target.
@@ -454,12 +463,16 @@ module Ferro
       private def drop: (String scope) -> void
       # Refuses a call once this serializer is dropped.
       private def open!: () -> void
-      # Runs the operation `name` on `texts`, its names and values in the
-      # order the crate encodes them, and returns `self`. With an encoding
+      # Runs the block with the Serializer lent to it, once no other call
+      # has it, or raises `RuntimeError` for a call from the block itself,
+      # and `FrozenError` for a frozen Serializer.
+      private def lend: [T] () { () -> T } -> T
+      # Runs the operation `name` on the texts the block answers, its names
+      # and values in the order the crate encodes them, and returns `self`. With an encoding
       # override, each text is converted to UTF-8 first, as the crate's
       # `&str` takes it, and the override's encodings are computed before
       # the operation runs.
-      private def run: (Symbol name, Array[String] texts) -> self
+      private def run: (Symbol name) { () -> Array[String] } -> self
       # The native layer's `[name, args...]` for the operation `name` on
       # `texts`.
       private def operation: (Symbol name, Array[String] texts) -> operation

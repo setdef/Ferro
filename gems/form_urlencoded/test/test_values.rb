@@ -700,6 +700,83 @@ class TestValues < Minitest::Test
     assert_same pair, pairs.next
   end
 
+  # The crate's append_pair holds &mut self while it calls the encoding
+  # override (src/lib.rs:251-259), so nothing else can finish it then.
+  def test_a_finish_during_an_encoding_override_is_refused
+    target = +""
+    serializer = F::Serializer.new(target)
+    serializer.encoding_override(lambda { |text|
+      serializer.finish if text == "a"
+      text.b
+    })
+
+    assert_raises(RuntimeError) { serializer.append_pair("a", "1") }
+    assert_equal "", target
+  end
+
+  # Each of the crate's methods takes &mut self, so while one of them runs
+  # code of the caller's, that code can call none of them.
+  def test_a_serializer_is_lent_while_a_call_of_it_runs
+    calls = {
+      clear: [],
+      append_pair: %w[b 2],
+      append_key_only: ["b"],
+      extend_pairs: [[%w[b 2]]],
+      extend_keys_only: [["b"]],
+      encoding_override: [nil],
+      finish: [],
+    }
+    calls.each do |method, arguments|
+      target = +"z"
+      serializer = F::Serializer.new(target)
+      items = Enumerator.new do |yielder|
+        serializer.public_send(method, *arguments)
+        yielder << "a"
+      end
+
+      error = assert_raises(RuntimeError, method.to_s) { serializer.extend_keys_only(items) }
+      assert_equal "can't call a Serializer while another of its calls runs", error.message
+      assert_equal "z", target, method.to_s
+      assert_equal "z&c", serializer.append_key_only("c").finish, method.to_s
+    end
+  end
+
+  # Another thread waits its turn, as for a Mutex around the crate's
+  # serializer, and so writes after the call that runs.
+  def test_a_second_thread_waits_for_the_call_that_runs
+    target = +""
+    serializer = F::Serializer.new(target)
+    second = nil
+    serializer.encoding_override(lambda { |text|
+      if text == "a"
+        second = Thread.new { serializer.append_key_only("c") }
+        Thread.pass until second.stop?
+      end
+      text.b
+    })
+    serializer.append_key_only("a")
+    second.join
+
+    assert_equal "a&c", target
+  end
+
+  # A trap handler can't wait for a Mutex, so a call there takes a free
+  # serializer without waiting.
+  def test_a_serializer_writes_in_a_trap_handler
+    printed, errors, status = in_child(<<~RUBY)
+      require "ferro/form_urlencoded"
+      serializer = Ferro::FormUrlencoded::Serializer.new(+"")
+      written = nil
+      trap("INT") { written = serializer.append_key_only("a").finish }
+      Process.kill("INT", Process.pid)
+      sleep 0.01 until written
+      print written
+    RUBY
+
+    assert_predicate status, :success?, errors
+    assert_equal "a", printed
+  end
+
   # A subclass of Serializer is made by the same class methods.
   def test_a_subclass_of_serializer_makes_instances_of_itself
     subclass = Class.new(F::Serializer)

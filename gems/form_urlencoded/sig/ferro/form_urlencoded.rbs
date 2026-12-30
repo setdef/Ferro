@@ -141,6 +141,8 @@ module Ferro
   #
   # RuntimeError
   # :   The crate panicked, with the message `form_urlencoded panicked: ...`.
+  #     Or a call of a Serializer from code that another of its calls runs,
+  #     such as `finish` in an encoding override.
   #
   # StopIteration
   # :   `next` or `peek` past the end of a Parse, a ByteSerialize, or a
