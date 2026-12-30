@@ -500,15 +500,13 @@ cover the folder:
 
 [MIT]
   ferro-urlpattern's code, and the reference in its signature files, as
-  the urlpattern crate is, and the copy of
-  {magnus}[https://github.com/matsadler/magnus], a Rust library for
-  writing Ruby extensions, in the +vendor+ folder, as magnus is.
+  the urlpattern crate is.
 [CC-BY-4.0]
   This README and the CHANGELOG, which are prose.
 [MIT-0]
   The code examples in this README, so you can paste them with no notice.
 [CC0-1.0]
-  The lockfile and the license metadata that go with the vendored code.
+  The lockfile.
 
 When you install the gem, Cargo downloads the crates the extension is
 built from, each under its license.
