@@ -91,7 +91,7 @@ each gem, with its reference online.
   question with a few buttons.
 - [ferro-tao](gems/tao/README.rdoc) binds [tao](https://docs.rs/tao): run the
   event loop on Linux, macOS, and Windows, and get the raw input tao reports
-  from devices. You can't open a window with it yet, and it has no release.
+  from devices. You can't open a window with it yet.
 - [ferro-time](gems/time/README.rdoc) binds [time](https://docs.rs/time):
   parse, format, and compute dates, times of day, UTC offsets, and durations
   by the time crate's rules.
