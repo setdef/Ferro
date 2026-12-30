@@ -10,7 +10,7 @@
 #
 # It needs the history and the release tags, which a shallow clone lacks.
 
-require "cgi"
+require "cgi/escape"
 require "fileutils"
 
 SETTINGS = ".config/rdoculous/config.kdl"
