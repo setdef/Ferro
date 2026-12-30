@@ -735,14 +735,15 @@ ferro-rfd, ferro-time, and ferro-url starts each of those sites at the
 first release after the last that did.
 
 GitHub Pages takes a site of 1 GB at most, and to it the sites are one.
-Built on Linux with RDoculous 0.14.1, the sites of 77 gems, with the
-releases of 3b89f41b, were 805 MB as `actions/upload-pages-artifact`
-packs them, with each hard link a file of its own. Each site's copy of
-RDoculous's scripts, 6.5 MB, made 500 MB of that. A minor release adds
-its version's docs, 0.8 MB for a gem on average and 14 MB for ferro-time.
-Where the sites would pass the limit, each settings file takes
-`versions "major"` in place of `versions "minor"`, which keeps the newest
-release of each major version alone.
+Built on Linux with RDoculous 0.14.1, with a tag for each release that
+3b89f41b, a release commit that was reverted, listed, the sites of 77
+gems were 805 MB as `actions/upload-pages-artifact` packs them, with
+each hard link a file of its own. Each site's copy of RDoculous's
+scripts, 6.5 MB, made 500 MB of that. A minor release adds its version's
+docs, 0.8 MB for a gem on average and 14 MB for ferro-time. Where the
+sites would pass the limit, each settings file takes `versions "major"`
+in place of `versions "minor"`, which keeps the newest release of each
+major version alone.
 
 ## Licenses
 
