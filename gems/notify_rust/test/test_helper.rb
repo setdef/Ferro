@@ -296,7 +296,7 @@ module NotifySuite
 
       # Whether +pid+ is a process that has not exited. A zombie, which an
       # init that does not reap leaves, has.
-      def alive?(pid)
+      private def alive?(pid)
         Process.kill(0, pid)
         !File.read("/proc/#{pid}/stat").rpartition(") ").last.start_with?("Z")
       rescue Errno::ESRCH, Errno::ENOENT

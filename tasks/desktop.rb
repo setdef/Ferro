@@ -126,10 +126,5 @@ module Desktop
       end
       owner.prepend(guard)
     end
-
-    # Whether #guard refused the method +name+ of +owner+.
-    def guarded?(owner, name)
-      owner.instance_method(name).source_location&.first == __FILE__
-    end
   end
 end
