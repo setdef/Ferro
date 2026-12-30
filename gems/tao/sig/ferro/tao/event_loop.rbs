@@ -17,9 +17,7 @@ module Ferro
     # your callback. `EventLoop` will coerce into this type, so functions
     # that take this as a parameter can also take an `EventLoop`.
     #
-    #--
-    # SPDX-SnippetEnd
-    #++
+    # [//]: # (SPDX-SnippetEnd)
     #
     # In Ruby, EventLoop is a subclass of EventLoopWindowTarget, which is how
     # Rust's `Deref` from one to the other reads here. The block you give
@@ -68,9 +66,7 @@ module Ferro
     # platform-dependant logic forbidding it), as such it is neither `Send`
     # nor `Sync`.
     #
-    #--
-    # SPDX-SnippetEnd
-    #++
+    # [//]: # (SPDX-SnippetEnd)
     #
     # A program with windows runs one loop on its main thread, which waits
     # for the system's events and hands each to the program, until the
@@ -155,9 +151,7 @@ module Ferro
       #
       # Usage will result in display backend initialisation.
       #
-      #--
-      # SPDX-SnippetEnd
-      #++
+      # [//]: # (SPDX-SnippetEnd)
       #
       # In Ruby, a call on another thread raises `ThreadError` with tao's
       # text, before tao does anything. On Linux, tao starts GTK, which needs
@@ -206,9 +200,7 @@ module Ferro
       # - **Unix-alikes** (**X11** or **Wayland**): This function returns
       #   `1` upon disconnection from the display server.
       #
-      #--
-      # SPDX-SnippetEnd
-      #++
+      # [//]: # (SPDX-SnippetEnd)
       #
       # Answers the exit code of the ControlFlow::ExitWithCode that ended the
       # loop. Each call starts with ControlFlow::Poll, as tao documents,
@@ -252,9 +244,7 @@ module Ferro
       # - **Unix**: The program terminates with exit code 1 if the display
       #   server disconnects.
       #
-      #--
-      # SPDX-SnippetEnd
-      #++
+      # [//]: # (SPDX-SnippetEnd)
       #
       # Runs the loop as #run_return does, and then ends the process with
       # its exit code, through Ruby's `exit`. tao's `run` ends the process
@@ -296,9 +286,7 @@ module Ferro
     # application easier. But note that constructing multiple event loops is
     # not supported.
     #
-    #--
-    # SPDX-SnippetEnd
-    #++
+    # [//]: # (SPDX-SnippetEnd)
     #
     # The options tao gives a builder are each system's own, and ferro-tao
     # binds none of them yet, so a builder builds what EventLoop.new builds.

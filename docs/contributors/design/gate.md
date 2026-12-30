@@ -149,7 +149,10 @@ a gem follow from what it does:
 - **A comment documents the declaration on the next line.** A comment a
   blank line away is nobody's, so SPDX snippet markers stand in a separate
   block, a blank line from any declaration, wrapped in `#--` and
-  `#++`.
+  `#++`. A comment that goes from ported text to Ferro's own has to end
+  the snippet inside itself, where `#--` and `#++` show as text, so that
+  line is `[//]: # (SPDX-SnippetEnd)`, a Markdown link definition that
+  nothing uses and RDoc leaves out of HTML and `ri`.
 - **A `private` or `public` line is ignored,** so each private method or
   attribute says so itself: `private def name: ...`.
 - **Everything declared is published:** the extension's `Native` module,
