@@ -43,6 +43,8 @@ module Ferro
     # to `extend_*`, a `to_str`, or a target's `as_mut_string`), a call of
     # any of these methods from that code raises `RuntimeError`, as Rust does
     # not compile it, and another thread's call waits for the first to end.
+    # A trap handler that interrupts a call on its own thread runs such code
+    # too, so a call there raises `RuntimeError`.
     # Two calls can't wait, and raise `ThreadError`: one from a Fiber that
     # your code starts, since Ruby's Mutex counts each Fiber apart, and one
     # in a trap handler while another thread's call has the Serializer.

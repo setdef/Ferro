@@ -216,7 +216,14 @@ module Ferro
   # RuntimeError
   # :   The form_urlencoded crate panicked inside FormUrlencoded, with the
   #     message `form_urlencoded panicked: ...`, since that crate has no
-  #     error type.
+  #     error type. Or a call of a FormUrlencoded::Serializer from code that
+  #     another of its calls runs, such as `finish` in an encoding override,
+  #     or from a trap handler that interrupts one on its own thread.
+  #
+  # ThreadError
+  # :   A call of a FormUrlencoded::Serializer that another call has, from a
+  #     Fiber that code of yours starts while that call runs it, or in a trap
+  #     handler while another thread's call runs.
   #
   # Error
   # :   The crate refused the call and gave no reason: a part the URL cannot
@@ -335,7 +342,12 @@ module Ferro
   #     Url#query_pairs_mut, that writes to its Url once the Url is frozen.
   #     Also a FormUrlencoded::Serializer that writes to a frozen String, such as a
   #     `""` literal in a file with
-  #     `# frozen_string_literal: true`.
+  #     `# frozen_string_literal: true`, and a frozen Serializer's `clear`,
+  #     `append_*`, `extend_*`, `encoding_override`, and `finish`.
+  #     And `next`, or a `peek` that has to take an item, of a frozen
+  #     FormUrlencoded::Parse, FormUrlencoded::ParseIntoOwned, or
+  #     FormUrlencoded::ByteSerialize, and a walk of either of the last two,
+  #     before the iterator moves.
   #
   # StopIteration
   # :   `next` or `peek` past the end of a FormUrlencoded::Parse, a

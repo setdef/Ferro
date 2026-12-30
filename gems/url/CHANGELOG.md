@@ -21,15 +21,18 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 ### Changed
 
 - **Breaking:** The iterator that `Url#query_pairs.into_owned` answers is one iterator, which `next` and a walk both move, so a walk yields the pairs that remain, and a second `to_a` answers `[]`. A frozen one raises `FrozenError` from a walk, where the walk yielded the pairs.
-- **Breaking:** A frozen `Serializer`, one from `Url#query_pairs_mut` included, raises `FrozenError` from each method that writes, where it wrote to its target.
-- **Breaking:** A call of such a `Serializer` from code that one of its calls runs, such as an encoding override, raises `RuntimeError`, or `ThreadError` from a Fiber that the code starts. Another thread's call waits, and raises `ThreadError` in a trap handler.
+- **Breaking:** A frozen `Serializer`, one from `Url#query_pairs_mut` included, raises `FrozenError` from each method that writes, where it wrote to its target. A finished one, or one whose block has ended, raises `FrozenError` too, where it raised `IOError`, and so does `encoding_override` of a frozen one given what it can't call, where it raised `TypeError`.
+- **Breaking:** A call of such a `Serializer` from code that one of its calls runs, such as an encoding override, raises `RuntimeError`, or `ThreadError` from a Fiber that the code starts. A trap handler that interrupts a call on its own thread runs such code, so a call there raises `RuntimeError`. Another thread's call waits, and raises `ThreadError` in a trap handler.
 - **Breaking:** A frozen `FormUrlencoded.byte_serialize` iterator raises `FrozenError` from `next`, from a `peek` that would take a slice, and from a walk, at its end too, where it raised `StopIteration` or answered `[]`.
 - **Breaking:** A `BasicObject` that lacks what a parameter of a `Serializer` asks for raises `TypeError`, where it raised `NoMethodError`.
+- **Breaking:** A proxy that has `method_missing` and neither `respond_to?` nor `respond_to_missing?` raises `TypeError` as an encoding override, as a target that lends its String, as an Enumerable, or as the String that an override or a target's `as_mut_string` answers, for a `Serializer` and for the pairs of `Url.parse_with_params`, since it doesn't say that it responds. It was taken.
 - Requires the releases of ferro-rb_sys, and of the other Ferro gems it runs on, that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
 
 ### Fixed
 
 - `next` and `peek` of a frozen `Url#query_pairs` iterator raise `FrozenError` without moving it, where a pair was lost. Its copies, walks, and `into_owned` yield Strings of their own, where they shared the ones `peek` had answered. Threads that share one and call `next` each get pairs no other gets.
+- `next` of what `Url#query_pairs.into_owned` answers works from a second thread, where it raised `FiberError`, and threads that share it and call `next` each get pairs of their own.
+- Threads that share a `FormUrlencoded.byte_serialize` iterator and call `next`, or walk it, each get slices of their own, where two could get the same one.
 - On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
 
 ## [0.18.0] - 2026-12-29
