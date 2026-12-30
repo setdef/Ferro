@@ -175,9 +175,6 @@ module Ferro
       #
       #     Ferro::PercentEncoding::CONTROLS.debug # => "AsciiSet { mask: [4294967295, 0, 0, 2147483648] }"
       def debug: () -> String
-
-      # Refuses a copy, as the crate's type has neither `Copy` nor `Clone`.
-      private def initialize_copy: (AsciiSet source) -> void
     end
 
     #--

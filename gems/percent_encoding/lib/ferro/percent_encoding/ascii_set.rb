@@ -41,10 +41,6 @@ module Ferro
       def debug
         Native.ascii_set_debug(self)
       end
-
-      private def initialize_copy(_source)
-        raise TypeError, "can't copy #{self.class}: percent-encoding's AsciiSet is neither Copy nor Clone"
-      end
     end
   end
 end
