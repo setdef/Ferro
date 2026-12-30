@@ -50,7 +50,7 @@ module Ferro
       def encoding_override(new)
         lend do
           open!
-          raise TypeError, "#{new.class} does not respond to call" unless new.nil? || new.respond_to?(:call)
+          raise TypeError, "#{Arguments.class_of(new)} does not respond to call" unless nil.equal?(new) || Arguments.responds?(new, :call)
 
           @encoding = new
         end
@@ -233,7 +233,7 @@ module Ferro
         encoding = @encoding
         return unless encoding
 
-        texts.map { |text| [text, Arguments.encoded(encoding.method(:call).call(text))] }
+        texts.map { |text| [text, Arguments.encoded(Kernel.instance_method(:method).bind_call(encoding, :call).call(text))] }
       end
     end
 

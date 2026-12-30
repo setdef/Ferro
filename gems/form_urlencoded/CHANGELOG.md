@@ -27,6 +27,7 @@ its own API. Releases are tagged `ferro-form_urlencoded/vX.Y.Z`.
 - A `dup`, a `clone`, a walk, and the `into_owned` of a `Parse` that had peeked a pair yield Strings of their own. They shared the peeked Strings, so changing them in one changed what another yielded.
 - `next` of a `ParseIntoOwned` works from a second thread, where it raised `FiberError`. A frozen one raises `FrozenError` from `next`, and from a `peek` or a walk that would move it.
 - A call of a `Serializer` from code that one of its calls runs, such as `finish` from an encoding override, raises `RuntimeError`, and another thread's call waits. A `finish` from an override succeeded, and the pair then went to the finished target.
+- A `BasicObject` that lacks what a parameter asks for, as an encoding override, a target, an Enumerable, or an item, raises `TypeError`, where it raised `NoMethodError`.
 
 ## [0.1.1] - 2026-12-30
 

@@ -29,6 +29,10 @@ module Ferro
     # Converts the gem's Ruby values to what the native layer takes. Private
     # to the gem.
     module Arguments
+      # `object.respond_to?(name, include_private)`, for a BasicObject too.
+      def self.responds?: (top object, Symbol name, ?bool include_private) -> bool
+      # `object.class`, for a BasicObject too.
+      def self.class_of: (top object) -> Class
       # Raises `FrozenError` for a frozen `object`. A method that stands for
       # one of the crate's taking `&mut self` calls this before it moves or
       # changes anything, since the `FrozenError` of an instance variable's

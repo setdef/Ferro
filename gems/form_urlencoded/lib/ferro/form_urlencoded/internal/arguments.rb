@@ -12,15 +12,28 @@ module Ferro
         raise FrozenError.new("can't modify frozen #{object.class}: #{object.inspect}", receiver: object) if object.frozen?
       end
 
-      def self.target(target)
-        return _ = target if writes?(target) && target.respond_to?(:finish, true)
-        return _ = target if target.respond_to?(:as_mut_string) && target.respond_to?(:finish)
+      def self.responds?(object, name, include_private = false)
+        # A BasicObject has no respond_to? of its own, so it is asked as
+        # Ruby asks it, through Kernel's.
+        case object
+        when Kernel then object.respond_to?(name, include_private)
+        else Kernel.instance_method(:respond_to?).bind_call(object, name, include_private)
+        end
+      end
 
-        raise TypeError, "wrong argument type #{target.class} (expected a String or an object that answers as_mut_string and finish)"
+      def self.class_of(object)
+        Kernel.instance_method(:class).bind_call(object)
+      end
+
+      def self.target(target)
+        return _ = target if writes?(target) && responds?(target, :finish, true)
+        return _ = target if responds?(target, :as_mut_string) && responds?(target, :finish)
+
+        raise TypeError, "wrong argument type #{class_of(target)} (expected a String or an object that answers as_mut_string and finish)"
       end
 
       def self.writes?(target)
-        (_ = target).respond_to?(:form_urlencoded_serialize, true)
+        responds?(_ = target, :form_urlencoded_serialize, true)
       end
 
       def self.target_string(target)
@@ -28,7 +41,7 @@ module Ferro
         when String then target
         else
           string = target.as_mut_string
-          raise TypeError, "#{(_ = target).class}#as_mut_string must return a String, not #{string.class}" unless string.is_a?(String)
+          raise TypeError, "#{class_of(_ = target)}#as_mut_string must return a String, not #{class_of(string)}" unless String === string
 
           string
         end
@@ -48,7 +61,7 @@ module Ferro
       end
 
       def self.encoded(bytes)
-        raise TypeError, "an encoding override must return a String, not #{bytes.class}" unless bytes.is_a?(String)
+        raise TypeError, "an encoding override must return a String, not #{class_of(bytes)}" unless String === bytes
 
         bytes
       end
@@ -56,17 +69,17 @@ module Ferro
       def self.enumerable(value, name)
         # The signature says Enumerable, which is what the check is for; the
         # check asks the object, so that a value that is not one is refused.
-        raise TypeError, "wrong argument type #{value.class} for #{name} (expected an Enumerable)" unless value.respond_to?(:each) # steep:ignore NoMethod
+        raise TypeError, "wrong argument type #{class_of(value)} for #{name} (expected an Enumerable)" unless responds?(value, :each)
 
         value
       end
 
       def self.enumerated(value, name)
-        enumerable(value, name).to_enum(:each).to_a
+        Kernel.instance_method(:to_enum).bind_call(enumerable(value, name), :each).to_a
       end
 
       def self.as_ref_str(item)
-        item.respond_to?(:form_urlencoded_as_ref_str, true) ? (_ = item).__send__(:form_urlencoded_as_ref_str) : (_ = item)
+        responds?(item, :form_urlencoded_as_ref_str, true) ? (_ = item).__send__(:form_urlencoded_as_ref_str) : (_ = item)
       end
 
       def self.as_ref_strs(value, name)
@@ -76,7 +89,7 @@ module Ferro
       def self.pairs(pairs, parameter)
         enumerated(pairs, parameter).each_with_index.map do |item, index|
           pair = Array.try_convert(item)
-          raise TypeError, "wrong element type #{item.class} at #{index} (expected array)" unless pair
+          raise TypeError, "wrong element type #{class_of(item)} at #{index} (expected array)" unless pair
           raise ArgumentError, "wrong array length at #{index} (expected 2, was #{pair.size})" unless pair.size == 2
 
           name, value = pair

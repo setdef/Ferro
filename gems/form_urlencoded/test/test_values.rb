@@ -825,6 +825,43 @@ class TestValues < Minitest::Test
     assert_includes error.message, "as_mut_string and finish"
   end
 
+  # A BasicObject answers none of the questions Kernel does, and is refused
+  # as any other object of the wrong class is.
+  def test_a_basic_object_is_refused_with_type_error
+    basic = BasicObject.new
+    lends_basic = BasicObject.new
+    def lends_basic.as_mut_string = ::BasicObject.new
+    def lends_basic.finish = nil
+    answering_basic = -> (_) { BasicObject.new }
+    calls = {
+      encoding_override: -> { F::Serializer.new(+"").encoding_override(basic) },
+      override_answer: -> { F::Serializer.new(+"").encoding_override(answering_basic).append_pair("a", "1") },
+      new: -> { F::Serializer.new(basic) },
+      for_suffix: -> { F::Serializer.for_suffix(basic, 0) },
+      as_mut_string: -> { F::Serializer.new(lends_basic) },
+      extend_pairs: -> { F::Serializer.new(+"").extend_pairs(basic) },
+      pair: -> { F::Serializer.new(+"").extend_pairs([basic]) },
+      name: -> { F::Serializer.new(+"").extend_pairs([[basic, "1"]]) },
+      extend_keys_only: -> { F::Serializer.new(+"").extend_keys_only(basic) },
+      key: -> { F::Serializer.new(+"").extend_keys_only([basic]) },
+    }
+
+    calls.each { |name, call| assert_raises(TypeError, name.to_s) { call.call } }
+  end
+
+  # A BasicObject that answers the methods a parameter asks for is taken.
+  def test_a_basic_object_with_the_methods_is_taken
+    override = BasicObject.new
+    def override.call(text) = text.upcase
+    items = BasicObject.new
+    def items.each
+      yield "b"
+    end
+    serializer = F::Serializer.new(+"").encoding_override(override)
+
+    assert_equal "A&B", serializer.append_key_only("a").extend_keys_only(items).finish
+  end
+
   # A subclass of Serializer is made by the same class methods.
   def test_a_subclass_of_serializer_makes_instances_of_itself
     subclass = Class.new(F::Serializer)
