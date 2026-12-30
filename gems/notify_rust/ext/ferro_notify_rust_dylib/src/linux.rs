@@ -9,7 +9,7 @@
 //! Through zbus, showing and waiting poll notify-rust's own futures with
 //! the GVL released and an unblocking function (`gvl::wait`), so an
 //! interrupt ends the wait. The sync methods notify-rust offers do the same
-//! work through `zbus::block_on` (notify-rust 4.19.0
+//! work through `zbus::block_on` (notify-rust 4.19.1
 //! `src/xdg/mod.rs:118-127`, `:139-142`, `:219`, `:280-286`, `:414-416`),
 //! which nothing could interrupt.
 

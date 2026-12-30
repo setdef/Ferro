@@ -33,7 +33,7 @@ d_vendored = ["notify-rust/d_vendored", "dep:futures-channel", "dep:futures-lite
 # and env_logger are dropped, as docs/contributors/design/cargo-features.md
 # sorts them and gems/notify_rust/docs/contributors/design.md, "Cargo features
 # and dependencies", says why.
-notify-rust = { version = "=4.19.0", default-features = false, features = ["images_no_default_features", "chrono"] }
+notify-rust = { version = "=4.19.1", default-features = false, features = ["images_no_default_features", "chrono"] }
 
 # notify-rust's own crates behind preview-macos-un, at the versions Cargo.lock
 # pins for it: its settings types and errors are mac-usernotifications's, one
@@ -48,7 +48,7 @@ un-futures-channel = { package = "futures-channel", version = "0.3.34", optional
 
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 futures-channel = { version = "0.3.34", optional = true }
-futures-lite = { version = "2.6.1", optional = true }
+futures-lite = { version = "2.7", optional = true }
 
 # zbus, notify-rust's own (6, since notify-rust 4.19.0), so a test can
 # build the error it returns.

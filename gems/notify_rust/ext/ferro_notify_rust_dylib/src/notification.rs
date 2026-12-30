@@ -8,7 +8,7 @@
 //! The same calls serve every object that holds a notification: the
 //! `Notification` itself, and on Linux and Windows a `NotificationHandle`,
 //! which dereferences to the notification it showed
-//! (notify-rust 4.19.0 `src/xdg/mod.rs:330-354`, `src/windows.rs:146-158`).
+//! (notify-rust 4.19.1 `src/xdg/mod.rs:330-354`, `src/windows.rs:146-158`).
 //! [`Holds`] is what they share.
 
 use std::sync::{Mutex, PoisonError};
@@ -77,7 +77,7 @@ pub trait Holds {
 /// is never held across a wait.
 ///
 /// Ruby's allocator makes it empty. `Notification::new` runs `exe_name`, which
-/// unwraps the executable's path, file name, and UTF-8 text (notify-rust 4.19.0
+/// unwraps the executable's path, file name, and UTF-8 text (notify-rust 4.19.1
 /// `src/notification.rs:24-33`), and a panic inside magnus's `extern "C"`
 /// allocator would abort the process. So `initialize`, a method magnus guards,
 /// builds the notification under `capture`, and a panic raises `Error`.

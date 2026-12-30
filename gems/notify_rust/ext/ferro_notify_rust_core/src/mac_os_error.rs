@@ -77,7 +77,7 @@ pub fn mac_os_error_text(outer: Option<&str>, leaf: &str, name: Option<&str>) ->
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: Felix Döring <development@felixdoering.com>, Hendrik Sollich <hendrik@hoodie.de>
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// SPDX-SnippetComment: mac-notification-sys 0.6.15's error variants and
+// SPDX-SnippetComment: mac-notification-sys 0.6.16's error variants and
 //   their derived Debug texts (src/error.rs:9-79), which these tests pin
 
 #[cfg(test)]

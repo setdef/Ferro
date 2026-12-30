@@ -6,10 +6,10 @@
 //! two application functions.
 //!
 //! mac-notification-sys waits on the main thread's run loop or a condition
-//! variable that nothing outside it can signal (mac-notification-sys 0.6.15
-//! `objc/notify.m:161-238`). A send that does not wait for the person runs
+//! variable that nothing outside it can signal (mac-notification-sys 0.6.16
+//! `objc/notify.m:250-282`). A send that does not wait for the person runs
 //! with the GVL released and no unblocking function, and lasts about two
-//! seconds at most (`:5`, `:161-180`). The handle's waits for the person
+//! seconds at most (`:5`, `:250-270`). The handle's waits for the person
 //! run on a thread of the gem's, which an interrupt does not wait for
 //! (`wait_thread.rs`).
 
@@ -253,7 +253,7 @@ pub fn set_application(ruby: &Ruby, bundle_ident: &str) -> Result<(), Error> {
 /// The `Ferro::NotifyRust::MacOsError` for `failure`.
 ///
 /// Ruby makes it from the names of its variant and its inner error's, and the bundle identifier that an
-/// `ApplicationError` holds (mac-notification-sys 0.6.15 `src/error.rs:9-79`).
+/// `ApplicationError` holds (mac-notification-sys 0.6.16 `src/error.rs:9-79`).
 #[must_use]
 pub fn mac_os_error(ruby: &Ruby, failure: &MacOsError) -> Error {
     error::raising(mac_os_exception(ruby, failure))

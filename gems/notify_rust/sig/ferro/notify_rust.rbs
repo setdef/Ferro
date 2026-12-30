@@ -11,11 +11,11 @@ module Ferro
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: MIT OR Apache-2.0
   # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-  # SPDX-SnippetComment: the crate overview from notify-rust 4.19.0
+  # SPDX-SnippetComment: the crate overview from notify-rust 4.19.1
   #   src/lib.rs:1-141
   #++
 
-  # Desktop notifications, through notify-rust 4.19.0.
+  # Desktop notifications, through notify-rust 4.19.1.
   #
   # Desktop notifications are popup messages a program shows to tell the person
   # something happened: a download finished, a build failed, a message
@@ -97,11 +97,11 @@ module Ferro
   # notification is sent, it replaces the `bundleIdentifier` method of
   # `NSBundle`, so that the process reports the app you chose as its
   # bundle identifier
-  # ([objc/notify.h:26-44](https://docs.rs/crate/mac-notification-sys/0.6.15/source/objc/notify.h#26-44),
-  # [objc/notify.m:17-31](https://docs.rs/crate/mac-notification-sys/0.6.15/source/objc/notify.m#17-31)),
+  # ([objc/notify.h:26-44](https://docs.rs/crate/mac-notification-sys/0.6.16/source/objc/notify.h#26-44),
+  # [objc/notify.m:17-30](https://docs.rs/crate/mac-notification-sys/0.6.16/source/objc/notify.m#17-30)),
   # and it installs an object it defines as the notification center's one
   # delegate, which receives the person's answers
-  # ([objc/notify.m:303-315](https://docs.rs/crate/mac-notification-sys/0.6.15/source/objc/notify.m#303-315)).
+  # ([objc/notify.m:346-359](https://docs.rs/crate/mac-notification-sys/0.6.16/source/objc/notify.m#346-359)).
   # A second copy would replace both, so notifications would come from the
   # wrong app and their answers would reach the wrong copy. So no other
   # library in the process may link notify-rust or mac-notification-sys.
@@ -160,7 +160,7 @@ module Ferro
   # associate an application's processes, windows, and files with it
   # ([Microsoft's description](https://learn.microsoft.com/en-us/windows/win32/shell/appids)).
   # Give your app's with `app_id`. Without one, notify-rust uses PowerShell's
-  # ([windows.rs:76-79](https://docs.rs/crate/notify-rust/4.19.0/source/src/windows.rs#76-79)),
+  # ([windows.rs:76-79](https://docs.rs/crate/notify-rust/4.19.1/source/src/windows.rs#76-79)),
   # so the toast reports PowerShell as its origin; tauri-winrt-notification,
   # the crate that shows the toast, offers that ID for a program that was not
   # installed
@@ -175,7 +175,7 @@ module Ferro
   # Urgency::Critical as the toast's reminder scenario, which stays on screen
   # until the person dismisses it. It ignores the icon, app name, and id, and
   # the other urgencies, and `hint` does not exist there
-  # ([windows.rs:50-96](https://docs.rs/crate/notify-rust/4.19.0/source/src/windows.rs#50-96)).
+  # ([windows.rs:50-96](https://docs.rs/crate/notify-rust/4.19.1/source/src/windows.rs#50-96)).
   # Every Builder setter works on the handle.
   #
   # ## Build options
@@ -278,7 +278,7 @@ module Ferro
   #
   # A class method that looks up one of a type's fixed values returns that
   # value, whatever the class you call it on, since the Rust enum has no
-  # other values: Urgency.from and Urgency.try_from return Urgency::Low,
+  # other values: Urgency.from and Urgency.from_str return Urgency::Low,
   # Normal, or Critical, and InterruptionLevel.from (macOS with
   # `preview-macos-un`) one of InterruptionLevel's constants. Error.from
   # returns an Error::Msg, called on any subclass of Error. Urgency,
@@ -317,7 +317,7 @@ module Ferro
   # ## Coming from Rust
   #
   # The API is notify-rust's, and
-  # [its documentation](https://docs.rs/notify-rust/4.19.0) describes the
+  # [its documentation](https://docs.rs/notify-rust/4.19.1) describes the
   # gem. Where
   # Rust has no Ruby meaning, the gem translates it:
   #
@@ -345,9 +345,8 @@ module Ferro
   # *   `Deref`: Builder holds the setters Notification shares with a handle
   #     that dereferences to it (Linux, Windows, and macOS with
   #     `preview-macos-un`), as Rust's `Deref` shares them.
-  # *   Conversions keep notify-rust's rules: `From` is `from`, `TryFrom` is
-  #     `try_from`, `FromStr` is `from_str`, and Timeout#to_i and Urgency#to_i
-  #     answer Rust's integers.
+  # *   Conversions keep notify-rust's rules: `From` is `from`, `FromStr` is
+  #     `from_str`, and Timeout#to_i and Urgency#to_i answer Rust's integers.
   # *   Types notify-rust returns without naming them: with
   #     `preview-macos-un`, mac-usernotifications's `NotificationSettings`,
   #     `AuthorizationStatus`, and `NotificationSettingStatus` are
@@ -455,7 +454,7 @@ module Ferro
     # ### Example
     #
     #     Gem::Version.new(Ferro::NotifyRust::VERSION) >= Gem::Version.new("0.11.0") # => true
-    #     Gem.loaded_specs["ferro-notify_rust"].metadata["notify_rust_version"] # => "4.19.0"
+    #     Gem.loaded_specs["ferro-notify_rust"].metadata["notify_rust_version"] # => "4.19.1"
     VERSION: String
     # The Cargo features of notify-rust this build was compiled with, as
     # frozen Strings, chosen when the gem was installed

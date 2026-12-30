@@ -17,7 +17,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-    # SPDX-SnippetComment: Notification::app_id from notify-rust 4.19.0
+    # SPDX-SnippetComment: Notification::app_id from notify-rust 4.19.1
     #   src/notification.rs:207-212 and the toast it reaches,
     #   src/windows.rs:76-79
     #++

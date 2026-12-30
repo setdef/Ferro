@@ -9,7 +9,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: Notification::urgency and its documentation from
-      #   notify-rust 4.19.0 src/notification.rs:395-443
+      #   notify-rust 4.19.1 src/notification.rs:395-443
       #++
 
       # Sets the Urgency, Low, Normal, or Critical, and returns the
@@ -23,14 +23,14 @@ module Ferro
       #     standard toast, and Critical a reminder that stays on screen until
       #     the person dismisses it. On Linux and Windows it mirrors
       #     `Notification::urgency`
-      #     ([src/notification.rs:395-443](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#395-443)).
+      #     ([src/notification.rs:395-443](https://docs.rs/crate/notify-rust/4.19.1/source/src/notification.rs#395-443)).
       # *   On macOS with `preview-macos-un` it sets the InterruptionLevel,
       #     and takes an InterruptionLevel too, as notify-rust's takes
       #     `impl Into<InterruptionLevel>`: an Urgency maps Low to Passive,
       #     Normal to Active, and Critical to TimeSensitive, as
       #     InterruptionLevel.from says. Mirrors `Notification::urgency`
-      #     ([src/notification.rs:445-459](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#445-459),
-      #     [src/macos/unusernotifications.rs:195-203](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#195-203)).
+      #     ([src/notification.rs:445-459](https://docs.rs/crate/notify-rust/4.19.1/source/src/notification.rs#445-459),
+      #     [src/macos/unusernotifications.rs:195-203](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/unusernotifications.rs#195-203)).
       #
       # urgency
       # :   Urgency, or on macOS with `preview-macos-un` an Urgency or an

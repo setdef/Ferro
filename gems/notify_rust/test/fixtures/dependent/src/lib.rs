@@ -134,7 +134,7 @@ fn fail(ruby: &Ruby, name: String) -> Result<(), Error> {
             .map_err(notify_rust::error::Error::from)
             .expect_err("x is no number"),
         "SpecVersion" => ErrorKind::SpecVersion("1".to_owned()).into(),
-        "Conversion" => Urgency::try_from("urgent").expect_err("urgent is no urgency"),
+        "Conversion" => "urgent".parse::<Urgency>().expect_err("urgent is no urgency"),
         "ImplementationMissing" => ErrorKind::ImplementationMissing.into(),
         _ => name.as_str().into(),
     };

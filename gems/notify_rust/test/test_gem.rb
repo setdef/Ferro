@@ -25,9 +25,9 @@ class TestGem < Minitest::Test
 
   # Every gem binds its crate's latest release
   # (docs/contributors/design/repository.md, "Versions and releases"), which
-  # for notify-rust is 4.19.0.
+  # for notify-rust is 4.19.1.
   def test_it_binds_notify_rusts_latest_release
-    assert_equal "4.19.0", locked_notify_rust
+    assert_equal "4.19.1", locked_notify_rust
   end
 
   # notify-rust with images_no_default_features and chrono built in, by the

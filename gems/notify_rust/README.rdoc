@@ -8,10 +8,10 @@ SPDX-License-Identifier: CC-BY-4.0
 {rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-notify_rust%2F*&label=ferro-notify_rust}[https://github.com/setdef/Ferro/releases]
 {rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
 {rdoc-image:https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/notify_rust/LICENSES]
-{rdoc-image:https://img.shields.io/badge/docs.rs-notify--rust%204.19.0-blue}[https://docs.rs/notify-rust/4.19.0/notify_rust/]
+{rdoc-image:https://img.shields.io/badge/docs.rs-notify--rust%204.19.1-blue}[https://docs.rs/notify-rust/4.19.1/notify_rust/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-Desktop notifications for Ruby, through notify-rust 4.19.0.
+Desktop notifications for Ruby, through notify-rust 4.19.1.
 
 A Ruby program that finishes a long job, or needs someone's attention,
 can print to a terminal nobody is watching. The desktop has a better
@@ -669,7 +669,7 @@ what a subclass of one of the gem's classes gets, and how the gem
 translates notify-rust's Rust. Then read Ferro::NotifyRust::Builder,
 which holds every setter.
 CHANGELOG.md, beside this README, lists each release's changes.
-notify-rust's {documentation}[https://docs.rs/notify-rust/4.19.0] describes
+notify-rust's {documentation}[https://docs.rs/notify-rust/4.19.1] describes
 each item under the name the gem keeps, and its source is at
 https://github.com/hoodie/notify-rust. There are three ways to read the
 reference:

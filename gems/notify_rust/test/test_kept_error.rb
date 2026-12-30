@@ -22,7 +22,7 @@ class TestKeptError < Minitest::Test
   # Raises an error of notify-rust's, which every build has, and answers it.
   RAISED = <<~RUBY
     error = begin
-      Ferro::NotifyRust::Hint.const_get(:URGENCY).try_from("urgent")
+      Ferro::NotifyRust::Hint.const_get(:URGENCY).from_str("urgent")
     rescue Ferro::NotifyRust::Error => e
       e
     end
@@ -86,7 +86,7 @@ class TestKeptError < Minitest::Test
     outcome = in_child(<<~RUBY).first
       #{RAISED}
       sent = Ractor.new do
-        Ferro::NotifyRust::Hint.const_get(:URGENCY).try_from("urgent")
+        Ferro::NotifyRust::Hint.const_get(:URGENCY).from_str("urgent")
       rescue Ferro::NotifyRust::Error => met
         met
       end.value

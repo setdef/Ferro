@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Urgency, its documentation, and its conversions
-    #   from notify-rust 4.19.0 src/urgency.rs:3-75
+    #   from notify-rust 4.19.1 src/urgency.rs:3-75
     #++
 
     # How urgent a notification is: Low, Normal, or Critical.
@@ -36,7 +36,7 @@ module Ferro
     # Urgency is `Copy` in notify-rust, so `dup` and `clone` answer the value
     # itself, as they do for an Integer.
     #
-    # Mirrors notify-rust's `Urgency` ([src/urgency.rs:27-35](https://docs.rs/crate/notify-rust/4.19.0/source/src/urgency.rs#27-35)).
+    # Mirrors notify-rust's `Urgency` ([src/urgency.rs:27-35](https://docs.rs/crate/notify-rust/4.19.1/source/src/urgency.rs#27-35)).
     #
     # ### Examples
     #
@@ -50,7 +50,7 @@ module Ferro
     #
     # This one converts a String to an urgency.
     #
-    #     Ferro::NotifyRust::Urgency.try_from("high") # => Ferro::NotifyRust::Urgency::Critical
+    #     Ferro::NotifyRust::Urgency.from_str("high") # => Ferro::NotifyRust::Urgency::Critical
     class Urgency
       include UnitVariant
       include CopyValue
@@ -90,8 +90,8 @@ module Ferro
       # `"medium"` for Normal; `"critical"`,
       # `"high"`, or `"hi"` for Critical. Raises
       # Error::Conversion for anything else. Mirrors
-      # `TryFrom<&str> for Urgency`
-      # ([src/urgency.rs:37-53](https://docs.rs/crate/notify-rust/4.19.0/source/src/urgency.rs#37-53)).
+      # `FromStr for Urgency`
+      # ([src/urgency.rs:37-53](https://docs.rs/crate/notify-rust/4.19.1/source/src/urgency.rs#37-53)).
       #
       # string
       # :   String, the name.
@@ -103,12 +103,12 @@ module Ferro
       #
       # ### Example
       #
-      #     Ferro::NotifyRust::Urgency.try_from("NoRmaL") # => Ferro::NotifyRust::Urgency::Normal
-      def self.try_from: (String string) -> Urgency
+      #     Ferro::NotifyRust::Urgency.from_str("NoRmaL") # => Ferro::NotifyRust::Urgency::Normal
+      def self.from_str: (String string) -> Urgency
       # The urgency a number means on the wire: 0 is Low, 1 is Normal, and 2
       # or more is Critical; `nil`, no number, is Normal. Mirrors
       # `From<u64>` and `From<Option<u64>>` for
-      # `Urgency` ([src/urgency.rs:55-75](https://docs.rs/crate/notify-rust/4.19.0/source/src/urgency.rs#55-75)).
+      # `Urgency` ([src/urgency.rs:55-75](https://docs.rs/crate/notify-rust/4.19.1/source/src/urgency.rs#55-75)).
       #
       # value
       # :   Integer from 0 to `2**64 - 1`, or `nil`.
@@ -124,7 +124,7 @@ module Ferro
       #     Ferro::NotifyRust::Urgency.from(nil) # => Ferro::NotifyRust::Urgency::Normal
       def self.from: (Integer? value) -> Urgency
       # notify-rust's derived `Debug` text for this urgency
-      # ([src/urgency.rs:27](https://docs.rs/crate/notify-rust/4.19.0/source/src/urgency.rs#27)), formatted by Rust: the variant's
+      # ([src/urgency.rs:27](https://docs.rs/crate/notify-rust/4.19.1/source/src/urgency.rs#27)), formatted by Rust: the variant's
       # name. `inspect` stays Ruby's.
       #
       # ### Example
@@ -133,7 +133,7 @@ module Ferro
       def debug: () -> String
       # The urgency's integer value, Rust's
       # `Urgency::Critical as u8`: the discriminant notify-rust
-      # declares ([src/urgency.rs:27-35](https://docs.rs/crate/notify-rust/4.19.0/source/src/urgency.rs#27-35)), Low 0, Normal 1, and
+      # declares ([src/urgency.rs:27-35](https://docs.rs/crate/notify-rust/4.19.1/source/src/urgency.rs#27-35)), Low 0, Normal 1, and
       # Critical 2, as Rust computes it.
       #
       # ### Example

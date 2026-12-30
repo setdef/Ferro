@@ -4,7 +4,7 @@
 //! notify-rust's errors as Ruby exceptions.
 //!
 //! notify-rust's `Error` keeps its `ErrorKind` in a private field and has no
-//! accessor (notify-rust 4.19.0 `src/error.rs:16-19`), so the core's
+//! accessor (notify-rust 4.19.1 `src/error.rs:16-19`), so the core's
 //! `failure.rs` reads the variant from the derived `Debug` text.
 //!
 //! Each exception raised for a value notify-rust returned keeps that

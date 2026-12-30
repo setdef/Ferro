@@ -42,7 +42,7 @@ ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
 ferro_notify_rust_dylib = { path = "ext/ferro_notify_rust_dylib" }
 ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
 magnus = { version = "=0.9.4", features = ["rb-sys"] }
-notify-rust = { version = "=4.19.0", default-features = false }
+notify-rust = { version = "=4.19.1", default-features = false }
 rb-sys = "=0.9.130"
 
 # macOS's library is built on time's, with the features the installed

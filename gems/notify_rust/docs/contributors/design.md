@@ -368,6 +368,11 @@ change any of them:
 The RDoc and the SPDX snippets cite notify-rust's source by line, and
 every line number moves with a release.
 
+A notify-rust release can move mac-notification-sys too. The wait on the
+main thread rests on how that crate's `objc/notify.m` uses the main run
+loop, which `main_run_loop.rs` and `test/desktop/test_macos.rb` cite by
+line.
+
 ## Cargo features and dependencies
 
 notify-rust's features sort as
@@ -382,7 +387,7 @@ sorts every crate's.
   `--no-default-features`, put it in zbus's place. `z` is offered because
   leaving it out changes what a Ruby caller sees beside `d`: every call
   goes through dbus-rs, and the async methods and `Error::Zbus` are gone
-  (notify-rust 4.19.0 `src/xdg/mod.rs:410-475`,
+  (notify-rust 4.19.1 `src/xdg/mod.rs:410-475`,
   `src/notification.rs:547-565`). A bare `--no-default-features` is no
   option set: notify-rust refuses a Linux build with neither stack
   (`src/xdg/mod.rs:394-399`), and elsewhere it changes only `FEATURES`.
@@ -434,13 +439,13 @@ skip, naming the authorization status they read.
 
 ## What the gem does not bind
 
-The gem binds every public item of notify-rust 4.19.0 in each build,
+The gem binds every public item of notify-rust 4.19.1 in each build,
 deprecated items included, and defers nothing as impossible. These items
 are outside notify-rust's public API, or are conversions with a type no
 Ruby value is, as
 [`translation.md`](../../../../docs/contributors/design/translation.md)'s
 rows for hidden and private items and for other crates' types sort them.
-Citations are notify-rust 4.19.0's.
+Citations are notify-rust 4.19.1's.
 
 | Item | Citation | Why |
 |---|---|---|
@@ -451,8 +456,8 @@ Citations are notify-rust 4.19.0's.
 | `error::Result` | `src/error.rs:7` | an alias for `Result`, which a Ruby method expresses by returning or raising |
 | `TryFrom<DynamicImage>`, `TryFrom<RgbImage>`, `TryFrom<RgbaImage>` for `Image` | `src/image.rs:94-124` | from the image crate's types; `Image.open`, `from_rgb`, and `from_rgba` make the same `Image` |
 | `From<Option<ToastDismissalReason>> for CloseReason` (Windows) | `src/windows.rs:160-169` | from tauri-winrt-notification's type; the waits yield the `CloseReason` it makes |
-| `From<&Hint> for (&str, zvariant::Value)` (Linux, `z`) | `src/hints.rs:176-209` | to zbus's type; `show` applies it |
-| `From<(&String, &A)> for Hint`, `A` dbus-rs's `RefArg` (Linux, `d`) | `src/hints.rs:212-244` | from dbus-rs's type; `Hint.from_key_val` makes a `Hint` from a name and a value |
+| `From<&Hint> for (&str, zbus::Variant)` (Linux, `z`) | `src/hints.rs:173-206` | to zbus's type; `show` applies it |
+| `From<(&String, &A)> for Hint`, `A` dbus-rs's `RefArg` (Linux, `d`) | `src/hints.rs:209-241` | from dbus-rs's type; `Hint.from_key_val` makes a `Hint` from a name and a value |
 | `From<mac_usernotifications::CloseReason> for CloseReason`, `From<mac_usernotifications::NotificationResponse> for NotificationResponse` (UN) | `src/macos/unusernotifications.rs:172-193` | from mac-usernotifications's types; the waits yield what they make |
 | `From<&Notification> for mac_usernotifications::Notification` (UN) | `src/macos/unusernotifications.rs:225-271` | to mac-usernotifications's type; `show` applies it |
 | `From<num::ParseIntError>`, `From<ErrorKind>` for `Error` | `src/error.rs:135-147` | `Error::Parse` stands for the first; each `ErrorKind` variant is a subclass of `Error`, whose `new` makes what the second makes |

@@ -189,7 +189,7 @@ pub fn field<T: TryConvert>(tag: RArray, index: isize) -> Result<T, Error> {
     tag.entry(index)
 }
 
-/// `Hint` from its tag (`src/hints.rs:39-95`).
+/// `Hint` from its tag (`src/hints.rs:36-92`).
 ///
 /// # Errors
 ///

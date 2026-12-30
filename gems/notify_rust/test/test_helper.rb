@@ -10,6 +10,7 @@ require "minitest/autorun"
 require "fileutils"
 require "json"
 require "open3"
+require "socket"
 require "rbconfig"
 require "tmpdir"
 require "yaml"
@@ -213,6 +214,60 @@ module NotifySuite
       def signal(member, *)
         run("dbus-send", "--session", "--type=signal", "/org/freedesktop/Notifications",
           "org.freedesktop.Notifications.#{member}", *)
+      end
+
+      # Sends an ActionInvoked signal of org.freedesktop.Notifications for
+      # each id and action of +answers+, all in one write, as a server with
+      # several to send at once does, where dbus-send sends one a process.
+      # Returns the connection, which the caller closes once the signals
+      # have arrived.
+      def invoke_actions_at_once(answers)
+        socket = UNIXSocket.new(@address[/path=([^,]+)/, 1])
+        socket.write("\0AUTH EXTERNAL #{Process.uid.to_s.unpack1('H*')}\r\n")
+        socket.gets
+        socket.write("BEGIN\r\n#{hello}#{action_signals(answers).join}".b)
+        socket
+      end
+
+      # The call that a connection's first message has to be.
+      private def hello
+        message(1, 1, [
+          [1, "o", "/org/freedesktop/DBus"],
+          [2, "s", "org.freedesktop.DBus"],
+          [3, "s", "Hello"],
+          [6, "s", "org.freedesktop.DBus"],
+        ])
+      end
+
+      private def action_signals(answers)
+        fields = [
+          [1, "o", "/org/freedesktop/Notifications"],
+          [2, "s", "org.freedesktop.Notifications"],
+          [3, "s", "ActionInvoked"],
+          [8, "g", "us"],
+        ]
+        answers.map.with_index(2) do |(id, action), serial|
+          message(4, serial, fields, "#{[id, action.bytesize].pack('L<L<')}#{action}\0".b)
+        end
+      end
+
+      # A D-Bus message of +type+ (the specification's "Message Protocol"),
+      # little-endian, with its header +fields+, each a code, a signature,
+      # and a value, and its +body+.
+      private def message(type, serial, fields, body = "".b)
+        header = fields.reduce("".b) { |bytes, field| "#{aligned(bytes)}#{header_field(*field)}".b }
+        start = ["l", type, 0, 1, body.bytesize, serial, header.bytesize].pack("a1CCCL<L<L<")
+        "#{aligned("#{start}#{header}".b)}#{body}".b
+      end
+
+      # A signature's length takes one byte, and a string's takes four.
+      private def header_field(code, signature, value)
+        length = [value.bytesize].pack((signature == "g") ? "C" : "L<")
+        "#{[code, 1, signature, 0].pack('CCa1C')}#{length}#{value}\0".b
+      end
+
+      private def aligned(bytes)
+        "#{bytes}#{"\0" * (-bytes.bytesize % 8)}".b
       end
 
       # How many match rules each connection on the bus has that name the

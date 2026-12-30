@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Error, ErrorKind, and their Display text from
-    #   notify-rust 4.19.0 src/error.rs:15-78
+    #   notify-rust 4.19.1 src/error.rs:15-78
     #++
 
     # Showing a notification, or talking to the notification server, failed.
@@ -35,7 +35,7 @@ module Ferro
     # Rust formatted when it raised; `inspect` stays Ruby's.
     #
     # Mirrors notify-rust's `error::Error` and `ErrorKind`
-    # ([src/error.rs:15-78](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#15-78)).
+    # ([src/error.rs:15-78](https://docs.rs/crate/notify-rust/4.19.1/source/src/error.rs#15-78)).
     #
     # ### Examples
     #
@@ -48,11 +48,11 @@ module Ferro
     #       warn "No notification: #{e.message}"
     #     end
     #
-    # This one rescues a single kind: `Urgency.try_from` raises
+    # This one rescues a single kind: `Urgency.from_str` raises
     # Error::Conversion for a String that names no urgency.
     #
     #     begin
-    #       Ferro::NotifyRust::Urgency.try_from("urgent")
+    #       Ferro::NotifyRust::Urgency.from_str("urgent")
     #     rescue Ferro::NotifyRust::Error::Conversion => e
     #       e.message # => "Conversion Error: invalid input \"urgent\""
     #     end
@@ -62,7 +62,7 @@ module Ferro
       # The Error::Msg that notify-rust's `From<&str> for Error` makes of
       # `text`, which it keeps as its message. Each subclass inherits this
       # method and answers an Error::Msg too, as Ruby's class methods go.
-      # Mirrors `Error::from` ([src/error.rs:82-88](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#82-88)).
+      # Mirrors `Error::from` ([src/error.rs:82-88](https://docs.rs/crate/notify-rust/4.19.1/source/src/error.rs#82-88)).
       #
       # ### Example
       #
@@ -77,12 +77,12 @@ module Ferro
       # exceptions Ruby code makes, though a subclass whose variant holds only
       # text builds the value notify-rust would. Mirrors notify-rust's
       # `#[derive(Debug)]` on `Error` and `ErrorKind`
-      # ([src/error.rs:15-16](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#15-16), [:21-22](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#21-22)).
+      # ([src/error.rs:15-16](https://docs.rs/crate/notify-rust/4.19.1/source/src/error.rs#15-16), [:21-22](https://docs.rs/crate/notify-rust/4.19.1/source/src/error.rs#21-22)).
       #
       # ### Example
       #
       #     begin
-      #       Ferro::NotifyRust::Urgency.try_from("urgent")
+      #       Ferro::NotifyRust::Urgency.from_str("urgent")
       #     rescue Ferro::NotifyRust::Error => e
       #       e.debug # => "Error { kind: Conversion(\"invalid input \\\"urgent\\\"\") }"
       #     end
@@ -95,7 +95,7 @@ module Ferro
       #
       # Rust deprecated `description` in 1.42.0, with the note "use the Display
       # impl or to_string()", and notify-rust's impl keeps the trait's default
-      # ([src/error.rs:80](https://docs.rs/crate/notify-rust/4.19.0/source/src/error.rs#80)).
+      # ([src/error.rs:80](https://docs.rs/crate/notify-rust/4.19.1/source/src/error.rs#80)).
       # The native layer asks the crate's value. Calling it warns, with the
       # note, when `Warning[:deprecated]` is on.
       #
@@ -176,12 +176,12 @@ module Ferro
       end
 
       # A value could not be converted, such as an urgency name
-      # Urgency.try_from does not know. The message is
+      # Urgency.from_str does not know. The message is
       # `Conversion Error: ` and the reason.
       #
       # ### Example
       #
-      #     Ferro::NotifyRust::Urgency.try_from("urgent")
+      #     Ferro::NotifyRust::Urgency.from_str("urgent")
       #     # raises Ferro::NotifyRust::Error::Conversion, "Conversion Error: invalid input \"urgent\""
       class Conversion < Error
         @conversion: String

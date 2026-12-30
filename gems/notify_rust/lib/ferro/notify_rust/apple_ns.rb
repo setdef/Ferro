@@ -22,13 +22,13 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: the deprecation of Urgency's export on macOS,
-    #   from notify-rust 4.19.0 src/lib.rs:229-233
+    #   from notify-rust 4.19.1 src/lib.rs:229-233
     #++
 
     # notify-rust deprecates Urgency's export on macOS: "Urgency is not
     # supported on macOS (NSUserNotificationCenter path)". The type stays
     # bound, since Hint::Urgency, which notify-rust does not deprecate,
-    # holds one there (src/hints.rs:84-85); naming the constant warns as
+    # holds one there (src/hints.rs:81-82); naming the constant warns as
     # the export does.
     deprecate_constant :Urgency
 
@@ -37,7 +37,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: Felix Döring <development@felixdoering.com>, Hendrik Sollich <hendrik@hoodie.de>
-    # SPDX-SnippetComment: mac-notification-sys 0.6.15's errors, their
+    # SPDX-SnippetComment: mac-notification-sys 0.6.16's errors, their
     #   documentation and Display text, src/error.rs:9-101, and its
     #   application functions, src/lib.rs:119-158
     #++

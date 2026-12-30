@@ -4,7 +4,7 @@
 //! The Linux handle's lock: a reader-writer lock whose waits Ruby can cut short.
 //!
 //! notify-rust's `NotificationHandle` waits and closes through `&self` and
-//! changes through `&mut self` (`src/xdg/mod.rs:67-354` at 4.19.0), and
+//! changes through `&mut self` (`src/xdg/mod.rs:67-354` at 4.19.1), and
 //! any Ruby thread may call either, so the handle takes, at run time, the
 //! turns Rust's borrow checker hands out at compile time: any number of
 //! shared turns, or one exclusive turn. A shared turn can last as long as

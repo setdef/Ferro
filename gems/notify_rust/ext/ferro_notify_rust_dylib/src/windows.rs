@@ -4,7 +4,7 @@
 //! What notify-rust compiles for Windows: the toast handle.
 //!
 //! `show` builds and shows a toast, and the handle's waits block on a
-//! channel the toast's callbacks feed (notify-rust 4.19.0
+//! channel the toast's callbacks feed (notify-rust 4.19.1
 //! `src/windows.rs:14-48`, `:109-144`). Nothing outside notify-rust can
 //! close that channel, so the waits run on a thread of the gem's, which an
 //! interrupt does not wait for (`wait_thread.rs`).

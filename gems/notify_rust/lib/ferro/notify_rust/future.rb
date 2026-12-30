@@ -21,7 +21,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-    # SPDX-SnippetComment: the documentation of notify-rust 4.19.0's async
+    # SPDX-SnippetComment: the documentation of notify-rust 4.19.1's async
     #   methods, src/notification.rs:547-580, src/xdg/mod.rs:146-238
     #++
 

@@ -98,7 +98,7 @@ module Ferro
   # SPDX-SnippetBegin
   # SPDX-License-Identifier: MIT OR Apache-2.0
   # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-  # SPDX-SnippetComment: the crate overview from notify-rust 4.19.0
+  # SPDX-SnippetComment: the crate overview from notify-rust 4.19.1
   #   src/lib.rs:1-141
   #++
 

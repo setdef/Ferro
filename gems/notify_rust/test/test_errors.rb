@@ -59,7 +59,7 @@ class TestErrors < Minitest::Test
   end
 
   def test_an_error_from_notify_rust_arrives_as_its_class
-    error = assert_raises(NotifyRust::Error) { urgency.try_from("") }
+    error = assert_raises(NotifyRust::Error) { urgency.from_str("") }
 
     assert_instance_of NotifyRust::Error::Conversion, error
     assert_equal 'Conversion Error: invalid input ""', error.message
@@ -69,7 +69,7 @@ class TestErrors < Minitest::Test
   # error's Debug text, which Rust formatted (src/error.rs:15-16, :21-22);
   # inspect stays Ruby's.
   def test_an_error_from_notify_rust_keeps_its_debug_text
-    error = assert_raises(NotifyRust::Error::Conversion) { urgency.try_from("urgent") }
+    error = assert_raises(NotifyRust::Error::Conversion) { urgency.from_str("urgent") }
 
     assert_equal 'Error { kind: Conversion("invalid input \"urgent\"") }', error.debug
     assert_equal '#<Ferro::NotifyRust::Error::Conversion: Conversion Error: invalid input "urgent">', error.inspect

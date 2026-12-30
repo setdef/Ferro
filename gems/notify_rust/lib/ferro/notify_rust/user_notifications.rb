@@ -28,7 +28,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: the preview-macos-un API and its documentation,
-    #   from notify-rust 4.19.0 src/macos/unusernotifications.rs,
+    #   from notify-rust 4.19.1 src/macos/unusernotifications.rs,
     #   src/macos/mod.rs:23-41, src/notification.rs:256-268, :445-459,
     #   :502-512, :574-580, and mac-usernotifications 0.3.1 src/lib.rs,
     #   src/auth.rs, src/settings.rs, src/interrupt.rs, src/error.rs

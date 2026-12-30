@@ -16,7 +16,7 @@ pub const DBUS_ASYNC: &str =
 // SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-SnippetComment: the response-to-string mapping of
-//   notify-rust 4.19.0 src/xdg/mod.rs:119-124
+//   notify-rust 4.19.1 src/xdg/mod.rs:119-124
 
 /// The string `wait_for_action` passes its closure for `response`, or
 /// `None` for a reply, which XDG never sends (`src/xdg/mod.rs:119-124`).

@@ -26,7 +26,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: the XDG API and its documentation from
-    #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+    #   notify-rust 4.19.1 src/xdg/mod.rs, src/image.rs, src/hints.rs:50-52,
     #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
     #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
     #++

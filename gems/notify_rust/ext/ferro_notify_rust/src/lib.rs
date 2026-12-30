@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The native half of ferro-notify_rust: Ruby bindings for notify-rust
-//! 4.19.0.
+//! 4.19.1.
 //!
 //! Ruby owns the public API (`lib/ferro/notify_rust`). This crate defines the
 //! private methods of `Notification`, `NotificationHandle`, and on Linux
@@ -130,9 +130,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // another Ractor's thread, and touch only that lock or a waiter's own
     // `Mutex` and atomic flag. notify-rust's calls may come from any
     // thread: zbus connects per call, and mac-notification-sys checks which
-    // thread it is on (objc/notify.m:168, :192). Its process-wide state,
+    // thread it is on (objc/notify.m:257, :273). Its process-wide state,
     // the bundle hook and the delegate, is set once under a `Once` and
-    // `dispatch_once` (src/lib.rs:53, :146-158; objc/notify.m:303-311);
+    // `dispatch_once` (src/lib.rs:53, :146-158; objc/notify.m:346-354);
     // with `preview-macos-un`, mac-usernotifications runs every
     // Objective-C call on a worker thread of its own, started once under
     // a `OnceLock` (mac-usernotifications 0.3.1 `src/worker.rs:12-39`),
@@ -152,7 +152,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     let native = notify_rust.define_module("Native")?;
     native.define_singleton_method("features", function!(features, 0))?;
-    native.define_singleton_method("urgency_try_from", function!(values::urgency_try_from, 1))?;
+    native.define_singleton_method("urgency_from_str", function!(values::urgency_from_str, 1))?;
     native.define_singleton_method("urgency_from", function!(values::urgency_from, 1))?;
     native.define_singleton_method("timeout_from_i32", function!(values::timeout_from_i32, 1))?;
     native.define_singleton_method(

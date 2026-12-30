@@ -14,7 +14,7 @@ return unless NotifySuite::NS
 # Notifications shown on macOS, through mac-notification-sys. A
 # notification sent from a process the notification center does not know is
 # seldom confirmed delivered: mac-notification-sys then gives up after two
-# seconds and reports it auto-dismissed (objc/notify.m:161-231), which is
+# seconds and reports it auto-dismissed (objc/notify.m:57-67, :82-107, :138-161), which is
 # what lets these tests wait without a person. The child also removes any
 # delivered notification each half second, so a Mac that does show one
 # still ends the wait. test_macos.rb has the rest of the macOS API.
@@ -139,7 +139,7 @@ class TestMacOSNotifications < Minitest::Test
   # seconds. Confirmed, it reports the notification gone at its next look
   # once the center no longer lists it, which a session that never lists
   # one makes the first look: another thread's wait looks every half second
-  # from the main run loop (objc/notify.m:211-231), and on a Mac under load
+  # from the main run loop (objc/notify.m:82-161), and on a Mac under load
   # it ended 0.6 s after its notification was shown.
   def test_a_wait_on_the_main_thread_runs_the_loop_another_threads_wait_needs
     outcome, = in_child(<<~RUBY)

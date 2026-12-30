@@ -31,7 +31,7 @@ class TestLinuxValues < Minitest::Test
     assert first.eql?(first)
   end
 
-  # Ports notify-rust 4.19.0's miniver tests (src/miniver.rs:47-56): a
+  # Ports notify-rust 4.19.1's miniver tests (src/miniver.rs:47-56): a
   # Version orders by major, then minor. Rust code outside notify-rust
   # cannot name the type, so Ruby code cannot make one either.
   def test_a_spec_version_orders_by_major_then_minor

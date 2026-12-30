@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: NotificationId and its documentation from
-    #   notify-rust 4.19.0 src/notification_id.rs:1-44
+    #   notify-rust 4.19.1 src/notification_id.rs:1-44
     #++
 
     # A platform-independent notification identifier.
@@ -28,12 +28,12 @@ module Ferro
     # `NotificationId::Xdg(id)` reaches it: `to_a` gives it, and
     # `in NotificationId::Xdg[id]` matches it. `==` compares by class and
     # field, as notify-rust's derived `PartialEq` does. notify-rust derives
-    # no `Hash` for `NotificationId` ([src/notification_id.rs:19](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification_id.rs#19)), so
+    # no `Hash` for `NotificationId` ([src/notification_id.rs:19](https://docs.rs/crate/notify-rust/4.19.1/source/src/notification_id.rs#19)), so
     # `eql?` and `hash` are Ruby's identity, and an identifier is not a Hash
     # key for its value.
     #
     # Mirrors notify-rust's `NotificationId`
-    # ([src/notification_id.rs:19-26](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification_id.rs#19-26)).
+    # ([src/notification_id.rs:19-26](https://docs.rs/crate/notify-rust/4.19.1/source/src/notification_id.rs#19-26)).
     #
     # ### Example
     #
@@ -47,7 +47,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: NotificationId and its documentation from
-      #   notify-rust 4.19.0 src/notification_id.rs:1-44
+      #   notify-rust 4.19.1 src/notification_id.rs:1-44
       #++
 
       # An XDG / D-Bus numeric identifier (Linux).
@@ -109,7 +109,7 @@ module Ferro
       end
 
       # Xdg for an Integer, Mac for a String. Mirrors the `From` impls of
-      # `NotificationId` ([src/notification_id.rs:28-44](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification_id.rs#28-44)).
+      # `NotificationId` ([src/notification_id.rs:28-44](https://docs.rs/crate/notify-rust/4.19.1/source/src/notification_id.rs#28-44)).
       #
       # value
       # :   Integer from 0 to `2**32 - 1`, or a String.
@@ -120,7 +120,7 @@ module Ferro
       #     Ferro::NotifyRust::NotificationId.from(7).to_a # => [7]
       def self.from: (Integer | String value) -> (Xdg | Mac)
       # notify-rust's derived `Debug` text for this identifier
-      # ([src/notification_id.rs:19](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification_id.rs#19)), formatted by Rust. `inspect`
+      # ([src/notification_id.rs:19](https://docs.rs/crate/notify-rust/4.19.1/source/src/notification_id.rs#19)), formatted by Rust. `inspect`
       # stays Ruby's.
       #
       # ### Example

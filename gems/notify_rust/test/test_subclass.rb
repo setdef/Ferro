@@ -38,7 +38,7 @@ class TestSubclass < Minitest::Test
   end
 end
 
-# finalize is a copy of the notification (notify-rust 4.19.0
+# finalize is a copy of the notification (notify-rust 4.19.1
 # src/notification.rs:514-519), so on a Notification it answers an instance
 # of the receiver's class, as dup and clone do; on a handle, the copy is of
 # the notification the handle holds, so it answers a Notification

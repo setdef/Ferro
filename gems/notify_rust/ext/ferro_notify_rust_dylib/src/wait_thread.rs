@@ -5,8 +5,8 @@
 //! so that an interrupt and the process's exit end the Ruby call.
 //!
 //! Linux's `handle_action` waits for the notification server's
-//! `ActionInvoked` or `NotificationClosed` signal (`src/xdg/zbus_rs.rs:117-176`
-//! in notify-rust 4.19.0), Windows' handle waits on a channel its toast's
+//! `ActionInvoked` or `NotificationClosed` signal (`src/xdg/zbus_rs.rs:117-179`
+//! in notify-rust 4.19.1), Windows' handle waits on a channel its toast's
 //! callbacks feed (`src/windows.rs:109-144`), and the NS handle waits for
 //! mac-notification-sys's answer (`src/macos/nsusernotifications.rs:23-139`),
 //! each for as long as the person takes, and notify-rust offers no way to end

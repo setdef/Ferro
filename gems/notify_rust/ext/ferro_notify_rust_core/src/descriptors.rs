@@ -26,7 +26,7 @@ const DEBUG_PREFIXES: [&str; 2] = [
 ];
 
 /// What the panic text of `Connection::session().await.unwrap()` has before
-/// the same two variants (notify-rust 4.19.0 `src/xdg/zbus_rs.rs:118`, which
+/// the same two variants (notify-rust 4.19.1 `src/xdg/zbus_rs.rs:118`, which
 /// `handle_action` runs): `Result::unwrap`'s own words.
 const PANIC_MARKER: &str = "called `Result::unwrap()` on an `Err` value: ";
 

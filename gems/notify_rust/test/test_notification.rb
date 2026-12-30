@@ -9,7 +9,7 @@ require "test_helper"
 
 # The builder, read back through notify-rust's own fields and Debug text,
 # so a setter that never reached notify-rust fails. build_pattern ports
-# notify-rust 4.19.0's tests/realworld.rs:85-110.
+# notify-rust 4.19.1's tests/realworld.rs:85-110.
 class TestNotification < Minitest::Test
   include NotifySuite
 

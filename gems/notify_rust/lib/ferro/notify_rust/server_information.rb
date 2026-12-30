@@ -14,7 +14,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: ServerInformation and its field docs from
-    #   notify-rust 4.19.0 src/lib.rs:246-257, src/xdg/mod.rs:549-562
+    #   notify-rust 4.19.1 src/lib.rs:246-257, src/xdg/mod.rs:549-562
     #++
 
     class ServerInformation < Data.define(:name, :vendor, :version, :spec_version)

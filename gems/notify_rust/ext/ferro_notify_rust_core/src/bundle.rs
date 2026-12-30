@@ -11,7 +11,7 @@ use notify_rust::error::MacOsError;
 /// Whether the process had no bundle identifier when it first called
 /// `set_application`, recorded before that call. mac-notification-sys's
 /// `set_application` swaps `NSBundle`'s `bundleIdentifier` for the main
-/// bundle's, even when it fails (mac-notification-sys 0.6.15
+/// bundle's, even when it fails (mac-notification-sys 0.6.16
 /// `objc/notify.m:17-30`, `objc/notify.h:26-45`), so afterwards notify-rust's
 /// `check_bundle` passes in a process with no bundle, and
 /// `UNUserNotificationCenter` then throws an Objective-C exception that aborts

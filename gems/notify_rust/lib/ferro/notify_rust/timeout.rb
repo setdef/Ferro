@@ -14,7 +14,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Timeout, its documentation, and its conversions
-    #   from notify-rust 4.19.0 src/timeout.rs:1-78 and
+    #   from notify-rust 4.19.1 src/timeout.rs:1-78 and
     #   src/notification.rs:354-393
     #++
 

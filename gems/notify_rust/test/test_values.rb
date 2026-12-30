@@ -8,7 +8,7 @@
 require "test_helper"
 
 # notify-rust's enums and their conversions, which every platform has. The
-# Urgency tests port notify-rust 4.19.0's tests/conversion.rs, and the
+# Urgency tests port notify-rust 4.19.1's tests/conversion.rs, and the
 # Timeout ones its doc tests (src/timeout.rs:5-12, :28-33,
 # src/notification.rs:370-384).
 class TestValues < Minitest::Test
@@ -23,7 +23,7 @@ class TestValues < Minitest::Test
   end
 
   # notify-rust derives Debug for each value (src/urgency.rs:27,
-  # src/timeout.rs:13, src/response.rs:21, :63, :110, src/hints.rs:39,
+  # src/timeout.rs:13, src/response.rs:21, :63, :110, src/hints.rs:36,
   # src/notification_id.rs:19, src/lib.rs:247), and Rust formats the text
   # from the value the Ruby one stands for, quotes and escapes included.
   def test_values_debug_as_notify_rust_derives
@@ -201,21 +201,22 @@ class TestValues < Minitest::Test
   end
 
   def test_urgency_from_str
-    assert_equal urgency::Low, urgency.try_from("low")
-    assert_equal urgency::Low, urgency.try_from("lo")
-    assert_equal urgency::Normal, urgency.try_from("medium")
-    assert_equal urgency::Normal, urgency.try_from("Normal")
-    assert_equal urgency::Normal, urgency.try_from("NoRmaL")
-    assert_equal urgency::Critical, urgency.try_from("High")
-    assert_equal urgency::Critical, urgency.try_from("Hi")
-    assert_equal urgency::Critical, urgency.try_from("Critical")
+    assert_equal urgency::Low, urgency.from_str("low")
+    assert_equal urgency::Low, urgency.from_str("lo")
+    assert_equal urgency::Normal, urgency.from_str("medium")
+    assert_equal urgency::Normal, urgency.from_str("Normal")
+    assert_equal urgency::Normal, urgency.from_str("NoRmaL")
+    assert_equal urgency::Critical, urgency.from_str("High")
+    assert_equal urgency::Critical, urgency.from_str("Hi")
+    assert_equal urgency::Critical, urgency.from_str("Critical")
   end
 
   def test_an_unknown_urgency_raises_notify_rusts_conversion_error
-    error = assert_raises(NotifyRust::Error::Conversion) { urgency.try_from("urgent") }
+    error = assert_raises(NotifyRust::Error::Conversion) { urgency.from_str("urgent") }
 
     assert_equal 'Conversion Error: invalid input "urgent"', error.message
-    assert_raises(TypeError) { urgency.try_from(:low) }
+    assert_raises(TypeError) { urgency.from_str(:low) }
+    refute_respond_to urgency, :try_from
   end
 
   def test_timeout_parses_as_notify_rust_does
@@ -316,7 +317,7 @@ class TestValues < Minitest::Test
     assert_equal hint::Y.new(7), hint.from_key_val("y", "7")
   end
 
-  # `Hint::from_key_val` answers `Result<Hint, String>` (src/hints.rs:129),
+  # `Hint::from_key_val` answers `Result<Hint, String>` (src/hints.rs:126),
   # an error that is only a message, which raises `RuntimeError` as the
   # translation table's row for it has it. The bool and integer reasons are
   # the `Display` text of std's parse errors, but notify-rust turns them

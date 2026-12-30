@@ -22,7 +22,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Notification::urgency and its documentation from
-    #   notify-rust 4.19.0 src/notification.rs:395-443
+    #   notify-rust 4.19.1 src/notification.rs:395-443
     #++
 
     module Builder

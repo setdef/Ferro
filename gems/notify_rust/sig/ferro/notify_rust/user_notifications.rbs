@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: the preview-macos-un API and its documentation,
-    #   from notify-rust 4.19.0 src/macos/unusernotifications.rs,
+    #   from notify-rust 4.19.1 src/macos/unusernotifications.rs,
     #   src/macos/mod.rs:23-41, src/notification.rs:256-268, :445-459,
     #   :502-512, :574-580, and mac-usernotifications 0.3.1 src/lib.rs,
     #   src/auth.rs, src/settings.rs, src/interrupt.rs, src/error.rs
@@ -20,7 +20,7 @@ module Ferro
     # [the macOS with preview-macos-un section of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@macOS+with+preview-macos-un)
     # says how a bundle can wrap one. Defined only on macOS,
     # in a build with `preview-macos-un`. Mirrors notify-rust's
-    # re-export of `check_bundle` ([src/macos/mod.rs:41](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#41);
+    # re-export of `check_bundle` ([src/macos/mod.rs:41](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/mod.rs#41);
     # mac-usernotifications [src/lib.rs:236-244](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/lib.rs#236-244)).
     #
     # After NotifyRust.set_application, in a process with no bundle, this
@@ -43,7 +43,7 @@ module Ferro
     # global VM lock released, and nothing can end the wait early. Defined
     # only on macOS, in a build with `preview-macos-un`. Mirrors
     # notify-rust's re-export of `blocking::request_auth`
-    # ([src/macos/mod.rs:35-39](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#35-39); mac-usernotifications
+    # ([src/macos/mod.rs:35-39](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/mod.rs#35-39); mac-usernotifications
     # [src/auth.rs:58-69](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/auth.rs#58-69)).
     #
     # ### Example
@@ -54,7 +54,7 @@ module Ferro
     # waits, and which an interrupt (Ctrl-C, `Thread#raise`,
     # `Timeout`) ends. Defined only on macOS, in a build with
     # `preview-macos-un`. Mirrors notify-rust's re-export of
-    # `request_auth` ([src/macos/mod.rs:41](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#41); mac-usernotifications
+    # `request_auth` ([src/macos/mod.rs:41](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/mod.rs#41); mac-usernotifications
     # [src/auth.rs:49-56](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/auth.rs#49-56)).
     #
     # ### Example
@@ -66,7 +66,7 @@ module Ferro
     # waits with Ruby's global VM lock released. Defined only on macOS, in a
     # build with `preview-macos-un`. Mirrors notify-rust's
     # re-export of `blocking::get_notification_settings`
-    # ([src/macos/mod.rs:35-39](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#35-39); mac-usernotifications
+    # ([src/macos/mod.rs:35-39](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/mod.rs#35-39); mac-usernotifications
     # [src/auth.rs:108-115](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/auth.rs#108-115)).
     #
     # ### Example
@@ -76,7 +76,7 @@ module Ferro
     # As NotifyRust.get_notification_settings_blocking, as a Future, which an
     # interrupt ends. Defined only on macOS, in a build with
     # `preview-macos-un`. Mirrors notify-rust's re-export of
-    # `get_notification_settings` ([src/macos/mod.rs:41](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/mod.rs#41);
+    # `get_notification_settings` ([src/macos/mod.rs:41](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/mod.rs#41);
     # mac-usernotifications [src/auth.rs:99-106](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/auth.rs#99-106)).
     #
     # ### Example
@@ -103,7 +103,7 @@ module Ferro
     # answers its `Debug` text. Defined only on macOS, in a build with
     # notify-rust's `preview-macos-un` feature. Mirrors
     # mac-usernotifications's `InterruptionLevel`, which notify-rust
-    # re-exports ([src/lib.rs:183-184](https://docs.rs/crate/notify-rust/4.19.0/source/src/lib.rs#183-184); mac-usernotifications
+    # re-exports ([src/lib.rs:183-184](https://docs.rs/crate/notify-rust/4.19.1/source/src/lib.rs#183-184); mac-usernotifications
     # [src/interrupt.rs:3-20](https://docs.rs/crate/mac-usernotifications/0.3.1/source/src/interrupt.rs#3-20)).
     #
     # ### Example
@@ -155,7 +155,7 @@ module Ferro
       # entitlement macOS grants only to an application with Apple's
       # permission. Raises TypeError for anything but an Urgency. Mirrors
       # `From<Urgency> for InterruptionLevel`
-      # ([src/macos/unusernotifications.rs:195-203](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#195-203)), the conversion
+      # ([src/macos/unusernotifications.rs:195-203](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/unusernotifications.rs#195-203)), the conversion
       # Builder#urgency applies to an Urgency.
       #
       # It returns one of InterruptionLevel's constants, whatever class you call
@@ -476,7 +476,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: the preview-macos-un API and its documentation,
-      #   from notify-rust 4.19.0 src/macos/unusernotifications.rs,
+      #   from notify-rust 4.19.1 src/macos/unusernotifications.rs,
       #   src/macos/mod.rs:23-41, src/notification.rs:256-268, :445-459,
       #   :502-512, :574-580, and mac-usernotifications 0.3.1 src/lib.rs,
       #   src/auth.rs, src/settings.rs, src/interrupt.rs, src/error.rs
@@ -610,7 +610,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: the preview-macos-un API and its documentation,
-      #   from notify-rust 4.19.0 src/macos/unusernotifications.rs,
+      #   from notify-rust 4.19.1 src/macos/unusernotifications.rs,
       #   src/macos/mod.rs:23-41, src/notification.rs:256-268, :445-459,
       #   :502-512, :574-580, and mac-usernotifications 0.3.1 src/lib.rs,
       #   src/auth.rs, src/settings.rs, src/interrupt.rs, src/error.rs
@@ -620,7 +620,7 @@ module Ferro
       # later read it. Defined only on macOS, in a build with
       # `preview-macos-un`. Mirrors
       # `Notification::interruption_level`
-      # ([src/notification.rs:256-268](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#256-268)).
+      # ([src/notification.rs:256-268](https://docs.rs/crate/notify-rust/4.19.1/source/src/notification.rs#256-268)).
       #
       # level
       # :   InterruptionLevel.
@@ -647,7 +647,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: the preview-macos-un API and its documentation,
-      #   from notify-rust 4.19.0 src/macos/unusernotifications.rs,
+      #   from notify-rust 4.19.1 src/macos/unusernotifications.rs,
       #   src/macos/mod.rs:23-41, src/notification.rs:256-268, :445-459,
       #   :502-512, :574-580, and mac-usernotifications 0.3.1 src/lib.rs,
       #   src/auth.rs, src/settings.rs, src/interrupt.rs, src/error.rs
@@ -655,7 +655,7 @@ module Ferro
 
       # As #update, as a Future, which needs no run loop and which an
       # interrupt ends. Mirrors `NotificationHandle::update_async`
-      # ([src/macos/unusernotifications.rs:90-96](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#90-96)).
+      # ([src/macos/unusernotifications.rs:90-96](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/unusernotifications.rs#90-96)).
       #
       # ### Example
       #

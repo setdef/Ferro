@@ -3017,7 +3017,7 @@ FERRO_GEMS = [
       end
       notification = Ferro::NotifyRust::Notification.new.summary("Smoke").action("ok", "OK")
       abort "notify-rust did not see the summary: \#{notification.inspect}" unless notification.summary == "Smoke"
-      abort "notify-rust did not parse an urgency" unless Ferro::NotifyRust::Urgency.try_from("High") == Ferro::NotifyRust::Urgency::Critical
+      abort "notify-rust did not parse an urgency" unless Ferro::NotifyRust::Urgency.from_str("High") == Ferro::NotifyRust::Urgency::Critical
       # The package is built without the hooks the repository's tests
       # read; a build with them defines Native::TEST_HOOKS.
       abort "the package has test hooks" if Ferro::NotifyRust.const_get(:Native).const_defined?(:TEST_HOOKS)

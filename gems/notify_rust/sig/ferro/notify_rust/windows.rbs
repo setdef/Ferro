@@ -8,7 +8,7 @@ module Ferro
       # SPDX-SnippetBegin
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-      # SPDX-SnippetComment: Notification::app_id from notify-rust 4.19.0
+      # SPDX-SnippetComment: Notification::app_id from notify-rust 4.19.1
       #   src/notification.rs:207-212 and the toast it reaches,
       #   src/windows.rs:76-79
       #++
@@ -20,7 +20,7 @@ module Ferro
       # [Windows section of Ferro::NotifyRust](rdoc-ref:Ferro::NotifyRust@Windows).
       # Defined only on Windows. Mirrors
       # `Notification::app_id`
-      # ([src/notification.rs:207-212](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#207-212)).
+      # ([src/notification.rs:207-212](https://docs.rs/crate/notify-rust/4.19.1/source/src/notification.rs#207-212)).
       #
       # ### Example
       #

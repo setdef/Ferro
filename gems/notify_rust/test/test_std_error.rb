@@ -7,7 +7,7 @@
 
 require "test_helper"
 
-# std's `Error` on notify-rust 4.19.0's `Error` (src/error.rs:80): the impl
+# std's `Error` on notify-rust 4.19.1's `Error` (src/error.rs:80): the impl
 # is empty, so `source` is `None`, `description` is std's text, and `cause`
 # is `source()`. The translation table's row for std's `Error` gives each a
 # counterpart.

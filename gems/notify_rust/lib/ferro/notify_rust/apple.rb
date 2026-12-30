@@ -21,7 +21,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: Felix Döring <development@felixdoering.com>, Hendrik Sollich <hendrik@hoodie.de>
-    # SPDX-SnippetComment: mac-notification-sys 0.6.15's errors, their
+    # SPDX-SnippetComment: mac-notification-sys 0.6.16's errors, their
     #   documentation and Display text, src/error.rs:9-101, and its
     #   application functions, src/lib.rs:119-158
     #++
@@ -58,7 +58,7 @@ module Ferro
     # SPDX-SnippetBegin
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
-    # SPDX-SnippetComment: scheduling from notify-rust 4.19.0
+    # SPDX-SnippetComment: scheduling from notify-rust 4.19.1
     #   src/notification.rs:521-537 and src/macos/nsusernotifications.rs:275-291
     #++
 
@@ -93,7 +93,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Notification::reply and NsNotificationExt, and
-    #   their documentation, from notify-rust 4.19.0
+    #   their documentation, from notify-rust 4.19.1
     #   src/notification.rs:239-254 and src/macos/ns_ext.rs:1-43
     #++
 

@@ -191,7 +191,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: Timeout, its documentation, and its conversions
-      #   from notify-rust 4.19.0 src/timeout.rs:1-78 and
+      #   from notify-rust 4.19.1 src/timeout.rs:1-78 and
       #   src/notification.rs:354-393
       #++
 
@@ -225,7 +225,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: NotificationResponse and its documentation from
-      #   notify-rust 4.19.0 src/response.rs:47-102
+      #   notify-rust 4.19.1 src/response.rs:47-102
       #++
 
       # A response without data.
@@ -257,7 +257,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: NotificationHandle's waits and their documentation
-      #   from notify-rust 4.19.0 src/xdg/mod.rs:67-288,
+      #   from notify-rust 4.19.1 src/xdg/mod.rs:67-288,
       #   src/macos/nsusernotifications.rs:5-139, src/windows.rs:99-144
       #++
 
@@ -280,7 +280,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: Notification and its documentation from
-      #   notify-rust 4.19.0 src/notification.rs:35-137
+      #   notify-rust 4.19.1 src/notification.rs:35-137
       #++
 
       # What a Notification hands another Ractor on Ruby 4.1: a frozen copy,
@@ -318,7 +318,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: Hint, its variants, their documentation, and its
-      #   methods from notify-rust 4.19.0 src/hints.rs:28-145
+      #   methods from notify-rust 4.19.1 src/hints.rs:25-142
       #++
 
       # Urgency, the type Hint::Urgency holds, kept before macOS deprecates
@@ -354,7 +354,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: CloseReason and its documentation from
-      #   notify-rust 4.19.0 src/response.rs:8-45
+      #   notify-rust 4.19.1 src/response.rs:8-45
       #++
 
       # A close reason without data.
@@ -387,7 +387,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: the setters, fields, and their documentation of
-      #   notify-rust 4.19.0's Notification, src/notification.rs:35-519
+      #   notify-rust 4.19.1's Notification, src/notification.rs:35-519
       #++
 
       # Stands for "no argument", so `nil` can still reach a setter that

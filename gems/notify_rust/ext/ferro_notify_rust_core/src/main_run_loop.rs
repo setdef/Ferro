@@ -4,16 +4,17 @@
 //! The process's main thread and its run loop, for a wait for the person on
 //! NS (`wait_thread.rs`).
 //!
-//! mac-notification-sys hears the person's answer through its delegate and
-//! a timer, both on the main thread's run loop (mac-notification-sys 0.6.15
-//! `objc/notify.m:210-237`, `:303-311`). A wait that the gem moves off the
+//! mac-notification-sys hears the person's answer through its delegate on
+//! the main thread, and learns that a notification is gone through a timer
+//! and blocks on that thread's run loop (mac-notification-sys 0.6.16
+//! `objc/notify.m:71-161`, `:346-354`). A wait that the gem moves off the
 //! main thread finishes only while that loop runs, and a caller on the main
 //! thread is the one thread that can run it, so that caller runs it, a slice
 //! at a time, as the crate's own wait on the main thread does
-//! (`objc/notify.m:205-209`). Ruby's unblocking function does not stop the
+//! (`objc/notify.m:273-277`). Ruby's unblocking function does not stop the
 //! loop with `CFRunLoopStop`, which stops whichever run is innermost, so it
-//! could end a run the crate's own timer makes from inside a slice
-//! (`resolveAutoDismiss`, `objc/notify.m:62-70`) instead of the gem's; the
+//! could end a run the crate makes from inside a slice
+//! (`resolveAutoDismiss`, `objc/notify.m:57-67`) instead of the gem's; the
 //! caller looks at Ruby's flag between slices instead.
 //!
 //! `CoreFoundation` and `libSystem` are linked into every macOS process
@@ -24,7 +25,7 @@ use std::ffi::{c_int, c_void};
 
 /// The longest the main thread runs its run loop between looks at
 /// Ruby's flag and the gem's thread: the crate's own slice
-/// (`objc/notify.m:206`).
+/// (`objc/notify.m:275`).
 const SLICE_SECONDS: f64 = 0.1;
 
 /// `kCFRunLoopRunFinished`, what `CFRunLoopRunInMode` answers when the mode
@@ -95,11 +96,11 @@ pub fn run_slice() -> bool {
     // which only that thread may run, and returns once the slice is over or
     // the loop stops. It runs with the GVL released, as the crate's own
     // wait runs the same loop on the main thread under the gem's
-    // `without_gvl` (`objc/notify.m:205-209`); what the loop calls out to is
-    // the crate's delegate and timer and whatever else the process put on
+    // `without_gvl` (`objc/notify.m:273-277`); what the loop calls out to is
+    // the crate's delegate, timer, and blocks and whatever else the process put on
     // the main run loop, none of which the gem gives a Ruby object. A
     // nested run, from a callout that runs the loop again, is allowed, as
-    // `resolveAutoDismiss` does from the crate's timer (`objc/notify.m:62-70`).
+    // `resolveAutoDismiss` does from the crate's blocks (`objc/notify.m:57-67`).
     // `test/desktop/test_macos.rb`'s waits on the main thread hang, and fail,
     // if this call does not run the loop.
     #[allow(unsafe_code)]

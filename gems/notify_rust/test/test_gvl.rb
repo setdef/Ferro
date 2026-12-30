@@ -24,7 +24,7 @@ require "test_helper"
 # first: an empty app_id makes tauri-winrt-notification's
 # CreateToastNotifierWithId fail with E_INVALIDARG (HRESULT 0x80070057,
 # "applicationId"), before it shows anything, and notify-rust turns the error
-# into Error::Msg (notify-rust 4.19.0 src/windows.rs:11-45, tauri-winrt-notification
+# into Error::Msg (notify-rust 4.19.1 src/windows.rs:11-45, tauri-winrt-notification
 # 0.8.1 src/lib.rs, Toast#show). The call still runs inside one release.
 #
 # The count comes from the private Native.gvl_releases, a hook that

@@ -16,6 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - ferro-notify_rust carries notify-rust, with the crates only notify-rust uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a `Notification`, a `NotificationHandle`, an `Error`, or another of ferro-notify_rust's values as notify-rust's, and what it does with notifications keeps what this gem's reference says of threads, interrupts, Ractors, errors, and the program's exit. On macOS, both gems share the one application that `set_application` sets. It runs with the build you chose for ferro-notify_rust. Where you have since installed ferro-notify_rust with another, or on macOS ferro-time, requiring that gem raises `LoadError`, which says to install it again from source.
 
+### Changed
+
+- Binds notify-rust 4.19.1, where it bound 4.19.0.
+- **Breaking:** `Urgency.from_str` replaces `Urgency.try_from`, since notify-rust 4.19.1 implements `FromStr` for `Urgency` where 4.19.0 implemented `TryFrom<&str>`. Call `Urgency.from_str(string)` where you called `Urgency.try_from(string)`: it takes the same Strings and raises the same `Error::Conversion` for any other.
+- The gem builds with mac-notification-sys 0.6.16 and futures-lite 2.7.0, where it built with 0.6.15 and 2.6.1. futures-lite 2.7.0 changes nothing that the gem does.
+- On macOS without `preview-macos-un`, waits for the person look for notifications that are gone together, with one query of the notification center every half second off the main thread, where each wait made its own on the main thread.
+
+### Fixed
+
+- On Linux in a build with `z`, the default, a wait for the person, and `handle_action`, get every signal the notification server sends while they go on. A signal that arrived while a wait handled another, such as one of several sent at once, was lost, so the wait could miss the action the person chose or the notification's closing, and go on waiting.
+- On macOS without `preview-macos-un`, the gem no longer leaks the memory of each notification it shows, or of that notification's images, and `get_bundle_identifier_or_default` no longer leaks the script it runs.
+
 ## [0.12.0] - 2026-12-30
 
 ### Added

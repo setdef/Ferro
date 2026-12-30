@@ -9,7 +9,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: the XDG API and its documentation from
-      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   notify-rust 4.19.1 src/xdg/mod.rs, src/image.rs, src/hints.rs:50-52,
       #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
       #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
       #++
@@ -40,7 +40,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: the XDG API and its documentation from
-      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   notify-rust 4.19.1 src/xdg/mod.rs, src/image.rs, src/hints.rs:50-52,
       #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
       #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
       #++
@@ -52,7 +52,7 @@ module Ferro
       # Error::Msg (`invalid subpath`) for a name D-Bus would refuse. Defined
       # only on Linux, in a build with `z`. Mirrors
       # `Notification::show_async_at_bus`
-      # ([src/notification.rs:556-565](https://docs.rs/crate/notify-rust/4.19.0/source/src/notification.rs#556-565)).
+      # ([src/notification.rs:556-565](https://docs.rs/crate/notify-rust/4.19.1/source/src/notification.rs#556-565)).
       #
       # Close or drop every notification handle before the process forks, as
       # Builder#show says: in a child forked while a handle lives, the wait
@@ -79,7 +79,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: the XDG API and its documentation from
-      #   notify-rust 4.19.0 src/xdg/mod.rs, src/image.rs, src/hints.rs:53-55,
+      #   notify-rust 4.19.1 src/xdg/mod.rs, src/image.rs, src/hints.rs:50-52,
       #   src/notification.rs:178-183, 214-223, 304-347, 415-419,
       #   547-565, src/lib.rs:237-244, and src/miniver.rs:4-45
       #++
@@ -91,7 +91,7 @@ module Ferro
       # `ArgumentError` without a block, since Rust requires the closure.
       # Defined only on Linux, in a build with `z`. Mirrors
       # `NotificationHandle::wait_for_action_async`
-      # ([src/xdg/mod.rs:146-195](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#146-195)).
+      # ([src/xdg/mod.rs:146-195](https://docs.rs/crate/notify-rust/4.19.1/source/src/xdg/mod.rs#146-195)).
       #
       # ### Example
       #

@@ -10,7 +10,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: NotificationHandle's waits and their documentation
-    #   from notify-rust 4.19.0 src/xdg/mod.rs:67-288,
+    #   from notify-rust 4.19.1 src/xdg/mod.rs:67-288,
     #   src/macos/nsusernotifications.rs:5-139, src/windows.rs:99-144
     #++
 
@@ -83,7 +83,7 @@ module Ferro
     # when it drops, so Builder#show sends at once, or when its block ends.
     # A wait waits for the person's click whether or not the notification has
     # buttons
-    # ([src/macos/nsusernotifications.rs:238-240](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#238-240)). A
+    # ([src/macos/nsusernotifications.rs:238-240](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/nsusernotifications.rs#238-240)). A
     # notification the notification center never confirms delivered, as it
     # never confirms one from a process it does not know, ends the wait after
     # about two seconds, as though the notification went away by itself.
@@ -106,7 +106,7 @@ module Ferro
     # `""`, #wait_for_response passes `NotificationResponse::Action("")`, and
     # #on_close passes CloseReason::Expired, as notify-rust maps a timed-out
     # response
-    # ([src/macos/unusernotifications.rs:172-193](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#172-193)). A
+    # ([src/macos/unusernotifications.rs:172-193](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/unusernotifications.rs#172-193)). A
     # wait without a timeout, on a notification without actions, ends once the
     # person dismisses it. A call that borrows the handle while another
     # thread's #update or close runs waits for it, as a second thread waits
@@ -118,7 +118,7 @@ module Ferro
     # #wait_for_response raises Error::Msg
     # (`failed to get notification response: Mainthread not running`), as
     # notify-rust does
-    # ([src/macos/unusernotifications.rs:109-169](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#109-169)).
+    # ([src/macos/unusernotifications.rs:109-169](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/unusernotifications.rs#109-169)).
     #
     # ### Windows
     #
@@ -142,10 +142,10 @@ module Ferro
     # nothing receives that answer.
     #
     # Mirrors notify-rust's `NotificationHandle`
-    # ([src/xdg/mod.rs:67-73](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#67-73),
-    # [src/macos/nsusernotifications.rs:5-12](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#5-12),
-    # [src/macos/unusernotifications.rs:12-23](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/unusernotifications.rs#12-23),
-    # [src/windows.rs:99-107](https://docs.rs/crate/notify-rust/4.19.0/source/src/windows.rs#99-107)).
+    # ([src/xdg/mod.rs:67-73](https://docs.rs/crate/notify-rust/4.19.1/source/src/xdg/mod.rs#67-73),
+    # [src/macos/nsusernotifications.rs:5-12](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/nsusernotifications.rs#5-12),
+    # [src/macos/unusernotifications.rs:12-23](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/unusernotifications.rs#12-23),
+    # [src/windows.rs:99-107](https://docs.rs/crate/notify-rust/4.19.1/source/src/windows.rs#99-107)).
     #
     # ### Examples
     #
@@ -181,9 +181,9 @@ module Ferro
       # and Windows the notification it holds. `inspect` stays Ruby's. Raises
       # `IOError` once the handle is used up. Mirrors notify-rust's
       # `#[derive(Debug)]` on `NotificationHandle`
-      # ([src/xdg/mod.rs:70](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#70),
-      # [src/macos/nsusernotifications.rs:9](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#9),
-      # [src/windows.rs:103](https://docs.rs/crate/notify-rust/4.19.0/source/src/windows.rs#103)).
+      # ([src/xdg/mod.rs:70](https://docs.rs/crate/notify-rust/4.19.1/source/src/xdg/mod.rs#70),
+      # [src/macos/nsusernotifications.rs:9](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/nsusernotifications.rs#9),
+      # [src/windows.rs:103](https://docs.rs/crate/notify-rust/4.19.1/source/src/windows.rs#103)).
       #
       # ### Example
       #
@@ -202,9 +202,9 @@ module Ferro
       #
       # #wait_for_response yields a NotificationResponse instead, which tells
       # these apart. Mirrors `NotificationHandle::wait_for_action`
-      # ([src/xdg/mod.rs:99-128](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#99-128),
-      # [src/macos/nsusernotifications.rs:23-62](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#23-62),
-      # [src/windows.rs:110-120](https://docs.rs/crate/notify-rust/4.19.0/source/src/windows.rs#110-120)).
+      # ([src/xdg/mod.rs:99-128](https://docs.rs/crate/notify-rust/4.19.1/source/src/xdg/mod.rs#99-128),
+      # [src/macos/nsusernotifications.rs:23-62](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/nsusernotifications.rs#23-62),
+      # [src/windows.rs:110-120](https://docs.rs/crate/notify-rust/4.19.1/source/src/windows.rs#110-120)).
       #
       # ### Example
       #
@@ -223,9 +223,9 @@ module Ferro
       # failure: on macOS, delivering the notification; on Windows, losing the
       # toast's events. Uses the handle up. Mirrors
       # `NotificationHandle::wait_for_response`
-      # ([src/xdg/mod.rs:130-144](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#130-144),
-      # [src/macos/nsusernotifications.rs:64-106](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#64-106),
-      # [src/windows.rs:122-133](https://docs.rs/crate/notify-rust/4.19.0/source/src/windows.rs#122-133)).
+      # ([src/xdg/mod.rs:130-144](https://docs.rs/crate/notify-rust/4.19.1/source/src/xdg/mod.rs#130-144),
+      # [src/macos/nsusernotifications.rs:64-106](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/nsusernotifications.rs#64-106),
+      # [src/windows.rs:122-133](https://docs.rs/crate/notify-rust/4.19.1/source/src/windows.rs#122-133)).
       #
       # ### Example
       #
@@ -243,9 +243,9 @@ module Ferro
       # On macOS the notification shows a Close button, since the wait ends
       # only when the person dismisses the notification or it goes away. Mirrors
       # `NotificationHandle::on_close`
-      # ([src/xdg/mod.rs:240-288](https://docs.rs/crate/notify-rust/4.19.0/source/src/xdg/mod.rs#240-288),
-      # [src/macos/nsusernotifications.rs:108-139](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#108-139),
-      # [src/windows.rs:135-143](https://docs.rs/crate/notify-rust/4.19.0/source/src/windows.rs#135-143)).
+      # ([src/xdg/mod.rs:240-288](https://docs.rs/crate/notify-rust/4.19.1/source/src/xdg/mod.rs#240-288),
+      # [src/macos/nsusernotifications.rs:108-139](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/nsusernotifications.rs#108-139),
+      # [src/windows.rs:135-143](https://docs.rs/crate/notify-rust/4.19.1/source/src/windows.rs#135-143)).
       #
       # ### Example
       #
@@ -266,7 +266,7 @@ module Ferro
       # NotificationHandle.new): uses it up, as Rust drops it, unless a wait
       # already did; a later call's `IOError` names `by`. On macOS
       # notify-rust's drop sends the notification
-      # ([src/macos/nsusernotifications.rs:142-162](https://docs.rs/crate/notify-rust/4.19.0/source/src/macos/nsusernotifications.rs#142-162)), and waits up
+      # ([src/macos/nsusernotifications.rs:142-162](https://docs.rs/crate/notify-rust/4.19.1/source/src/macos/nsusernotifications.rs#142-162)), and waits up
       # to about two seconds for the notification center to confirm delivery,
       # with Ruby's global VM lock released.
       private def release: (handle_scope by) -> self

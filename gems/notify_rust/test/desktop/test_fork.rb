@@ -76,7 +76,7 @@ class TestFork < Minitest::Test
     RUBY
   end
 
-  # notify-rust's blocking show hangs in such a child (4.19.0 with zbus
+  # notify-rust's blocking show hangs in such a child (4.19.1 with zbus
   # 6.5.0), so the gem's show must end for an interrupt, and the child
   # must exit with it.
   def test_a_show_in_a_child_forked_while_a_handle_lives_ends_for_timeout

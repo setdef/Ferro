@@ -14,7 +14,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Urgency, its documentation, and its conversions
-    #   from notify-rust 4.19.0 src/urgency.rs:3-75
+    #   from notify-rust 4.19.1 src/urgency.rs:3-75
     #++
 
     class Urgency
@@ -42,8 +42,8 @@ module Ferro
 
       Critical = new(:Critical)
 
-      def self.try_from(string)
-        from_native(Native.urgency_try_from(NotifyRust.__send__(:string, string)))
+      def self.from_str(string)
+        from_native(Native.urgency_from_str(NotifyRust.__send__(:string, string)))
       end
 
       def self.from(value)

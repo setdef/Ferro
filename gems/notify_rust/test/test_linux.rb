@@ -16,7 +16,7 @@ return unless NotifySuite::ZBUS
 # session bus (NotifySuite::Server). dunstctl stands in for the user: it
 # invokes a notification's default action or dismisses it. An action with
 # another key, which dunst can offer only through a menu, comes as the
-# signal a server sends, through dbus-send. Ports notify-rust 4.19.0's
+# signal a server sends, through dbus-send. Ports notify-rust 4.19.1's
 # tests/realworld.rs (burst, closing, capabilities, init, urgency,
 # category, persistent, imagedata).
 class TestLinux < Minitest::Test
@@ -39,7 +39,7 @@ class TestLinux < Minitest::Test
 
   # Runs +action+ on another thread once a wait started after this call is
   # listening: notify-rust adds its match rules for NotificationClosed when
-  # the wait first polls (zbus_rs.rs:127-145), and a signal sent before
+  # the wait first polls (zbus_rs.rs:127-147), and a signal sent before
   # then is lost. Call it just before the wait.
   private def once_listening(&action)
     before = Server.match_rules("NotificationClosed")
@@ -284,6 +284,41 @@ class TestLinux < Minitest::Test
     clicker.join
 
     assert_equal [NotifyRust::NotificationResponse::Default], responses
+  end
+
+  # A server may send several signals at once, such as the actions a person
+  # chose on several notifications. Each wait listens on its handle's own
+  # connection and gets them all, its own among 2,000 for notifications it
+  # did not show (src/xdg/zbus_rs.rs:145-148).
+  def test_each_wait_gets_its_signal_among_several_the_server_sends_at_once
+    handles = Array.new(8) do |each|
+      notification("burst #{each}").action("open", "Open").timeout(NotifyRust::Timeout::Never).show
+    end
+    others = Array.new(250) { |each| [1_000_000 + each, "other"] }
+    answers = handles.flat_map { |handle| [*others, [handle.id, "open"]] }
+    before = Server.match_rules("NotificationClosed")
+    waiters = handles.map do |handle|
+      Thread.new do
+        chosen = nil
+        handle.wait_for_action { |action| chosen = action }
+        chosen
+      end
+    end
+    listening = -> { Server.match_rules("NotificationClosed").count { |name, rules| rules > before.fetch(name, 0) } }
+    200.times { (listening.call == waiters.size) ? break : sleep(0.05) }
+    assert_equal waiters.size, listening.call, "not every wait started listening"
+    # The bus counts a rule before the wait hears that it was added, and the
+    # wait reads signals only from then on.
+    sleep 0.2
+    server = Server.invoke_actions_at_once(answers)
+    # A wait that lost its signal never ends, so all of them share one limit.
+    Thread.new { waiters.each(&:join) }.join(10)
+    chosen = waiters.map { |waiter| waiter.value unless waiter.alive? }
+
+    assert_equal ["open"] * waiters.size, chosen
+  ensure
+    waiters&.each(&:kill)&.each(&:join)
+    server&.close
   end
 
   # on_close takes the handle (src/xdg/mod.rs:269), so the expiry's id is

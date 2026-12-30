@@ -20,10 +20,10 @@ use ferro_notify_rust_dylib::parts::{
 use ferro_notify_rust_dylib::settle;
 use magnus::{Error, RArray, RString, Ruby, TryConvert, Value};
 
-/// `Native.urgency_try_from`: `TryFrom<&str> for Urgency`
+/// `Native.urgency_from_str`: `FromStr for Urgency`
 /// (`src/urgency.rs:37-53`), raising `Error::Conversion`.
-pub fn urgency_try_from(ruby: &Ruby, string: String) -> Result<Value, Error> {
-    match settle(ruby, capture(move || Urgency::try_from(string.as_str())))? {
+pub fn urgency_from_str(ruby: &Ruby, string: String) -> Result<Value, Error> {
+    match settle(ruby, capture(move || string.parse::<Urgency>()))? {
         Ok(urgency) => Ok(urgency_to_ruby(ruby, urgency)),
         Err(failure) => Err(error::raised(ruby, failure)),
     }
@@ -100,7 +100,7 @@ pub fn notification_id_from(ruby: &Ruby, value: Value) -> Result<RArray, Error> 
     Ok(notification_id_to_ruby(ruby, &id))
 }
 
-/// `Native.hint_from_key_val`: `Hint::from_key_val` (`src/hints.rs:128-144`),
+/// `Native.hint_from_key_val`: `Hint::from_key_val` (`src/hints.rs:125-141`),
 /// raising `RuntimeError` with its `String` error, which is only a message.
 pub fn hint_from_key_val(ruby: &Ruby, name: RString, value: RString) -> Result<RArray, Error> {
     match Hint::from_key_val(&name.to_string()?, &value.to_string()?) {
@@ -109,17 +109,17 @@ pub fn hint_from_key_val(ruby: &Ruby, name: RString, value: RString) -> Result<R
     }
 }
 
-/// `Native.hint_as_bool`: `Hint::as_bool` (`src/hints.rs:97-107`).
+/// `Native.hint_as_bool`: `Hint::as_bool` (`src/hints.rs:94-104`).
 pub fn hint_as_bool(ruby: &Ruby, tag: RArray) -> Result<Option<bool>, Error> {
     Ok(hint_from_ruby(ruby, tag)?.as_bool())
 }
 
-/// `Native.hint_as_i32`: `Hint::as_i32` (`src/hints.rs:109-115`).
+/// `Native.hint_as_i32`: `Hint::as_i32` (`src/hints.rs:106-112`).
 pub fn hint_as_i32(ruby: &Ruby, tag: RArray) -> Result<Option<i32>, Error> {
     Ok(hint_from_ruby(ruby, tag)?.as_i32())
 }
 
-/// `Native.hint_as_str`: `Hint::as_str` (`src/hints.rs:117-126`).
+/// `Native.hint_as_str`: `Hint::as_str` (`src/hints.rs:114-123`).
 pub fn hint_as_str(ruby: &Ruby, tag: RArray) -> Result<Option<String>, Error> {
     Ok(hint_from_ruby(ruby, tag)?.as_str().map(str::to_owned))
 }
@@ -162,7 +162,7 @@ pub fn action_response_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> 
     Ok(format!("{:?}", answer.as_response()))
 }
 
-/// `Native.hint_debug` (`src/hints.rs:39`).
+/// `Native.hint_debug` (`src/hints.rs:36`).
 pub fn hint_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> {
     Ok(format!("{:?}", hint_from_ruby(ruby, tag)?))
 }
@@ -174,7 +174,7 @@ pub fn notification_id_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> 
 }
 
 /// `Native.i32`: `value` as an `i32` field of one of notify-rust's tuple
-/// variants holds it (`Hint::X`, `Y`, `CustomInt`, `src/hints.rs:78-91`).
+/// variants holds it (`Hint::X`, `Y`, `CustomInt`, `src/hints.rs:75-88`).
 /// magnus converts the argument, raising `TypeError` or `RangeError` where
 /// Rust's type checker would refuse it, so the Ruby variant holds what Rust
 /// would.

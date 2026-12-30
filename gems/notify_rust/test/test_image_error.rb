@@ -11,7 +11,7 @@ require "tmpdir"
 # ImageError exists on Linux only, so the file runs there and nowhere else.
 return unless NotifySuite::PLATFORM == :linux
 
-# std's `Error` on notify-rust 4.19.0's `ImageError` (src/image.rs:139-146),
+# std's `Error` on notify-rust 4.19.1's `ImageError` (src/image.rs:139-146),
 # which writes `source`: `CantOpen` answers the image crate's error, as the
 # translation table's row for an error type of another crate gives it.
 class TestImageError < Minitest::Test

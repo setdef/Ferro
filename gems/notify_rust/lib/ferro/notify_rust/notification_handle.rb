@@ -17,7 +17,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: NotificationHandle's waits and their documentation
-    #   from notify-rust 4.19.0 src/xdg/mod.rs:67-288,
+    #   from notify-rust 4.19.1 src/xdg/mod.rs:67-288,
     #   src/macos/nsusernotifications.rs:5-139, src/windows.rs:99-144
     #++
 

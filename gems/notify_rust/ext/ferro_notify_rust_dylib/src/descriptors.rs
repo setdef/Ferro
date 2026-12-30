@@ -17,7 +17,7 @@
 //! 6.5.0 `src/runtime/mod.rs:80-88`, called at `src/connection/builder.rs:774`)
 //! and the socket (`src/address/transport/unix.rs:55-59`), both before
 //! `build` reads the bus's handshake and notify-rust's `Notify` call
-//! (notify-rust 4.19.0 `src/xdg/zbus_rs.rs:62-73`) goes out. Neither
+//! (notify-rust 4.19.1 `src/xdg/zbus_rs.rs:62-73`) goes out. Neither
 //! `write` nor `read` on an open socket fails with `EMFILE` or `ENFILE`.
 //!
 //! dbus-rs's connection opens through libdbus, which words the same

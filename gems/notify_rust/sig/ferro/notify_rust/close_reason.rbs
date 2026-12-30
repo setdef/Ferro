@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: CloseReason and its documentation from
-    #   notify-rust 4.19.0 src/response.rs:8-45
+    #   notify-rust 4.19.1 src/response.rs:8-45
     #++
 
     # Why a notification closed without the person choosing an action.
@@ -30,7 +30,7 @@ module Ferro
     # CloseReason is `Copy` in notify-rust, so `dup` and `clone` answer the
     # value itself, as they do for an Integer.
     #
-    # Mirrors notify-rust's `CloseReason` ([src/response.rs:8-34](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#8-34)).
+    # Mirrors notify-rust's `CloseReason` ([src/response.rs:8-34](https://docs.rs/crate/notify-rust/4.19.1/source/src/response.rs#8-34)).
     #
     # ### Examples
     #
@@ -50,7 +50,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: CloseReason and its documentation from
-      #   notify-rust 4.19.0 src/response.rs:8-45
+      #   notify-rust 4.19.1 src/response.rs:8-45
       #++
 
       # The notification expired (timed out).
@@ -106,7 +106,7 @@ module Ferro
       # The reason the XDG specification's code `raw_reason` means: 1 Expired,
       # 2 Dismissed, 3 CloseAction, anything else Other. Mirrors
       # `From<u32> for CloseReason`
-      # ([src/response.rs:36-45](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#36-45)).
+      # ([src/response.rs:36-45](https://docs.rs/crate/notify-rust/4.19.1/source/src/response.rs#36-45)).
       #
       # raw_reason
       # :   Integer from 0 to `2**32 - 1`.
@@ -123,7 +123,7 @@ module Ferro
       private def self.tag_of: (Object reason) -> close_reason_tag
 
       # notify-rust's derived `Debug` text for this reason
-      # ([src/response.rs:21](https://docs.rs/crate/notify-rust/4.19.0/source/src/response.rs#21)), formatted by Rust. `inspect` stays
+      # ([src/response.rs:21](https://docs.rs/crate/notify-rust/4.19.1/source/src/response.rs#21)), formatted by Rust. `inspect` stays
       # Ruby's.
       #
       # ### Example

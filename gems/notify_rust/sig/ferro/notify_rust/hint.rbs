@@ -8,7 +8,7 @@ module Ferro
     # SPDX-License-Identifier: MIT OR Apache-2.0
     # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
     # SPDX-SnippetComment: Hint, its variants, their documentation, and its
-    #   methods from notify-rust 4.19.0 src/hints.rs:28-145
+    #   methods from notify-rust 4.19.1 src/hints.rs:25-142
     #++
 
     # Extra information for the notification server: a category, a sound, a
@@ -35,7 +35,7 @@ module Ferro
     # notification holds each one once. ImageData exists only on Linux, where
     # notify-rust's `images` feature builds it.
     #
-    # Mirrors notify-rust's `Hint` ([src/hints.rs:28-95](https://docs.rs/crate/notify-rust/4.19.0/source/src/hints.rs#28-95)).
+    # Mirrors notify-rust's `Hint` ([src/hints.rs:25-92](https://docs.rs/crate/notify-rust/4.19.1/source/src/hints.rs#25-92)).
     #
     # ### Examples
     #
@@ -59,7 +59,7 @@ module Ferro
       # SPDX-License-Identifier: MIT OR Apache-2.0
       # SPDX-SnippetCopyrightText: 2017 Hendrik Sollich
       # SPDX-SnippetComment: Hint, its variants, their documentation, and its
-      #   methods from notify-rust 4.19.0 src/hints.rs:28-145
+      #   methods from notify-rust 4.19.1 src/hints.rs:25-142
       #++
 
       # If true, the server may interpret action identifiers as named icons
@@ -477,7 +477,7 @@ module Ferro
       # `sound-file`, and `sound-name` take any text.
       # Raises `RuntimeError` with notify-rust's reason otherwise, such as
       # `unknown name`, since the reason is a `String` and no error type.
-      # Mirrors `Hint::from_key_val` ([src/hints.rs:128-144](https://docs.rs/crate/notify-rust/4.19.0/source/src/hints.rs#128-144)).
+      # Mirrors `Hint::from_key_val` ([src/hints.rs:125-141](https://docs.rs/crate/notify-rust/4.19.1/source/src/hints.rs#125-141)).
       #
       # name
       # :   String, the hint's specification name.
@@ -495,7 +495,7 @@ module Ferro
 
       # The hint's value if it is `true` or `false`: for ActionIcons,
       # Resident, SuppressSound, and Transient; `nil` for the rest. Mirrors
-      # `Hint::as_bool` ([src/hints.rs:97-107](https://docs.rs/crate/notify-rust/4.19.0/source/src/hints.rs#97-107)).
+      # `Hint::as_bool` ([src/hints.rs:94-104](https://docs.rs/crate/notify-rust/4.19.1/source/src/hints.rs#94-104)).
       #
       # ### Example
       #
@@ -503,7 +503,7 @@ module Ferro
       def as_bool: () -> bool?
       # The hint's value if it is an integer: for X and Y; `nil` for the rest,
       # CustomInt included. Mirrors `Hint::as_i32`
-      # ([src/hints.rs:109-115](https://docs.rs/crate/notify-rust/4.19.0/source/src/hints.rs#109-115)).
+      # ([src/hints.rs:106-112](https://docs.rs/crate/notify-rust/4.19.1/source/src/hints.rs#106-112)).
       #
       # ### Example
       #
@@ -512,14 +512,14 @@ module Ferro
       # The hint's value if it is text: for DesktopEntry, ImagePath,
       # SoundFile, and SoundName; `nil` for the rest, Category and Custom
       # included. Mirrors `Hint::as_str`
-      # ([src/hints.rs:117-126](https://docs.rs/crate/notify-rust/4.19.0/source/src/hints.rs#117-126)).
+      # ([src/hints.rs:114-123](https://docs.rs/crate/notify-rust/4.19.1/source/src/hints.rs#114-123)).
       #
       # ### Example
       #
       #     Ferro::NotifyRust::Hint::SoundName.new("bell").as_str # => "bell"
       def as_str: () -> String?
       # notify-rust's derived `Debug` text for this hint
-      # ([src/hints.rs:39](https://docs.rs/crate/notify-rust/4.19.0/source/src/hints.rs#39)), formatted by Rust. `inspect` stays
+      # ([src/hints.rs:36](https://docs.rs/crate/notify-rust/4.19.1/source/src/hints.rs#36)), formatted by Rust. `inspect` stays
       # Ruby's.
       #
       # ### Example

@@ -261,7 +261,7 @@ class TestSharing < Minitest::Test
   def test_an_error_ferro_notify_rust_met_reaches_the_extension
     same = with_dependent(<<~RUBY)
       begin
-        N::Hint.const_get(:URGENCY).try_from("urgent")
+        N::Hint.const_get(:URGENCY).from_str("urgent")
       rescue N::Error => error
         D.debug("Error", error) == error.debug
       end

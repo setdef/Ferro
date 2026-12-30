@@ -6,7 +6,7 @@
 //!
 //! With dbus-rs built, notify-rust's `NotificationHandle` is neither
 //! `Send` nor `Sync`: its dbus-rs variant holds dbus 0.9.12's
-//! `ffidisp::Connection` (notify-rust 4.19.0 `src/xdg/dbus_rs/handle.rs:14-19`),
+//! `ffidisp::Connection` (notify-rust 4.19.1 `src/xdg/dbus_rs/handle.rs:14-19`),
 //! whose state is `Cell`s and `RefCell`s around a raw pointer (dbus
 //! `src/ffidisp/connection.rs:16-24`), and the enum makes the whole type
 //! neither, whichever stack made the handle. A Rust caller keeps such a
