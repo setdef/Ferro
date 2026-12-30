@@ -59,7 +59,7 @@ module Ferro
   # that has no UTF-8 form, one that isn't valid in its encoding or a
   # binary one with a byte past ASCII, and PercentDecode#decode_utf8 raises
   # `Encoding::InvalidByteSequenceError` for decoded bytes that are not
-  # UTF-8. A PercentDecode that a method used up raises `IOError`. Any other panic in the crate raises `RuntimeError`, as
+  # UTF-8. A PercentDecode that a method used up raises `IOError` from a method that reads or moves it. Any other panic in the crate raises `RuntimeError`, as
   # "percent-encoding panicked: <message>".
   #
   # ### Examples

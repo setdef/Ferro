@@ -256,4 +256,15 @@ class TestPercentDecodeInRuby < Minitest::Test
     assert_equal [32, 98], copy.to_a
     assert_equal [97, 32, 98], copy.rewind.to_a
   end
+
+  # Ruby answers these without reading the iterator, so using it up doesn't
+  # refuse them.
+  def test_a_used_up_iterator_answers_what_does_not_read_it
+    bytes = PE.percent_decode("a")
+    bytes.decode_utf8
+
+    assert_nil bytes.size
+    assert_includes bytes.inspect, "PercentDecode"
+    assert_raises(IOError) { bytes.to_a }
+  end
 end

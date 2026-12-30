@@ -31,8 +31,11 @@ module Ferro
     # nothing.
     #
     # #decode_utf8 and #decode_utf8_lossy use it up, as the crate's methods
-    # take the iterator by value, whether they return or raise: afterward every method raises `IOError`,
-    # as a closed IO does, and so do `dup` and `clone`. A frozen one is not
+    # take the iterator by value, whether they return or raise: afterward a
+    # method that reads or moves it raises `IOError`, as a closed IO does, a
+    # walk by any Enumerable method included, and so do `dup` and `clone`.
+    # Ruby's methods that don't read it, such as `size` and `inspect`,
+    # answer. A frozen one is not
     # used up, and raises `FrozenError` from #next, #rewind, and a walk,
     # which move it. `dup` and `clone` copy it where it stands, as the
     # crate's `Clone` does, and each moves without the other, through every
@@ -41,8 +44,9 @@ module Ferro
     #
     # Another Ractor gets a copy of it where it stands, as another thread
     # gets a clone of the crate's iterator, which is `Send`; a frozen one
-    # arrives frozen, and one that was used up raises `IOError`. On Ruby
-    # 4.0, which can't copy an Enumerator, sending it raises `TypeError`.
+    # arrives frozen. On Ruby 4.0, which can't copy an Enumerator, sending
+    # it raises `TypeError`. Sending one that was used up raises `IOError`,
+    # on either Ruby.
     #
     # It reads a copy of the input taken when it was made, so a later change
     # to the String does not reach it.
