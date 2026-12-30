@@ -15,28 +15,30 @@
 
 use std::sync::{Mutex, PoisonError};
 
-use ferro_notify_rust_core::mac_os_error::{
-    application_parts, mac_os_error_text, notification_leaf,
-};
+use ferro_notify_rust_core::capture;
+use ferro_notify_rust_core::mac_os_error::{application_parts, notification_leaf};
 use ferro_notify_rust_core::slot::Slot;
-use magnus::{
-    function, method, prelude::*, typed_data::Obj, Error, RArray, RClass, RModule, RString, Ruby,
-    Symbol, TypedData, Value,
-};
-use notify_rust::NotificationResponse;
+use magnus::{prelude::*, Error, RClass, Ruby};
+use notify_rust::error::MacOsError;
+use notify_rust::{CloseReason, NotificationResponse};
 
-use crate::notification::{Holds, Notification};
-use crate::{error, gvl, panic_of, values, wait_thread};
+use crate::{error, finish, gvl, settle, wait_thread};
 
 /// The platform's name, as `Ferro::NotifyRust::PLATFORM` reports it.
 pub const NAME: &str = "macos";
 
 /// The Ruby `Ferro::NotifyRust::NotificationHandle` on macOS
-/// (`src/macos/nsusernotifications.rs:5-12`). It holds notify-rust's handle
+/// (`src/macos/nsusernotifications.rs:5-12`).
+///
+/// It holds notify-rust's handle
 /// until a wait or the end of `show` takes it, as notify-rust's waits take
 /// `self` (`:32`, `:73`, `:113`) and Rust drops a handle at the end of its
 /// scope; then every call raises `IOError` naming the call that took it
 /// (`slot.rs`; `docs/contributors/design/translation.md`).
+///
+/// The type is this library's, so that a process has one type record for it,
+/// and every Ferro gem's extension uses the handles another makes
+/// (`docs/contributors/adr/010.md`).
 #[magnus::wrap(
     class = "Ferro::NotifyRust::NotificationHandle",
     free_immediately,
@@ -58,84 +60,161 @@ impl Handle {
     /// a wait an interrupt ends (`wait_thread.rs`); raises `IOError` if a
     /// consuming call already took it.
     fn consume<T: Send + 'static>(
+        &self,
         ruby: &Ruby,
-        rb_self: &Self,
         by: &'static str,
         work: impl FnOnce(notify_rust::NotificationHandle) -> T + Send + 'static,
     ) -> Result<T, Error> {
-        let taken = rb_self.slot().take(by);
+        let taken = self.slot().take(by);
         let handle = taken.map_err(|earlier| error::consumed(ruby, earlier))?;
-        wait_thread::run(ruby, move || work(handle))?
-            .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
+        finish(ruby, wait_thread::run(ruby, move || work(handle))?)
     }
 
-    /// `#native_release`: at the end of `show`, drops notify-rust's handle,
-    /// which sends the notification (`nsusernotifications.rs:142-162`),
-    /// unless a wait has taken it; a drop does nothing to a handle moved
-    /// away before.
-    fn release(ruby: &Ruby, rb_self: &Self, by: Symbol) -> Result<(), Error> {
-        let Some(handle) = rb_self.slot().release(error::scope_of(ruby, by)?) else {
+    /// Runs `operation`, a call that answers a handle, with the GVL released.
+    fn shown(
+        ruby: &Ruby,
+        operation: impl FnOnce() -> notify_rust::error::Result<notify_rust::NotificationHandle>,
+    ) -> Result<Self, Error> {
+        finish(ruby, gvl::without_gvl(ruby, operation)?)?
+            .map(Self::new)
+            .map_err(|failure| error::notify_error(ruby, &failure))
+    }
+
+    /// A handle that holds a copy of `notification` (`src/notification.rs:567-572`).
+    /// notify-rust sends it when a wait takes the handle, or when the handle
+    /// drops, as [`Handle::release`] has it.
+    ///
+    /// # Errors
+    ///
+    /// The exception for notify-rust's error or panic, and the one an interrupt
+    /// raised, which takes effect once notify-rust returns.
+    pub fn show(ruby: &Ruby, notification: &notify_rust::Notification) -> Result<Self, Error> {
+        Self::shown(ruby, || notification.show())
+    }
+
+    /// `NotificationHandle::new` (`nsusernotifications.rs:14-20`): a handle that
+    /// holds `notification`, as `show` makes one (`:268-273`).
+    ///
+    /// # Errors
+    ///
+    /// `Ferro::NotifyRust::Error` for notify-rust's panic.
+    pub fn of(ruby: &Ruby, notification: notify_rust::Notification) -> Result<Self, Error> {
+        let made = capture(move || notify_rust::NotificationHandle::new(notification));
+        settle(ruby, made).map(Self::new)
+    }
+
+    /// Schedules `notification` for `time` (`src/notification.rs:521-528`).
+    ///
+    /// # Errors
+    ///
+    /// The exception for notify-rust's error or panic, and the one an interrupt
+    /// raised, which takes effect once notify-rust returns.
+    pub fn schedule(
+        ruby: &Ruby,
+        notification: &notify_rust::Notification,
+        time: chrono::DateTime<chrono::Utc>,
+    ) -> Result<Self, Error> {
+        Self::shown(ruby, || notification.schedule(time))
+    }
+
+    /// Schedules `notification` for `timestamp`, in seconds since the epoch
+    /// (`src/notification.rs:530-537`).
+    ///
+    /// Unlike UN's, it needs no guard against a timestamp no `Duration` holds:
+    /// it hands the timestamp to Objective-C as text. On macOS 27 with
+    /// mac-notification-sys 0.6.15 it returned for infinity, `1e300`, and `2e19`,
+    /// and raised `Error::MacNotificationSys`, as for a time in the past, for
+    /// `f64::NAN` and negative infinity.
+    ///
+    /// # Errors
+    ///
+    /// The exception for notify-rust's error or panic, and the one an interrupt
+    /// raised, which takes effect once notify-rust returns.
+    pub fn schedule_raw(
+        ruby: &Ruby,
+        notification: &notify_rust::Notification,
+        timestamp: f64,
+    ) -> Result<Self, Error> {
+        Self::shown(ruby, || notification.schedule_raw(timestamp))
+    }
+
+    /// Ends the handle's scope, which `by` names: drops notify-rust's handle,
+    /// which sends the notification (`nsusernotifications.rs:142-162`), unless
+    /// a wait has used it up; a drop does nothing to a handle moved away
+    /// before.
+    ///
+    /// # Errors
+    ///
+    /// The exception for notify-rust's error or panic, and the one an interrupt
+    /// raised, which takes effect once notify-rust returns.
+    pub fn release(&self, ruby: &Ruby, by: &'static str) -> Result<(), Error> {
+        let Some(handle) = self.slot().release(by) else {
             return Ok(());
         };
-        gvl::without_gvl(ruby, || drop(handle))?
-            .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
+        finish(ruby, gvl::without_gvl(ruby, || drop(handle))?)
     }
 
-    /// `#native_debug`: notify-rust's derived `Debug`
-    /// (`nsusernotifications.rs:9`), which shows the notification the
-    /// handle holds, `None` once one was sent.
-    fn debug(ruby: &Ruby, rb_self: &Self) -> Result<String, Error> {
-        let text = rb_self.slot().get_mut().map(|handle| format!("{handle:?}"));
+    /// notify-rust's derived `Debug` (`nsusernotifications.rs:9`), which shows
+    /// the notification the handle holds, `None` once one was sent.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up.
+    pub fn debug(&self, ruby: &Ruby) -> Result<String, Error> {
+        let text = self.slot().get_mut().map(|handle| format!("{handle:?}"));
         text.map_err(|by| error::consumed(ruby, by))
     }
 
-    /// `#native_wait_for_action` (`nsusernotifications.rs:23-62`).
-    fn wait_for_action(ruby: &Ruby, rb_self: &Self) -> Result<Option<String>, Error> {
-        Self::consume(
-            ruby,
-            rb_self,
-            "NotificationHandle#wait_for_action",
-            |handle| {
-                let mut seen = None;
-                handle.wait_for_action(|action| seen = Some(action.to_owned()));
-                seen
-            },
-        )
+    /// Waits for the person, and answers the string `wait_for_action` passes its
+    /// closure (`nsusernotifications.rs:23-62`). It uses the handle up.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `Ferro::NotifyRust::Error` for
+    /// notify-rust's panic, and the exception an interrupt raised.
+    pub fn wait_for_action(&self, ruby: &Ruby) -> Result<Option<String>, Error> {
+        self.consume(ruby, "NotificationHandle#wait_for_action", |handle| {
+            let mut seen = None;
+            handle.wait_for_action(|action| seen = Some(action.to_owned()));
+            seen
+        })
     }
 
-    /// `#native_wait_for_response` (`nsusernotifications.rs:64-106`).
-    fn wait_for_response(ruby: &Ruby, rb_self: &Self) -> Result<Option<RArray>, Error> {
-        let outcome = Self::consume(
-            ruby,
-            rb_self,
-            "NotificationHandle#wait_for_response",
-            |handle| {
-                let mut seen = None;
-                handle
-                    .wait_for_response(|response: &NotificationResponse| {
-                        seen = Some(response.clone());
-                    })
-                    .map(|()| seen)
-            },
-        )?;
-        match outcome {
-            Ok(seen) => Ok(seen.map(|response| values::response_to_ruby(ruby, &response))),
-            Err(failure) => Err(error::notify_error(ruby, &failure)),
-        }
+    /// Waits for the person, and answers what they did (`nsusernotifications.rs:64-106`). It uses the
+    /// handle up.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, the exception for
+    /// notify-rust's error, `Ferro::NotifyRust::Error` for its panic, and the one an
+    /// interrupt raised.
+    pub fn wait_for_response(&self, ruby: &Ruby) -> Result<Option<NotificationResponse>, Error> {
+        let outcome = self.consume(ruby, "NotificationHandle#wait_for_response", |handle| {
+            let mut seen = None;
+            handle
+                .wait_for_response(|response: &NotificationResponse| {
+                    seen = Some(response.clone());
+                })
+                .map(|()| seen)
+        })?;
+        outcome.map_err(|failure| error::notify_error(ruby, &failure))
     }
 
-    /// `#native_on_close` (`nsusernotifications.rs:108-139`).
-    fn on_close(ruby: &Ruby, rb_self: &Self) -> Result<Option<Value>, Error> {
-        Ok(
-            Self::consume(ruby, rb_self, "NotificationHandle#on_close", |handle| {
-                // A close handler is `Fn` (`src/response.rs:145-166`), so
-                // it records the reason through a `Cell`.
-                let seen = std::cell::Cell::new(None);
-                handle.on_close(|reason: notify_rust::CloseReason| seen.set(Some(reason)));
-                seen.get()
-            })?
-            .map(|reason| values::close_reason_to_ruby(ruby, reason)),
-        )
+    /// Waits for the notification to close, and answers why, or `None` where
+    /// the person acted on it instead (`nsusernotifications.rs:108-139`). It uses the handle up.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `Ferro::NotifyRust::Error` for
+    /// notify-rust's panic, and the exception an interrupt raised.
+    pub fn on_close(&self, ruby: &Ruby) -> Result<Option<CloseReason>, Error> {
+        self.consume(ruby, "NotificationHandle#on_close", |handle| {
+            // A close handler is `Fn` (`src/response.rs:145-166`), so it
+            // records the reason through a `Cell`.
+            let seen = std::cell::Cell::new(None);
+            handle.on_close(|reason: CloseReason| seen.set(Some(reason)));
+            seen.get()
+        })
     }
 }
 
@@ -158,140 +237,25 @@ impl Drop for Handle {
     }
 }
 
-/// Sends `operation`'s handle-returning call with the GVL released.
-fn shown(
-    ruby: &Ruby,
-    operation: impl FnOnce() -> notify_rust::error::Result<notify_rust::NotificationHandle>,
-) -> Result<Obj<Handle>, Error> {
-    match gvl::without_gvl(ruby, operation)? {
-        Ok(Ok(handle)) => Ok(ruby.obj_wrap(Handle::new(handle))),
-        Ok(Err(failure)) => Err(error::notify_error(ruby, &failure)),
-        Err(payload) => Err(error::panicked(ruby, &panic_of(&payload))),
-    }
-}
-
-/// `#native_show` (`src/notification.rs:567-572`): a handle holding a copy;
-/// nothing is sent yet.
-pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Handle>, Error> {
-    let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
-    shown(ruby, || copy.show())
-}
-
-/// `Native.notification_handle_new` (`nsusernotifications.rs:14-20`): a
-/// handle holding a copy of the notification, as `show` makes
-/// (`:268-273`); nothing is sent yet. The handle is an instance of `class`,
-/// as `Class#new` makes one (`Ruby::obj_wrap_as`).
-fn notification_handle_new(
-    ruby: &Ruby,
-    class: RClass,
-    notification: Obj<Notification>,
-) -> Result<Obj<Handle>, Error> {
-    crate::require_class::<Handle>(ruby, class)?;
-    let copy = notification.copy(ruby)?;
-    let outcome = crate::capture(move || notify_rust::NotificationHandle::new(copy));
-    Ok(ruby.obj_wrap_as(Handle::new(crate::settle(ruby, outcome)?), class))
-}
-
-/// `#native_schedule_raw` (`src/notification.rs:530-537`).
+/// Sets the application that notifications come from (mac-notification-sys
+/// `src/lib.rs:146-158`), which is one for the process: the first call wins,
+/// whichever gem makes it.
 ///
-/// Unlike UN's, it needs no guard against a timestamp no `Duration` holds:
-/// it hands the timestamp to Objective-C as text. On macOS 27 with
-/// mac-notification-sys 0.6.15 it returned for infinity, `1e300`, and `2e19`,
-/// and raised `Error::MacNotificationSys`, as for a time in the past, for
-/// `f64::NAN` and negative infinity.
-fn schedule_raw(
-    ruby: &Ruby,
-    rb_self: Obj<Notification>,
-    timestamp: f64,
-) -> Result<Obj<Handle>, Error> {
-    let copy = rb_self.copy(ruby)?;
-    shown(ruby, || copy.schedule_raw(timestamp))
+/// # Errors
+///
+/// `Ferro::NotifyRust::MacOsError::Application`, whose error is an
+/// `ApplicationError::AlreadySet` for any later call.
+pub fn set_application(ruby: &Ruby, bundle_ident: &str) -> Result<(), Error> {
+    settle(ruby, capture(|| notify_rust::set_application(bundle_ident)))?
+        .map_err(|failure| mac_os_error(ruby, &failure))
 }
 
-/// `#native_schedule` (`src/notification.rs:521-528`), given the time's
-/// seconds since the epoch, which is what notify-rust reads of a chrono
-/// `DateTime`.
-fn schedule(ruby: &Ruby, rb_self: Obj<Notification>, seconds: i64) -> Result<Obj<Handle>, Error> {
-    let copy = rb_self.copy(ruby)?;
-    let Some(time) = chrono::DateTime::from_timestamp(seconds, 0) else {
-        return Err(Error::new(
-            ruby.exception_range_error(),
-            "time out of range for a chrono DateTime",
-        ));
-    };
-    shown(ruby, || copy.schedule(time))
-}
-
-/// The macOS builder methods: only `show`; macOS has no `hint` or
-/// `urgency` without `preview-macos-un` (`src/notification.rs:331`, `:415`,
-/// `:455`).
-macro_rules! define_builder {
-    ($class:expr, $holder:ty) => {{
-        let class: magnus::RClass = $class;
-        class.define_private_method(
-            "native_show",
-            magnus::method!($crate::platform::show::<$holder>, 0),
-        )?;
-    }};
-}
-pub(crate) use define_builder;
-
-/// `#native_reply` (`src/notification.rs:239-254`).
-fn reply(ruby: &Ruby, rb_self: Obj<Notification>, placeholder: String) -> Result<(), Error> {
-    crate::notification::plain_set(ruby, rb_self, move |notification| {
-        notification.reply(&placeholder);
-    })
-}
-
-/// `#native_close_button`: `NsNotificationExt::close_button`
-/// (`src/macos/ns_ext.rs:22-25`, `:34-37`).
-fn close_button(ruby: &Ruby, rb_self: Obj<Notification>, label: String) -> Result<(), Error> {
-    use notify_rust::NsNotificationExt;
-
-    crate::notification::plain_set(ruby, rb_self, move |notification| {
-        notification.close_button(&label);
-    })
-}
-
-/// `#native_actions_label`: `NsNotificationExt::actions_label`
-/// (`src/macos/ns_ext.rs:27-30`, `:39-42`).
-fn actions_label(ruby: &Ruby, rb_self: Obj<Notification>, label: String) -> Result<(), Error> {
-    use notify_rust::NsNotificationExt;
-
-    crate::notification::plain_set(ruby, rb_self, move |notification| {
-        notification.actions_label(&label);
-    })
-}
-
-/// The methods only macOS's `Notification` has: `schedule` and
-/// `schedule_raw`, `reply`, and `NsNotificationExt`'s two, which notify-rust
-/// implements for `Notification` alone (`src/macos/ns_ext.rs:33`). The
-/// macOS handle does not dereference to the notification.
-pub fn define_notification(_ruby: &Ruby, class: RClass) -> Result<(), Error> {
-    class.define_private_method("native_schedule_raw", method!(schedule_raw, 1))?;
-    class.define_private_method("native_schedule", method!(schedule, 1))?;
-    class.define_private_method("native_reply", method!(reply, 1))?;
-    class.define_private_method("native_close_button", method!(close_button, 1))?;
-    class.define_private_method("native_actions_label", method!(actions_label, 1))?;
-    Ok(())
-}
-
-/// `Native.set_application` (mac-notification-sys `src/lib.rs:146-158`): `nil`,
-/// or the tag of the mac-notification-sys error it returned, which Ruby raises
-/// as `MacOsError`.
-fn set_application(ruby: &Ruby, bundle_ident: String) -> Result<Option<RArray>, Error> {
-    let outcome = crate::capture(move || notify_rust::set_application(&bundle_ident));
-    Ok(crate::settle(ruby, outcome)?
-        .err()
-        .map(|failure| mac_os_error_tag(ruby, &failure)))
-}
-
-/// The tag Ruby builds a `MacOsError` from: the variant's name, the inner
-/// error's, and the bundle identifier an `ApplicationError` holds
-/// (mac-notification-sys 0.6.15 `src/error.rs:9-79`).
-fn mac_os_error_tag(ruby: &Ruby, failure: &notify_rust::error::MacOsError) -> RArray {
-    use notify_rust::error::MacOsError;
-
+/// The `Ferro::NotifyRust::MacOsError` for `failure`.
+///
+/// Ruby makes it from the names of its variant and its inner error's, and the bundle identifier that an
+/// `ApplicationError` holds (mac-notification-sys 0.6.15 `src/error.rs:9-79`).
+#[must_use]
+pub fn mac_os_error(ruby: &Ruby, failure: &MacOsError) -> Error {
     let (outer, leaf, name) = match failure {
         MacOsError::Application(inner) => {
             let (leaf, name) = application_parts(inner);
@@ -299,68 +263,26 @@ fn mac_os_error_tag(ruby: &Ruby, failure: &notify_rust::error::MacOsError) -> RA
         }
         MacOsError::Notification(inner) => ("Notification", notification_leaf(inner), None),
     };
-    let name = name.map_or_else(
-        || ruby.qnil().as_value(),
-        |name| ruby.str_new(name).as_value(),
-    );
-    ruby.ary_new_from_values(&[
-        ruby.to_symbol(outer).as_value(),
-        ruby.to_symbol(leaf).as_value(),
-        name,
-    ])
+    let made = error::class_at(ruby, &["MacOsError"]).and_then(|class: RClass| {
+        class.funcall::<_, _, magnus::Exception>(
+            "from_native",
+            (ruby.to_symbol(outer), ruby.to_symbol(leaf), name),
+        )
+    });
+    made.map_or_else(|lookup| lookup, Error::from)
 }
 
-/// `Native.mac_os_error_debug`: the `Debug` text `mac_os_error_text`
-/// builds, from the tag Ruby's `MacOsError.tag_of` makes.
-fn mac_os_error_debug(
-    outer: Option<Symbol>,
-    leaf: Symbol,
-    name: Option<RString>,
-) -> Result<Option<String>, Error> {
-    let outer = outer.map(Symbol::name).transpose()?;
-    let name = name.map(RString::to_string).transpose()?;
-    Ok(mac_os_error_text(
-        outer.as_deref(),
-        &leaf.name()?,
-        name.as_deref(),
-    ))
-}
-
-/// `Native.get_bundle_identifier_or_default` (mac-notification-sys
-/// `src/lib.rs:119-123`). It runs `AppleScript`, so the GVL is released.
-fn get_bundle_identifier_or_default(ruby: &Ruby, app_name: String) -> Result<String, Error> {
-    gvl::without_gvl(ruby, move || {
-        notify_rust::get_bundle_identifier_or_default(&app_name)
-    })?
-    .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
-}
-
-/// Defines the macOS classes and functions.
-pub fn define(ruby: &Ruby, notify_rust: RModule, native: RModule) -> Result<(), Error> {
-    let handle = notify_rust.define_class("NotificationHandle", ruby.class_object())?;
-    handle.undef_default_alloc_func();
-    let _ = <Handle as TypedData>::class(ruby);
-    handle.define_private_method("native_release", method!(Handle::release, 1))?;
-    handle.define_private_method("native_debug", method!(Handle::debug, 0))?;
-    handle.define_private_method(
-        "native_wait_for_action",
-        method!(Handle::wait_for_action, 0),
-    )?;
-    handle.define_private_method(
-        "native_wait_for_response",
-        method!(Handle::wait_for_response, 0),
-    )?;
-    handle.define_private_method("native_on_close", method!(Handle::on_close, 0))?;
-
-    native.define_singleton_method(
-        "notification_handle_new",
-        function!(notification_handle_new, 2),
-    )?;
-    native.define_singleton_method("set_application", function!(set_application, 1))?;
-    native.define_singleton_method("mac_os_error_debug", function!(mac_os_error_debug, 3))?;
-    native.define_singleton_method(
-        "get_bundle_identifier_or_default",
-        function!(get_bundle_identifier_or_default, 1),
-    )?;
-    Ok(())
+/// The bundle identifier of the application `app_name`, or Finder's
+/// (mac-notification-sys `src/lib.rs:119-123`). It runs `AppleScript`, so the
+/// GVL is released.
+///
+/// # Errors
+///
+/// `Ferro::NotifyRust::Error` for a panic, and the exception an interrupt
+/// raised.
+pub fn get_bundle_identifier_or_default(ruby: &Ruby, app_name: &str) -> Result<String, Error> {
+    let found = gvl::without_gvl(ruby, || {
+        notify_rust::get_bundle_identifier_or_default(app_name)
+    })?;
+    finish(ruby, found)
 }

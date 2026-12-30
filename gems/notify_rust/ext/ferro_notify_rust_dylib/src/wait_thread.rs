@@ -48,10 +48,15 @@ use magnus::{Error, Ruby};
 use crate::gvl;
 
 /// Runs `work` on a thread of its own and waits for its outcome with the
-/// GVL released: its value, or the payload of a panic in it. Or returns the
-/// exception an interrupt raised, which leaves the thread running. On NS, a
-/// caller on the process's main thread runs the main run loop while it
+/// GVL released: its value, or the payload of a panic in it.
+///
+/// Or returns the exception an interrupt raised, which leaves the thread
+/// running. On NS, a caller on the process's main thread runs the main run loop while it
 /// waits, which the thread's call needs to hear its answer.
+///
+/// # Errors
+///
+/// That exception.
 pub fn run<T>(
     ruby: &Ruby,
     work: impl FnOnce() -> T + Send + 'static,

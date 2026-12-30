@@ -5,106 +5,29 @@
 //! 4.19.0.
 //!
 //! Ruby owns the public API (`lib/ferro/notify_rust`). This crate defines the
-//! wrapped types, `Notification`, `NotificationHandle`, and on Linux `Image`,
-//! with private methods that run notify-rust's own calls, and the conversions
-//! on `Ferro::NotifyRust::Native`, a private module
-//! (`docs/contributors/design/repository.md`, "The public API and the native
-//! layer"). `ferro_notify_rust_core` holds what calls nothing in Ruby.
+//! private methods of `Notification`, `NotificationHandle`, and on Linux
+//! `Image`, and the conversions on `Ferro::NotifyRust::Native`, a private
+//! module (`docs/contributors/design/repository.md`, "The public API and the
+//! native layer"). Each takes plain Ruby data, calls the library, and answers
+//! plain Ruby data.
 //!
-//! Two rules hold for every function:
-//!
-//! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into
-//!   notify-rust runs under `catch_unwind` and raises
-//!   `Ferro::NotifyRust::Error` instead
-//!   (`docs/contributors/design/translation.md`, "The error rule").
-//! - A call that talks to the notification server or waits for the user
-//!   runs with the GVL released, and never with it held (`gvl.rs`).
+//! notify-rust is in `ferro_notify_rust_dylib`, the shared library this
+//! extension links, with the wrapped types and the calls, so another gem's
+//! extension has them too. `ferro_notify_rust_core` holds what calls nothing
+//! in Ruby (`gems/notify_rust/docs/contributors/design.md`, "The crates"). The
+//! library's rules, for errors, panics, and the GVL, hold for every method
+//! here.
 
-// rustc links a library crate only where code refers to it, and it is each of
-// these that keeps its crate's code out of the extension
-// (`gems/notify_rust/docs/contributors/design.md`, "The crates it shares").
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-use ferro_bitflags_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_block2_dylib as _;
-use ferro_bytes_dylib as _;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-use ferro_cfg_if_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_core_foundation_sys_dylib as _;
-#[cfg(target_os = "linux")]
-use ferro_crossbeam_utils_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_dispatch2_dylib as _;
-#[cfg(target_os = "linux")]
-use ferro_either_dylib as _;
-#[cfg(any(
-    target_os = "linux",
-    all(target_os = "macos", feature = "preview-macos-un")
-))]
-use ferro_futures_core_dylib as _;
-#[cfg(any(
-    target_os = "linux",
-    all(target_os = "macos", feature = "preview-macos-un")
-))]
-use ferro_futures_io_dylib as _;
-#[cfg(target_os = "linux")]
-use ferro_image_dylib as _;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-use ferro_libc_dylib as _;
-use ferro_log_dylib as _;
+// rustc links a crate only where the code names it, so naming the library
+// crates is what makes rustc take magnus, rb-sys, and time from those shared
+// libraries.
 use ferro_magnus_dylib as _;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-use ferro_num_traits_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_objc2_core_foundation_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_objc2_dylib as _;
-#[cfg(target_os = "macos")]
-use ferro_objc2_foundation_dylib as _;
-#[cfg(any(
-    target_os = "linux",
-    all(target_os = "macos", feature = "preview-macos-un")
-))]
-use ferro_parking_dylib as _;
-#[cfg(any(
-    target_os = "linux",
-    all(target_os = "macos", feature = "preview-macos-un")
-))]
-use ferro_pin_project_lite_dylib as _;
-#[cfg(all(target_os = "linux", feature = "z"))]
-use ferro_proc_macro2_dylib as _;
 use ferro_rb_sys_dylib as _;
-#[cfg(all(target_os = "linux", feature = "z"))]
-use ferro_rustix_dylib as _;
-#[cfg(all(target_os = "linux", feature = "z"))]
-use ferro_serde_core_dylib as _;
-#[cfg(all(target_os = "linux", feature = "z"))]
-use ferro_serde_dylib as _;
-#[cfg(target_os = "linux")]
-use ferro_smallvec_dylib as _;
-#[cfg(any(all(target_os = "macos", feature = "preview-macos-un"), windows))]
-use ferro_thiserror_dylib as _;
 #[cfg(target_os = "macos")]
 use ferro_time_dylib as _;
-#[cfg(all(target_os = "linux", feature = "z"))]
-use ferro_unicode_ident_dylib as _;
-#[cfg(windows)]
-use ferro_windows_core_dylib as _;
-#[cfg(windows)]
-use ferro_windows_dylib as _;
-#[cfg(windows)]
-use ferro_windows_link_dylib as _;
-#[cfg(windows)]
-use ferro_windows_version_dylib as _;
-#[cfg(all(target_os = "linux", feature = "z"))]
-use ferro_winnow_dylib as _;
 
-#[cfg(all(unix, not(target_os = "macos")))]
-mod descriptors;
 mod error;
-mod gvl;
+mod handle;
 #[cfg(all(
     feature = "test-hooks",
     not(all(target_os = "macos", feature = "preview-macos-un"))
@@ -112,8 +35,6 @@ mod gvl;
 mod held_wait;
 mod notification;
 mod values;
-#[cfg(not(all(target_os = "macos", feature = "preview-macos-un")))]
-mod wait_thread;
 
 #[cfg(all(unix, not(target_os = "macos")))]
 #[path = "linux.rs"]
@@ -131,13 +52,9 @@ mod platform;
 #[path = "windows.rs"]
 mod platform;
 
-use ferro_notify_rust_core::{capture, panic_of, Panic, FEATURES};
+use ferro_notify_rust_dylib::ferro_notify_rust_core::FEATURES;
+use ferro_notify_rust_dylib::platform::NAME;
 use magnus::{function, prelude::*, Error, Ruby};
-
-#[cfg(all(unix, not(target_os = "macos")))]
-use magnus::Value;
-#[cfg(all(unix, not(target_os = "macos")))]
-use std::path::PathBuf;
 
 /// `Native.features`: the names of the features this extension was built
 /// with.
@@ -147,12 +64,6 @@ fn features() -> Vec<&'static str> {
         .filter(|(_, built)| *built)
         .map(|(name, _)| *name)
         .collect()
-}
-
-/// The value of `outcome`, or `Ferro::NotifyRust::Error` for the panic it
-/// caught.
-pub(crate) fn settle<T>(ruby: &Ruby, outcome: Result<T, Panic>) -> Result<T, Error> {
-    outcome.map_err(|panic| error::panicked(ruby, &panic))
 }
 
 /// Raises `TypeError` unless `class` is `T`'s Ruby class or a subclass of
@@ -175,22 +86,12 @@ pub(crate) fn require_class<T: magnus::TypedData>(
     }
 }
 
-/// A path from Ruby, byte for byte, as Unix allows. Ruby passes it through
-/// `File.path`, which has refused a NUL byte already.
-#[cfg(all(unix, not(target_os = "macos")))]
-pub(crate) fn path_from_ruby(path: Value) -> Result<PathBuf, Error> {
-    use magnus::{RString, TryConvert};
-    use std::os::unix::ffi::OsStringExt;
-    let bytes = RString::try_convert(path)?.to_bytes().to_vec();
-    Ok(PathBuf::from(std::ffi::OsString::from_vec(bytes)))
-}
-
-/// `Native.gvl_releases`: how many calls have run with the GVL released
-/// (`gvl::RELEASES`), for the tests that check which calls release it. A
+/// `Native.gvl_releases`: how many calls have run with the GVL released (the
+/// core's `gvl.rs`), for the tests that check which calls release it. A
 /// hook: only a build with the `test-hooks` feature has it (`Cargo.toml`).
 #[cfg(feature = "test-hooks")]
 fn gvl_releases() -> usize {
-    gvl::RELEASES.load(std::sync::atomic::Ordering::Relaxed)
+    ferro_notify_rust_dylib::ferro_notify_rust_core::gvl::releases()
 }
 
 /// The test hooks, private singleton methods of `Native` that only a build
@@ -215,11 +116,11 @@ fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
 fn init(ruby: &Ruby) -> Result<(), Error> {
     // SAFETY: Ruby asks a Ractor-safe extension to share no unshareable
     // object between Ractors and to be thread-safe, along with the libraries
-    // it calls (doc/extension.rdoc:2207-2286 at Ruby v4.0.1). This crate
-    // keeps no Ruby value in a static except magnus's class lookups, and
-    // classes are shareable (extension.rdoc:2239-2240); its other
-    // statics are `gvl::RELEASES`, an atomic counter, and, with
-    // `preview-macos-un`, `macos_un.rs`'s `OnceLock<bool>`, set once. `Notification` and
+    // it calls (doc/extension.rdoc:2207-2286 at Ruby v4.0.1). This crate and
+    // the library keep no Ruby value in a static except magnus's class
+    // lookups, and classes are shareable (extension.rdoc:2239-2240); the
+    // core's statics are `gvl.rs`'s atomic counter and, with
+    // `preview-macos-un`, `bundle.rs`'s `OnceLock<bool>`, set once. `Notification` and
     // `Image` hold `Send` and `Sync` values behind a `Mutex` or none, and
     // are the only types marked frozen-shareable; a handle stays with its
     // Ractor. The Linux handle's lock (`lock.rs`) is std's `Mutex` and
@@ -246,7 +147,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     }
 
     let notify_rust = ruby.define_module("Ferro")?.define_module("NotifyRust")?;
-    notify_rust.const_set("PLATFORM", ruby.to_symbol(platform::NAME))?;
+    notify_rust.const_set("PLATFORM", ruby.to_symbol(NAME))?;
 
     let native = notify_rust.define_module("Native")?;
     native.define_singleton_method("features", function!(features, 0))?;

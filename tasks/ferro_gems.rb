@@ -2849,6 +2849,16 @@ FERRO_GEMS = [
       windows
       windows_version
     ],
+    # The library holds the wrapped notification and handle, and links
+    # ferro_notify_rust_core, whose symbols' names Cargo hashes with each
+    # crate's path in a workspace, so a gem that uses the library holds both
+    # crates at the paths they have here
+    # (gems/notify_rust/docs/contributors/design.md, "A gem that uses
+    # ferro-notify_rust").
+    library_crates: {
+      "ext/ferro_notify_rust_core" => "ext/ferro_notify_rust_core",
+      "ext/ferro_notify_rust_dylib" => "ext/ferro_notify_rust_dylib",
+    },
     # A build with preview-macos-un has another macOS API, so its
     # signatures are a platform of their own, "macos-un". So are a Linux
     # build's with dbus-rs, "linux-d", and with dbus-rs and without zbus,
@@ -2945,6 +2955,19 @@ FERRO_GEMS = [
         "d_vendored-only" => %w[d_vendored],
       }.fetch(chosen)
       abort "built with \#{Ferro::NotifyRust::FEATURES}, not \#{features}" unless Ferro::NotifyRust::FEATURES == features
+      # The extension loads only with notify-rust's shared library beside it
+      # (gems/notify_rust/test/test_linking.rb), so the package carries it there.
+      extension = $LOADED_FEATURES.find { |path| File.basename(path).start_with?("ferro_notify_rust.") && !path.end_with?(".rb") }
+      abort "the extension did not load" unless extension
+      dylib = Dir.children(File.dirname(extension)).find { |name| name.match?(/\\A(?:lib)?ferro_notify_rust_dylib\\.(?:so|dylib|dll)\\z/) }
+      abort "no shared library of notify-rust beside \#{extension}" unless dylib
+      # An installed gem's build records its features beside the extension,
+      # where a gem that uses notify-rust's library reads them; the fast
+      # check's unpacked gem has had no build.
+      if (installed = Gem.loaded_specs["ferro-notify_rust"])
+        recorded = Ferro::Std.const_get(:LibraryFeatures).installed("ferro-notify_rust", installed.full_gem_path).names
+        abort "recorded \#{recorded}, not \#{features}" unless recorded == features
+      end
       notification = Ferro::NotifyRust::Notification.new.summary("Smoke").action("ok", "OK")
       abort "notify-rust did not see the summary: \#{notification.inspect}" unless notification.summary == "Smoke"
       abort "notify-rust did not parse an urgency" unless Ferro::NotifyRust::Urgency.try_from("High") == Ferro::NotifyRust::Urgency::Critical

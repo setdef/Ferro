@@ -21,7 +21,7 @@ require "open3"
 class TestLockfile < Minitest::Test
   include NotifySuite
 
-  # The crate of each gem whose library the extension uses, by the gem's
+  # The crate of each gem whose library this one uses, by the gem's
   # feature: the gem's name, with a hyphen for each underscore where the
   # gem's lockfile lists that. ferro-std's std comes with rustc, and no
   # lockfile lists it.
@@ -86,16 +86,18 @@ class TestLockfile < Minitest::Test
   # each option set.
   PROGRAMS = SETS.to_h do |target, set|
     names = tree(ROOT, "-p", "ferro_notify_rust", "-e", "normal,no-proc-macro", "--target", target, *set).map { |line| line[/\A\S+/] }
-    [[target, set], names - %w[notify-rust ferro_notify_rust ferro_notify_rust_core]]
+    [[target, set], names - %w[notify-rust ferro_notify_rust ferro_notify_rust_core ferro_notify_rust_dylib]]
   end.freeze
 
-  # For each build, the crates whose libraries the extension links, by its
-  # own dependencies, and the names of the crates of its program without any
+  # For each build, the crates whose libraries notify-rust's library links, by
+  # its own dependencies, and the names of the crates of its program without any
   # of those libraries, so that a crate that only its library brings is not
   # in the program.
   TAKEN = SETS.to_h do |target, set|
-    taken = tree(ROOT, "-p", "ferro_notify_rust", "-e", "normal", "--depth", "1", "--target", target, *set)
-      .filter_map { |line| line[/\Aferro_(\w+)_dylib /, 1] }.map { |name| CRATES.fetch("ferro/#{name}") }
+    # The library has no default feature, so the extension's is named here.
+    chosen = set.include?("--no-default-features") ? set : [*set, "--features=z"]
+    taken = tree(ROOT, "-p", "ferro_notify_rust_dylib", "-e", "normal", "--depth", "1", "--target", target, *chosen)
+      .filter_map { |line| line[/\Aferro_(\w+)_dylib /, 1] }.reject { |name| name == "notify_rust" }.map { |name| CRATES.fetch("ferro/#{name}") }
     [[target, set], taken]
   end.freeze
   UNAIDED = SETS.to_h do |target, set|
@@ -121,7 +123,7 @@ class TestLockfile < Minitest::Test
     end
   end
 
-  def test_the_extension_links_no_library_whose_crate_its_program_lacks
+  def test_notify_rusts_library_links_no_library_whose_crate_the_program_lacks
     TAKEN.each do |(target, set), taken|
       refute_empty taken
       assert_empty taken - UNAIDED.fetch([target, set]), "#{target} #{set}"

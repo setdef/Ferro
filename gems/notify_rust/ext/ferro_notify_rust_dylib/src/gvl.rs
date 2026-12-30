@@ -67,8 +67,6 @@ use std::future::Future;
 #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 use std::pin::Pin;
 use std::ptr;
-#[cfg(feature = "test-hooks")]
-use std::sync::atomic::{AtomicUsize, Ordering};
 #[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 use std::task::Poll;
 
@@ -78,34 +76,12 @@ use ferro_notify_rust_core::gvl::{poll_until, Waiter};
 use magnus::rb_sys::{protect, AsRawValue};
 use magnus::{Error, Ruby};
 
-/// How many times work has run with the GVL released in this process.
-///
-/// The tests read it (`Native.gvl_releases`, a hook that only a build with
-/// the `test-hooks` feature has) to tell that a call released the GVL, so
-/// only such a build counts at all. Whether
-/// another Ruby thread actually runs meanwhile is up to Ruby's scheduler:
-/// from Ruby 4.0.6 on, a thread returning from a short blocking region
-/// takes the GVL straight back when the thread it woke has not started yet
-/// (`thread_pthread.c:846-867` and `:1055-1066` at v4.0.9).
-#[cfg(feature = "test-hooks")]
-pub static RELEASES: AtomicUsize = AtomicUsize::new(0);
-
 /// The unblocking function of work nothing can cancel, which Ruby is never
 /// given: [`release_and_run`] passes a null one instead.
 struct Uncancellable;
 
 impl Unblock for Uncancellable {
     fn unblock(&self) {}
-}
-
-/// The function Ruby runs without the GVL: the core's `run`, which this
-/// build with the `test-hooks` feature counts.
-extern "C" fn released<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T>(
-    data: *mut c_void,
-) -> *mut c_void {
-    #[cfg(feature = "test-hooks")]
-    RELEASES.fetch_add(1, Ordering::Relaxed);
-    run::<W, F, G, T>(data)
 }
 
 /// Asks Ruby to run the call with the GVL released, inside `protect`, and
@@ -118,7 +94,7 @@ fn release_and_run<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T, U: Unblock>
     call: &mut Call<W, F, T>,
     unblock: Option<&U>,
 ) -> Result<(), Error> {
-    let function: unsafe extern "C" fn(*mut c_void) -> *mut c_void = released::<W, F, G, T>;
+    let function: unsafe extern "C" fn(*mut c_void) -> *mut c_void = run::<W, F, G, T>;
     let ubf: unsafe extern "C" fn(*mut c_void) = interrupt::<U>;
     let (ubf, ubf_data) = unblock.map_or((None, ptr::null_mut()), |unblock| {
         (
@@ -133,7 +109,7 @@ fn release_and_run<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T, U: Unblock>
         // `&Ruby`. Ruby runs `function` with `data` exactly once, on this
         // thread, with the GVL released, and returns after it does, unless
         // an interrupt raises first (`thread.c:1594-1643`, `:1737-1742`
-        // at Ruby v4.0.9). `released` touches no Ruby object, which the NOTE in
+        // at Ruby v4.0.9). `run` touches no Ruby object, which the NOTE in
         // `thread.c:1709-1716` requires, and never unwinds. A null
         // unblocking function is allowed: Ruby calls one only when it is
         // non-null (`thread.c:367-369`). A non-null one is `interrupt` (see
@@ -193,7 +169,6 @@ where
     })
 }
 
-#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 /// Waits for `future` to be ready with the GVL released, letting Ruby
 /// interrupt the wait.
 ///
@@ -206,6 +181,7 @@ where
 /// `future` is `Send` because a Ruby thread may resume on another native
 /// thread between tries, as it can under the M:N scheduler, so one wait
 /// can poll it from several.
+#[cfg(all(unix, any(not(target_os = "macos"), feature = "preview-macos-un")))]
 pub fn wait<F: Future + Send>(
     ruby: &Ruby,
     mut future: Pin<&mut F>,

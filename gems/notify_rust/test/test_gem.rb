@@ -13,6 +13,7 @@ require "test_helper"
 class TestGem < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
   SPEC = Gem::Specification.load(File.join(ROOT, "ferro-notify_rust.gemspec"))
+  LIBRARY_FEATURES = Ferro::Std.const_get(:LibraryFeatures)
 
   private def locked_notify_rust
     File.read(File.join(ROOT, "Cargo.lock"))[/^name = "notify-rust"\nversion = "([^"]+)"$/, 1]
@@ -29,21 +30,43 @@ class TestGem < Minitest::Test
     assert_equal "4.19.0", locked_notify_rust
   end
 
-  # notify-rust with images_no_default_features and chrono built in, by the core, and its default
-  # z kept by the extension's own default, which hands it to the core, so
+  # notify-rust with images_no_default_features and chrono built in, by the
+  # core, which the library links, and its default z kept by the extension's
+  # own default, which hands it to the library and from there to the core, so
   # --no-default-features leaves it out;
   # gems/notify_rust/docs/contributors/design.md, "Cargo features and
   # dependencies", sorts the other features.
-  def test_the_manifests_pin_that_notify_rust_with_its_features
-    extension, core = %w[ferro_notify_rust ferro_notify_rust_core].map { |crate| File.read(File.join(ROOT, "ext", crate, "Cargo.toml")) }
+  def test_the_manifests_pin_that_notify_rust_and_forward_its_features
+    extension, library, core = %w[ferro_notify_rust ferro_notify_rust_dylib ferro_notify_rust_core].map { |crate| File.read(File.join(ROOT, "ext", crate, "Cargo.toml")) }
 
-    [extension, core].each do |manifest|
+    [library, core].each do |manifest|
       assert_includes manifest[/^notify-rust = .*$/], %(version = "=#{locked_notify_rust}", default-features = false)
     end
     assert_includes core[/^notify-rust = .*$/], %(features = ["images_no_default_features", "chrono"])
-    assert_includes core, %(\nz = ["notify-rust/z"]\n)
     assert_includes extension, %(\ndefault = ["z"]\n)
-    assert_includes extension[/^z = \[[^\]]*\]/], %("ferro_notify_rust_core/z")
+    refute_match(/^default = /, library)
+    %w[z preview-macos-un d d_vendored].each do |feature|
+      assert_includes extension, %(\n#{feature} = ["ferro_notify_rust_dylib/#{feature}"]\n)
+      assert_includes library[/^#{feature} = \[[^\]]*\]/], %("ferro_notify_rust_core/#{feature}")
+      assert_includes core[/^#{feature} = \[[^\]]*\]/], %("notify-rust/#{feature}")
+    end
+  end
+
+  # A gem that uses notify-rust's library builds it with the features recorded
+  # beside it (gems/std/docs/contributors/design.md, "The features a library
+  # was built with").
+  def test_the_build_records_its_features_beside_the_library
+    assert_equal Ferro::NotifyRust::FEATURES, LIBRARY_FEATURES.installed("ferro-notify_rust", ROOT).names
+  end
+
+  # On macOS the library is built on time's, so the build records that one's
+  # features too, and elsewhere it records none.
+  def test_the_build_records_the_features_of_times_library_where_it_uses_it
+    if RbConfig::CONFIG["host_os"].include?("darwin")
+      assert_equal Ferro::Time::FEATURES, LIBRARY_FEATURES.read("ferro-time", NotifySuite::NATIVE).names
+    else
+      refute_path_exists File.join(NotifySuite::NATIVE, LIBRARY_FEATURES.new("ferro-time", []).record)
+    end
   end
 
   # Each needed gem at the version needs.yml lists, which is the version of

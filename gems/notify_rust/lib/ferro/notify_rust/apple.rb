@@ -35,25 +35,13 @@ module Ferro
       bundle_ident = NotifyRust.__send__(:string, bundle_ident)
       return deprecated_set_application(bundle_ident) if FEATURES.include?("preview-macos-un")
 
-      failure = Native.set_application(bundle_ident)
-      if failure
-        outer, leaf, name = failure
-        raise MacOsError.__send__(:from_native, outer, leaf, name)
-      end
-
+      Native.set_application(bundle_ident)
       nil
     end
 
     def self.deprecated_set_application(bundle_ident) # :nodoc:
       warn "these functions have no effect in this configuration", category: :deprecated, uplevel: 2
-      failure = Native.un_set_application(bundle_ident)
-      if failure
-        message, debug = failure
-        error = Error::MacNotificationSys.new(message)
-        error.instance_variable_set(:@debug, debug)
-        raise error
-      end
-
+      Native.un_set_application(bundle_ident)
       nil
     end
     private_class_method :deprecated_set_application

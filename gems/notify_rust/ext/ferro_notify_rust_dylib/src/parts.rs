@@ -1,40 +1,43 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! notify-rust's enums, as Ruby and the native layer pass them.
+//! notify-rust's enums, as ferro-notify_rust's Ruby and its extension pass
+//! them.
 //!
-//! The Ruby classes (`lib/ferro/notify_rust`) own the public values. Across
-//! the boundary each travels as a tag: a unit variant as its name, a
-//! Symbol; a variant with data as an Array, `[:Category, "email"]`. The
-//! functions on `Native` run notify-rust's own conversions
-//! (`src/urgency.rs:37-75`, `src/timeout.rs:28-78`, `src/hints.rs:97-145`,
-//! `src/response.rs:36-122`, `src/notification_id.rs:28-44`), so their
-//! rules are the crate's.
+//! The Ruby classes (`lib/ferro/notify_rust`) own the public values. Between
+//! them and Rust each travels as a tag: a unit variant as its name, a
+//! Symbol; a variant with data as an Array, `[:Category, "email"]`. A
+//! function that takes a tag raises `TypeError` for a name no variant has.
 
-use ferro_notify_rust_core::durations::duration_from_secs;
-use magnus::{
-    value::ReprValue, Error, IntoValue, RArray, RString, Ruby, Symbol, TryConvert, Value,
-};
+use magnus::{value::ReprValue, Error, IntoValue, RArray, Ruby, Symbol, TryConvert, Value};
 use notify_rust::{
     ActionResponse, CloseReason, Hint, NotificationId, NotificationResponse, Timeout, Urgency,
 };
-
-use crate::{capture, error, settle};
 
 fn symbol(ruby: &Ruby, name: &str) -> Value {
     ruby.to_symbol(name).as_value()
 }
 
-fn type_error(ruby: &Ruby, message: impl Into<String>) -> Error {
+/// The `TypeError` with `message`.
+#[must_use]
+pub fn type_error(ruby: &Ruby, message: impl Into<String>) -> Error {
     Error::new(ruby.exception_type_error(), message.into())
 }
 
 /// The name of the variant a tag names.
-fn tag_name(value: Value) -> Result<String, Error> {
+///
+/// # Errors
+///
+/// `TypeError` or `RangeError` for a tag that stands for no such value.
+pub fn tag_name(value: Value) -> Result<String, Error> {
     Ok(Symbol::try_convert(value)?.name()?.into_owned())
 }
 
 /// `Urgency` from its name (`src/urgency.rs:27-35`).
+///
+/// # Errors
+///
+/// `TypeError` or `RangeError` for a tag that stands for no such value.
 pub fn urgency_from_ruby(ruby: &Ruby, value: Value) -> Result<Urgency, Error> {
     match tag_name(value)?.as_str() {
         "Low" => Ok(Urgency::Low),
@@ -45,6 +48,7 @@ pub fn urgency_from_ruby(ruby: &Ruby, value: Value) -> Result<Urgency, Error> {
 }
 
 /// `urgency`'s name.
+#[must_use]
 pub fn urgency_to_ruby(ruby: &Ruby, urgency: Urgency) -> Value {
     symbol(ruby, &format!("{urgency:?}"))
 }
@@ -52,6 +56,10 @@ pub fn urgency_to_ruby(ruby: &Ruby, urgency: Urgency) -> Value {
 /// `Timeout` from `:Default`, `:Never`, or the milliseconds of
 /// `Milliseconds` (`src/timeout.rs:13-26`). magnus raises `RangeError` for
 /// an Integer outside `u32`.
+///
+/// # Errors
+///
+/// `TypeError` or `RangeError` for a tag that stands for no such value.
 pub fn timeout_from_ruby(ruby: &Ruby, value: Value) -> Result<Timeout, Error> {
     if let Some(name) = Symbol::from_value(value) {
         return match name.name()?.as_ref() {
@@ -64,6 +72,7 @@ pub fn timeout_from_ruby(ruby: &Ruby, value: Value) -> Result<Timeout, Error> {
 }
 
 /// `timeout` as its tag.
+#[must_use]
 pub fn timeout_to_ruby(ruby: &Ruby, timeout: Timeout) -> Value {
     match timeout {
         Timeout::Default => symbol(ruby, "Default"),
@@ -74,6 +83,10 @@ pub fn timeout_to_ruby(ruby: &Ruby, timeout: Timeout) -> Value {
 
 /// `CloseReason` from its tag: a name, or the raw code of `Other`
 /// (`src/response.rs:21-34`).
+///
+/// # Errors
+///
+/// `TypeError` or `RangeError` for a tag that stands for no such value.
 pub fn close_reason_from_ruby(ruby: &Ruby, value: Value) -> Result<CloseReason, Error> {
     let Some(name) = Symbol::from_value(value) else {
         return Ok(CloseReason::Other(u32::try_convert(value)?));
@@ -87,7 +100,11 @@ pub fn close_reason_from_ruby(ruby: &Ruby, value: Value) -> Result<CloseReason, 
 }
 
 /// `NotificationResponse` from its tag (`src/response.rs:63-83`).
-fn response_from_ruby(ruby: &Ruby, tag: RArray) -> Result<NotificationResponse, Error> {
+///
+/// # Errors
+///
+/// `TypeError` or `RangeError` for a tag that stands for no such value.
+pub fn response_from_ruby(ruby: &Ruby, tag: RArray) -> Result<NotificationResponse, Error> {
     Ok(match tag_name(tag.entry(0)?)?.as_str() {
         "Default" => NotificationResponse::Default,
         "Action" => NotificationResponse::Action(field(tag, 1)?),
@@ -103,6 +120,7 @@ fn response_from_ruby(ruby: &Ruby, tag: RArray) -> Result<NotificationResponse, 
 }
 
 /// `reason` as its tag: a name, or the raw code of `Other`.
+#[must_use]
 pub fn close_reason_to_ruby(ruby: &Ruby, reason: CloseReason) -> Value {
     match reason {
         CloseReason::Expired => symbol(ruby, "Expired"),
@@ -113,6 +131,7 @@ pub fn close_reason_to_ruby(ruby: &Ruby, reason: CloseReason) -> Value {
 }
 
 /// `response` as its tag (`src/response.rs:63-83`).
+#[must_use]
 pub fn response_to_ruby(ruby: &Ruby, response: &NotificationResponse) -> RArray {
     match response {
         NotificationResponse::Default => ruby.ary_new_from_values(&[symbol(ruby, "Default")]),
@@ -129,6 +148,7 @@ pub fn response_to_ruby(ruby: &Ruby, response: &NotificationResponse) -> RArray 
 }
 
 /// `response` as its tag (`src/response.rs:110-116`).
+#[must_use]
 pub fn action_response_to_ruby(ruby: &Ruby, response: &ActionResponse<'_>) -> RArray {
     match response {
         ActionResponse::Custom(key) => {
@@ -141,11 +161,19 @@ pub fn action_response_to_ruby(ruby: &Ruby, response: &ActionResponse<'_>) -> RA
 }
 
 /// Element `index` of a tag.
-fn field<T: TryConvert>(tag: RArray, index: isize) -> Result<T, Error> {
+///
+/// # Errors
+///
+/// `TypeError` or `RangeError` for a tag that stands for no such value.
+pub fn field<T: TryConvert>(tag: RArray, index: isize) -> Result<T, Error> {
     tag.entry(index)
 }
 
 /// `Hint` from its tag (`src/hints.rs:39-95`).
+///
+/// # Errors
+///
+/// `TypeError` or `RangeError` for a tag that stands for no such value.
 pub fn hint_from_ruby(ruby: &Ruby, tag: RArray) -> Result<Hint, Error> {
     let name = tag_name(tag.entry(0)?)?;
     Ok(match name.as_str() {
@@ -174,14 +202,15 @@ pub fn hint_from_ruby(ruby: &Ruby, tag: RArray) -> Result<Hint, Error> {
 }
 
 /// `hint` as its tag.
+#[must_use]
 pub fn hint_to_ruby(ruby: &Ruby, hint: &Hint) -> RArray {
     // The values are made before the symbol and the array, and each
     // allocation can start a collection, which scans the machine stack but
     // not Rust's heap (magnus 0.9.4 `src/into_value.rs:154-158`), so they
-    // travel in arrays on the stack, never in a `Vec`.
+    // travel in arrays on the stack, never in a `Vec`. A hint has two fields at
+    // most.
     let tag = |name: &str, values: &[Value]| {
         const MOST: usize = 2;
-        assert!(values.len() <= MOST, "a hint has at most {MOST} fields");
         let mut all = [ruby.qnil().as_value(); MOST + 1];
         all[1..=values.len()].copy_from_slice(values);
         all[0] = symbol(ruby, name);
@@ -212,88 +241,9 @@ pub fn hint_to_ruby(ruby: &Ruby, hint: &Hint) -> RArray {
     }
 }
 
-/// `Native.urgency_try_from`: `TryFrom<&str> for Urgency`
-/// (`src/urgency.rs:37-53`), raising `Error::Conversion`.
-pub fn urgency_try_from(ruby: &Ruby, string: String) -> Result<Value, Error> {
-    match settle(ruby, capture(move || Urgency::try_from(string.as_str())))? {
-        Ok(urgency) => Ok(urgency_to_ruby(ruby, urgency)),
-        Err(failure) => Err(error::notify_error(ruby, &failure)),
-    }
-}
-
-/// `Native.urgency_from`: `From<u64>`, or `From<Option<u64>>` for `nil`
-/// (`src/urgency.rs:55-75`).
-pub fn urgency_from(ruby: &Ruby, value: Option<u64>) -> Value {
-    let urgency = value.map_or_else(|| Urgency::from(None), Urgency::from);
-    urgency_to_ruby(ruby, urgency)
-}
-
-/// `Native.timeout_from_i32`: `From<i32> for Timeout` (`src/timeout.rs:35-44`).
-pub fn timeout_from_i32(ruby: &Ruby, milliseconds: i32) -> Value {
-    timeout_to_ruby(ruby, Timeout::from(milliseconds))
-}
-
-/// `Native.timeout_from_duration`: `From<Duration> for Timeout`
-/// (`src/timeout.rs:46-56`), given the Duration as seconds
-/// (`docs/contributors/design/translation.md`). A negative, NaN, or
-/// infinite count, or one too large for a `Duration`, raises
-/// `ArgumentError` with the text of core's `Duration::try_from_secs_f64`,
-/// where `Duration::from_secs_f64` would panic.
-pub fn timeout_from_duration(ruby: &Ruby, seconds: f64) -> Result<Value, Error> {
-    let duration = duration_from_secs(seconds)
-        .map_err(|message| Error::new(ruby.exception_arg_error(), message))?;
-    Ok(timeout_to_ruby(ruby, Timeout::from(duration)))
-}
-
-/// `Native.timeout_from_str`: `FromStr for Timeout` (`src/timeout.rs:68-78`),
-/// raising `ArgumentError` with Rust's `ParseIntError` text.
-pub fn timeout_from_str(ruby: &Ruby, string: RString) -> Result<Value, Error> {
-    match string.to_string()?.parse::<Timeout>() {
-        Ok(timeout) => Ok(timeout_to_ruby(ruby, timeout)),
-        Err(failure) => Err(Error::new(ruby.exception_arg_error(), failure.to_string())),
-    }
-}
-
-/// `Native.timeout_to_i32`: `From<Timeout> for i32` (`src/timeout.rs:58-66`).
-pub fn timeout_to_i32(ruby: &Ruby, tag: Value) -> Result<i32, Error> {
-    Ok(i32::from(timeout_from_ruby(ruby, tag)?))
-}
-
-/// `Native.close_reason_from`: `From<u32> for CloseReason`
-/// (`src/response.rs:36-45`).
-pub fn close_reason_from(ruby: &Ruby, raw: u32) -> Value {
-    close_reason_to_ruby(ruby, CloseReason::from(raw))
-}
-
-/// `Native.notification_response_from`: `From<String>` for
-/// `NotificationResponse` (`src/response.rs:92-96`).
-pub fn notification_response_from(ruby: &Ruby, key: String) -> RArray {
-    response_to_ruby(ruby, &NotificationResponse::from(key))
-}
-
-/// `Native.action_response_from`: `From<&str>` for `ActionResponse`
-/// (`src/response.rs:118-122`).
-pub fn action_response_from(ruby: &Ruby, key: RString) -> Result<RArray, Error> {
-    let key = key.to_string()?;
-    Ok(action_response_to_ruby(
-        ruby,
-        &ActionResponse::from(key.as_str()),
-    ))
-}
-
-/// `Native.notification_id_from`: `From<u32>` for an Integer, `From<&str>`
-/// for a String (`src/notification_id.rs:28-44`).
-pub fn notification_id_from(ruby: &Ruby, value: Value) -> Result<RArray, Error> {
-    let id = if let Some(text) = RString::from_value(value) {
-        NotificationId::from(text.to_string()?)
-    } else {
-        NotificationId::from(u32::try_convert(value)?)
-    };
-    Ok(notification_id_to_ruby(ruby, &id))
-}
-
 /// A `NotificationId`'s tag, `[:Xdg, number]` or `[:Mac, text]`
 /// (`src/notification_id.rs:19-26`).
+#[must_use]
 pub fn notification_id_to_ruby(ruby: &Ruby, id: &NotificationId) -> RArray {
     match id {
         NotificationId::Xdg(number) => {
@@ -306,6 +256,10 @@ pub fn notification_id_to_ruby(ruby: &Ruby, id: &NotificationId) -> RArray {
 }
 
 /// The `NotificationId` a tag names.
+///
+/// # Errors
+///
+/// `TypeError` or `RangeError` for a tag that stands for no such value.
 pub fn notification_id_from_ruby(ruby: &Ruby, tag: RArray) -> Result<NotificationId, Error> {
     Ok(match tag_name(tag.entry(0)?)?.as_str() {
         "Xdg" => NotificationId::Xdg(field(tag, 1)?),
@@ -314,131 +268,18 @@ pub fn notification_id_from_ruby(ruby: &Ruby, tag: RArray) -> Result<Notificatio
     })
 }
 
-/// `Native.hint_from_key_val`: `Hint::from_key_val` (`src/hints.rs:128-144`),
-/// raising `RuntimeError` with its `String` error, which is only a message.
-pub fn hint_from_key_val(ruby: &Ruby, name: RString, value: RString) -> Result<RArray, Error> {
-    match Hint::from_key_val(&name.to_string()?, &value.to_string()?) {
-        Ok(hint) => Ok(hint_to_ruby(ruby, &hint)),
-        Err(failure) => Err(Error::new(ruby.exception_runtime_error(), failure)),
-    }
-}
-
-/// `Native.hint_as_bool`: `Hint::as_bool` (`src/hints.rs:97-107`).
-pub fn hint_as_bool(ruby: &Ruby, tag: RArray) -> Result<Option<bool>, Error> {
-    Ok(hint_from_ruby(ruby, tag)?.as_bool())
-}
-
-/// `Native.hint_as_i32`: `Hint::as_i32` (`src/hints.rs:109-115`).
-pub fn hint_as_i32(ruby: &Ruby, tag: RArray) -> Result<Option<i32>, Error> {
-    Ok(hint_from_ruby(ruby, tag)?.as_i32())
-}
-
-/// `Native.hint_as_str`: `Hint::as_str` (`src/hints.rs:117-126`).
-pub fn hint_as_str(ruby: &Ruby, tag: RArray) -> Result<Option<String>, Error> {
-    Ok(hint_from_ruby(ruby, tag)?.as_str().map(str::to_owned))
-}
-
-// Each `*_debug` function builds notify-rust's value from its tag and
-// answers the `Debug` text notify-rust derives for it, so the text is
-// Rust's own (`docs/contributors/design/translation.md`). A tag holding
-// a value of the wrong type raises `TypeError`, as building the value
-// would.
-
-/// `Native.urgency_debug` (`src/urgency.rs:27`).
-pub fn urgency_debug(ruby: &Ruby, tag: Value) -> Result<String, Error> {
-    Ok(format!("{:?}", urgency_from_ruby(ruby, tag)?))
-}
-
-/// `Native.urgency_to_i`: `Urgency::Critical as u8` (`src/urgency.rs:27-35`),
-/// the explicit discriminants 0, 1, and 2.
-pub fn urgency_to_i(ruby: &Ruby, tag: Value) -> Result<u8, Error> {
-    Ok(urgency_from_ruby(ruby, tag)? as u8)
-}
-
-/// `Native.timeout_debug` (`src/timeout.rs:13`).
-pub fn timeout_debug(ruby: &Ruby, tag: Value) -> Result<String, Error> {
-    Ok(format!("{:?}", timeout_from_ruby(ruby, tag)?))
-}
-
-/// `Native.close_reason_debug` (`src/response.rs:21`).
-pub fn close_reason_debug(ruby: &Ruby, tag: Value) -> Result<String, Error> {
-    Ok(format!("{:?}", close_reason_from_ruby(ruby, tag)?))
-}
-
-/// `Native.notification_response_debug` (`src/response.rs:63`).
-pub fn notification_response_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> {
-    Ok(format!("{:?}", response_from_ruby(ruby, tag)?))
-}
-
-/// `Native.action_response_debug` (`src/response.rs:110`). The key is
-/// copied out of Ruby first, since `ActionResponse` borrows it.
-pub fn action_response_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> {
-    let text = match tag_name(tag.entry(0)?)?.as_str() {
-        "Custom" => {
-            let key: String = field(tag, 1)?;
-            format!("{:?}", ActionResponse::Custom(&key))
-        }
-        "Closed" => format!(
-            "{:?}",
-            ActionResponse::Closed(close_reason_from_ruby(ruby, tag.entry(1)?)?)
-        ),
-        other => {
-            return Err(type_error(
-                ruby,
-                format!("{other} is not an ActionResponse"),
-            ))
-        }
-    };
-    Ok(text)
-}
-
-/// `Native.hint_debug` (`src/hints.rs:39`).
-pub fn hint_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> {
-    Ok(format!("{:?}", hint_from_ruby(ruby, tag)?))
-}
-
-/// `Native.notification_id_debug` (`src/notification_id.rs:19`), from
-/// `[:Xdg, number]` or `[:Mac, text]`.
-pub fn notification_id_debug(ruby: &Ruby, tag: RArray) -> Result<String, Error> {
-    Ok(format!("{:?}", notification_id_from_ruby(ruby, tag)?))
-}
-
-/// `Native.i32`: `value` as an `i32` field of one of notify-rust's tuple
-/// variants holds it (`Hint::X`, `Y`, `CustomInt`, `src/hints.rs:78-91`).
-/// magnus converts the argument, raising `TypeError` or `RangeError` where
-/// Rust's type checker would refuse it, so the Ruby variant holds what Rust
-/// would.
-#[must_use]
-pub const fn i32(value: i32) -> i32 {
-    value
-}
-
-/// `Native.u32`: `value` as a `u32` field holds it
-/// (`Timeout::Milliseconds`, `NotificationId::Xdg`, `CloseReason::Other`),
-/// as `i32` does for an `i32`.
-#[must_use]
-pub const fn u32(value: u32) -> u32 {
-    value
-}
-
-/// `Native.server_information_debug`: the crate root's `ServerInformation`
-/// (`src/lib.rs:246-257`), built from its four fields. On Linux,
-/// `get_server_information` returns the XDG module's copy,
-/// `xdg::ServerInformation` (`src/xdg/mod.rs:549-562`), which is private;
-/// both derive `Debug` for the same name and fields, so they read alike.
-pub fn server_information_debug(
-    name: String,
-    vendor: String,
-    version: String,
-    spec_version: String,
-) -> String {
-    format!(
-        "{:?}",
-        notify_rust::ServerInformation {
-            name,
-            vendor,
-            version,
-            spec_version,
-        }
-    )
+/// A path from Ruby, byte for byte, as Unix allows. Ruby passes it through
+/// `File.path`, which has refused a NUL byte already.
+///
+/// # Errors
+///
+/// `TypeError` for an object that is no String.
+#[cfg(all(unix, not(target_os = "macos")))]
+pub fn path_from_ruby(path: Value) -> Result<std::path::PathBuf, Error> {
+    use magnus::RString;
+    use std::os::unix::ffi::OsStringExt;
+    let bytes = RString::try_convert(path)?.to_bytes().to_vec();
+    Ok(std::path::PathBuf::from(std::ffi::OsString::from_vec(
+        bytes,
+    )))
 }

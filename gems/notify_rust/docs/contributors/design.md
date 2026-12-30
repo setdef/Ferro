@@ -24,7 +24,7 @@ notify-rust compiles a different API on each system, and another again
 with `preview-macos-un`, with `d`, or with `d` and without `z`, so the
 gem has six builds:
 
-| Build | Native module | Signature platform |
+| Build | Native modules | Signature platform |
 |---|---|---|
 | Linux | `linux.rs` with `linux_handle.rs` | `linux` |
 | Linux with `d` or `d_vendored` | `linux.rs` with `linux_home.rs` and `linux_home_handle.rs` | `linux-d` |
@@ -50,57 +50,84 @@ undeclared, and a build without `z` only lacks what the others declare.
 
 ## The crates
 
-`ext/ferro_notify_rust` is the extension Ruby loads, and
-`ext/ferro_notify_rust_core` holds the Rust that calls nothing in Ruby:
-catching a panic, the class each of notify-rust's errors raises, the inputs
-the gem refuses, a Linux handle's lock and the thread one lives on with `d`,
-what runs on either side of the call that releases the GVL, and the thread a
-wait for the person runs on. An extension that links magnus's shared library
-can't build a Rust test binary, since that library leaves Ruby's C API for
-the process to supply (#554), so the Rust tests are all the core's, which
-doesn't link magnus. Test hooks, the other way to keep them, would put a
-native function and a Ruby test behind each. A file of one name in both
-crates holds the halves of one part, and this document names a file without
-its crate.
+`ext/ferro_notify_rust_dylib`, the library, is a Rust `dylib` that depends on
+notify-rust from crates.io, re-exports it, and holds what another gem's Rust
+needs to use notify-rust as this gem does: the Ruby objects that hold a
+notification, a handle, and an image, and notify-rust's calls.
+`ext/ferro_notify_rust` is the extension Ruby loads, a `cdylib`, for the reasons
+ferro-rb_sys's design document gives for the same pair
+([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md),
+"Two crates"). `ext/ferro_notify_rust_core` holds the Rust that calls nothing in
+Ruby: catching a panic, the class each of notify-rust's errors raises, the
+inputs the gem refuses, a Linux handle's lock and the thread one lives on with
+`d`, what runs on either side of the call that releases the GVL, and the thread
+a wait for the person runs on. The library links the core, and rustc has the
+extension take it from there.
+
+The extension takes plain Ruby data, calls the library, and answers plain Ruby
+data, so a call through ferro-notify_rust and one through another gem run the
+same code. A process holds one copy of the library, and with it one of each
+thing that notify-rust's calls share ("One of each for the process").
+
+An extension or library that links magnus's shared library can't build a Rust
+test binary, since that library leaves Ruby's C API for the process to supply
+(#554), so the Rust tests are all the core's, which doesn't link magnus. Test
+hooks, the other way to keep them, would put a native function and a Ruby test
+behind each. A file of one name in two crates holds the halves of one part, and
+this document names a file without its crate.
 
 The features an installer chooses are the extension's, whose `Cargo.toml`
-hands each on to the core, and the core's asks notify-rust for them.
+hands each on to the library, and the library's to the core, which asks
+notify-rust for them.
+
+## One of each for the process
+
+These are in the library, or in the crates it links, so every gem that uses it
+shares them:
+
+- on macOS, the application that notifications come from, which
+  mac-notification-sys takes once (`src/lib.rs:53`, `:146-158`), its
+  notification center's delegate, and the answers it waits for;
+- with `preview-macos-un`, the record that the process had no application
+  bundle when it first called `set_application` (`bundle.rs`), after which the
+  crate's own check passes, and mac-usernotifications's worker thread and
+  action categories; and
+- on Linux, `SPEC_VERSION`, which notify-rust asks the server for once, and the
+  runtime that zbus runs its connections on.
 
 ## The crates it shares
 
 A process holds one copy of each crate
-([ADR 008](../../../../docs/contributors/adr/008.md)), so the extension takes
+([ADR 008](../../../../docs/contributors/adr/008.md)), so the library takes
 each crate of notify-rust's program that has a gem from that gem's shared
 library, and builds as each of those gems' design documents lists for a gem
-that uses it. `needs.yml` lists the gems. What is left in the extension is
+that uses it. `needs.yml` lists the gems. What is left in the library is
 notify-rust and the crates that only its program uses, such as zbus and
 mac-notification-sys.
 
-- **`image` comes from ferro-image's library,** which the extension links on
-  Linux, the one system whose notify-rust uses it. `Image.open` reads the
-  formats that the library is built with
-  ([ferro-image's design](../../../image/docs/contributors/design.md),
+- **`image` comes from ferro-image's library** on Linux, the one system whose
+  notify-rust uses it. `Image.open` reads the formats that the library is built
+  with ([ferro-image's design](../../../image/docs/contributors/design.md),
   "image's features"), and `test/test_image_formats.rb` holds what each one
   opens as.
 - **The gem requires every gem in every build,** since a gemspec's
-  dependencies are fixed when the gem is built. What the extension links
+  dependencies are fixed when the gem is built. What the library links
   follows the build: zbus alone brings proc-macro2, rustix, serde,
   serde_core, unicode-ident, and winnow into Linux's program, so `z` turns
   their libraries on, and `preview-macos-un` turns on those that
   mac-usernotifications brings into macOS's.
 - **ferro-time's library is built with `large-dates` or without,** by
-  whoever installs it, and Cargo hashes the choice into the names the
-  extension imports. mac-notification-sys uses time, so on macOS `extconf.rb`
-  builds with the features ferro-time records and records them beside the
-  extension, and `internal/time_library.rb` compares the two as the gem loads
+  whoever installs it, and Cargo hashes the choice into the names that a
+  library on it imports. mac-notification-sys uses time, so on macOS
+  `extconf.rb` builds with the features ferro-time records and records them
+  beside the extension, and `internal/time_library.rb` compares the two as the
+  gem loads
   ([`gems/std/docs/contributors/design.md`](../../../std/docs/contributors/design.md),
-  "The features a library was built with"). Linux's and Windows' extensions
-  don't use that library, so there the gem records and compares nothing: a
-  check there would refuse an extension that works.
-- **On Linux, ferro-std's toolchain links the extension with LLD** where
-  there is one, so that it records each library it imports from
-  ([ferro-std's design](../../../std/docs/contributors/design.md), "The
-  linker on Linux").
+  "The features a library was built with"). Linux's and Windows' libraries
+  don't use that one, so there the gem records and compares nothing: a
+  check there would refuse an extension that works. macOS's extension depends
+  on `ferro_time_dylib` beside the library, since Cargo takes a feature of a
+  dependency's, as `extconf.rb` asks for it, from the package it builds alone.
 
 `test/test_lockfile.rb` compares what Cargo builds for each library's crate,
 in each of the six builds, with what that crate's gem builds. It asks Cargo
@@ -108,8 +135,27 @@ and doesn't compare the lockfiles, since a lockfile also lists crates that no
 build compiles: ferro-time's locks a serde_core below time that is another
 release than ferro-serde_core's.
 
-notify-rust itself is inside the extension, so no other gem's Rust can use
-this copy of it yet (#562).
+## Where the library is found
+
+As ferro-rfd's is
+([its design](../../../rfd/docs/contributors/design.md), "Where the library is
+found"): by a soname that is its file name and a run-time search path of
+`$ORIGIN` on Linux, where it links with the toolchain's LLD so that it records
+each library it imports from; by an install name of
+`@rpath/libferro_notify_rust_dylib.dylib` and an rpath of `@loader_path` on
+macOS; and on Windows through ferro-std's `DllFolders`, which
+`lib/ferro/notify_rust.rb` gives the extension's folder before it requires the
+extension.
+
+## The count of releases
+
+The core counts each call that releases the GVL, in every build, and only the
+gem's tests read the count, through a hook that the repository's build of the
+extension has (`gvl_releases`), for the reason ferro-arboard's does
+([its design](../../../arboard/docs/contributors/design.md), "The count of
+releases"): a feature of the library's that turned it on would change the names
+of the library's symbols, so an extension built as another gem's is wouldn't
+load beside the repository's build.
 
 ## Notification is a native object
 
@@ -194,7 +240,7 @@ Tokio's (zbus 6.5.0 `src/runtime/mod.rs:57-93`, `src/utils.rs:139-184`,
 `src/runtime/locks.rs:1-15`). notify-rust's API, errors, and D-Bus
 messages are the same either way, and the gem polls every future itself,
 so they reach only Rust. Should a later release give them an effect Ruby
-sees, the extension would have to enter a Tokio runtime around each
+sees, the library would have to enter a Tokio runtime around each
 poll, since zbus built with `tokio` refuses a connection made outside one
 (zbus 6.5.0 `src/connection/builder.rs:648-662`).
 

@@ -9,6 +9,11 @@ license = "MIT OR Apache-2.0"
 publish = false
 build = "build.rs"
 
+# The extension Ruby loads. It links notify-rust's shared library,
+# ferro_notify_rust_dylib, which the gem carries beside it, and the shared
+# libraries of magnus, rb-sys, and Rust's standard library, which
+# ferro-magnus, ferro-rb_sys, and ferro-std carry
+# (gems/notify_rust/docs/contributors/design.md, "The crates").
 [lib]
 crate-type = ["cdylib"]
 # The Rust that calls nothing in Ruby is ferro_notify_rust_core, which holds
@@ -17,83 +22,24 @@ test = false
 doctest = false
 
 [dependencies]
-# ferro_notify_rust_core is the Rust that calls nothing in Ruby. It takes
-# each feature below, and builds in notify-rust's images_no_default_features
-# and chrono.
-ferro_notify_rust_core = { path = "../ferro_notify_rust_core", default-features = false }
-# Each crate of notify-rust's program that has a gem of its own comes from
-# that gem's library crate, which extconf.rb, and the Rakefile in the
-# repository, copy into ext/, so that rustc links its code from that library
-# rather than into this one
-# (gems/notify_rust/docs/contributors/design.md, "The crates it shares").
-# magnus and rb-sys are ferro-magnus's and ferro-rb_sys's the same way, and
-# bytes, which magnus's library uses, is ferro-bytes's.
-ferro_bytes_dylib = { path = "../ferro_bytes_dylib" }
-ferro_log_dylib = { path = "../ferro_log_dylib" }
+# notify-rust's shared library, through which the extension reaches notify-rust
+# and ferro_notify_rust_core.
+ferro_notify_rust_dylib = { path = "../ferro_notify_rust_dylib" }
+# The library crates of ferro-magnus and ferro-rb_sys, which extconf.rb, and
+# the Rakefile in the repository, copy from those gems into ext/. The extension
+# takes magnus and rb-sys from them, and asks neither for a feature its library
+# lacks.
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
-magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
-notify-rust = { version = "=4.19.0", default-features = false }
+magnus = { version = "=0.9.4", features = ["rb-sys"] }
 rb-sys = "=0.9.130"
 
-[target.'cfg(target_os = "linux")'.dependencies]
-# zbus brings the optional ones into the program, so z turns them on.
-ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
-ferro_cfg_if_dylib = { path = "../ferro_cfg_if_dylib" }
-ferro_crossbeam_utils_dylib = { path = "../ferro_crossbeam_utils_dylib" }
-ferro_either_dylib = { path = "../ferro_either_dylib" }
-ferro_futures_core_dylib = { path = "../ferro_futures_core_dylib" }
-ferro_futures_io_dylib = { path = "../ferro_futures_io_dylib" }
-ferro_image_dylib = { path = "../ferro_image_dylib" }
-ferro_libc_dylib = { path = "../ferro_libc_dylib" }
-ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
-ferro_parking_dylib = { path = "../ferro_parking_dylib" }
-ferro_pin_project_lite_dylib = { path = "../ferro_pin_project_lite_dylib" }
-ferro_proc_macro2_dylib = { path = "../ferro_proc_macro2_dylib", optional = true }
-ferro_rustix_dylib = { path = "../ferro_rustix_dylib", optional = true }
-ferro_serde_dylib = { path = "../ferro_serde_dylib", optional = true }
-ferro_serde_core_dylib = { path = "../ferro_serde_core_dylib", optional = true }
-ferro_smallvec_dylib = { path = "../ferro_smallvec_dylib" }
-ferro_unicode_ident_dylib = { path = "../ferro_unicode_ident_dylib", optional = true }
-ferro_winnow_dylib = { path = "../ferro_winnow_dylib", optional = true }
-
-[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
-futures-channel = { version = "0.3.34", optional = true }
-futures-lite = { version = "2.6.1", optional = true }
-
 [target.'cfg(target_os = "macos")'.dependencies]
-# chrono, notify-rust's own, to build the DateTime `schedule` takes.
-chrono = "0.4"
-# notify-rust's own crate behind preview-macos-un, at the version Cargo.lock
-# pins for it: notify-rust returns its settings types without exporting their
-# names, so the native layer names them through it to build the values Ruby
-# holds.
-mac-usernotifications = { version = "0.3.1", optional = true }
-# mac-usernotifications brings the optional ones into the program, so
-# preview-macos-un turns them on.
-ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
-ferro_block2_dylib = { path = "../ferro_block2_dylib" }
-ferro_cfg_if_dylib = { path = "../ferro_cfg_if_dylib" }
-ferro_core_foundation_sys_dylib = { path = "../ferro_core_foundation_sys_dylib" }
-ferro_dispatch2_dylib = { path = "../ferro_dispatch2_dylib" }
-ferro_futures_core_dylib = { path = "../ferro_futures_core_dylib", optional = true }
-ferro_futures_io_dylib = { path = "../ferro_futures_io_dylib", optional = true }
-ferro_libc_dylib = { path = "../ferro_libc_dylib" }
-ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
-ferro_objc2_dylib = { path = "../ferro_objc2_dylib" }
-ferro_objc2_core_foundation_dylib = { path = "../ferro_objc2_core_foundation_dylib" }
-ferro_objc2_foundation_dylib = { path = "../ferro_objc2_foundation_dylib" }
-ferro_parking_dylib = { path = "../ferro_parking_dylib", optional = true }
-ferro_pin_project_lite_dylib = { path = "../ferro_pin_project_lite_dylib", optional = true }
-ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib", optional = true }
+# The library of time that notify-rust's is built on there. extconf.rb asks
+# for the features the installed ferro-time records by this name, and Cargo
+# takes a dependency's feature from the package it builds alone
+# (gems/notify_rust/docs/contributors/design.md, "The crates it shares").
 ferro_time_dylib = { path = "../ferro_time_dylib" }
-
-[target.'cfg(windows)'.dependencies]
-ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib" }
-ferro_windows_dylib = { path = "../ferro_windows_dylib" }
-ferro_windows_core_dylib = { path = "../ferro_windows_core_dylib" }
-ferro_windows_link_dylib = { path = "../ferro_windows_link_dylib" }
-ferro_windows_version_dylib = { path = "../ferro_windows_version_dylib" }
 
 [features]
 # Hooks the gem's own tests read inside the native layer, such as how many
@@ -109,35 +55,17 @@ test-hooks = []
 # notify-rust refuses a build with neither (src/xdg/mod.rs:394-399).
 # Elsewhere it builds nothing more, as zbus is a Linux dependency.
 default = ["z"]
-z = [
-    "ferro_notify_rust_core/z",
-    "dep:ferro_proc_macro2_dylib",
-    "dep:ferro_rustix_dylib",
-    "dep:ferro_serde_dylib",
-    "dep:ferro_serde_core_dylib",
-    "dep:ferro_unicode_ident_dylib",
-    "dep:ferro_winnow_dylib",
-]
+z = ["ferro_notify_rust_dylib/z"]
 # notify-rust's UNUserNotificationCenter backend for macOS, which replaces its
 # NSUserNotificationCenter one and its API, offered at install with
 # `--features=preview-macos-un`. Elsewhere it builds nothing more, as
 # notify-rust gates it to macOS.
-preview-macos-un = [
-    "ferro_notify_rust_core/preview-macos-un",
-    "dep:mac-usernotifications",
-    "dep:ferro_futures_core_dylib",
-    "dep:ferro_futures_io_dylib",
-    "dep:ferro_parking_dylib",
-    "dep:ferro_pin_project_lite_dylib",
-    "dep:ferro_thiserror_dylib",
-]
+preview-macos-un = ["ferro_notify_rust_dylib/preview-macos-un"]
 # notify-rust's dbus-rs transport, offered at install, beside zbus or, with
 # --no-default-features, alone: d links the system's libdbus-1, d_vendored
-# compiles libdbus from the source libdbus-sys ships. With either, the handle
-# lives on a thread of its own, which futures-channel and futures-lite,
-# notify-rust's own, answer from and run.
-d = ["ferro_notify_rust_core/d", "dep:futures-channel", "dep:futures-lite"]
-d_vendored = ["ferro_notify_rust_core/d_vendored", "dep:futures-channel", "dep:futures-lite"]
+# compiles libdbus from the source libdbus-sys ships.
+d = ["ferro_notify_rust_dylib/d"]
+d_vendored = ["ferro_notify_rust_dylib/d_vendored"]
 
 # Each crate states its lints itself instead of inheriting them with
 # `workspace = true`: an installed gem ships only its own workspace.

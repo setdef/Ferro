@@ -4,7 +4,7 @@
 module Ferro
   module NotifyRust
     module Native
-      def self.set_application: (String bundle_ident) -> mac_os_error_tag?
+      def self.set_application: (String bundle_ident) -> nil
       def self.mac_os_error_debug: (Symbol? outer, Symbol leaf, String? name) -> String?
     end
   end

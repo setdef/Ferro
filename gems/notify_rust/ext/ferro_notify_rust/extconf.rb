@@ -11,13 +11,14 @@ require "digest"
 require "tmpdir"
 require "yaml"
 
-# The extension runs on the shared library of std that ferro-std carries, so
-# it builds with ferro-std's toolchain, and reaches Ruby through magnus,
-# whose shared library ferro-magnus carries, on the shared libraries of
-# rb-sys and bytes that ferro-rb_sys and ferro-bytes carry. It takes each
-# crate notify-rust shares with another gem from the library of that crate's
-# gem (gems/notify_rust/docs/contributors/design.md, "The crates it
-# shares"). So it compiles against the library crates of those gems and the patched magnus
+# The extension and notify-rust's shared library run on the shared library of
+# std that ferro-std carries, so the gem builds with ferro-std's toolchain.
+# They reach Ruby through magnus, whose shared library ferro-magnus carries, on
+# the shared libraries of rb-sys and bytes that ferro-rb_sys and ferro-bytes
+# carry. notify-rust's takes each crate notify-rust shares with another gem
+# from the library of that crate's gem
+# (gems/notify_rust/docs/contributors/design.md, "The crates it shares"). So
+# they compile against the library crates of those gems and the patched magnus
 # that ferro-magnus holds. Each gem needs.yml lists is the release it lists,
 # beside this gem in a checkout of the repository, as Bundler makes of a git
 # source, or else installed, as RubyGems installs a dependency before the gem
@@ -59,10 +60,10 @@ library_crates[File.join(needed_dirs.fetch("magnus"), "vendor", "magnus_magnus")
 library_crates.each { |source, folder| FerroRbSysLibraryCrate.new(source:, folder:).write(gem_dir) }
 
 # time's library is built with large-dates or without, by its installer's
-# choice, which Cargo hashes into the names this extension imports, so it
-# builds with what the installed ferro-time records
+# choice, which Cargo hashes into the names that a library on it imports, so
+# the gem builds with what the installed ferro-time records
 # (gems/std/docs/contributors/design.md, "The features a library was built
-# with"). Only macOS's extension uses that library.
+# with"). Only on macOS does notify-rust's library use that one.
 if RbConfig::CONFIG["host_os"].include?("darwin")
   begin
     time_features = Ferro::Std.const_get(:LibraryFeatures).installed("ferro-time", needed_dirs.fetch("time"))
@@ -101,6 +102,7 @@ end
 # Makefile leaves out, rb-sys reads from RbConfig.
 features = arg_config("--features")
 abort "--features takes a comma-separated list, as Cargo's does: --features=preview-macos-un" if features == true
+features = features.to_s.split(",").map(&:strip).reject(&:empty?)
 if Gem.win_platform?
   ambiguous = RbConfig::CONFIG.keys.group_by(&:downcase).values.select { |keys| keys.size > 1 }.flatten
 end
@@ -125,7 +127,7 @@ end
 create_rust_makefile("ferro/notify_rust/ferro_notify_rust") do |r|
   r.extra_cargo_args += ["--locked"]
   r.extra_cargo_args += ["--no-default-features"] if arg_config("--no-default-features")
-  r.features += features.split(",").map(&:strip).reject(&:empty?) if features
+  r.features += features
   r.features += ["test-hooks"] if enable_config("test-hooks", false)
   r.features += time_features.cargo_features if time_features
   # rb_sys passes these after its own, to the extension's crate alone,
@@ -145,9 +147,46 @@ create_rust_makefile("ferro/notify_rust/ferro_notify_rust") do |r|
   end
 end
 
-# The features the extension built time's library with, beside the extension,
-# where lib/ferro/notify_rust/internal/time_library.rb reads them.
-if time_features
-  time_features.write(Dir.pwd)
-  File.open("Makefile", "a") { |makefile| makefile.puts time_features.makefile_rules }
+# The system's loader looks for notify-rust's shared library in the
+# extension's folder, so make copies the library beside the extension, and make
+# install puts it where it puts the extension, in a RubyGems install and in the
+# repository's lib/ alike. The copy is in the build folder, which a RubyGems
+# install's clean of Cargo's folders leaves alone. Cargo leaves the library
+# where it leaves the extension, under the name Cargo gives a dylib, since
+# the crate is a path package. The libraries of the other gems stay where
+# those gems put them.
+#
+# A gem that uses the library builds it with the features recorded here
+# (gems/std/docs/contributors/design.md, "The features a library was built
+# with"), as Ferro::NotifyRust::FEATURES lists them: the ones chosen, and
+# notify-rust's default, unless it is left out. On macOS the features that
+# time's library was built with are recorded beside them, where
+# lib/ferro/notify_rust/internal/time_library.rb reads them.
+built = arg_config("--no-default-features") ? features : ["z", *features]
+offered = %w[z preview-macos-un d d_vendored]
+File.open("Makefile", "a") do |makefile|
+  makefile.puts <<~MAKE
+
+    # notify-rust as a shared library, beside the extension (extconf.rb).
+    FERRO_NOTIFY_RUST_DYLIB_NAME = $(SOEXT_PREFIX)ferro_notify_rust_dylib.$(SOEXT)
+    FERRO_NOTIFY_RUST_DYLIB = $(RUSTLIBDIR)/$(FERRO_NOTIFY_RUST_DYLIB_NAME)
+
+    ferro-notify-rust-dylib: $(DLLIB)
+    \t$(Q) $(COPY) "$(FERRO_NOTIFY_RUST_DYLIB)" .
+
+    install-so: ferro-notify-rust-dylib
+
+    install-ferro-notify-rust-dylib: install-so
+    \t$(ECHO) installing $(FERRO_NOTIFY_RUST_DYLIB_NAME) to $(RUBYARCHDIR)
+    \t$(Q) $(MAKEDIRS) $(RUBYARCHDIR)
+    \t$(INSTALL_PROG) $(FERRO_NOTIFY_RUST_DYLIB_NAME) $(RUBYARCHDIR)
+
+    all: ferro-notify-rust-dylib
+    install: install-ferro-notify-rust-dylib
+  MAKE
+  record = Ferro::Std.const_get(:LibraryFeatures).new("ferro-notify_rust", offered & built)
+  [record, time_features].compact.each do |each|
+    each.write(Dir.pwd)
+    makefile.puts each.makefile_rules
+  end
 end

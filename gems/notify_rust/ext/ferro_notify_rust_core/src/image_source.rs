@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! What the gem reads from the text of the image crate's error that an
-//! `ImageError::CantOpen` holds (the extension's `linux.rs`, `held_source`).
+//! `ImageError::CantOpen` holds (the library's `linux.rs`, `held_source`).
 
 /// The OS error code that an `io::Error`'s `Display` text ends with,
 /// `(os error N)`.

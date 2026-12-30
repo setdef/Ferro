@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! What runs on either side of the call that releases Ruby's global VM
-//! lock, which the extension's `gvl.rs` makes: the functions Ruby calls,
+//! lock, which the library's `gvl.rs` makes: the functions Ruby calls,
 //! the loop around the call, and the wait on a future.
 
 use std::ffi::c_void;
 use std::panic::{self, AssertUnwindSafe};
 use std::ptr;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, Wake, Waker};
 use std::thread::Thread;
@@ -57,8 +57,28 @@ impl<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T> Call<W, F, T> {
     }
 }
 
-/// The function Ruby runs without the GVL. It runs the call once and
-/// touches nothing of Ruby's.
+/// How many calls have run with the GVL released, in this process.
+///
+/// The gem's tests read it, through a hook of the extension's, to tell that a
+/// call released the GVL. The count is in every build all the same: a Cargo
+/// feature that turned it on would change the names of the library's symbols,
+/// and another gem's extension could not load beside a build with it
+/// (`gems/notify_rust/docs/contributors/design.md`, "The count of releases").
+static RELEASES: AtomicUsize = AtomicUsize::new(0);
+
+/// How many times this process has run work with the GVL released.
+///
+/// Whether another Ruby thread runs meanwhile is up to Ruby's scheduler: from
+/// Ruby 4.0.6 on, a thread returning from a short blocking region takes the
+/// GVL straight back when the thread it woke has not started yet
+/// (`thread_pthread.c:846-867` and `:1055-1066` at v4.0.9).
+#[must_use]
+pub fn releases() -> usize {
+    RELEASES.load(Ordering::Relaxed)
+}
+
+/// The function Ruby runs without the GVL. It runs the call once, counts it,
+/// and touches nothing of Ruby's.
 pub extern "C" fn run<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T>(
     data: *mut c_void,
 ) -> *mut c_void {
@@ -70,6 +90,7 @@ pub extern "C" fn run<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T>(
     // different object, which the call only borrows shared.
     #[allow(unsafe_code)]
     let call = unsafe { &mut *data.cast::<Call<W, F, T>>() };
+    RELEASES.fetch_add(1, Ordering::Relaxed);
     call.run();
     ptr::null_mut()
 }
@@ -206,7 +227,7 @@ pub fn poll_until<T>(
 
 #[cfg(test)]
 mod tests {
-    use super::{drive, interrupt, poll_until, run, Call, Unblock, Waiter};
+    use super::{drive, interrupt, poll_until, releases, run, Call, Unblock, Waiter};
     use std::cell::Cell;
     use std::ffi::c_void;
     use std::ptr;
@@ -231,6 +252,16 @@ mod tests {
         call_run(&mut call);
         assert!(matches!(call.outcome, Some(Ok(8))));
         assert_eq!(runs.get(), 1);
+    }
+
+    /// Other tests run work beside this one, so the count may grow by more.
+    #[test]
+    fn each_run_counts_a_release() {
+        let before = releases();
+        let mut call = Call::new(|| Some(()), |()| ());
+        call_run(&mut call);
+        call_run(&mut call);
+        assert!(releases() >= before + 2);
     }
 
     #[test]

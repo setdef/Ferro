@@ -41,8 +41,8 @@ Gem::Specification.new do |spec|
     spec.files.grep(%r{\Asig/.*\.rbs\z}).grep_v(%r{/(?:native|internal)(?:_[a-z0-9_]+)?\.rbs\z})
   spec.extensions = ["ext/ferro_notify_rust/extconf.rb"]
 
-  # Each Ferro gem whose copy of a crate the extension uses, at the exact
-  # version needs.yml lists, which extconf.rb builds against
+  # Each Ferro gem whose copy of a crate the extension or notify-rust's library
+  # uses, at the exact version needs.yml lists, which extconf.rb builds against
   # (docs/contributors/adr/008.md).
   YAML.safe_load_file(File.join(__dir__, "ext", "ferro_notify_rust", "needs.yml")).each do |name, version|
     spec.add_dependency name, "= #{version}"

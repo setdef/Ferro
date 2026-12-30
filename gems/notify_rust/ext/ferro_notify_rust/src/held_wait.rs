@@ -7,15 +7,15 @@
 //! The waits for the person (`NotificationHandle#wait_for_action` and its
 //! kin) end when a toast does, and on a machine with no desktop session
 //! Windows ends the toast at once, so a test that needs a wait still
-//! running when it interrupts it cannot lean on one. [`hold`] makes the same call the handle's waits do,
-//! `wait_thread::run`, around a wait that ends only when [`release`] is
-//! called, on every system.
+//! running when it interrupts it cannot lean on one. [`hold`] makes the same
+//! call the handle's waits do, the library's `wait_thread::run`, around a wait
+//! that ends only when [`release`] is called, on every system.
 
 use std::sync::{Condvar, Mutex, PoisonError};
 
+use ferro_notify_rust_dylib::ferro_notify_rust_core::panic_of;
+use ferro_notify_rust_dylib::{error, wait_thread};
 use magnus::{Error, Ruby};
-
-use crate::{error, panic_of, wait_thread};
 
 /// How many times [`release`] has run; a held wait ends when it changes.
 static RELEASES: Mutex<u64> = Mutex::new(0);

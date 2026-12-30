@@ -5,9 +5,9 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 #++
 
-# The extension runs on the shared library of std that ferro-std puts in the
-# process, and on those of rb-sys, bytes, magnus, and each crate notify-rust
-# shares with another gem, which the gem of that crate puts there, each after
+# The extension and notify-rust's shared library run on the shared library of
+# std that ferro-std puts in the process, and on those of rb-sys, bytes, magnus,
+# and each crate notify-rust shares with another gem, which the gem of that crate puts there, each after
 # the ones it is built on. The gem of a crate that only some systems use loads
 # nothing on the others.
 require "ferro/std"
@@ -48,11 +48,22 @@ require "ferro/windows_version"
 require_relative "notify_rust/version"
 require_relative "notify_rust/internal/time_library"
 
-Ferro::NotifyRust.const_get(:TimeLibrary).check!(
-  Ferro::Std.const_get(:DllFolders).native_folder(
-    File.join(File.dirname(File.expand_path(__FILE__)), "notify_rust"), "ferro_notify_rust", $LOAD_PATH.resolve_feature_path("ferro/notify_rust/ferro_notify_rust")
-  )
-)
+module Ferro
+  module NotifyRust
+    dll_folders = Ferro::Std.const_get(:DllFolders)
+    folder = dll_folders.native_folder(
+      File.join(File.dirname(File.expand_path(__FILE__)), "notify_rust"), "ferro_notify_rust", $LOAD_PATH.resolve_feature_path("ferro/notify_rust/ferro_notify_rust")
+    )
+    TimeLibrary.check!(folder)
+    # Windows finds the DLL the extension imports, notify-rust's, only in a
+    # folder added to its DLL search, so the extension's folder goes there
+    # before Ruby loads the extension, by the means ferro-std uses for its own
+    # (gems/notify_rust/docs/contributors/design.md, "Where the library is
+    # found").
+    dll_folders.for_this_process.add(folder)
+  end
+end
+
 require "ferro/notify_rust/ferro_notify_rust"
 require_relative "notify_rust/features"
 require_relative "notify_rust/error"

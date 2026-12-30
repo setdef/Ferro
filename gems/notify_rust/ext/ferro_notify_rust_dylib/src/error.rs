@@ -11,15 +11,18 @@
 //! value's `Debug` text, formatted here, as `@debug`, which its Ruby
 //! `debug` answers (`docs/contributors/design/translation.md`).
 
-use ferro_notify_rust_core::failure::{classify, rebuilt, std_answers};
+use ferro_notify_rust_core::failure::classify;
 use ferro_notify_rust_core::{panic_text, Panic};
 use magnus::{
-    prelude::*, Error, ExceptionClass, RArray, RClass, RModule, RObject, Ruby, Symbol, TryConvert,
-    Value,
+    prelude::*, Error, ExceptionClass, RClass, RModule, RObject, Ruby, TryConvert, Value,
 };
 
 /// The class at `path` under `Ferro::NotifyRust`. Each step may be a
 /// class, as `Error` is, so the lookup goes through `const_get`.
+///
+/// # Errors
+///
+/// An exception raised as Ruby looks the class up.
 pub fn class_at(ruby: &Ruby, path: &[&str]) -> Result<RClass, Error> {
     let mut current: Value = ruby
         .class_object()
@@ -34,12 +37,14 @@ pub fn class_at(ruby: &Ruby, path: &[&str]) -> Result<RClass, Error> {
 /// An instance of the exception class at `path`, made with `arguments`,
 /// keeping `debug`, the `Debug` text of the Rust value it stands for, if
 /// there is one; or the error looking it up raised.
+#[must_use]
 pub fn raise(ruby: &Ruby, path: &[&str], arguments: &[String], debug: Option<String>) -> Error {
     raise_keeping(ruby, path, arguments, debug, None)
 }
 
 /// `raise`, also keeping `extra`, an instance variable's name and value,
 /// on the exception.
+#[must_use]
 pub fn raise_keeping(
     ruby: &Ruby,
     path: &[&str],
@@ -89,6 +94,7 @@ pub fn base(ruby: &Ruby, message: impl Into<String>) -> Error {
 /// The `IOError` a handle that a consuming call used up raises, as a
 /// closed IO does (`docs/contributors/design/translation.md`); `by`
 /// names that call.
+#[must_use]
 pub fn consumed(ruby: &Ruby, by: &str) -> Error {
     Error::new(
         ruby.exception_io_error(),
@@ -96,71 +102,17 @@ pub fn consumed(ruby: &Ruby, by: &str) -> Error {
     )
 }
 
-/// The call whose scope `#native_release` ends, as the `IOError` of a
-/// later call names it: `Builder#show`, `Builder#show_debug`, or
-/// `NotificationHandle.new`, which Ruby gives as `:show`, `:show_debug`,
-/// or `:new`.
-pub fn scope_of(ruby: &Ruby, by: Symbol) -> Result<&'static str, Error> {
-    Ok(match by.name()?.as_ref() {
-        "show" => "Builder#show",
-        "show_debug" => "Builder#show_debug",
-        "new" => "NotificationHandle.new",
-        other => {
-            return Err(Error::new(
-                ruby.exception_arg_error(),
-                format!("no handle scope ends at {other}"),
-            ))
-        }
-    })
-}
-
 /// The base `Error` for a panic inside notify-rust.
+#[must_use]
 pub fn panicked(ruby: &Ruby, panic: &Panic) -> Error {
     base(ruby, panic_text(panic))
 }
 
 /// The Ruby exception for one of notify-rust's errors, keeping its
 /// `Debug` text.
+#[must_use]
 pub fn notify_error(ruby: &Ruby, error: &notify_rust::error::Error) -> Error {
     let debug = format!("{error:?}");
     let target = classify(&debug, &error.to_string());
     raise(ruby, &target.path, &target.arguments, Some(debug))
-}
-
-/// `Native.error_std`: what std's `Error` answers for notify-rust's `Error`:
-/// `description`, then `source` and `cause`, which are `nil` where
-/// notify-rust's impl keeps the trait's defaults, as its empty `impl
-/// std::error::Error for Error {}` does (`src/error.rs:80`). The impl is
-/// one for every kind, including the kinds that hold another crate's
-/// value, which no Ruby value is, so the answer is read from an error of
-/// the kind that holds a message. An answer that is an error raises
-/// `Ferro::NotifyRust::Error`, since the gem has no Ruby value for one.
-pub fn error_std(ruby: &Ruby) -> Result<RArray, Error> {
-    let (description, source, cause) = crate::settle(
-        ruby,
-        crate::capture(|| std_answers(&notify_rust::error::Error::from(""))),
-    )?;
-    if let Some(held) = source.or(cause) {
-        return Err(raise(
-            ruby,
-            &["Error"],
-            &[format!(
-                "notify-rust's Error answered an error the gem has no Ruby value for: {held}"
-            )],
-            None,
-        ));
-    }
-    Ok(ruby.ary_new_from_values(&[
-        ruby.str_new(&description).as_value(),
-        ruby.qnil().as_value(),
-        ruby.qnil().as_value(),
-    ]))
-}
-
-/// `Native.error_debug`: notify-rust's `Debug` text (`src/error.rs:16`,
-/// `:22`) for the error of variant `kind` holding `text`, which an
-/// exception Ruby code made stands for, or `nil` for a variant that holds
-/// another crate's value.
-pub fn error_debug(kind: Symbol, text: Option<String>) -> Result<Option<String>, Error> {
-    Ok(rebuilt(&kind.name()?, text).map(|error| format!("{error:?}")))
 }

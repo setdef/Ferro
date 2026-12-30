@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The Rust of ferro-notify_rust's native layer that calls nothing in Ruby,
-//! which the extension links, and whose tests build a test binary that needs
+//! which the library links, and whose tests build a test binary that needs
 //! no Ruby (`gems/notify_rust/docs/contributors/design.md`, "The crates").
 
 #[cfg(all(target_os = "macos", feature = "preview-macos-un"))]

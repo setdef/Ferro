@@ -3,7 +3,7 @@
 
 //! Which of notify-rust's failures are a D-Bus connection that could not
 //! open because the process has no file descriptor left, which the
-//! extension's `descriptors.rs` tries again once.
+//! library's `descriptors.rs` tries again once.
 
 use crate::Panic;
 

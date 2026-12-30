@@ -54,6 +54,29 @@ module NotifySuite
   # the gems it requires.
   LIBS = [ROOT, *NEEDED_FEATURES.map { |feature| dir_of(feature) }].map { |dir| File.join(dir, "lib") }.freeze
 
+  # The folder the extension and notify-rust's shared library loaded from.
+  NATIVE = Ferro::Std.const_get(:DllFolders)
+    .native_folder(File.join(ROOT, "lib", "ferro", "notify_rust"), "ferro_notify_rust", $LOAD_PATH.resolve_feature_path("ferro/notify_rust/ferro_notify_rust"))
+
+  # The file name of notify-rust's shared library, as Cargo names a dylib.
+  DYLIB = /\A(?:lib)?ferro_notify_rust_dylib\.(?:so|dylib|dll)\z/
+
+  # The file name of notify-rust's shared library, as the build copied it
+  # beside the extension.
+  def self.dylib
+    Dir.children(NATIVE).find { |name| name.match?(DYLIB) } or
+      raise "no shared library of notify-rust in #{NATIVE}; compile the gem first"
+  end
+
+  # PATH without the extension's folder. On a Windows Ruby without
+  # RubyInstaller, loading the gem here put that folder first on PATH, where
+  # a child would find notify-rust's shared library whatever the child loads.
+  def self.path_without_native
+    native = NATIVE.tr("\\", "/")
+    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
+      .join(File::PATH_SEPARATOR)
+  end
+
   # A child runs outside Bundler: it needs only the lib directories of the
   # gem and of those it requires, and Ruby's own libraries.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]

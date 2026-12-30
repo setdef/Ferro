@@ -98,8 +98,9 @@ Each holds the default build for Ruby 4.0 and for Ruby 4.1, compiled with
 Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), and installs with the
 precompiled gems of the gems it runs on, for the same system. Anywhere else,
 and for any other build ("Choosing notify-rust's features"), an install
-compiles the extension, and the gems it runs on, from source, with rustc
-1.100.1 and what "Install from source" lists for the system.
+compiles the extension, notify-rust's shared library, and the gems they run
+on, from source, with rustc 1.100.1 and what "Install from source" lists for
+the system.
 
 RubyGems offers each precompiled gem to Ruby 4.0 and 4.1, and to no Ruby
 from 4.2.0 on. On a Ruby in that range whose ABI the gem has no extension
@@ -776,7 +777,7 @@ The README's prose is CC-BY-4.0. The license texts are in LICENSES/.
 The libdbus that +d_vendored+ compiles is libdbus's source, which the
 libdbus-sys crate ships, under AFL-2.1 OR GPL-2.0-or-later. The gem does
 not ship it, and only an install that asks for +d_vendored+ compiles it
-into the extension.
+into notify-rust's shared library.
 
 == How ferro-notify_rust is made
 

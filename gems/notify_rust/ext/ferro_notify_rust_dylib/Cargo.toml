@@ -1,0 +1,157 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "ferro_notify_rust_dylib"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+build = "build.rs"
+
+# notify-rust as a Rust dylib: the one copy every Ferro gem's extension links,
+# which the gem carries beside its extension, with the crates that only
+# notify-rust uses, the Ruby objects that hold its notifications and handles,
+# and its calls (gems/notify_rust/docs/contributors/design.md, "The crates"). A
+# dylib carries Rust's metadata, so a crate that depends on it compiles against
+# the notify-rust inside it and imports notify-rust's code from it.
+#
+# build.rs's link arguments are the library's, and Cargo gives a build
+# script's link arguments to every target of the package, a test harness
+# among them, which can't take a library's install name. So the package has
+# no test target: ferro_notify_rust_core's tests and the gem's Ruby tests check
+# what it holds.
+[lib]
+crate-type = ["dylib"]
+test = false
+doctest = false
+
+[dependencies]
+# The Rust that calls nothing in Ruby, which builds in notify-rust's
+# images_no_default_features and chrono, and takes each feature below.
+ferro_notify_rust_core = { path = "../ferro_notify_rust_core", default-features = false }
+# Each crate of notify-rust's program that has a gem of its own comes from
+# that gem's library crate, which extconf.rb, and the Rakefile in the
+# repository, copy into ext/, so that rustc links its code from that library
+# rather than into this one
+# (gems/notify_rust/docs/contributors/design.md, "The crates it shares").
+# magnus and rb-sys are ferro-magnus's and ferro-rb_sys's the same way, and
+# bytes, which magnus's library uses, is ferro-bytes's.
+ferro_bytes_dylib = { path = "../ferro_bytes_dylib" }
+ferro_log_dylib = { path = "../ferro_log_dylib" }
+ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
+ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
+notify-rust = { version = "=4.19.0", default-features = false }
+# rb-sys is the feature that gives magnus's public protect, which src/gvl.rs
+# runs rb_thread_call_without_gvl inside (magnus 0.9.4, src/rb_sys.rs:186-191,
+# src/error.rs:452-513). It adds no crate, since magnus depends on rb-sys
+# already.
+magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+# Cargo hands rb-sys's report of Ruby's library to the build script of each
+# crate that depends on rb-sys by name, so this one does, with the features
+# ferro-rb_sys's library asks for, and build.rs links Ruby's library on
+# Windows.
+rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# zbus brings the optional ones into the program, so z turns them on.
+ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
+ferro_cfg_if_dylib = { path = "../ferro_cfg_if_dylib" }
+ferro_crossbeam_utils_dylib = { path = "../ferro_crossbeam_utils_dylib" }
+ferro_either_dylib = { path = "../ferro_either_dylib" }
+ferro_futures_core_dylib = { path = "../ferro_futures_core_dylib" }
+ferro_futures_io_dylib = { path = "../ferro_futures_io_dylib" }
+ferro_image_dylib = { path = "../ferro_image_dylib" }
+ferro_libc_dylib = { path = "../ferro_libc_dylib" }
+ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
+ferro_parking_dylib = { path = "../ferro_parking_dylib" }
+ferro_pin_project_lite_dylib = { path = "../ferro_pin_project_lite_dylib" }
+ferro_proc_macro2_dylib = { path = "../ferro_proc_macro2_dylib", optional = true }
+ferro_rustix_dylib = { path = "../ferro_rustix_dylib", optional = true }
+ferro_serde_dylib = { path = "../ferro_serde_dylib", optional = true }
+ferro_serde_core_dylib = { path = "../ferro_serde_core_dylib", optional = true }
+ferro_smallvec_dylib = { path = "../ferro_smallvec_dylib" }
+ferro_unicode_ident_dylib = { path = "../ferro_unicode_ident_dylib", optional = true }
+ferro_winnow_dylib = { path = "../ferro_winnow_dylib", optional = true }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+futures-channel = { version = "0.3.34", optional = true }
+futures-lite = { version = "2.6.1", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# chrono, notify-rust's own, to build the DateTime `schedule` takes.
+chrono = "0.4"
+# notify-rust's own crate behind preview-macos-un, at the version Cargo.lock
+# pins for it: notify-rust returns its settings types without exporting their
+# names, so the native layer names them through it to build the values Ruby
+# holds.
+mac-usernotifications = { version = "0.3.1", optional = true }
+# mac-usernotifications brings the optional ones into the program, so
+# preview-macos-un turns them on.
+ferro_bitflags_dylib = { path = "../ferro_bitflags_dylib" }
+ferro_block2_dylib = { path = "../ferro_block2_dylib" }
+ferro_cfg_if_dylib = { path = "../ferro_cfg_if_dylib" }
+ferro_core_foundation_sys_dylib = { path = "../ferro_core_foundation_sys_dylib" }
+ferro_dispatch2_dylib = { path = "../ferro_dispatch2_dylib" }
+ferro_futures_core_dylib = { path = "../ferro_futures_core_dylib", optional = true }
+ferro_futures_io_dylib = { path = "../ferro_futures_io_dylib", optional = true }
+ferro_libc_dylib = { path = "../ferro_libc_dylib" }
+ferro_num_traits_dylib = { path = "../ferro_num_traits_dylib" }
+ferro_objc2_dylib = { path = "../ferro_objc2_dylib" }
+ferro_objc2_core_foundation_dylib = { path = "../ferro_objc2_core_foundation_dylib" }
+ferro_objc2_foundation_dylib = { path = "../ferro_objc2_foundation_dylib" }
+ferro_parking_dylib = { path = "../ferro_parking_dylib", optional = true }
+ferro_pin_project_lite_dylib = { path = "../ferro_pin_project_lite_dylib", optional = true }
+ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib", optional = true }
+ferro_time_dylib = { path = "../ferro_time_dylib" }
+
+[target.'cfg(windows)'.dependencies]
+ferro_thiserror_dylib = { path = "../ferro_thiserror_dylib" }
+ferro_windows_dylib = { path = "../ferro_windows_dylib" }
+ferro_windows_core_dylib = { path = "../ferro_windows_core_dylib" }
+ferro_windows_link_dylib = { path = "../ferro_windows_link_dylib" }
+ferro_windows_version_dylib = { path = "../ferro_windows_version_dylib" }
+
+[features]
+# The features an installer chooses, which the extension's Cargo.toml explains
+# and hands on, and which a gem that uses the library builds it with, from the
+# record the installed ferro-notify_rust keeps
+# (gems/notify_rust/docs/contributors/design.md, "Cargo features and
+# dependencies"). zbus brings proc-macro2, rustix, serde, serde_core,
+# unicode-ident, and winnow into Linux's program.
+z = [
+    "ferro_notify_rust_core/z",
+    "dep:ferro_proc_macro2_dylib",
+    "dep:ferro_rustix_dylib",
+    "dep:ferro_serde_dylib",
+    "dep:ferro_serde_core_dylib",
+    "dep:ferro_unicode_ident_dylib",
+    "dep:ferro_winnow_dylib",
+]
+preview-macos-un = [
+    "ferro_notify_rust_core/preview-macos-un",
+    "dep:mac-usernotifications",
+    "dep:ferro_futures_core_dylib",
+    "dep:ferro_futures_io_dylib",
+    "dep:ferro_parking_dylib",
+    "dep:ferro_pin_project_lite_dylib",
+    "dep:ferro_thiserror_dylib",
+]
+# With either, the handle lives on a thread of its own, which futures-channel
+# and futures-lite, notify-rust's own, answer from and run.
+d = ["ferro_notify_rust_core/d", "dep:futures-channel", "dep:futures-lite"]
+d_vendored = ["ferro_notify_rust_core/d_vendored", "dep:futures-channel", "dep:futures-lite"]
+
+# Each crate states its lints itself instead of inheriting them with
+# `workspace = true`: an installed gem ships only its own workspace.
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+all = { level = "deny", priority = -1 }
+# Every unsafe block carries a SAFETY comment (CONTRIBUTING.md, "Security").
+undocumented_unsafe_blocks = "deny"
+
+# Unsafe code is denied. An exception gets #[allow(unsafe_code)] on its
+# block, a SAFETY comment citing its source, and a test (CONTRIBUTING.md,
+# "Security").
+[lints.rust]
+unsafe_code = "deny"

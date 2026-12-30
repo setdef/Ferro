@@ -6,21 +6,17 @@
 
 use std::future::Future;
 use std::pin::pin;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
-use ferro_notify_rust_core::lock::{Lock, Owner, ReadGuard, Retired};
+use ferro_notify_rust_core::lock::{Lock, ReadGuard, Retired};
 use ferro_notify_rust_core::response::action_of;
 use ferro_notify_rust_core::slot::Slot;
-use magnus::rb_sys::{AsRawValue, FromRawValue};
-use magnus::{
-    method, prelude::*, typed_data::Obj, Error, RArray, RModule, RString, Ruby, Symbol, TypedData,
-    Value,
-};
-use notify_rust::NotificationResponse;
+use magnus::{Error, Ruby};
+use notify_rust::{CloseReason, NotificationResponse};
 
-use super::blocking;
+use super::{blocking, owner, BORROWED};
 use crate::notification::Holds;
-use crate::{descriptors, error, gvl, panic_of, values};
+use crate::{descriptors, error, finish, gvl};
 
 /// The Ruby `Ferro::NotifyRust::NotificationHandle` on Linux
 /// (`src/xdg/mod.rs:67-73`).
@@ -64,41 +60,28 @@ use crate::{descriptors, error, gvl, panic_of, values};
 /// without blocking. zruntime's helper thread, which runs the shared
 /// runtime the connection's tasks are on, stops once nothing is left to
 /// run (zruntime 0.2.4 `src/lib.rs:762-766`).
+///
+/// The type is this library's, so that a process has one type record for it,
+/// and every Ferro gem's extension uses the handles another makes
+/// (`docs/contributors/adr/010.md`).
 #[magnus::wrap(
     class = "Ferro::NotifyRust::NotificationHandle",
     free_immediately,
     size
 )]
-pub struct Handle {
+pub struct Handle(Arc<Held>);
+
+/// What a [`Handle`] holds.
+///
+/// Another gem may keep a handle's Ruby object nowhere that Ruby's collector
+/// looks, and Ruby collects while the GVL is released, so each call keeps this
+/// until it returns.
+struct Held {
     lock: Lock<notify_rust::NotificationHandle>,
     spent: Mutex<Slot<()>>,
 }
 
-/// What a setter or `update` raises on the thread whose own wait or close
-/// holds the handle.
-const BORROWED: &str =
-    "already borrowed: this thread's own wait or close is using this NotificationHandle";
-
-/// The current Ruby thread, as the lock records who holds a turn.
-fn owner(ruby: &Ruby) -> Result<Owner, Error> {
-    let thread = ruby.thread_current();
-    // SAFETY: `rb_obj_id` (`gc.c:2233-2240` at Ruby v4.0.9) takes any
-    // object's `VALUE` and returns an Integer `VALUE`; `thread` is a live
-    // Thread, and this runs with the GVL held. Unlike `funcall("__id__")`,
-    // no Ruby method that code could redefine is dispatched.
-    #[allow(unsafe_code)]
-    let id = unsafe { Value::from_raw(rb_sys::rb_obj_id(thread.as_raw())) };
-    Owner::try_convert(id)
-}
-
-impl Handle {
-    fn new(handle: notify_rust::NotificationHandle) -> Self {
-        Self {
-            lock: Lock::new(handle),
-            spent: Mutex::new(Slot::Live(())),
-        }
-    }
-
+impl Held {
     fn slot(&self) -> std::sync::MutexGuard<'_, Slot<()>> {
         self.spent.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -133,9 +116,8 @@ impl Handle {
             return turn.map_err(|Retired(by)| error::consumed(ruby, by));
         }
         let waiter = self.lock.waiter(owner);
-        gvl::wait_until(ruby, &waiter, || waiter.read(), |turn| turn)?
-            .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?
-            .map_err(|Retired(by)| error::consumed(ruby, by))
+        let turn = gvl::wait_until(ruby, &waiter, || waiter.read(), |turn| turn)?;
+        finish(ruby, turn)?.map_err(|Retired(by)| error::consumed(ruby, by))
     }
 
     /// The shared turn of the consuming call `by`: uses the handle up, as
@@ -175,14 +157,13 @@ impl Handle {
             return Err(Error::new(ruby.exception_thread_error(), BORROWED));
         }
         let waiter = self.lock.waiter(owner);
-        gvl::wait_until(
+        let outcome = gvl::wait_until(
             ruby,
             &waiter,
             || waiter.write(),
             |turn| turn.map(|mut turn| operation(&mut turn)),
-        )?
-        .map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?
-        .map_err(|Retired(by)| error::consumed(ruby, by))
+        )?;
+        finish(ruby, outcome)?.map_err(|Retired(by)| error::consumed(ruby, by))
     }
 
     /// Waits for the server's answer through `wait_for_action_async`
@@ -206,106 +187,249 @@ impl Handle {
             );
             gvl::wait(ruby, future)?
         };
-        outcome.map_err(|payload| error::panicked(ruby, &panic_of(&payload)))?;
+        finish(ruby, outcome)?;
         Ok(seen)
-    }
-
-    /// `#native_wait_for_action`: the string `wait_for_action` passes its
-    /// closure, or `nil` when it calls none. It uses the handle up.
-    fn wait_for_action(ruby: &Ruby, rb_self: &Self) -> Result<Option<String>, Error> {
-        Ok(rb_self
-            .response(ruby, Some("NotificationHandle#wait_for_action"))?
-            .as_ref()
-            .and_then(action_of))
-    }
-
-    /// `#native_wait_for_response`: the response, as its tag, or `nil`. It
-    /// uses the handle up.
-    fn wait_for_response(ruby: &Ruby, rb_self: &Self) -> Result<Option<RArray>, Error> {
-        Ok(rb_self
-            .response(ruby, Some("NotificationHandle#wait_for_response"))?
-            .map(|response| values::response_to_ruby(ruby, &response)))
-    }
-
-    /// `#native_wait_for_action_async`: the response, as its tag, or `nil`,
-    /// waited for through a borrow of the handle, as
-    /// `wait_for_action_async` borrows it (`src/xdg/mod.rs:183`).
-    fn wait_for_action_async(ruby: &Ruby, rb_self: &Self) -> Result<Option<RArray>, Error> {
-        Ok(rb_self
-            .response(ruby, None)?
-            .map(|response| values::response_to_ruby(ruby, &response)))
-    }
-
-    /// `#native_on_close`: the reason `on_close` passes its handler, or
-    /// `nil` when the wait ended otherwise (`src/xdg/mod.rs:269-288`). It
-    /// uses the handle up.
-    fn on_close(ruby: &Ruby, rb_self: &Self) -> Result<Option<Value>, Error> {
-        Ok(
-            match rb_self.response(ruby, Some("NotificationHandle#on_close"))? {
-                Some(NotificationResponse::Closed(reason)) => {
-                    Some(values::close_reason_to_ruby(ruby, reason))
-                }
-                _ => None,
-            },
-        )
-    }
-
-    /// `#native_close`: `close` (`src/xdg/mod.rs:214-221`), which uses the
-    /// handle up and blocks on `close_async`.
-    fn close(ruby: &Ruby, rb_self: &Self) -> Result<(), Error> {
-        let handle = rb_self.consuming_turn(ruby, "NotificationHandle#close")?;
-        Self::closed(ruby, &handle)
-    }
-
-    /// `#native_close_async`: `close_async` (`src/xdg/mod.rs:223-238`),
-    /// which borrows the handle.
-    fn close_async(ruby: &Ruby, rb_self: &Self) -> Result<(), Error> {
-        let handle = rb_self.shared(ruby)?;
-        Self::closed(ruby, &handle)
-    }
-
-    /// `#native_release`: the end of `show`'s block, where Rust drops a
-    /// handle no consuming call has moved away, uses it up and retires the
-    /// lock, so notify-rust's handle drops now, or when a borrowing call
-    /// on another thread ends.
-    fn release(ruby: &Ruby, rb_self: &Self, by: Symbol) -> Result<(), Error> {
-        let by = error::scope_of(ruby, by)?;
-        let released = rb_self.slot().release(by);
-        if released.is_some() {
-            rb_self.lock.retire(by);
-        }
-        Ok(())
-    }
-
-    /// `#native_debug`: notify-rust's derived `Debug` (`src/xdg/mod.rs:70`),
-    /// which shows the zbus connection the handle keeps.
-    fn debug(ruby: &Ruby, rb_self: &Self) -> Result<String, Error> {
-        Ok(format!("{:?}", *rb_self.shared(ruby)?))
     }
 
     /// Polls `close_async` on `handle`, which a shared turn holds, until
     /// the server has the call, ignoring its error as `close` does.
     fn closed(ruby: &Ruby, handle: &notify_rust::NotificationHandle) -> Result<(), Error> {
         let outcome = gvl::wait(ruby, pin!(handle.close_async()))?;
-        outcome.map_err(|payload| error::panicked(ruby, &panic_of(&payload)))
+        finish(ruby, outcome)
+    }
+}
+
+impl Handle {
+    fn new(handle: notify_rust::NotificationHandle) -> Self {
+        Self(Arc::new(Held {
+            lock: Lock::new(handle),
+            spent: Mutex::new(Slot::Live(())),
+        }))
     }
 
-    /// `#native_update`: `update` (`src/xdg/mod.rs:290-317`), which
-    /// notify-rust runs only through `block_on`, so nothing can cancel it
+    /// Polls the future `make` builds, which shows a notification, and holds
+    /// its handle. A show that failed because the process had no descriptor
+    /// left to open its connection builds and polls the future once more after
+    /// a garbage collection (`descriptors.rs`): the failure comes before the
+    /// notification reaches the server, so the server shows it once.
+    fn shown<F>(ruby: &Ruby, mut make: impl FnMut() -> F) -> Result<Self, Error>
+    where
+        F: Future<Output = notify_rust::error::Result<notify_rust::NotificationHandle>> + Send,
+    {
+        let mut retried = false;
+        loop {
+            match finish(ruby, gvl::wait(ruby, pin!(make()))?)? {
+                Ok(handle) => return Ok(Self::new(handle)),
+                Err(failure) => {
+                    if !descriptors::run_again(ruby, &failure, &mut retried) {
+                        return Err(error::notify_error(ruby, &failure));
+                    }
+                }
+            }
+        }
+    }
+
+    /// Shows `notification` through `show_async` (`src/notification.rs:547-554`),
+    /// which notify-rust's `show` blocks on, and answers its handle.
+    ///
+    /// # Errors
+    ///
+    /// The exception for notify-rust's error or panic, and the one an interrupt
+    /// raised, which ends the wait for the server's answer.
+    pub fn show(ruby: &Ruby, notification: &notify_rust::Notification) -> Result<Self, Error> {
+        Self::shown(ruby, || notification.show_async())
+    }
+
+    /// Shows `notification` as `show_async` does (`src/notification.rs:547-554`),
+    /// the future that [`Handle::show`] polls here.
+    ///
+    /// # Errors
+    ///
+    /// As [`Handle::show`].
+    pub fn show_async(
+        ruby: &Ruby,
+        notification: &notify_rust::Notification,
+    ) -> Result<Self, Error> {
+        Self::show(ruby, notification)
+    }
+
+    /// Shows `notification` as the deprecated `show_debug` does
+    /// (`src/notification.rs:588-601`): notify-rust prints it with `println!`
+    /// and sends it with its blocking `show`, which nothing can cancel, so it
+    /// runs with the GVL released. A try after a garbage collection
+    /// (`descriptors.rs`) is `show` alone, since the print has happened.
+    ///
+    /// # Errors
+    ///
+    /// As [`Handle::show`], but an interrupt takes effect once the server
+    /// answers.
+    pub fn show_debug(
+        ruby: &Ruby,
+        mut notification: notify_rust::Notification,
+    ) -> Result<Self, Error> {
+        let mut printed = false;
+        #[allow(deprecated)]
+        let handle = blocking(ruby, || {
+            if std::mem::replace(&mut printed, true) {
+                notification.show()
+            } else {
+                notification.show_debug()
+            }
+        })?;
+        Ok(Self::new(handle))
+    }
+
+    /// Shows `notification` as `show_async_at_bus` does
+    /// (`src/notification.rs:556-565`).
+    ///
+    /// # Errors
+    ///
+    /// As [`Handle::show`].
+    pub fn show_async_at_bus(
+        ruby: &Ruby,
+        notification: &notify_rust::Notification,
+        sub_bus: &str,
+    ) -> Result<Self, Error> {
+        Self::shown(ruby, || notification.show_async_at_bus(sub_bus))
+    }
+
+    /// Waits for the person, and answers the string `wait_for_action` passes
+    /// its closure, or `None` when it calls none. It uses the handle up.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `Ferro::NotifyRust::Error` for
+    /// notify-rust's panic, and the exception an interrupt raised.
+    pub fn wait_for_action(&self, ruby: &Ruby) -> Result<Option<String>, Error> {
+        Ok(Arc::clone(&self.0)
+            .response(ruby, Some("NotificationHandle#wait_for_action"))?
+            .as_ref()
+            .and_then(action_of))
+    }
+
+    /// Waits for the person, and answers what they did, or `None` when the
+    /// wait ended otherwise. It uses the handle up.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `Ferro::NotifyRust::Error` for
+    /// notify-rust's panic, and the exception an interrupt raised.
+    pub fn wait_for_response(&self, ruby: &Ruby) -> Result<Option<NotificationResponse>, Error> {
+        Arc::clone(&self.0).response(ruby, Some("NotificationHandle#wait_for_response"))
+    }
+
+    /// Waits as `wait_for_action_async` does, through a borrow of the handle
+    /// (`src/xdg/mod.rs:183`), which stays usable.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `Ferro::NotifyRust::Error` for
+    /// notify-rust's panic, and the exception an interrupt raised.
+    pub fn wait_for_action_async(
+        &self,
+        ruby: &Ruby,
+    ) -> Result<Option<NotificationResponse>, Error> {
+        Arc::clone(&self.0).response(ruby, None)
+    }
+
+    /// Waits for the notification to close, and answers the reason `on_close`
+    /// passes its handler, or `None` when the wait ended otherwise
+    /// (`src/xdg/mod.rs:269-288`). It uses the handle up.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `Ferro::NotifyRust::Error` for
+    /// notify-rust's panic, and the exception an interrupt raised.
+    pub fn on_close(&self, ruby: &Ruby) -> Result<Option<CloseReason>, Error> {
+        let response = Arc::clone(&self.0).response(ruby, Some("NotificationHandle#on_close"))?;
+        Ok(match response {
+            Some(NotificationResponse::Closed(reason)) => Some(reason),
+            _ => None,
+        })
+    }
+
+    /// Closes the notification as `close` does (`src/xdg/mod.rs:214-221`),
+    /// which uses the handle up and blocks on `close_async`.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `Ferro::NotifyRust::Error` for
+    /// notify-rust's panic, and the exception an interrupt raised.
+    pub fn close(&self, ruby: &Ruby) -> Result<(), Error> {
+        let held = Arc::clone(&self.0);
+        let handle = held.consuming_turn(ruby, "NotificationHandle#close")?;
+        Held::closed(ruby, &handle)
+    }
+
+    /// Closes the notification as `close_async` does (`src/xdg/mod.rs:223-238`),
+    /// which borrows the handle.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `Ferro::NotifyRust::Error` for
+    /// notify-rust's panic, and the exception an interrupt raised.
+    pub fn close_async(&self, ruby: &Ruby) -> Result<(), Error> {
+        let held = Arc::clone(&self.0);
+        let handle = held.shared(ruby)?;
+        Held::closed(ruby, &handle)
+    }
+
+    /// Ends the handle's scope, which `by` names, where Rust drops a handle no
+    /// consuming call has moved away: uses it up and retires the lock, so
+    /// notify-rust's handle drops now, or when a borrowing call on another
+    /// thread ends.
+    ///
+    /// # Errors
+    ///
+    /// None on Linux.
+    pub fn release(&self, _ruby: &Ruby, by: &'static str) -> Result<(), Error> {
+        let released = self.0.slot().release(by);
+        if released.is_some() {
+            self.0.lock.retire(by);
+        }
+        Ok(())
+    }
+
+    /// notify-rust's derived `Debug` (`src/xdg/mod.rs:70`), which shows the zbus
+    /// connection the handle keeps.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `Ferro::NotifyRust::Error` for
+    /// notify-rust's panic, and the exception an interrupt raised.
+    pub fn debug(&self, ruby: &Ruby) -> Result<String, Error> {
+        let held = Arc::clone(&self.0);
+        let text = format!("{:?}", *held.shared(ruby)?);
+        Ok(text)
+    }
+
+    /// Sends the changed notification again: `update` (`src/xdg/mod.rs:290-317`),
+    /// which notify-rust runs only through `block_on`, so nothing can cancel it
     /// once it starts; the wait for its turn can be. Its turn is taken and
-    /// given back with the GVL released, so no Ruby code runs while it
-    /// holds the handle. It takes `&mut self`, as the setters do, so a
-    /// frozen handle refuses it.
-    fn update(ruby: &Ruby, rb_self: Obj<Self>) -> Result<(), Error> {
-        rb_self.check_frozen()?;
-        rb_self
+    /// given back with the GVL released, so no Ruby code runs while it holds
+    /// the handle.
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `ThreadError` where this
+    /// thread's own wait or close holds it, the exception for notify-rust's
+    /// error or panic, and the one an interrupt raised.
+    pub fn update(&self, ruby: &Ruby) -> Result<(), Error> {
+        Arc::clone(&self.0)
             .exclusive(ruby, false, notify_rust::NotificationHandle::update)?
             .map_err(|failure| error::notify_error(ruby, &failure))
     }
 
-    /// `#native_handle_id`: `id` (`src/xdg/mod.rs:319-327`).
-    fn id(ruby: &Ruby, rb_self: &Self) -> Result<u32, Error> {
-        Ok(rb_self.shared(ruby)?.id())
+    /// The server's number for the notification: `id` (`src/xdg/mod.rs:319-327`).
+    ///
+    /// # Errors
+    ///
+    /// `IOError` for a handle already used up, `Ferro::NotifyRust::Error` for
+    /// notify-rust's panic, and the exception an interrupt raised.
+    pub fn id(&self, ruby: &Ruby) -> Result<u32, Error> {
+        let held = Arc::clone(&self.0);
+        let id = held.shared(ruby)?.id();
+        Ok(id)
     }
 }
 
@@ -315,7 +439,7 @@ impl Holds for Handle {
         ruby: &Ruby,
         operation: impl FnOnce(&mut notify_rust::Notification) -> R,
     ) -> Result<R, Error> {
-        self.exclusive(ruby, true, |handle| operation(handle))
+        Arc::clone(&self.0).exclusive(ruby, true, |handle| operation(handle))
     }
 
     fn with_released<R>(
@@ -323,7 +447,7 @@ impl Holds for Handle {
         ruby: &Ruby,
         operation: impl FnOnce(&mut notify_rust::Notification) -> R,
     ) -> Result<R, Error> {
-        self.exclusive(ruby, false, |handle| operation(handle))
+        Arc::clone(&self.0).exclusive(ruby, false, |handle| operation(handle))
     }
 
     fn with_ref<R>(
@@ -331,109 +455,8 @@ impl Holds for Handle {
         ruby: &Ruby,
         operation: impl FnOnce(&notify_rust::Notification) -> R,
     ) -> Result<R, Error> {
-        let handle = self.shared(ruby)?;
-        Ok(operation(&handle))
+        let held = Arc::clone(&self.0);
+        let outcome = operation(&*held.shared(ruby)?);
+        Ok(outcome)
     }
-}
-
-/// Polls the future `make` builds, which shows a notification, and wraps
-/// its handle. A show that failed because the process had no descriptor
-/// left to open its connection builds and polls the future once more after
-/// a garbage collection (`descriptors.rs`): the failure comes before the
-/// notification reaches the server, so the server shows it once.
-fn shown<F>(ruby: &Ruby, mut make: impl FnMut() -> F) -> Result<Obj<Handle>, Error>
-where
-    F: Future<Output = notify_rust::error::Result<notify_rust::NotificationHandle>> + Send,
-{
-    let mut retried = false;
-    loop {
-        match gvl::wait(ruby, pin!(make()))? {
-            Ok(Ok(handle)) => return Ok(ruby.obj_wrap(Handle::new(handle))),
-            Ok(Err(failure)) => {
-                if !descriptors::run_again(ruby, &failure, &mut retried) {
-                    return Err(error::notify_error(ruby, &failure));
-                }
-            }
-            Err(payload) => return Err(error::panicked(ruby, &panic_of(&payload))),
-        }
-    }
-}
-
-/// `#native_show`: shows a copy of the notification through `show_async`
-/// (`src/notification.rs:547-554`), which `show` blocks on.
-pub fn show<T: Holds + TypedData>(ruby: &Ruby, rb_self: Obj<T>) -> Result<Obj<Handle>, Error> {
-    let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
-    shown(ruby, || copy.show_async())
-}
-
-/// `#native_show_async` (`src/notification.rs:547-554`), the same
-/// future `show` polls here.
-pub fn show_async<T: Holds + TypedData>(
-    ruby: &Ruby,
-    rb_self: Obj<T>,
-) -> Result<Obj<Handle>, Error> {
-    show(ruby, rb_self)
-}
-
-/// `#native_show_debug` (`src/notification.rs:588-601`), deprecated:
-/// notify-rust prints the notification with `println!` and sends it with
-/// its blocking `show`, which nothing can cancel, so it runs with the GVL
-/// released. It takes `&mut self`, so a frozen holder refuses it as a
-/// setter does. A try after a garbage collection (`descriptors.rs`) is
-/// `show` alone, since the print has happened.
-pub fn show_debug<T: Holds + TypedData>(
-    ruby: &Ruby,
-    rb_self: Obj<T>,
-) -> Result<Obj<Handle>, Error> {
-    rb_self.check_frozen()?;
-    let mut copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
-    let mut printed = false;
-    #[allow(deprecated)]
-    let handle = blocking(ruby, || {
-        if std::mem::replace(&mut printed, true) {
-            copy.show()
-        } else {
-            copy.show_debug()
-        }
-    })?;
-    Ok(ruby.obj_wrap(Handle::new(handle)))
-}
-
-/// `#native_show_async_at_bus` (`src/notification.rs:556-565`).
-pub fn show_async_at_bus<T: Holds + TypedData>(
-    ruby: &Ruby,
-    rb_self: Obj<T>,
-    sub_bus: RString,
-) -> Result<Obj<Handle>, Error> {
-    let sub_bus = sub_bus.to_string()?;
-    let copy = rb_self.with_ref(ruby, notify_rust::Notification::finalize)?;
-    shown(ruby, || copy.show_async_at_bus(&sub_bus))
-}
-
-/// Defines the Linux handle.
-pub fn define(ruby: &Ruby, notify_rust: RModule) -> Result<(), Error> {
-    let handle = notify_rust.define_class("NotificationHandle", ruby.class_object())?;
-    handle.undef_default_alloc_func();
-    let _ = <Handle as TypedData>::class(ruby);
-    crate::notification::define_builder!(handle, Handle);
-    handle.define_private_method(
-        "native_wait_for_action",
-        method!(Handle::wait_for_action, 0),
-    )?;
-    handle.define_private_method(
-        "native_wait_for_response",
-        method!(Handle::wait_for_response, 0),
-    )?;
-    handle.define_private_method("native_on_close", method!(Handle::on_close, 0))?;
-    handle.define_private_method(
-        "native_wait_for_action_async",
-        method!(Handle::wait_for_action_async, 0),
-    )?;
-    handle.define_private_method("native_close", method!(Handle::close, 0))?;
-    handle.define_private_method("native_close_async", method!(Handle::close_async, 0))?;
-    handle.define_private_method("native_release", method!(Handle::release, 1))?;
-    handle.define_private_method("native_debug", method!(Handle::debug, 0))?;
-    handle.define_private_method("native_update", method!(Handle::update, 0))?;
-    handle.define_private_method("native_handle_id", method!(Handle::id, 0))?;
-    Ok(())
 }
