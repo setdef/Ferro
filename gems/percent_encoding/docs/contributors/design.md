@@ -265,6 +265,8 @@ a test hook, `Native.ascii_set_panic`, calls the crate with no check under
 (`.agents/skills/bind-crate/SKILL.md`, "Test hooks"). Every other call
 runs under `catch_unwind` too, and a panic there raises `RuntimeError`, as
 "percent-encoding panicked: <message>", since the crate has no error type.
+No input is known to panic the crate past the refusals, so a second hook,
+`Native.ascii_set_add_unrefused`, makes the same panic under that guard.
 
 ## Ractors
 

@@ -33,8 +33,8 @@ ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 
 [features]
 # Hooks the gem's tests read inside the native layer: what the crate itself
-# panics with for a byte the gem refuses first. percent-encoding has no
-# such method, and a gem adds nothing its crate lacks, so only the
+# panics with for a byte the gem refuses first, and what such a panic raises
+# where nothing refuses it. percent-encoding has no such method, and a gem adds nothing its crate lacks, so only the
 # repository's development and test builds turn this on
 # (.agents/skills/bind-crate/SKILL.md, Test hooks). The hooks are off
 # unless the installer passes `--enable-test-hooks` to extconf.rb, which

@@ -132,5 +132,9 @@ fn define_test_hooks(native: magnus::RModule) -> Result<(), Error> {
     native.const_set("TEST_HOOKS", true)?;
     let hooks = native.singleton_class()?;
     hooks.define_private_method("ascii_set_panic", function!(ascii_set::hooks::panic, 2))?;
+    hooks.define_private_method(
+        "ascii_set_add_unrefused",
+        function!(ascii_set::hooks::add_unrefused, 1),
+    )?;
     Ok(())
 }

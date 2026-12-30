@@ -128,6 +128,18 @@ class TestAsciiSetInRuby < Minitest::Test
     end
   end
 
+  # No input is known to panic the crate past the refusals, so the hook
+  # makes the crate's one panic under the guard every call runs under, in
+  # the repository's build alone (Cargo.toml, test-hooks).
+  def test_a_panic_in_the_crate_raises_a_runtime_error_that_says_so
+    hooks = Ferro::PercentEncoding.const_get(:Native)
+
+    error = assert_raises(RuntimeError) { hooks.__send__(:ascii_set_add_unrefused, 0x80) }
+
+    assert_equal "percent-encoding panicked: index out of bounds: the len is 4 but the index is 4", error.message
+    assert_nil hooks.__send__(:ascii_set_add_unrefused, 0x7F)
+  end
+
   def test_a_value_no_u8_holds_is_a_range_error_and_another_class_a_type_error
     assert_raises(RangeError) { EMPTY.add(256) }
     assert_raises(RangeError) { EMPTY.add(-1) }

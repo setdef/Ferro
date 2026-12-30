@@ -154,9 +154,10 @@ pub fn define(ruby: &Ruby, gem: RModule, native: RModule) -> Result<(), Error> {
 /// Test hooks (`lib.rs`, `define_test_hooks`).
 #[cfg(feature = "test-hooks")]
 pub mod hooks {
+    use ferro_magnus_dylib::magnus::{Error, Ruby};
     use ferro_percent_encoding_dylib::percent_encoding::AsciiSet;
 
-    use crate::capture;
+    use crate::{capture, guarded};
 
     /// `Native.ascii_set_panic(add, byte)`: the message the crate's own
     /// `AsciiSet::add` (where `add`) or `remove` panics with for `byte`, called on the empty set with no check
@@ -170,5 +171,15 @@ pub mod hooks {
             capture(|| AsciiSet::EMPTY.remove(byte))
         };
         result.err().map(|panic| panic.0)
+    }
+
+    /// `Native.ascii_set_add_unrefused(byte)`: the crate's `AsciiSet::add`
+    /// on the empty set with no refusal first, under the guard every call
+    /// into the crate runs under, so that a test sees what a panic the gem
+    /// doesn't refuse raises.
+    pub fn add_unrefused(ruby: &Ruby, byte: u8) -> Result<(), Error> {
+        guarded(ruby, || {
+            let _ = AsciiSet::EMPTY.add(byte);
+        })
     }
 }
