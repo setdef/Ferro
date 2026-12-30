@@ -9,7 +9,7 @@
 //! keeps it and a borrow of the input, so the native iterator owns a copy
 //! of both (`owned.rs`).
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use ferro_magnus_dylib::magnus::{
     self, function, method, prelude::*, typed_data::Obj, Error, RModule, RString, Ruby, Value,
@@ -17,8 +17,8 @@ use ferro_magnus_dylib::magnus::{
 use ferro_percent_encoding_dylib::percent_encoding::{self, AsciiSet, PercentEncode};
 
 use crate::ascii_set::{copy, NativeAsciiSet};
-use crate::guarded;
 use crate::owned::Owned;
+use crate::{capture, guarded, Panic};
 
 /// The input of an encoding: bytes for `percent_encode`, text for
 /// `utf8_percent_encode`.
@@ -46,14 +46,30 @@ type Encoding = Owned<PercentEncode<'static>, Source>;
 )]
 pub struct NativePercentEncode(Mutex<Encoding>);
 
+/// The iterator over nothing that `NativePercentEncode::default` copies,
+/// made once by `prepare`.
+static NOTHING: OnceLock<Encoding> = OnceLock::new();
+
+/// Makes the iterator over nothing, once. `Init_` calls it, so that the
+/// crate's function runs under `catch_unwind` where a panic can be raised,
+/// which an allocator can't do.
+pub fn prepare() -> Result<(), Panic> {
+    let nothing = capture(|| {
+        Owned::borrowing_nothing(percent_encoding::percent_encode(&[], &AsciiSet::EMPTY))
+    })?;
+    // A value already there is equal to this one.
+    let _ = NOTHING.set(nothing);
+    Ok(())
+}
+
 /// An iterator over nothing, which Ruby 4.1 allocates before it loads a
-/// copy into it. An allocator can't raise, and the crate only keeps its
-/// arguments here, which are constants (`src/lib.rs:117-122`).
+/// copy into it: a copy of the one `prepare` made.
 impl Default for NativePercentEncode {
     fn default() -> Self {
-        Self(Mutex::new(Owned::borrowing_nothing(
-            percent_encoding::percent_encode(&[], &AsciiSet::EMPTY),
-        )))
+        let nothing = NOTHING
+            .get()
+            .expect("`prepare` ran as the extension was initialized");
+        Self(Mutex::new(nothing.clone()))
     }
 }
 

@@ -279,8 +279,9 @@ ferro-form_urlencoded's `Parse` is copied
 "Ractors"): the Enumerator by `marshal_dump` and `marshal_load`, and each
 native iterator in it by `_dump_data`, which answers a frozen, shareable
 snapshot, and `_load_data`. Ruby allocates the native object before it
-loads a copy, and an allocator can't raise, so it makes an iterator over
-nothing, which borrows from no source (`owned.rs`). Ruby 4.0 can't copy an
+loads a copy, and an allocator can't raise, so `Init_` makes an iterator
+over nothing, which borrows from no source (`owned.rs`), under
+`catch_unwind`, and the allocator clones it. Ruby 4.0 can't copy an
 Enumerator. It copies with `clone`, and there the native object's
 `initialize_copy` raises `TypeError`; without one, its clone would be that
 iterator over nothing.

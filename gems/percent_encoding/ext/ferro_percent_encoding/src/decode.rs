@@ -8,7 +8,7 @@
 //! (`owned.rs`).
 
 use std::borrow::Cow;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use ferro_magnus_dylib::magnus::{
     self, function, method, prelude::*, typed_data::Obj, Error, ExceptionClass, RClass, RModule,
@@ -16,8 +16,8 @@ use ferro_magnus_dylib::magnus::{
 };
 use ferro_percent_encoding_dylib::percent_encoding::{self, PercentDecode};
 
-use crate::guarded;
 use crate::owned::Owned;
+use crate::{capture, guarded, Panic};
 
 /// The input of a decoding: bytes for `percent_decode`, text for
 /// `percent_decode_str`.
@@ -39,14 +39,28 @@ type Decoding = Owned<PercentDecode<'static>, Input>;
 )]
 pub struct NativePercentDecode(Mutex<Decoding>);
 
+/// The iterator over nothing that `NativePercentDecode::default` copies,
+/// made once by `prepare`.
+static NOTHING: OnceLock<Decoding> = OnceLock::new();
+
+/// Makes the iterator over nothing, once. `Init_` calls it, so that the
+/// crate's function runs under `catch_unwind` where a panic can be raised,
+/// which an allocator can't do.
+pub fn prepare() -> Result<(), Panic> {
+    let nothing = capture(|| Owned::borrowing_nothing(percent_encoding::percent_decode(&[])))?;
+    // A value already there is equal to this one.
+    let _ = NOTHING.set(nothing);
+    Ok(())
+}
+
 /// An iterator over nothing, which Ruby 4.1 allocates before it loads a
-/// copy into it. An allocator can't raise, and the crate only keeps its
-/// arguments here, which are constants (`src/lib.rs:240-244`).
+/// copy into it: a copy of the one `prepare` made.
 impl Default for NativePercentDecode {
     fn default() -> Self {
-        Self(Mutex::new(Owned::borrowing_nothing(
-            percent_encoding::percent_decode(&[]),
-        )))
+        let nothing = NOTHING
+            .get()
+            .expect("`prepare` ran as the extension was initialized");
+        Self(Mutex::new(nothing.clone()))
     }
 }
 

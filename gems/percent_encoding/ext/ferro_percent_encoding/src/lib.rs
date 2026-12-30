@@ -85,7 +85,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // libraries it calls (doc/extension.rdoc, "Appendix F. Ractor support",
     // at Ruby v4.0.1). This crate keeps no Ruby value in a static but
     // magnus's class lookups, which Init_ resolves below, and classes are
-    // shareable. percent-encoding has no state of its own beyond constant
+    // shareable. The iterators over nothing that the allocators copy are
+    // set once, as Init_ begins, and nothing changes them after. percent-encoding has no state of its own beyond constant
     // tables (src/lib.rs:74-91, src/ascii_set.rs:107-170). An AsciiSet is a
     // set no method changes, frozen as it is made, so sharing it is sound.
     // A PercentEncode or PercentDecode sits behind a Mutex and is never
@@ -100,6 +101,12 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     unsafe {
         rb_sys::rb_ext_ractor_safe(true);
     }
+
+    // Ruby 4.1's allocators clone these, since an allocator has no way to
+    // raise (gems/percent_encoding/docs/contributors/design.md, "Ractors").
+    encode::prepare()
+        .and_then(|()| decode::prepare())
+        .map_err(|panic| panic.into_error(ruby))?;
 
     let gem = ruby
         .define_module("Ferro")?
