@@ -55,7 +55,7 @@ namespace :test do
   end
 
   # The tests that read the gems together. Two compare a gem's committed
-  # constants with the crate it locks, so the crates are fetched first.
+  # constants with the crate it locks, so those gems' crates are fetched first.
   repository_tests = Minitest::TestTask.create(:repository) do |t|
     t.test_prelude = watchdog
     t.libs = %w[test .]
@@ -64,17 +64,11 @@ namespace :test do
   end
   # Started as an argument list, as each gem's tests are (tasks/test_command.rb).
   Rake::Task["test:repository"].clear_actions
-  task repository: "package:fetch" do
+  task repository: %w[crates package:fetch:global_hotkey package:fetch:tao] do
     sh FileUtils::RUBY, *TestCommand.argv(repository_tests), verbose: repository_tests.verbose
   end
 
   FERRO_GEMS.each do |gem|
-    # A gem's core tests may ask Cargo, offline, what another system builds,
-    # and a compile downloads only this machine's crates.
-    task "fetch:#{gem.short_name}" => "crates:#{gem.short_name}" do
-      cargo!("fetch", "--locked", chdir: gem.dir)
-    end
-
     desc "Run #{gem.name}'s Rust unit tests"
     task "rust:#{gem.short_name}" => "crates:#{gem.short_name}" do
       next puts("test:rust:#{gem.short_name}: nothing to test, since #{gem.name} builds only on #{gem.built_on.join(', ')}") unless gem.built_on?
@@ -100,7 +94,7 @@ namespace :test do
       # A test process gets FERRO_DESKTOP=1 only if it runs desktop tests,
       # whatever the shell exported, and those run only when it is 1 here.
       Rake::Task["test:#{name}"].clear_actions.clear_comments
-      fetch = ["test:fetch:#{gem.short_name}"] if kind == :core
+      fetch = ["package:fetch:#{gem.short_name}"] if kind == :core
       task name => ["compile:#{gem.short_name}", *fetch] do
         if desktop && !Desktop.allowed?
           puts "test:desktop:#{gem.short_name}: skipped, since its tests would use this session's desktop " \

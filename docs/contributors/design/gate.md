@@ -395,7 +395,7 @@ A gem's test may ask `cargo tree` what each system builds, as
 ferro-arboard's `TestLockfile` does, and it asks offline, though the
 gem's compile downloaded only the crates this machine builds. So rake
 runs `cargo fetch` on the gem's lockfile before its core tests
-(`test:fetch:<gem>`), where no test's time is running. That one fetch
+(`package:fetch:<gem>`), where no test's time is running. That one fetch
 covers the workspaces of the gems it needs, since its lockfile locks
 every registry crate theirs do. Fetching
 in each of those workspaces too lost: ferro-arboard's 27 fetches took 3 s
@@ -740,7 +740,9 @@ part's rake then takes them and the gems they need as compiled, as the
 hook's does. One packaging check covers a part's gems at the part's end,
 and each gem's smoke script still sees only the gems its gemspec
 declares, so a gem that leaves one out fails whichever gems are checked
-with it. A compile, a test run, and a packaging check for each gem alone
+with it. The check resolves each package's lockfile offline, so rake first
+fetches the crates that the part's gems, and the gems they need, lock, and
+no other gem's. A compile, a test run, and a packaging check for each gem alone
 each did the work of every gem it needs again: in [run
 52193220076](https://github.com/setdef/Ferro/actions/runs/52193220076),
 one Windows part ran `extconf.rb` 62 times for 25 extensions, one Linux
