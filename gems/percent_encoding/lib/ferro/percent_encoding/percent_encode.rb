@@ -80,6 +80,18 @@ module Ferro
         raise FrozenError.new("can't modify frozen #{self.class}: #{inspect}", receiver: self) if frozen?
       end
 
+      private def marshal_dump
+        # Ruby 4.1 copies the object for another Ractor through these hooks;
+        # the native iterators refuse Marshal themselves.
+        [@start, @native]
+      end
+
+      private def marshal_load(state)
+        start, native = state
+        __send__(:initialize, start)
+        @native = native
+      end
+
       private def initialize_copy(source)
         super
         @native = Native.percent_encode_clone(source.native)

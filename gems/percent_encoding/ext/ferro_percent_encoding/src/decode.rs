@@ -11,7 +11,8 @@ use std::borrow::Cow;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use ferro_magnus_dylib::magnus::{
-    self, function, prelude::*, Error, ExceptionClass, RClass, RModule, RString, Ruby,
+    self, function, method, prelude::*, typed_data::Obj, Error, ExceptionClass, RClass, RModule,
+    RString, Ruby, Value,
 };
 use ferro_percent_encoding_dylib::percent_encoding::{self, PercentDecode};
 
@@ -38,6 +39,17 @@ type Decoding = Owned<PercentDecode<'static>, Input>;
 )]
 pub struct NativePercentDecode(Mutex<Decoding>);
 
+/// An iterator over nothing, which Ruby 4.1 allocates before it loads a
+/// copy into it. An allocator can't raise, and the crate only keeps its
+/// arguments here, which are constants (`src/lib.rs:240-244`).
+impl Default for NativePercentDecode {
+    fn default() -> Self {
+        Self(Mutex::new(Owned::borrowing_nothing(
+            percent_encoding::percent_decode(&[]),
+        )))
+    }
+}
+
 impl NativePercentDecode {
     fn lock(&self) -> MutexGuard<'_, Decoding> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
@@ -49,6 +61,18 @@ impl NativePercentDecode {
         guarded(ruby, || decoding.clone())
     }
 }
+
+/// The Ruby `Ferro::PercentEncoding::Native::PercentDecodeSnapshot`: a copy
+/// of one iterator that nothing changes once made, so frozen, shareable
+/// between Ractors, and the way a `PercentDecode` reaches another
+/// (`gems/percent_encoding/docs/contributors/design.md`, "Ractors").
+#[magnus::wrap(
+    class = "Ferro::PercentEncoding::Native::PercentDecodeSnapshot",
+    free_immediately,
+    size,
+    frozen_shareable
+)]
+pub struct PercentDecodeSnapshot(Decoding);
 
 /// The `PercentDecode` that `percent_decode` or `percent_decode_str`
 /// returns for `input`, wrapped.
@@ -154,12 +178,71 @@ fn decode_utf8_lossy(ruby: &Ruby, decode: &NativePercentDecode) -> Result<String
     guarded(ruby, || copy.iter.decode_utf8_lossy().into_owned())
 }
 
+/// `_dump_data`, which Ruby 4.1 calls to copy a native `PercentDecode` for
+/// another Ractor: a frozen, shareable snapshot of the iterator where it
+/// stands, as its derived `Clone` copies it (`src/lib.rs:247`).
+fn dump_data(
+    ruby: &Ruby,
+    decode: &NativePercentDecode,
+) -> Result<Obj<PercentDecodeSnapshot>, Error> {
+    let snapshot = ruby.obj_wrap(PercentDecodeSnapshot(decode.snapshot(ruby)?));
+    snapshot.freeze();
+    Ok(snapshot)
+}
+
+/// `_load_data`, which Ruby 4.1 calls on the object it allocated for the
+/// copy: the iterator `snapshot` holds.
+fn load_data(
+    ruby: &Ruby,
+    copy: Obj<NativePercentDecode>,
+    snapshot: &PercentDecodeSnapshot,
+) -> Result<(), Error> {
+    let decoding = guarded(ruby, || snapshot.0.clone())?;
+    copy.check_frozen()?;
+    *copy.lock() = decoding;
+    Ok(())
+}
+
+/// `initialize_copy`, which Ruby's `clone` runs, on Ruby 4.0 for another
+/// Ractor's copy too: `TypeError`, since Ruby 4.0 copies no Enumerator,
+/// and without this method the clone of a class with an allocator would be
+/// an iterator over nothing.
+fn initialize_copy(
+    ruby: &Ruby,
+    _copy: &NativePercentDecode,
+    _original: Value,
+) -> Result<(), Error> {
+    Err(Error::new(
+        ruby.exception_type_error(),
+        "can't copy Ferro::PercentEncoding::PercentDecode to another Ractor: Ruby copies no Enumerator",
+    ))
+}
+
+/// `PercentDecodeSnapshot#_dump_data`, which Marshal calls and Ractor does
+/// not, since the snapshot is shareable: `TypeError`, in Ruby's words for
+/// the class Marshal was asked for, since percent-encoding has no format
+/// for its iterator.
+fn refuse_marshal(ruby: &Ruby, _snapshot: &PercentDecodeSnapshot) -> Result<Value, Error> {
+    Err(Error::new(
+        ruby.exception_type_error(),
+        "no _dump_data is defined for class Ferro::PercentEncoding::PercentDecode",
+    ))
+}
+
 /// Defines the functions on `native`.
 pub fn define(ruby: &Ruby, native: RModule) -> Result<(), Error> {
-    // Ruby allocates none itself: the functions here make them.
-    native
-        .define_class("PercentDecode", ruby.class_object())?
-        .undef_default_alloc_func();
+    // Ruby allocates one only for a copy it loads into another Ractor's.
+    let class = native.define_class("PercentDecode", ruby.class_object())?;
+    class.define_alloc_func::<NativePercentDecode>();
+    class.define_private_method("initialize_copy", method!(initialize_copy, 1))?;
+    class.define_private_method("_dump_data", method!(dump_data, 0))?;
+    class.define_private_method("_load_data", method!(load_data, 1))?;
+    let snapshot = native.define_class("PercentDecodeSnapshot", ruby.class_object())?;
+    snapshot.undef_default_alloc_func();
+    snapshot.define_private_method("_dump_data", method!(refuse_marshal, 0))?;
+    // Resolve magnus's lazy class lookup now, on the main Ractor
+    // (docs/contributors/design/translation.md, "Ractors").
+    let _ = <PercentDecodeSnapshot as magnus::TypedData>::class(ruby);
     native.define_singleton_method("percent_decode", function!(percent_decode, 1))?;
     native.define_singleton_method("percent_decode_str", function!(percent_decode_str, 1))?;
     native.define_singleton_method("percent_decode_next", function!(next, 1))?;

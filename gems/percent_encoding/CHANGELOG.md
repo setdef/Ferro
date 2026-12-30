@@ -12,6 +12,10 @@ its own API. Releases are tagged `ferro-percent_encoding/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- On Ruby 4.1, another Ractor gets a copy of a `PercentEncode` or `PercentDecode` where it stands. Before, sending one raised `Ractor::Error`.
+
 ### Fixed
 
 - A `PercentDecode#decode_utf8` that raises `Encoding::InvalidByteSequenceError` uses the iterator up, as the crate's `decode_utf8` does whatever it answers. Before, the iterator stayed usable.

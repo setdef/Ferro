@@ -40,8 +40,18 @@ module Ferro
       class PercentEncode
       end
 
+      # A frozen, shareable copy of a PercentEncode, which carries it to
+      # another Ractor.
+      class PercentEncodeSnapshot
+      end
+
       # The crate's PercentDecode, with the input it borrows.
       class PercentDecode
+      end
+
+      # A frozen, shareable copy of a PercentDecode, which carries it to
+      # another Ractor.
+      class PercentDecodeSnapshot
       end
     end
   end

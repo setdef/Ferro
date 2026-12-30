@@ -143,6 +143,60 @@ class TestPercentEncodeInRuby < Minitest::Test
     assert_raises(NoMethodError) { PE::PercentEncode.new }
   end
 
+  def test_another_ractor_gets_a_copy_where_ruby_can_copy_one
+    printed, errors, status = in_child(<<~RUBY)
+      require "ferro/percent_encoding"
+      set = Ferro::PercentEncoding::NON_ALPHANUMERIC
+      fresh = Ferro::PercentEncoding.percent_encode("a b", set)
+      started = Ferro::PercentEncoding.percent_encode("a b", set)
+      started.next
+      frozen = Ferro::PercentEncoding.percent_encode("a b", set).freeze
+      [fresh, started].each do |slices|
+        ractor = Ractor.new { copy = Ractor.receive; [copy.to_a.join, copy.rewind.to_a.join] }
+        ractor.send(slices)
+        print ractor.value.join(","), " ", slices.to_s, ";"
+      rescue Ractor::Error, TypeError => e
+        print e.class, ";"
+      end
+      begin
+        ractor = Ractor.new { copy = Ractor.receive; [copy.frozen?, copy.to_s].join(",") }
+        ractor.send(frozen)
+        print ractor.value
+      rescue Ractor::Error, TypeError => e
+        print e.class
+      end
+    RUBY
+
+    assert_predicate status, :success?, errors
+    assert_equal (RUBY_VERSION < "4.1") ? "TypeError;TypeError;TypeError" : "a%20b,a%20b a%20b;%20b,a%20b %20b;true,a%20b", printed
+  end
+
+  # Ruby 4.1 copies the native iterator through _dump_data on the original
+  # and _load_data on an object it allocates, and Ruby 4.0 runs
+  # initialize_copy. Each is driven here on every Ruby.
+  def test_the_ractor_copy_hooks_copy_a_native_iterator
+    native = PE.const_get(:Native)
+    original = native.percent_encode("a b", PE::NON_ALPHANUMERIC)
+    native.percent_encode_next(original)
+    snapshot = original.__send__(:_dump_data)
+    moved = Class.instance_method(:allocate).bind_call(native::PercentEncode)
+
+    assert_nil native.percent_encode_next(moved)
+    moved.__send__(:_load_data, snapshot)
+
+    assert Ractor.shareable?(snapshot)
+    assert_equal "%20", native.percent_encode_next(moved)
+    assert_equal "%20", native.percent_encode_next(original)
+    assert_raises(FrozenError) { moved.freeze.__send__(:_load_data, snapshot) }
+    assert_raises(TypeError) { original.dup }
+  end
+
+  def test_marshal_refuses_an_encoding
+    error = assert_raises(TypeError) { Marshal.dump(PE.percent_encode("a", PE::CONTROLS)) }
+
+    assert_equal "no _dump_data is defined for class Ferro::PercentEncoding::PercentEncode", error.message
+  end
+
   def test_another_ractor_encodes_with_a_shared_set
     printed, errors, status = in_child(<<~RUBY)
       require "ferro/percent_encoding"

@@ -271,9 +271,17 @@ runs under `catch_unwind` too, and a panic there raises `RuntimeError`, as
 The extension is Ractor-safe: the crate's only state is its constant
 tables. A set is frozen and wrapped with magnus's `frozen_shareable`, so
 Ractors share it. A `PercentEncode` or `PercentDecode` is `Send` and
-`Clone`, so another Ractor should get a copy of it; Ruby 4.0 can't copy
-an Enumerator, and Ruby 4.1 refuses the native object it holds, since that
-object has no `_dump_data` and `_load_data`, so both refuse it.
+`Clone`, so another Ractor gets a copy of it. Ruby 4.1 copies it as
+ferro-form_urlencoded's `Parse` is copied
+([`gems/form_urlencoded/docs/contributors/design.md`](../../../form_urlencoded/docs/contributors/design.md),
+"Ractors"): the Enumerator by `marshal_dump` and `marshal_load`, and each
+native iterator in it by `_dump_data`, which answers a frozen, shareable
+snapshot, and `_load_data`. Ruby allocates the native object before it
+loads a copy, and an allocator can't raise, so it makes an iterator over
+nothing, which borrows from no source (`owned.rs`). Ruby 4.0 can't copy an
+Enumerator. It copies with `clone`, and there the native object's
+`initialize_copy` raises `TypeError`; without one, its clone would be that
+iterator over nothing.
 
 ## Methods that use a decoding up
 
@@ -293,8 +301,6 @@ since the class is Ruby's.
 
 ## What it doesn't do
 
-- It doesn't copy a `PercentEncode` or `PercentDecode` to another Ractor
-  on Ruby 4.1, as the translation table's `Send` row asks.
 - Nothing in it lists the gems that use it, or checks at another gem's
   install that its build matches the library's.
 - Another gem's extension can't take the native iterator inside a

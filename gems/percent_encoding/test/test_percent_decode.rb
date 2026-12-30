@@ -150,6 +150,54 @@ class TestPercentDecodeInRuby < Minitest::Test
     assert_raises(NoMethodError) { PE::PercentDecode.new }
   end
 
+  def test_another_ractor_gets_a_copy_where_ruby_can_copy_one
+    printed, errors, status = in_child(<<~RUBY)
+      require "ferro/percent_encoding"
+      fresh = Ferro::PercentEncoding.percent_decode("a%20b")
+      started = Ferro::PercentEncoding.percent_decode("a%20b")
+      started.next
+      used_up = Ferro::PercentEncoding.percent_decode("a")
+      used_up.decode_utf8
+      [fresh, started, used_up].each do |bytes|
+        ractor = Ractor.new { copy = Ractor.receive; [copy.to_a.pack("C*"), copy.rewind.to_a.pack("C*")] }
+        ractor.send(bytes)
+        print ractor.value.join(","), " ", bytes.to_s, ";"
+      rescue Ractor::Error, TypeError, IOError => e
+        print e.class, ";"
+      end
+    RUBY
+
+    assert_predicate status, :success?, errors
+    expected = (RUBY_VERSION < "4.1") ? "TypeError;TypeError;IOError;" : "a b,a b a b; b,a b  b;IOError;"
+    assert_equal expected, printed
+  end
+
+  # Ruby 4.1 copies the native iterator through _dump_data on the original
+  # and _load_data on an object it allocates, and Ruby 4.0 runs
+  # initialize_copy. Each is driven here on every Ruby.
+  def test_the_ractor_copy_hooks_copy_a_native_iterator
+    native = PE.const_get(:Native)
+    original = native.percent_decode("ab")
+    native.percent_decode_next(original)
+    snapshot = original.__send__(:_dump_data)
+    moved = Class.instance_method(:allocate).bind_call(native::PercentDecode)
+
+    assert_nil native.percent_decode_next(moved)
+    moved.__send__(:_load_data, snapshot)
+
+    assert Ractor.shareable?(snapshot)
+    assert_equal 98, native.percent_decode_next(moved)
+    assert_equal 98, native.percent_decode_next(original)
+    assert_raises(FrozenError) { moved.freeze.__send__(:_load_data, snapshot) }
+    assert_raises(TypeError) { original.dup }
+  end
+
+  def test_marshal_refuses_a_decoding
+    error = assert_raises(TypeError) { Marshal.dump(PE.percent_decode("a")) }
+
+    assert_equal "no _dump_data is defined for class Ferro::PercentEncoding::PercentDecode", error.message
+  end
+
   def test_another_ractor_decodes
     printed, errors, status = in_child(<<~RUBY)
       require "ferro/percent_encoding"

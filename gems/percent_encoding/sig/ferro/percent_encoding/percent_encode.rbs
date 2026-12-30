@@ -34,9 +34,12 @@ module Ferro
     # `PartialEq` finds the same bytes left to encode and the same set;
     # `eql?` and `hash` are Ruby's, by identity, since the crate's type has
     # no `Hash`. A frozen one raises `FrozenError` from #next, #rewind, and
-    # a walk, which move it. Sending one to another Ractor raises:
-    # `TypeError` on Ruby 4.0, which can't copy an Enumerator, and
-    # `Ractor::Error` on Ruby 4.1.
+    # a walk, which move it.
+    #
+    # Another Ractor gets a copy of it where it stands, as another thread
+    # gets a clone of the crate's iterator, which is `Send`; a frozen one
+    # arrives frozen. On Ruby 4.0, which can't copy an Enumerator, sending
+    # it raises `TypeError`.
     #
     # It reads copies of the input and of the set taken when it was made,
     # so a later change to the String does not reach it. Each slice is one
@@ -179,6 +182,13 @@ module Ferro
 
       # Raises `FrozenError` when the iterator is frozen.
       private def modifiable!: () -> void
+
+      # The PercentEncode's state, for Marshal's hook, which Ruby 4.1 calls to
+      # copy it to another Ractor; the native iterators refuse Marshal
+      # themselves.
+      private def marshal_dump: () -> [Native::PercentEncode, Native::PercentEncode]
+      # Makes this copy from the state #marshal_dump gave.
+      private def marshal_load: ([Native::PercentEncode, Native::PercentEncode] state) -> void
 
       # Gives this copy walks of its own, for #initialize_copy.
       private def enumerate: () -> void

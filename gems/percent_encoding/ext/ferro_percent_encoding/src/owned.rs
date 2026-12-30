@@ -22,7 +22,7 @@ use crate::{capture, Panic};
 /// `iter` is declared first, so it is dropped before `source`.
 pub struct Owned<I, S> {
     pub iter: I,
-    source: Arc<S>,
+    source: Option<Arc<S>>,
 }
 
 impl<I, S: Send + Sync + 'static> Owned<I, S> {
@@ -53,7 +53,16 @@ impl<I, S: Send + Sync + 'static> Owned<I, S> {
         #[allow(unsafe_code)]
         let borrowed: &'static S = unsafe { &*Arc::as_ptr(&source) };
         let iter = capture(|| make(borrowed))?;
-        Ok(Self { iter, source })
+        Ok(Self {
+            iter,
+            source: Some(source),
+        })
+    }
+
+    /// An iterator that borrows nothing from a source, such as one over
+    /// constants.
+    pub const fn borrowing_nothing(iter: I) -> Self {
+        Self { iter, source: None }
     }
 }
 
@@ -63,7 +72,7 @@ impl<I: Clone, S> Clone for Owned<I, S> {
     fn clone(&self) -> Self {
         Self {
             iter: self.iter.clone(),
-            source: Arc::clone(&self.source),
+            source: self.source.clone(),
         }
     }
 }

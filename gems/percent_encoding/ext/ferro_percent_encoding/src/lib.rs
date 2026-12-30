@@ -90,7 +90,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // set no method changes, frozen as it is made, so sharing it is sound.
     // A PercentEncode or PercentDecode sits behind a Mutex and is never
     // shared, since Ruby shares no typed object without the
-    // frozen_shareable flag. Every other value a function touches is an
+    // frozen_shareable flag. The snapshot that carries one to another
+    // Ractor is shared, and sound to share: it holds a clone of Send and
+    // Sync data that nothing changes, frozen. Every other value a function touches is an
     // argument, which Ruby guarantees is the calling Ractor's own or
     // shareable. `rb_ext_ractor_safe` takes a plain flag, called from
     // Init_ as the same appendix asks.

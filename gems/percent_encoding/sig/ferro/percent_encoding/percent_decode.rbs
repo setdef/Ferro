@@ -37,9 +37,12 @@ module Ferro
     # which move it. `dup` and `clone` copy it where it stands, as the
     # crate's `Clone` does, and each moves without the other, through every
     # method of Enumerator and Enumerable. `==`, `eql?`, and `hash` are
-    # Ruby's, by identity, since the crate's type has no `PartialEq`. Sending one to another Ractor raises: `TypeError` on
-    # Ruby 4.0, which can't copy an Enumerator, and `Ractor::Error` on Ruby
-    # 4.1.
+    # Ruby's, by identity, since the crate's type has no `PartialEq`.
+    #
+    # Another Ractor gets a copy of it where it stands, as another thread
+    # gets a clone of the crate's iterator, which is `Send`; a frozen one
+    # arrives frozen, and one that was used up raises `IOError`. On Ruby
+    # 4.0, which can't copy an Enumerator, sending it raises `TypeError`.
     #
     # It reads a copy of the input taken when it was made, so a later change
     # to the String does not reach it.
@@ -199,6 +202,13 @@ module Ferro
       # Raises `IOError` when the iterator is used up, and `FrozenError`
       # when it is frozen.
       private def modifiable!: () -> void
+
+      # The PercentDecode's state, for Marshal's hook, which Ruby 4.1 calls to
+      # copy it to another Ractor; the native iterators refuse Marshal
+      # themselves.
+      private def marshal_dump: () -> [Native::PercentDecode, Native::PercentDecode]
+      # Makes this copy from the state #marshal_dump gave.
+      private def marshal_load: ([Native::PercentDecode, Native::PercentDecode] state) -> void
 
       # Gives this copy walks of its own, for #initialize_copy.
       private def enumerate: () -> void
