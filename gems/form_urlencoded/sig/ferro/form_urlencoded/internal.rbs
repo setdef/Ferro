@@ -34,8 +34,9 @@ module Ferro
       def initialize: () -> void
       # Whether the calling Fiber has the loan.
       def taken?: () -> bool
-      # Runs the block with the loan, once no other thread has it. A Fiber
-      # that has it already, or a trap handler that finds it taken, gets
+      # Runs the block with the loan, once no other thread has it, for a
+      # caller that #taken? answered false. Another Fiber of the thread that
+      # has it, or a trap handler that finds another thread has it, gets
       # `ThreadError`.
       def take: [T] () { () -> T } -> T
     end

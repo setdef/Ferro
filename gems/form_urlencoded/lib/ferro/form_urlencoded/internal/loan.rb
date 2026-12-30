@@ -17,17 +17,12 @@ module Ferro
       end
 
       def take
-        taken = taken?
-        begin
-          # A trap handler cannot wait for a Mutex, so a free loan is taken
-          # without waiting.
-          @mutex.lock unless @mutex.try_lock
-          yield
-        ensure
-          # A Fiber that had the loan already got ThreadError from lock, and
-          # keeps the loan it had.
-          @mutex.unlock if !taken && @mutex.owned?
-        end
+        # A trap handler cannot wait for a Mutex, so a free loan is taken
+        # without waiting.
+        @mutex.lock unless @mutex.try_lock
+        yield
+      ensure
+        @mutex.unlock if @mutex.owned?
       end
     end
   end
