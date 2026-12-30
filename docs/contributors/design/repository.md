@@ -685,9 +685,10 @@ that lists them, in `tmp/sites/`.
 A gem's `.config/rdoculous/config.kdl` holds everything its site needs,
 so that whoever builds the site, `bin/docs` or another project that
 publishes the gems' docs, needs that file and nothing else from Ferro.
-The files differ in the gem's name, tags, address, and oldest version. RDoculous reads one settings file for each site and no file that
-another one names, so a list of exclusions in one place would have to be
-written into each anyway.
+The files differ in the gem's name, tags, address, and oldest version.
+RDoculous reads one settings file for each site and no file that another
+one names, so a list of exclusions in one place would have to be written
+into each anyway.
 
 The exclusions leave the public API, the README, and the CHANGELOG.
 `rdoc` gives a page to every text file, so without them a site has one for
