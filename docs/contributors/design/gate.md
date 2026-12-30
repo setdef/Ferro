@@ -877,6 +877,13 @@ then builds the arm64-darwin precompiled gems:
 - **For each gem the run checks,** the checks whose result can differ by
   system: the strict compile, the tests with the desktop tests, RBS
   parity, Clippy, and the packaging check (`MacosChecks::SYSTEM`).
+- **`docs:visibility` and `docs:pages`,** for each gem that documents
+  something for macOS alone, as ferro-notify_rust does
+  (`FerroGem#documented_alone_on?`). Both compare what RDoc lists with the
+  gem as it loads, and pass over a name Ruby doesn't define, so Linux and
+  Windows pass over what only macOS has. RBS parity fails, on every system,
+  for a method that the signatures there don't declare, so a gem with a
+  public method on macOS alone has a signature file for macOS.
 - **The option sets that change the code on macOS.**
 
 A gem that macOS doesn't build (`FerroGem#built_on?`), as ferro-rustix, takes

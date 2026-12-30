@@ -427,6 +427,15 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
       .map { |path| File.join(dir, path) }
   end
 
+  # Whether +platform+ alone has something that the gem's documentation
+  # describes: a signature file RDoc reads (HIDDEN_SIG) that describes the
+  # API there, in some build, and on no other platform.
+  def documented_alone_on?(platform)
+    own, others = platform_sigs.partition { |name, _| name.split("-").first == platform }
+      .map { |sides| sides.flat_map { |_, paths| Array(paths) } }
+    (own - others).any? { |path| !FerroGem.hidden_sig?(path) }
+  end
+
   # A signature file RDoc does not read: <tt>native.rbs</tt> holds the
   # extension's +Native+ module, and <tt>internal.rbs</tt> what Ruby keeps
   # from its users (a class or module marked <tt>:nodoc:</tt>, a private
