@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-30
+
 ### Fixed
 
 - `gem install` and Bundler install ferro-arboard from RubyGems.org. With 0.9.0, `gem install` stopped with "ferro-arboard requires" and the name of a gem, and Bundler raised `APIResponseMismatchError`, because the RubyGems.org index left out some of the gems that 0.9.0 requires. Install this release or a later one.
@@ -225,7 +227,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images arboard would panic on (a zero width or height, or a byte count other than `width * height * 4`) raise `Error::ConversionFailure` instead; any panic inside arboard raises `Error` instead of ending the process.
 - Calls that can block (Linux reads and waiting writes) release Ruby's global VM lock, so other threads run meanwhile; the extension is Ractor-safe, and a frozen `Clipboard` is shareable.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.9.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-arboard/v0.9.1...HEAD
+[0.9.1]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.9.1
 [0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.9.0
 [0.8.4]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.4
 [0.8.3]: https://github.com/setdef/Ferro/releases/tag/ferro-arboard/v0.8.3

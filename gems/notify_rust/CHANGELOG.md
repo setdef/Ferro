@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-30
+
 ### Fixed
 
 - `gem install` and Bundler install ferro-notify_rust from RubyGems.org. With 0.12.0, `gem install` stopped with "ferro-notify_rust requires" and the name of a gem, and Bundler raised `APIResponseMismatchError`, because the RubyGems.org index left out some of the gems that 0.12.0 requires. Install this release or a later one.
@@ -290,7 +292,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.12.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.12.1...HEAD
+[0.12.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.12.1
 [0.12.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.12.0
 [0.11.6]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.6
 [0.11.5]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.5

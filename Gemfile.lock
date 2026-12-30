@@ -1,7 +1,7 @@
 PATH
   remote: gems/arboard
   specs:
-    ferro-arboard (0.9.0)
+    ferro-arboard (0.9.1)
       ferro-bitflags (= 0.1.0)
       ferro-block2 (= 0.1.0)
       ferro-bytes (= 0.1.1)
@@ -182,7 +182,7 @@ PATH
 PATH
   remote: gems/global_hotkey
   specs:
-    ferro-global_hotkey (0.13.0)
+    ferro-global_hotkey (0.13.1)
       ferro-bitflags (= 0.1.0)
       ferro-block2 (= 0.1.0)
       ferro-bytes (= 0.1.1)
@@ -337,7 +337,7 @@ PATH
 PATH
   remote: gems/kdl
   specs:
-    ferro-kdl (0.8.0)
+    ferro-kdl (0.8.1)
       ferro-bytes (= 0.1.1)
       ferro-cfg_if (= 0.1.0)
       ferro-magnus (= 0.1.1)
@@ -416,7 +416,7 @@ PATH
 PATH
   remote: gems/notify_rust
   specs:
-    ferro-notify_rust (0.12.0)
+    ferro-notify_rust (0.12.1)
       ferro-bitflags (= 0.1.0)
       ferro-block2 (= 0.1.0)
       ferro-bytes (= 0.1.1)
@@ -673,7 +673,7 @@ PATH
 PATH
   remote: gems/rfd
   specs:
-    ferro-rfd (0.8.0)
+    ferro-rfd (0.8.1)
       ferro-bitflags (= 0.1.0)
       ferro-block2 (= 0.1.0)
       ferro-bytes (= 0.1.1)
@@ -907,7 +907,7 @@ PATH
 PATH
   remote: gems/urlpattern
   specs:
-    ferro-urlpattern (0.3.1)
+    ferro-urlpattern (0.3.2)
       ferro-bytes (= 0.1.1)
       ferro-form_urlencoded (= 0.2.0)
       ferro-icu_collections (= 0.1.1)
@@ -941,7 +941,7 @@ PATH
 PATH
   remote: gems/usage_lib
   specs:
-    ferro-usage_lib (0.14.0)
+    ferro-usage_lib (0.14.1)
       ferro-bitflags (= 0.1.0)
       ferro-bytes (= 0.1.1)
       ferro-cfg_if (= 0.1.0)
@@ -1327,7 +1327,7 @@ CHECKSUMS
   concurrent-ruby (1.3.8) sha256=b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1
   csv (3.3.6) sha256=aba61e7e507a66f03d45cb1f3c4b6359861c3504038b422962875dce099e4456
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
-  ferro-arboard (0.9.0)
+  ferro-arboard (0.9.1)
   ferro-bitflags (0.1.0)
   ferro-block2 (0.1.0)
   ferro-bytes (0.1.1)
@@ -1342,7 +1342,7 @@ CHECKSUMS
   ferro-form_urlencoded (0.2.0)
   ferro-futures_core (0.1.0)
   ferro-futures_io (0.1.0)
-  ferro-global_hotkey (0.13.0)
+  ferro-global_hotkey (0.13.1)
   ferro-icu_collections (0.1.1)
   ferro-icu_locale_core (0.1.1)
   ferro-icu_properties (0.1.1)
@@ -1350,14 +1350,14 @@ CHECKSUMS
   ferro-icu_provider (0.1.1)
   ferro-idna (0.6.1)
   ferro-image (0.1.0)
-  ferro-kdl (0.8.0)
+  ferro-kdl (0.8.1)
   ferro-libc (0.1.1)
   ferro-litemap (0.1.1)
   ferro-log (0.1.0)
   ferro-magnus (0.1.1)
   ferro-memchr (0.1.1)
   ferro-miette (0.1.0)
-  ferro-notify_rust (0.12.0)
+  ferro-notify_rust (0.12.1)
   ferro-num_traits (0.1.0)
   ferro-objc2 (0.1.0)
   ferro-objc2_app_kit (0.1.0)
@@ -1375,7 +1375,7 @@ CHECKSUMS
   ferro-raw_window_handle (0.1.0)
   ferro-rb_sys (0.1.1)
   ferro-regex (0.1.1)
-  ferro-rfd (0.8.0)
+  ferro-rfd (0.8.1)
   ferro-rustix (0.1.0)
   ferro-serde (0.1.0)
   ferro-serde_core (0.1.0)
@@ -1389,8 +1389,8 @@ CHECKSUMS
   ferro-unicode_ident (0.1.1)
   ferro-unicode_width (0.1.0)
   ferro-url (0.19.0)
-  ferro-urlpattern (0.3.1)
-  ferro-usage_lib (0.14.0)
+  ferro-urlpattern (0.3.2)
+  ferro-usage_lib (0.14.1)
   ferro-utf8_iter (0.1.1)
   ferro-windows (0.1.0)
   ferro-windows_core (0.1.0)

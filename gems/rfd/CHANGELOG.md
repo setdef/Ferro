@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-30
+
 ### Fixed
 
 - `gem install` and Bundler install ferro-rfd from RubyGems.org. With 0.8.0, `gem install` stopped with "ferro-rfd requires" and the name of a gem, and Bundler raised `APIResponseMismatchError`, because the RubyGems.org index left out some of the gems that 0.8.0 requires. Install this release or a later one.
@@ -233,7 +235,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs release Ruby's global VM lock while open. Calls rfd would panic on raise `ArgumentError` or `Ferro::Rfd::Error` instead: a NUL byte in a filter, a window handle the platform cannot use, and on macOS a dialog off the main thread without a running app; any other panic inside rfd raises `Ferro::Rfd::Error`.
 - On Linux, rfd's XDG desktop portal backend (rfd's default); its GTK backend and Windows' `common-controls-v6` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.8.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.8.1...HEAD
+[0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.8.1
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.8.0
 [0.7.10]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.10
 [0.7.9]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.7.9

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-30
+
 ### Fixed
 
 - `gem install` and Bundler install ferro-usage_lib from RubyGems.org. With 0.14.0, `gem install` stopped with "ferro-usage_lib requires" and the name of a gem, and Bundler raised `APIResponseMismatchError`, because the RubyGems.org index left out some of the gems that 0.14.0 requires. Install this release or a later one.
@@ -293,7 +295,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.14.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.14.1...HEAD
+[0.14.1]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.14.1
 [0.14.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.14.0
 [0.13.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.13.0
 [0.12.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.12.0
