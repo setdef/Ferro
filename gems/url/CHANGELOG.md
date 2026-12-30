@@ -14,6 +14,22 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+### Added
+
+- After `using Ferro::Url::FormUrlencoded::Target`, a String answers `as_mut_string` and `finish`.
+
+### Changed
+
+- **Breaking:** The iterator that `Url#query_pairs.into_owned` answers is one iterator, which `next` and a walk both move, so a walk yields the pairs that remain, and a second `to_a` answers `[]`. A frozen one raises `FrozenError` from a walk, where the walk yielded the pairs.
+- **Breaking:** A frozen `Serializer`, one from `Url#query_pairs_mut` included, raises `FrozenError` from each method that writes, where it wrote to its target.
+- **Breaking:** A call of such a `Serializer` from code that one of its calls runs, such as an encoding override, raises `RuntimeError`, or `ThreadError` from a Fiber that the code starts. Another thread's call waits, and raises `ThreadError` in a trap handler.
+- **Breaking:** A frozen `FormUrlencoded.byte_serialize` iterator raises `FrozenError` from `next`, from a `peek` that would take a slice, and from a walk, at its end too, where it raised `StopIteration` or answered `[]`.
+- **Breaking:** A `BasicObject` that lacks what a parameter of a `Serializer` asks for raises `TypeError`, where it raised `NoMethodError`.
+
+### Fixed
+
+- `next` and `peek` of a frozen `Url#query_pairs` iterator raise `FrozenError` without moving it, where a pair was lost. Its copies, walks, and `into_owned` yield Strings of their own, where they shared the ones `peek` had answered. Threads that share one and call `next` each get pairs no other gets.
+
 ## [0.18.1] - 2026-12-30
 
 ### Changed

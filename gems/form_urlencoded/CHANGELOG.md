@@ -19,16 +19,18 @@ its own API. Releases are tagged `ferro-form_urlencoded/vX.Y.Z`.
 ### Changed
 
 - **Breaking:** `ParseIntoOwned` is one iterator, as the crate's type is: `next` and a walk move it, so a walk yields the pairs that remain and leaves it past them, and a second `to_a` answers `[]`. A walk started from where the `ParseIntoOwned` was made, whatever `next` had taken. `rewind` still goes back there.
+- **Breaking:** A frozen `ParseIntoOwned` raises `FrozenError` from a walk, where the walk yielded the pairs.
+- **Breaking:** A frozen `ByteSerialize` raises `FrozenError` from `next`, from a `peek` that would take a slice, and from a walk, and stays where it is. Before its end, `next`, `peek`, and a walk moved it and then raised, so a slice was lost. At its end, `next` and `peek` raised `StopIteration`, and a walk answered `[]`.
+- **Breaking:** A frozen `Serializer` raises `FrozenError` from `clear`, `append_pair`, `append_key_only`, `extend_pairs`, and `extend_keys_only`, and leaves its target as it was, where it wrote to it.
+- **Breaking:** A call of a `Serializer` from code that one of its calls runs, such as `finish` from an encoding override, raises `RuntimeError`, or `ThreadError` from a Fiber that the code starts. Another thread's call waits for the one that runs, and raises `ThreadError` in a trap handler, which can't wait. Such calls ran at once, so a `finish` from an override succeeded, and the pair then went to the finished target.
+- **Breaking:** A `BasicObject` that lacks what a parameter asks for, as an encoding override, a target, an Enumerable, or an item, raises `TypeError`, where it raised `NoMethodError`.
 
 ### Fixed
 
-- `next` and `peek` of a frozen `Parse` or `ByteSerialize`, and a walk of a frozen `ByteSerialize`, raise `FrozenError` without moving the iterator. They moved it first, so an item was lost.
-- A frozen `Serializer` raises `FrozenError` from `clear`, `append_pair`, `append_key_only`, `extend_pairs`, and `extend_keys_only`, and leaves its target as it was. They wrote to it.
-- Threads that share a `Parse` or a `ByteSerialize` and call `next` or `peek` each get items no other thread gets, and none is lost. Two threads could get the same item.
+- `next` and `peek` of a frozen `Parse` raise `FrozenError` without moving the iterator. They moved it first, so a pair was lost.
+- Threads that share a `Parse` or a `ByteSerialize` and call `next`, or walk the `ByteSerialize`, each get items no other thread gets, and none is lost. Two threads could get the same item.
 - A `dup`, a `clone`, a walk, and the `into_owned` of a `Parse` that had peeked a pair yield Strings of their own. They shared the peeked Strings, so changing them in one changed what another yielded.
-- `next` of a `ParseIntoOwned` works from a second thread, where it raised `FiberError`. A frozen one raises `FrozenError` from `next`, and from a `peek` or a walk that would move it.
-- A call of a `Serializer` from code that one of its calls runs, such as `finish` from an encoding override, raises `RuntimeError`, and another thread's call waits. A `finish` from an override succeeded, and the pair then went to the finished target.
-- A `BasicObject` that lacks what a parameter asks for, as an encoding override, a target, an Enumerable, or an item, raises `TypeError`, where it raised `NoMethodError`.
+- `next` of a `ParseIntoOwned` works from a second thread, where it raised `FiberError`.
 
 ## [0.1.1] - 2026-12-30
 

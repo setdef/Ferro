@@ -16,9 +16,12 @@ its own API. Releases are tagged `ferro-percent_encoding/vX.Y.Z`.
 
 - On Ruby 4.1, another Ractor gets a copy of a `PercentEncode` or `PercentDecode` where it stands. Before, sending one raised `Ractor::Error`.
 
+### Changed
+
+- **Breaking:** A `PercentDecode#decode_utf8` that raises `Encoding::InvalidByteSequenceError` uses the iterator up, as the crate's `decode_utf8` does whatever it answers. Before, the iterator stayed usable.
+
 ### Fixed
 
-- A `PercentDecode#decode_utf8` that raises `Encoding::InvalidByteSequenceError` uses the iterator up, as the crate's `decode_utf8` does whatever it answers. Before, the iterator stayed usable.
 - A `dup` or `clone` of a `PercentEncode` or `PercentDecode` walks itself. Before, `to_a`, `each`, and every other method of `Enumerable` on a copy gave the original's items and used them up, and a copy of a frozen or used-up iterator raised.
 
 ## [0.1.1] - 2026-12-30
