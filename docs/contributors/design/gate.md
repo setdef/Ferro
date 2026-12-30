@@ -760,23 +760,19 @@ minutes of [run
 
 ### The parts of the option sets
 
-Each system's sets are dealt among its jobs, two on Linux and three on
+Each system's sets are dealt among its jobs, three on Linux and two on
 Windows: each job takes every COUNT-th set from the
 INDEX-th (`OptionSetCheck.part`, the `part` of each matrix entry), so
 that one gem's sets, which take about as long as each other, go to
-different jobs. In the runs that checked every set
-([51817178966](https://github.com/setdef/Ferro/actions/runs/51817178966),
-[51824353862](https://github.com/setdef/Ferro/actions/runs/51824353862),
-[51831816398](https://github.com/setdef/Ferro/actions/runs/51831816398), and
-[51841526733](https://github.com/setdef/Ferro/actions/runs/51841526733)), Linux's 17
-sets took 36.7 to 42.4 minutes in one job, macOS's 10 took 38.2 to 42.5,
-and Windows' 10 took 38.3 to 50.8 between two jobs: up to 2.5, 4.3, and
-5.1 minutes a set. So a job takes
-at most 9 sets on Linux and 4 on Windows, under the 26.5
-minutes a part has ("Parts of the gate"), and a system whose sets pass
-that takes one more part. The
-hook takes no part: it checks the sets whose files a push changes,
-beside the gate.
+different jobs. In [run
+52735457613](https://github.com/setdef/Ferro/actions/runs/52735457613), which
+checked every set, a set took up to 7.3 minutes on Linux, and the longest took
+about 11 on Windows, where a gem's first set in a job compiles the gems it
+needs. Added up by those times, the longest job takes at most 24 minutes on
+Linux, for six of 16 sets, and 18 on Windows, for two of four, under the 26.5
+minutes a part has ("Parts of the gate"). With two jobs on Linux, one would
+take about 30. A system whose sets pass 26.5 takes one more part. The hook
+takes no part: it checks the sets whose files a push changes, beside the gate.
 
 Five other layouts lost. Three failed on GitHub's runners:
 
@@ -1062,7 +1058,7 @@ tests and the six sets that a run on macOS shows nothing with, those times add
 up to 56 minutes, or 96 on a runner 1.7 times slower. So count 0.35 minutes
 for each library, 1.2 for each other gem, and 19 for the four sets. With 80
 gems, 61 of them libraries, that is 63 minutes, or 107 on the slower runner,
-within the step's limit of 130. The job's 200 leaves the arm64-darwin build 70
+within the step's limit of 110. The job's 180 leaves the arm64-darwin build 70
 ("The precompiled builds"). For a gem
 or set that takes the slower run past the step's limit, the limit
 rises, or the job's work is cut, since a second macOS job is what the rule
@@ -1125,7 +1121,7 @@ more room than these figures give it.
 With a few minutes of each job's setup, the gems with precompiled gems, at
 1.7 times those figures, have to fit within its job's room: the
 precompiled job's limit, 120 minutes on Windows and 60 on Linux, or what
-the macOS job's 200 minutes leave after its checks' 130. A gem added
+the macOS job's 180 minutes leave after its checks' 110. A gem added
 past the room raises the limit.
 
 ## The Actions caches

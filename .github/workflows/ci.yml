@@ -69,7 +69,7 @@ jobs:
     runs-on: ${{ matrix.os == 'macos-latest' && needs.choose_gems.outputs.macos != 'true' && fromJSON(needs.choose_gems.outputs.precompiled)['arm64-darwin'] == '' && 'ubuntu-latest' || matrix.os }}
     # The macOS job's room is its gate step's, and the precompiled build's
     # after it (docs/contributors/design/gate.md, "The precompiled builds").
-    timeout-minutes: ${{ matrix.os == 'macos-latest' && 200 || 60 }}
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 180 || 60 }}
     env:
       # Whether the job runs the gate's steps: the macOS job does only when
       # the run calls for a check only macOS can show.
@@ -471,13 +471,13 @@ jobs:
         run: bundle exec rake "$GATE"
 
       # The checks whose result can differ on macOS, for what changed since
-      # each gem's base, and the option sets that change the code there
+      # each gem's base, and the option sets that can show something there
       # (tasks/macos_checks.rb). The limit leaves room for a runner 1.7
       # times slower than usual for a run that checks every gem
       # (docs/contributors/design/gate.md, "The macOS job").
       - name: Run the checks only macOS can show
         if: env.CHECKS == 'true' && runner.os == 'macOS'
-        timeout-minutes: 130
+        timeout-minutes: 110
         env:
           A: --verbose
           BASES: ${{ needs.choose_gems.outputs.bases }}
@@ -538,7 +538,7 @@ jobs:
   # which branch on what its FEATURES report, run against each set's build,
   # the desktop tests included, and so do its signature checks, those that
   # read the same files on every system on Linux alone. One job on
-  # each system takes the sets that change the code there of each gem whose
+  # each system takes the sets that can show something there of each gem whose
   # sets what changed since the gem's base can affect
   # (rake gate:option_sets, which runs the OptionSetCheck the pre-push hook
   # runs for the gems a push changes), one set after another, in parts:
@@ -565,19 +565,19 @@ jobs:
         include:
           - os: ubuntu-latest
             ruby: "4.1"
-            part: 0/2
+            part: 0/3
           - os: ubuntu-latest
             ruby: "4.1"
-            part: 1/2
-          - os: windows-latest
-            ruby: "4.0"
-            part: 0/3
-          - os: windows-latest
-            ruby: "4.0"
             part: 1/3
+          - os: ubuntu-latest
+            ruby: "4.1"
+            part: 2/3
           - os: windows-latest
             ruby: "4.0"
-            part: 2/3
+            part: 0/2
+          - os: windows-latest
+            ruby: "4.0"
+            part: 1/2
     defaults:
       run:
         shell: bash
