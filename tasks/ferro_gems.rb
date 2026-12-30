@@ -429,8 +429,11 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
 
   # Whether +platform+ alone has something that the gem's documentation
   # describes: a signature file RDoc reads (HIDDEN_SIG) that describes the
-  # API there, in some build, and on no other platform.
+  # API there, in some build, and on no other platform, or anything a gem
+  # binds that only +platform+ builds.
   def documented_alone_on?(platform)
+    return true if built_on == [platform] && !library_only?
+
     own, others = platform_sigs.partition { |name, _| name.split("-").first == platform }
       .map { |sides| sides.flat_map { |_, paths| Array(paths) } }
     (own - others).any? { |path| !FerroGem.hidden_sig?(path) }

@@ -93,6 +93,13 @@ class Impact
     pins:check
   ].freeze
 
+  # The checks that compare what RDoc lists with the gem as it loads, and
+  # pass over a name Ruby doesn't define. So a system other than Linux runs
+  # them only for a gem that documents something there alone
+  # (FerroGem#documented_alone_on?; docs/contributors/design/gate.md, "The
+  # documentation checks on other systems").
+  DOCUMENTS = %w[docs:visibility:%s docs:pages:%s].freeze
+
   # The tasks that read several gems' files at once, so a change to one
   # gem can break them for another that no rule of this class links to it:
   # rbs validate of every gem's signatures finds a method that two gems
@@ -503,13 +510,14 @@ class Impact
   # the whole repository once, in the part that +repository+ gives. A full
   # impact runs every check, so it gives each gem every task. The parts of
   # one impact, taken over every gem, run what #tasks runs, none twice, but
-  # on a +platform+ other than Linux, which leaves out SAME_EVERYWHERE.
+  # on a +platform+ other than Linux, which leaves out SAME_EVERYWHERE, and
+  # runs DOCUMENTS only for the gems that document something there alone.
   def tasks_for(gems, repository:, platform: FerroGem.host_platform)
     left_out = (platform == "linux") ? [] : SAME_EVERYWHERE
     CHECKS.flat_map do |check, templates|
       chosen = (full? || whole?(check)) ? gems : self.gems & gems
       (templates - left_out).flat_map do |name|
-        if name.include?("%s") then chosen.map { |gem| format(name, gem.short_name) }
+        if name.include?("%s") then finding(name, chosen, platform).map { |gem| format(name, gem.short_name) }
         elsif TOGETHER.include?(name) then (repository && together?(check)) ? [name] : []
         elsif repository then [name]
         else []
@@ -720,6 +728,15 @@ class Impact
     elsif File.file?(File.join(root, path))
       path
     end
+  end
+
+  # The gems of +gems+ for which the check +name+ can find something on
+  # +platform+ that it can't find on Linux (DOCUMENTS), all of them for any
+  # other check.
+  private def finding(name, gems, platform)
+    return gems if platform == "linux" || !DOCUMENTS.include?(name)
+
+    gems.select { |gem| gem.documented_alone_on?(platform) }
   end
 
   private def expand(check, templates)

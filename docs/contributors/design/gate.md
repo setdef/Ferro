@@ -59,6 +59,20 @@ gem and compare what RDoc lists with what Ruby made public or private. The
 checks that compile, load, or test a gem aren't either, nor is the
 packaging check, which loads one from its package.
 
+### The documentation checks on other systems
+
+`docs:visibility` and `docs:pages` pass over a name Ruby doesn't define, so
+another system can show something new only where a gem defines there what it
+defines nowhere on Linux. CI runs both for every gem on Linux, and on
+Windows or macOS only for a gem that documents something for that system
+alone (`Impact::DOCUMENTS`, `FerroGem#documented_alone_on?`): a signature
+file that no other system's build reads, or a binding that no other system
+builds. That rests on RBS parity, which runs on every system a gem builds on
+and fails for a method that the signatures there don't declare, so a public
+method that one system alone has is in a signature file of that system.
+Running both for every gem on Windows lost, since they took about 21 minutes
+of a run there.
+
 ## Ruby objects on the heap
 
 Ruby's garbage collector finds an object from the Ruby thread's stack, from
@@ -911,12 +925,8 @@ then builds the arm64-darwin precompiled gems:
   system: the strict compile, the tests with the desktop tests, RBS
   parity, Clippy, and the packaging check (`MacosChecks::SYSTEM`).
 - **`docs:visibility` and `docs:pages`,** for each gem that documents
-  something for macOS alone, as ferro-notify_rust does
-  (`FerroGem#documented_alone_on?`). Both compare what RDoc lists with the
-  gem as it loads, and pass over a name Ruby doesn't define, so Linux and
-  Windows pass over what only macOS has. RBS parity fails, on every system,
-  for a method that the signatures there don't declare, so a gem with a
-  public method on macOS alone has a signature file for macOS.
+  something for macOS alone, as ferro-notify_rust does ("The documentation
+  checks on other systems").
 - **The option sets that change the code on macOS.**
 
 A gem that macOS doesn't build (`FerroGem#built_on?`), as ferro-rustix, takes

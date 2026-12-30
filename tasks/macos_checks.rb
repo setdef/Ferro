@@ -30,11 +30,6 @@ class MacosChecks
   # repository.
   SYSTEM = %w[compile:strict:%s test:%s rbs:parity:%s rust:clippy:%s package:check:%s].freeze
 
-  # The checks that compare what RDoc lists with the gem as it loads, so
-  # what macOS alone has shows only here: they run for the gems that
-  # document something for macOS alone (FerroGem#documented_alone_on?).
-  DOCUMENTS = %w[docs:visibility:%s docs:pages:%s].freeze
-
   # [impact] What the run changed, an Impact on +gems+.
   # [gems] Every gem, in the gate's order; each has a +short_name+ and
   #   answers +built_on?+, +documented_alone_on?+, and +option_sets_on+.
@@ -44,12 +39,12 @@ class MacosChecks
   end
 
   # The gate's tasks the job runs, in the gate's order: each of SYSTEM's
-  # that the Impact runs for a gem macOS builds, and each of DOCUMENTS' for
-  # such a gem that documents something for macOS alone.
+  # that the Impact runs for a gem macOS builds, and each of
+  # Impact::DOCUMENTS' for such a gem that documents something for macOS
+  # alone (Impact#tasks_for).
   def tasks
     built = @gems.select { |gem| gem.built_on?(PLATFORM) }
-    documented = built.select { |gem| gem.documented_alone_on?(PLATFORM) }
-    allowed = (built.product(SYSTEM) + documented.product(DOCUMENTS)).to_set { |gem, name| format(name, gem.short_name) }
+    allowed = built.product(SYSTEM + Impact::DOCUMENTS).to_set { |gem, name| format(name, gem.short_name) }
     @impact.tasks_for(@gems, repository: false, platform: PLATFORM).select { |name| allowed.include?(name) }
   end
 
