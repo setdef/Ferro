@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `GlobalHotKeyEvent.set_event_handler` starts its Ruby thread only when the crate keeps the handler. A first call made after the crate had sent an event, when the crate ignores any handler, left a thread that waited until the process ended.
+- On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
 
 ## [0.12.0] - 2026-12-29
 

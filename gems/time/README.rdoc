@@ -186,7 +186,8 @@ extension then reads wrong String and Array lengths. Install from source
 there, with Bundler, as "Installation" shows.
 
 On Linux with musl, as on Alpine, no precompiled gem applies. Install
-from source.
+from source, as
+"Install from source" says for Alpine.
 
 {libclang}[https://clang.llvm.org/docs/LibClang.html] comes from the
 <tt>libclang-dev</tt> package on Debian and Ubuntu, from Xcode's command
@@ -252,6 +253,16 @@ too. RubyGems and Bundler take the precompiled gem there, which loads and
 then reads wrong String and Array lengths ("Compatibility" says why).
 
 === Install from source
+
+On Alpine, first install what the build needs there, as root, and
+{rustup}[https://rustup.rs/]'s toolchain manager:
+
+  apk add build-base clang-dev lld rustup
+  rustup-init -y --default-toolchain none
+  . "$HOME/.cargo/env"
+
+Alpine's +rust+ package can't build a Ferro gem, since it lacks std as a
+shared library.
 
 First install what compiling needs ("Compatibility" lists it), unless you
 have it. On Debian and Ubuntu:

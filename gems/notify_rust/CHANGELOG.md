@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On macOS, `require` raises `LoadError` when ferro-time has been installed with other features than ferro-notify_rust was built with, such as `large-dates` beside a precompiled gem. Install ferro-notify_rust again, from source.
 - The gem builds with bytes 1.12.2, libc 0.2.192, log 0.4.35, memchr 2.8.4, pin-project-lite 0.2.19, rustix 1.1.7, serde 1.0.230, smallvec 1.16.6, thiserror 2.0.27, and winnow 1.0.5, where it built with 1.12.1, 0.2.191, 0.4.34, 2.8.3, 0.2.17, 1.1.5, 1.0.229, 1.16.4, 2.0.21, and 1.0.4.
 
+### Fixed
+
+- On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
+
 ## [0.11.6] - 2026-12-29
 
 ### Changed

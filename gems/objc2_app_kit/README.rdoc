@@ -130,6 +130,9 @@ extension for, such as a prerelease of Ruby 4.1.0 or a build of Ruby's
 master, <tt>require "ferro/objc2_app_kit"</tt> raises +LoadError+, which says to
 install from source. Every other Ruby installs from source.
 
+On Linux with musl, as on Alpine, no precompiled gem applies. Install
+from source, as "Install from source" says for Alpine.
+
 == Installation
 
   gem install ferro-objc2_app_kit
@@ -157,6 +160,16 @@ too. RubyGems and Bundler take the precompiled gem there, which loads and
 then reads wrong String and Array lengths ("Compatibility" says why).
 
 === Install from source
+
+On Alpine, first install what the build needs there, as root, and
+{rustup}[https://rustup.rs/]'s toolchain manager:
+
+  apk add build-base clang-dev lld rustup
+  rustup-init -y --default-toolchain none
+  . "$HOME/.cargo/env"
+
+Alpine's +rust+ package can't build a Ferro gem, since it lacks std as a
+shared library.
 
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]:
 

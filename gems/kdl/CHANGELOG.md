@@ -21,6 +21,10 @@ own API. Releases are tagged `ferro-kdl/vX.Y.Z`.
 - **Breaking:** Requires ferro-memchr, ferro-cfg_if, ferro-once_cell, ferro-num_traits, ferro-serde_core, ferro-serde, ferro-unicode_width, and ferro-miette, each at one exact version, and loads them before its extension, beside ferro-std, ferro-rb_sys, ferro-bytes, and ferro-magnus. Each carries one Rust crate as a shared library that every Ferro gem in a process uses, where ferro-kdl's extension held a copy of each crate. A precompiled gem installs with the precompiled gems of those twelve. Update every Ferro gem in an app together, since they require each other at exact versions.
 - The gem depends on serde 1.0.230, where it depended on 1.0.229.
 
+### Fixed
+
+- On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
+
 ## [0.7.0] - 2026-12-29
 
 ### Changed
