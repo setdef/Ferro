@@ -31,7 +31,7 @@ module Ferro
     # nothing.
     #
     # #decode_utf8 and #decode_utf8_lossy use it up, as the crate's methods
-    # take the iterator by value: afterward every method raises `IOError`,
+    # take the iterator by value, whether they return or raise: afterward every method raises `IOError`,
     # as a closed IO does, and so do `dup` and `clone`. A frozen one is not
     # used up, and raises `FrozenError` from #next, #rewind, and a walk,
     # which move it. `dup` and `clone` copy it where it stands, as the
@@ -151,6 +151,9 @@ module Ferro
       # that class for bytes not valid in their encoding. Mirrors the
       # crate's `PercentDecode::decode_utf8`
       # ([src/lib.rs:308-323](https://docs.rs/crate/percent-encoding/2.3.2/source/src/lib.rs#308-323)).
+      #
+      # It uses the iterator up when it raises too. Where the bytes may not
+      # be UTF-8, use #decode_utf8_lossy, or call #to_s first.
       #
       # ### Examples
       #

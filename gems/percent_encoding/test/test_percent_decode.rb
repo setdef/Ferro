@@ -111,6 +111,18 @@ class TestPercentDecodeInRuby < Minitest::Test
     assert_raises(IOError) { lossy.size_hint }
   end
 
+  def test_a_decode_utf8_that_raises_uses_the_iterator_up_too
+    bytes = PE.percent_decode("%FF")
+
+    assert_raises(Encoding::InvalidByteSequenceError) { bytes.decode_utf8 }
+    error = assert_raises(IOError) { bytes.decode_utf8_lossy }
+    assert_equal "Ferro::PercentEncoding::PercentDecode consumed by decode_utf8", error.message
+    assert_raises(IOError) { bytes.to_s }
+    frozen = PE.percent_decode("%FF").freeze
+    assert_raises(Encoding::InvalidByteSequenceError) { frozen.decode_utf8 }
+    assert_equal "\uFFFD", frozen.decode_utf8_lossy
+  end
+
   def test_a_frozen_iterator_is_not_used_up_and_refuses_to_move
     bytes = PE.percent_decode("a%20b").freeze
 

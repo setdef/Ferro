@@ -81,12 +81,12 @@ module Ferro
 
       private def consume(method)
         # The crate's decode_utf8 and decode_utf8_lossy take the iterator by
-        # value; a frozen one is not used up
+        # value, so the call uses it up whether it returns or raises; a
+        # frozen one is not used up
         # (docs/contributors/design/translation.md, the consumed-value row).
         unconsumed!
-        answer = yield
         @consumed_by = method unless frozen?
-        answer
+        yield
       end
 
       private def unconsumed!

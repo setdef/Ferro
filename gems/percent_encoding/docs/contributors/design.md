@@ -279,8 +279,8 @@ object has no `_dump_data` and `_load_data`, so both refuse it.
 
 `PercentDecode::decode_utf8` and `decode_utf8_lossy` take the iterator by
 value (`src/lib.rs:308-332`), so the Ruby methods use it up, as the
-translation table's consumed-value row has it, and later calls raise
-`IOError`, as ferro-url's `Url#into_string` and ferro-kdl's builders do.
+translation table's consumed-value row has it, before the native call, so
+that one that raises uses it up too, and later calls raise `IOError`, as ferro-url's `Url#into_string` and ferro-kdl's builders do.
 The native layer runs each on a copy of the crate's iterator, so the
 `From` that `to_s` binds can read the same bytes without using anything
 up. `decode_utf8`'s `Utf8Error` is an error of Rust's standard library,
