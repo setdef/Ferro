@@ -1,0 +1,8 @@
+name "ferro-objc2_foundation"
+tags "ferro-objc2_foundation/v*"
+versions "minor"
+canonical-root "https://ferro.setdef.com/docs/objc2_foundation/"
+
+exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
+exclude "docs/contributors" "lib/ferro/*/internal"
+exclude "sig/**/{native,internal}*.rbs"

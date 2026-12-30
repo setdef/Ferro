@@ -675,6 +675,63 @@ link that leaves the folder is absolute. A cross-reference within the
 gem's reference, RDoc's `rdoc-ref:` form, shows as text in `ri`, so its
 text names its target.
 
+## Docs sites
+
+Each gem has a docs site of its own, which
+[RDoculous](https://github.com/setdef/RDoculous) builds from the gem's
+folder and its releases' tags. `bin/docs` builds every site, and a page
+that lists them, in `tmp/sites/`.
+
+A gem's `.config/rdoculous/config.kdl` holds everything its site needs,
+so that whoever builds the site, `bin/docs` or another project that
+publishes the gems' docs, needs that file and nothing else from Ferro.
+The files are copies of one another but for the gem's name, tags, and
+address. RDoculous reads one settings file for each site and no file that
+another one names, so a list of exclusions in one place would have to be
+written into each anyway.
+
+The exclusions leave the public API, the README, and the CHANGELOG.
+`rdoc` gives a page to every text file, so without them a site has one for
+each Rust source, manifest, lockfile, and license text. The design
+documents are for contributors, and `lib/`'s `internal/` folders and the
+`native` and `internal` signature files declare what Ruby keeps private
+([`gate.md`](gate.md), "Doc comments in sig/"). RDoculous applies today's
+exclusions to every release, however old.
+
+The list puts a gem among those to use from Ruby when its published
+signatures declare a method, so the script needs no list of gems, and a
+gem that comes to bind its crate's items moves by itself.
+
+RDoculous is pinned in `mise.docs.toml`, which only `MISE_ENV=docs`
+reads:
+
+```sh
+MISE_ENV=docs mise x -- ruby bin/docs
+```
+
+In `mise.toml` it would be downloaded, about 48 MB, by every CI job and
+by `bin/setup` in every checkout. A download in the workflow file with a
+checksum beside it lost, since nobody could then build the sites with the
+pinned release, and each new release of it would change a workflow file
+("Changing a workflow file").
+
+Some releases have no page on their gem's site. RDoculous reads a release
+from the folder that holds the settings, so it leaves out those from
+before a gem's folder was renamed, such as ferro-global_hotkey's from
+`gems/global-hotkey`.
+
+An old release that declared its `Native` module in a published
+signature file, as ferro-url's v0.3.0 did, shows it, since RDoculous
+excludes files and not classes.
+
+GitHub Pages takes a site of 1 GB at most, and to it the sites are one.
+Built on Linux with RDoculous 0.14.1, the sites of 77 gems, with the
+releases of 3b89f41b, were 856 MB, of which each site's own copy of
+RDoculous's scripts, 6.5 MB, made 500 MB. Where they would pass the
+limit, each settings file takes `versions "major"` in place of
+`versions "minor"`, which keeps the newest release of each major version
+alone.
+
 ## Licenses
 
 A gem's code takes the license of the crate it binds, so a binding is as

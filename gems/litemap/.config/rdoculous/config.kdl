@@ -1,0 +1,8 @@
+name "ferro-litemap"
+tags "ferro-litemap/v*"
+versions "minor"
+canonical-root "https://ferro.setdef.com/docs/litemap/"
+
+exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
+exclude "docs/contributors" "lib/ferro/*/internal"
+exclude "sig/**/{native,internal}*.rbs"

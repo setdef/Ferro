@@ -1,0 +1,8 @@
+name "ferro-rustix"
+tags "ferro-rustix/v*"
+versions "minor"
+canonical-root "https://ferro.setdef.com/docs/rustix/"
+
+exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
+exclude "docs/contributors" "lib/ferro/*/internal"
+exclude "sig/**/{native,internal}*.rbs"

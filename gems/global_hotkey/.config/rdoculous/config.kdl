@@ -1,0 +1,8 @@
+name "ferro-global_hotkey"
+tags "ferro-global_hotkey/v*"
+versions "minor"
+canonical-root "https://ferro.setdef.com/docs/global_hotkey/"
+
+exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
+exclude "docs/contributors" "lib/ferro/*/internal"
+exclude "sig/**/{native,internal}*.rbs"

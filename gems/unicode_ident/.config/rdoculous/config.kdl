@@ -1,0 +1,8 @@
+name "ferro-unicode_ident"
+tags "ferro-unicode_ident/v*"
+versions "minor"
+canonical-root "https://ferro.setdef.com/docs/unicode_ident/"
+
+exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
+exclude "docs/contributors" "lib/ferro/*/internal"
+exclude "sig/**/{native,internal}*.rbs"

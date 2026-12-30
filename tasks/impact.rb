@@ -85,21 +85,29 @@ class Impact
   # The tasks every push runs, whichever gems it changes.
   WHOLE = (CHECKS.values.flatten.uniq.grep_v(/%s/) - TOGETHER).freeze
 
+  # Each gem's settings for its docs site, which no check reads, so a change
+  # to one selects no gem.
+  SITE_SETTINGS = %r{\Agems/[^/]+/\.config/}
+
   # Paths that only the repository's checks read, the tasks every push runs
   # (WHOLE), so a change to one selects no gem: the documents, the agents'
   # skills, Cutter's settings, which only Cutter's jobs in CI read besides,
-  # the repository's tests, which only test:repository runs, and the crate
-  # watch and the build cop, which GitHub runs apart from CI.
+  # the repository's tests, which only test:repository runs, the crate
+  # watch and the build cop, which GitHub runs apart from CI, and what
+  # builds the docs sites (SITE_SETTINGS among them).
   REPOSITORY_ONLY = [
     %r{\Adocs/},
     %r{\A\.agents/},
     %r{\A\.claude/},
     /\A(?:README|AGENTS|CLAUDE|CONTRIBUTING|SECURITY)\.md\z/,
     %r{\A\.config/cutter\.yml\z},
+    SITE_SETTINGS,
+    %r{\Abin/docs\z},
+    /\Amise\.docs\.toml\z/,
     # Only Ruby files: any other file there runs every check.
     %r{\Atest/.*\.rb\z},
     # ci.yml is not here: CI_JOBS says what each of its jobs reaches.
-    %r{\A\.github/workflows/(?:build-cop|crate-watch)\.yml\z},
+    %r{\A\.github/workflows/(?:build-cop|crate-watch|docs)\.yml\z},
   ].freeze
 
   # The files of a gem, relative to its folder, that only the gem's own
@@ -431,7 +439,7 @@ class Impact
   # whether the gate runs every check or not; the pre-push gate checks
   # their option sets.
   def changed_gems
-    @all.select { |gem| paths.any? { |path| path.start_with?("#{gem.dir}/") } }
+    @all.select { |gem| paths.grep_v(SITE_SETTINGS).any? { |path| path.start_with?("#{gem.dir}/") } }
   end
 
   # The gems the gate runs every check for: every gem when it runs every
@@ -560,7 +568,7 @@ class Impact
   # Sorts +path+ into the gems and checks it reaches, and answers why it
   # runs every check, or +nil+ if it does not.
   private def sort(path, texts)
-    gem = @all.find { |each| path.start_with?("#{each.dir}/") }
+    gem = @all.find { |each| path.start_with?("#{each.dir}/") } unless SITE_SETTINGS.match?(path)
     if gem
       @signatures ||= path.start_with?("#{gem.dir}/sig/")
       own = OWN_FILES.any? { |pattern| pattern.match?(path.delete_prefix("#{gem.dir}/")) }

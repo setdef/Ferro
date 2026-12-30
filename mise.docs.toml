@@ -1,0 +1,13 @@
+# RDoculous, which bin/docs builds the gems' docs sites with, in a file of
+# its own that MISE_ENV=docs lays over mise.toml, so that no other job or
+# checkout downloads it (docs/contributors/design/repository.md, "Docs
+# sites"). Each checksum is the SHA-256 the release's SHA256SUMS lists.
+[tools."github:setdef/RDoculous"]
+version = "0.14.1"
+strip_components = 1
+bin_path = "."
+platforms.linux-x64 = { asset_pattern = "rdoculous-x86_64-linux.tar.gz", checksum = "sha256:b9f72a4b4ea07f154cd02efeb8024940f3c8e5b8fa895880e3a1bea91732cb67" }
+platforms.linux-arm64 = { asset_pattern = "rdoculous-aarch64-linux.tar.gz", checksum = "sha256:db8bf58627013503d6cfd918654aecd6c089ec078f56a95aba648cb168add02f" }
+platforms.macos-arm64 = { asset_pattern = "rdoculous-arm64-darwin.tar.gz", checksum = "sha256:e84a6668907ec16e59b9fcd088e7c9358f0c7964f54cae9f0d698e50a3b530e5" }
+platforms.windows-x64 = { asset_pattern = "rdoculous-x64-mingw-ucrt.zip", checksum = "sha256:47e6172942d2937d5f911a2419ba37c72d3557294e802fcd5b514a2c1f24f212" }
+platforms.windows-arm64 = { asset_pattern = "rdoculous-aarch64-mingw-ucrt.zip", checksum = "sha256:5d43fee8bf74287cdebb84a15746fce7fe1e48284fb48d1b67996b34184a9db4" }
