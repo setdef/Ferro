@@ -73,6 +73,24 @@ method that one system alone has is in a signature file of that system.
 Running both for every gem on Windows lost, since they took about 21 minutes
 of a run there.
 
+### The documentation checks of an option set
+
+A default build leaves undefined what only an option set's build has, such as
+ferro-notify_rust's `UNUserNotificationCenter` API, so the two checks of the
+default builds pass over it. An option set's check runs both where its build
+reads a signature file that no earlier run does, neither a default build's on
+any system nor a set's before it, in the order of Linux, macOS, and Windows
+and then of the gem's sets (`FerroGem#documenting_sets_on`). Each set costs
+one run at most, and a set like another, as `d_vendored` is like `d`, costs
+none. The files come from `feature_sigs`, and from the signature platform of
+the set's build, which `option_sig_platforms` gives, since only the built
+extension can say it otherwise. Both checks in every set's check lost: most
+sets document nothing that the default build doesn't.
+
+A change to the documentation checks alone doesn't check the option sets, as a
+change to the tests does (`Impact::OPTION_SET_CHECKS`): a set's check can't
+run them without the set's tests. The scheduled run checks every set.
+
 ## Ruby objects on the heap
 
 Ruby's garbage collector finds an object from the Ruby thread's stack, from

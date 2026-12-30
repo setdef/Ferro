@@ -78,6 +78,9 @@ require_relative "../vendor/patched_crates"
 #   <tt>{ "ext/ferro_rb_sys_dylib" => "ext/ferro_rb_sys_dylib" }</tt>
 #   (gems/rb_sys/docs/contributors/design.md, "A gem that uses
 #   ferro-rb_sys"); none by default.
+# [option_sig_platforms] The key of platform_sigs that a build with an option
+#   set has, by the set's name, where it isn't the system's own name, as
+#   platform_probe answers it: <tt>"d" => "linux-d"</tt>; none by default.
 # [option_platforms] The platforms where each option set's features change
 #   the code, by the set's name, as the extension names them (+linux+,
 #   +macos+, +windows+): the pre-push hook checks a set there, when a push
@@ -110,7 +113,7 @@ require_relative "../vendor/patched_crates"
 # <tt>FERRO_OPTIONS=rfd:gtk3</tt>, chooses one set per gem for the compile
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
-  :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :option_platforms, :feature_sigs,
+  :platform_sigs, :platform_probe, :smoke, :rbs_libraries, :test_hooks, :option_sets, :option_platforms, :option_sig_platforms, :feature_sigs,
   :needs, :library_crates, :record_number, :display, :built_on, :precompiled, :unlinted_sets,
   :system_libraries)
   # The Cargo feature that gates a gem's test hooks.
@@ -133,7 +136,7 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # feature signatures, and no library crates unless given, built on every
   # platform.
   def initialize(short_name:, rbs_libraries: FerroGem.manifest_libraries(short_name), test_hooks: false,
-    option_sets: {}, option_platforms: {}, feature_sigs: {}, needs: [], library_crates: {}, record_number: nil,
+    option_sets: {}, option_platforms: {}, option_sig_platforms: {}, feature_sigs: {}, needs: [], library_crates: {}, record_number: nil,
     display: true, built_on: PLATFORMS, precompiled: nil, unlinted_sets: [], system_libraries: false, **fields
   )
     super
@@ -437,6 +440,30 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     own, others = platform_sigs.partition { |name, _| name.split("-").first == platform }
       .map { |sides| sides.flat_map { |_, paths| Array(paths) } }
     (own - others).any? { |path| !FerroGem.hidden_sig?(path) }
+  end
+
+  # The option sets whose checks on +platform+ have the documentation checks
+  # read a signature file that no earlier run of them reads: not the default
+  # build on any system, nor a set before them, in PLATFORMS' order and then
+  # option_sets' (docs/contributors/design/gate.md, "The documentation checks
+  # of an option set").
+  def documenting_sets_on(platform = FerroGem.host_platform)
+    read = PLATFORMS.flat_map { |system| documented_in(platform_sigs[system]) }
+    found = PLATFORMS.to_h do |system|
+      sets = option_sets_on(system).select do |set|
+        added = documented_in(platform_sigs[option_sig_platforms.fetch(set, system)], feature_sigs.dig(set, :with)) - read
+        read.concat(added)
+        !added.empty?
+      end
+      [system, sets]
+    end
+    found.fetch(platform, [])
+  end
+
+  # The files among +sigs+, each a path, an Array of them, or +nil+, that
+  # RDoc reads (HIDDEN_SIG).
+  private def documented_in(*sigs)
+    sigs.flat_map { |paths| Array(paths) }.reject { |path| FerroGem.hidden_sig?(path) }
   end
 
   # A signature file RDoc does not read: <tt>native.rbs</tt> holds the
@@ -2949,6 +2976,13 @@ FERRO_GEMS = [
       "d_vendored" => %w[linux],
       "d-only" => %w[linux],
       "d_vendored-only" => %w[linux],
+    },
+    option_sig_platforms: {
+      "preview-macos-un" => "macos-un",
+      "d" => "linux-d",
+      "d_vendored" => "linux-d",
+      "d-only" => "linux-d-only",
+      "d_vendored-only" => "linux-d-only",
     },
     smoke: <<~RUBY),
       require "ferro/notify_rust"

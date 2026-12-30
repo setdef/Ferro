@@ -4,11 +4,13 @@ require "fileutils"
 require "open3"
 require "rake"
 require_relative "beside"
+require_relative "impact"
 
 # One option set of one gem, checked beside the pre-push gate
 # (docs/contributors/design/gate.md, "Option sets beside the gate"): its
-# tests that leave the desktop alone and its signature checks in a rake
-# beside the gate's checks, and its desktop tests after the gate's own.
+# tests that leave the desktop alone, its signature checks, and, where it
+# documents something no default build does, the documentation checks in a
+# rake beside the gate's checks, and its desktop tests after the gate's own.
 # The pre-push hook checks the sets of the gems a push changes, and CI's
 # options job those of its system for the gems it checks, one at a time
 # (OptionSetCheck.run_all; "Option sets in CI").
@@ -183,7 +185,15 @@ class OptionSetCheck
   # Steep takes seconds of every processor to repeat one.
   private def core_tasks
     repeated = default_files? || checked_on_linux?
-    [*(repeated ? CORE - STATIC : CORE).map { |name| format(name, gem.short_name) }, *defined(SLOW)]
+    [*(repeated ? CORE - STATIC : CORE).map { |name| format(name, gem.short_name) }, *document_tasks, *defined(SLOW)]
+  end
+
+  # The documentation checks, for a set that documents something no earlier
+  # run of them reads (FerroGem#documenting_sets_on).
+  private def document_tasks
+    return [] unless gem.documenting_sets_on.include?(set)
+
+    Impact::DOCUMENTS.map { |name| format(name, gem.short_name) }
   end
 
   # Whether the set's build keeps the signature files and the Ruby that the
