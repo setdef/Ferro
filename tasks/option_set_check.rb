@@ -27,7 +27,8 @@ class OptionSetCheck
   # The signature checks of CORE that read only the signature files and
   # the Ruby the build keeps (FerroGem#absent_sigs, FerroGem#absent_code),
   # and not the extension. For a set that keeps the files the default
-  # build keeps, they read what the gate's own checks of the gem read.
+  # build keeps, they read what the gate's own checks of the gem read, and
+  # for one that Linux checks too, what they read there.
   STATIC = %w[rbs:validate:%s steep:%s].freeze
 
   # test:<gem>'s slow tests, where the gem has them, which the rake of
@@ -149,11 +150,23 @@ class OptionSetCheck
     @beside.wait!(out:)
   end
 
-  # CORE, without the checks that would read the same files as the gate's
-  # own (STATIC), which Steep takes seconds of every processor to repeat.
+  # CORE, without the checks of STATIC where another run makes them, since
+  # Steep takes seconds of every processor to repeat one.
   private def core_tasks
-    same = gem.absent_sigs(env) == gem.absent_sigs({}) && gem.absent_code(env) == gem.absent_code({})
-    [*(same ? CORE - STATIC : CORE).map { |name| format(name, gem.short_name) }, *defined(SLOW)]
+    repeated = default_files? || checked_on_linux?
+    [*(repeated ? CORE - STATIC : CORE).map { |name| format(name, gem.short_name) }, *defined(SLOW)]
+  end
+
+  # Whether the set's build keeps the signature files and the Ruby that the
+  # default build keeps, which the gate's own checks of the gem read.
+  private def default_files?
+    gem.absent_sigs(env) == gem.absent_sigs({}) && gem.absent_code(env) == gem.absent_code({})
+  end
+
+  # Whether this system isn't Linux, and Linux checks the set too, so its
+  # checks there read the files STATIC would read here.
+  private def checked_on_linux?
+    FerroGem.host_platform != "linux" && gem.option_sets_on("linux").include?(set)
   end
 
   private def desktop_tasks

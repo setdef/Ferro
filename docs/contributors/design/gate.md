@@ -23,6 +23,42 @@ turns into a failed gate. So a call to `super` with a block passes the
 block as a lambda, `super(&-> (x) { ... })`, which Steep checks against
 the superclass.
 
+### The checks that run on Linux alone
+
+A CI job on Windows or macOS leaves out the checks that read only files git
+tracks and the locked gems (`Impact::SAME_EVERYWHERE`). Linux runs each of
+them on both Rubies, and reads there what every platform and every build
+has, so another system could show only the tool itself failing on it. On
+Windows they took about 44 minutes of
+[run 52602548013](https://github.com/setdef/Ferro/actions/runs/52602548013).
+
+- **Steep and RBS validation** read a gem's whole `sig/` and `lib/` on every
+  system, the files of every platform among them (`Steepfile`,
+  `FerroGem#sig_inputs`). They leave out only the files that the build at
+  hand lacks for its option set, never another platform's, which RBS parity
+  alone leaves out. The standard library's signatures come from the locked
+  `rbs`, or from a gem that ships with Ruby, which differs by Ruby and not
+  by system.
+- **RuboCop** reads each file alone. The one setting that differs by system,
+  `Layout/EndOfLine`, is off on Windows (`.rubocop.yml`).
+- **RDoc coverage and `docs:placement`** parse the files of `lib/` and
+  `sig/`, and don't load the gem.
+- **The scans** for `untyped`, for Clippy allows, and for heap containers
+  search the text of every signature or Rust file, whatever `cfg` a file is
+  under.
+- **rustfmt** formats the file of each `mod` declaration, whatever `cfg` the
+  declaration is under.
+- **REUSE and the pin check** read the headers and the lockfiles.
+
+An option set's Steep and RBS validation run on Linux alone too, where Linux
+checks the set (`OptionSetCheck`), since the files a set's build lacks follow
+from the set and not from the system.
+
+`docs:visibility` and `docs:pages` are not among these checks: they load the
+gem and compare what RDoc lists with what Ruby made public or private. The
+checks that compile, load, or test a gem aren't either, nor is the
+packaging check, which loads one from its package.
+
 ## Ruby objects on the heap
 
 Ruby's garbage collector finds an object from the Ruby thread's stack, from
@@ -785,10 +821,7 @@ Five other layouts lost:
   about 19,000 lines, and its tests took 55 s on Linux, while ferro-idna's
   3,600 lines took 163 s. Times that earlier runs recorded would need a
   record of each gem kept and read back, as each gem's base is.
-- **Fewer checks for a gem that only holds a library.** Its RBS
-  validation and its Steep read only what git tracks, but take a few
-  seconds on each system, too little to pay for a rule that leaves them
-  out. On macOS
+- **Fewer checks for a gem that only holds a library.** On macOS
   its tests show what no other system does: the library's install name, and
   the extension's search path and `-bind_at_load`. And one such gem can't
   stand for the others, though they differ in little but their names, since
@@ -845,11 +878,11 @@ then builds the arm64-darwin precompiled gems:
   system: the strict compile, the tests with the desktop tests, RBS
   parity, Clippy, and the packaging check (`MacosChecks::SYSTEM`).
 - **The option sets that change the code on macOS.**
+
 A gem that macOS doesn't build (`FerroGem#built_on?`), as ferro-rustix, takes
 none of these checks there, and a run that reaches no other gem holds no Mac.
 Nothing of it compiles on macOS, so the strict compile and Clippy have nothing
-of it to read, and rustfmt and the check of heap containers read only files
-git tracks. Its tests and RBS parity take the paths they take on Windows,
+of it to read. Its tests and RBS parity take the paths they take on Windows,
 which doesn't build it either: its tests of what `extconf.rb` and its Ruby do
 on macOS pass `host_os` in, and its sharing test builds a dependent without
 the crate. The packaging check builds, unpacks, and loads the package without
@@ -862,13 +895,13 @@ and time. A ninth, objc2, is built on macOS alone
 ([`repository.md`](repository.md), "A crate that only some systems use"). Each gem that holds or uses a shared library gives it a macOS
 install name or search path in a build script, and the tests of each gem
 that holds one build a dependent against it. And every extension meets the system's linker and
-loader. RuboCop, Steep, RBS validation, RDoc, the document checks, REUSE,
-and the pin check read only what git tracks, so they never run here.
+loader. The checks that read only what git tracks never run here ("The
+checks that run on Linux alone").
 Steep alone took 30 of the 95 minutes the three macOS Ruby 4.1 parts
 spent in the gate in run
 [51859414205](https://github.com/setdef/Ferro/actions/runs/51859414205).
 
-The gate runs every check on Ruby 4.0 on Linux and Windows, and the
+The gate runs on Ruby 4.0 too on Linux and Windows, and the
 arm64-darwin build compiles and loads its gems' extensions with Ruby 4.0
 as well as 4.1, so the job runs on 4.1 alone, the Ruby `mise.toml` pins,
 which that build runs on.

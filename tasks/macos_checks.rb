@@ -16,8 +16,8 @@ require_relative "impact"
 # no other system: code under a macOS cfg in a crate or in a gem's Rust, a
 # macOS branch of a build script, a gem's Ruby or tests that branch on the
 # platform, or the system's linker and loader, which every extension meets.
-# RuboCop, Steep, RBS validation, RDoc, the document checks, REUSE, and the
-# pin check read only files git tracks, so they never run here.
+# The checks that read only files git tracks and locked gems never run here
+# (Impact::SAME_EVERYWHERE).
 class MacosChecks
   # The platform's name, as an extension and FerroGem#option_sets_on name it.
   PLATFORM = "macos"
@@ -28,7 +28,7 @@ class MacosChecks
   # platform's signatures; Clippy, which lints the code under a macOS cfg;
   # and the packaging check, which builds the gem and loads it outside the
   # repository.
-  SYSTEM = %w[compile:strict:%s test:%s rbs:parity:%s rust:%s package:check:%s].freeze
+  SYSTEM = %w[compile:strict:%s test:%s rbs:parity:%s rust:clippy:%s package:check:%s].freeze
 
   # [impact] What the run changed, an Impact on +gems+.
   # [gems] Every gem, in the gate's order; each has a +short_name+ and
@@ -43,7 +43,7 @@ class MacosChecks
   def tasks
     built = @gems.select { |gem| gem.built_on?(PLATFORM) }
     allowed = built.product(SYSTEM).to_set { |gem, name| format(name, gem.short_name) }
-    @impact.tasks_for(@gems, repository: false).select { |name| allowed.include?(name) }
+    @impact.tasks_for(@gems, repository: false, platform: PLATFORM).select { |name| allowed.include?(name) }
   end
 
   # Each gem and option set the job checks, as pairs: the sets whose

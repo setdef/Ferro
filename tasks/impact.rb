@@ -59,7 +59,7 @@ class Impact
     "docs:visibility" => %w[docs:visibility:%s],
     "docs:pages" => %w[docs:pages:%s],
     "reuse:lint" => %w[reuse:lint],
-    "lint:rust" => %w[rust:%s rust:no_allows],
+    "lint:rust" => %w[rust:clippy:%s rust:fmt:%s rust:on_stack:%s rust:no_allows],
     "pins:check" => %w[pins:check],
     "package:check" => %w[package:check:%s],
   }.freeze
@@ -73,6 +73,25 @@ class Impact
   # unlicensed. Nor is the RBS check, whose parity half loads the compiled
   # extension.
   STATIC = %w[rubocop steep rdoc:check docs:placement pins:check].freeze
+
+  # The tasks of CHECKS that read only files git tracks and the locked gems,
+  # those of every platform and build on any system, so that they answer
+  # alike on each, and CI runs them on Linux alone
+  # (docs/contributors/design/gate.md, "The checks that run on Linux alone").
+  SAME_EVERYWHERE = %w[
+    rubocop:changed
+    steep:%s
+    steep:no_untyped
+    rbs:validate
+    rbs:validate:%s
+    rdoc:check
+    docs:placement:%s
+    reuse:lint
+    rust:fmt:%s
+    rust:on_stack:%s
+    rust:no_allows
+    pins:check
+  ].freeze
 
   # The tasks that read several gems' files at once, so a change to one
   # gem can break them for another that no rule of this class links to it:
@@ -483,11 +502,13 @@ class Impact
   # is every one of them where the check runs whole, the tasks that read
   # the whole repository once, in the part that +repository+ gives. A full
   # impact runs every check, so it gives each gem every task. The parts of
-  # one impact, taken over every gem, run what #tasks runs, none twice.
-  def tasks_for(gems, repository:)
+  # one impact, taken over every gem, run what #tasks runs, none twice, but
+  # on a +platform+ other than Linux, which leaves out SAME_EVERYWHERE.
+  def tasks_for(gems, repository:, platform: FerroGem.host_platform)
+    left_out = (platform == "linux") ? [] : SAME_EVERYWHERE
     CHECKS.flat_map do |check, templates|
       chosen = (full? || whole?(check)) ? gems : self.gems & gems
-      templates.flat_map do |name|
+      (templates - left_out).flat_map do |name|
         if name.include?("%s") then chosen.map { |gem| format(name, gem.short_name) }
         elsif TOGETHER.include?(name) then (repository && together?(check)) ? [name] : []
         elsif repository then [name]
