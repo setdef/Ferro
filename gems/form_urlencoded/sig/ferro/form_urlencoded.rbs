@@ -80,7 +80,8 @@ module Ferro
   # The gem is safe to use from any Ractor. On Ruby 4.1 another Ractor gets a
   # copy of a Parse where it stands; Ruby 4.0 cannot copy an Enumerator to
   # another Ractor. No Serializer, ByteSerialize, or ParseIntoOwned crosses,
-  # since none can be copied.
+  # since none can be copied, and freezing one doesn't make it shareable:
+  # `Ractor.make_shareable` raises `Ractor::Error` for each.
   #
   # ## Exceptions
   #
@@ -98,8 +99,8 @@ module Ferro
   #     text nor an object that responds to `as_mut_string` and `finish`, or
   #     whose `as_mut_string` answers anything but a String. Also a copy the crate cannot
   #     make: `dup` or `clone` of a ByteSerialize, a ParseIntoOwned, or a
-  #     Serializer, `Marshal.dump` of a Serializer, and, on Ruby 4.0, sending
-  #     any of the three to another Ractor.
+  #     Serializer, `Marshal.dump` of any of the three or of a Parse, and, on
+  #     Ruby 4.0, sending any of the three to another Ractor.
   #
   # EncodingError
   # :   A String a Serializer cannot read as UTF-8 text: one in UTF-8 that
@@ -240,8 +241,8 @@ module Ferro
     def self.byte_serialize: (String input) -> ByteSerialize
 
     # An encoding override: an object that responds to `call` with a String
-    # and returns the bytes to write for it, as a String, or `nil` for
-    # UTF-8. Serializer#encoding_override takes one, and ferro-url's
+    # and returns the bytes to write for it, as a String. `nil` in the
+    # override's place stands for none, which writes UTF-8. Serializer#encoding_override takes one, and ferro-url's
     # ParseOptions#encoding_override does too. Mirrors the crate's type alias
     # `EncodingOverride`
     # ([src/lib.rs:425](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#425)),

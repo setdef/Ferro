@@ -128,6 +128,19 @@ class TestRactor < Minitest::Test
     assert_equal((RUBY_VERSION >= "4.1") ? "Ractor::Error" : "TypeError", result)
   end
 
+  # Freezing shares only what is Sync, and no frozen one of these is.
+  def test_a_frozen_iterator_or_serializer_is_not_shareable
+    [
+      "Ferro::FormUrlencoded.byte_serialize('a')",
+      "Ferro::FormUrlencoded.parse('a=1').into_owned",
+      "Ferro::FormUrlencoded::Serializer.new(+'')",
+    ].each do |source|
+      value = eval(source, binding, __FILE__, __LINE__)
+
+      assert_raises(Ractor::Error, source) { Ractor.make_shareable(value.freeze) }
+    end
+  end
+
   # Ruby 4.1 copies the native Parse through _dump_data on the original and
   # _load_data on an object it allocates, and Ruby 4.0 through clone, which
   # runs initialize_copy. Both are driven here on every Ruby.

@@ -38,7 +38,9 @@ module Ferro
     # sending one to another Ractor on Ruby 4.0; Ruby 4.1 raises
     # `Ractor::Error`
     # ([the Exceptions
-      # section of Ferro::FormUrlencoded](rdoc-ref:Ferro::FormUrlencoded@Exceptions)). Each pair decodes in time
+      # section of Ferro::FormUrlencoded](rdoc-ref:Ferro::FormUrlencoded@Exceptions)). A
+    # frozen one can't be shared with a Ractor either:
+    # `Ractor.make_shareable` raises `Ractor::Error`. Each pair decodes in time
     # in proportion to its length, with Ruby's global VM lock held, and makes
     # two new Strings.
     #

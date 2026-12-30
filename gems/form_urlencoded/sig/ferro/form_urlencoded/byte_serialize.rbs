@@ -28,7 +28,9 @@ module Ferro
     # returns for the iterator where it stands; a slice #peek has taken is no
     # longer in them. `dup` and `clone` raise `TypeError`, and so does sending
     # one to another Ractor on Ruby 4.0; Ruby 4.1 raises `Ractor::Error` ([the Exceptions
-      # section of Ferro::FormUrlencoded](rdoc-ref:Ferro::FormUrlencoded@Exceptions)). It
+      # section of Ferro::FormUrlencoded](rdoc-ref:Ferro::FormUrlencoded@Exceptions)). A
+    # frozen one can't be shared with a Ractor either:
+    # `Ractor.make_shareable` raises `Ractor::Error`. It
     # reads a copy of the input taken when it was made, so a later change to
     # the String does not reach it. Each slice encodes one run of bytes, with
     # Ruby's global VM lock held, and makes one new String; #rewind copies the

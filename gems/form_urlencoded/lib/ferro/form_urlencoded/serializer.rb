@@ -37,10 +37,10 @@ module Ferro
         @encoding = nil
         @finished = false
         @dropped = nil
+        @no_clone = Native.no_clone
         # Each of the crate's methods takes &mut self, so a call holds this
         # while it runs.
         @loan = Thread::Mutex.new
-        @no_clone = Native.no_clone
       end
 
       def clear
