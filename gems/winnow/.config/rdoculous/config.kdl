@@ -1,8 +1,2 @@
 name "ferro-winnow"
 tags "ferro-winnow/v*"
-versions "minor"
-canonical-root "https://ferro.setdef.com/docs/winnow/"
-
-exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
-exclude "docs/contributors" "lib/ferro/*/internal"
-exclude "sig/**/{native,internal}*.rbs"

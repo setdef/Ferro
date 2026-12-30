@@ -1,8 +1,2 @@
 name "ferro-serde_core"
 tags "ferro-serde_core/v*"
-versions "minor"
-canonical-root "https://ferro.setdef.com/docs/serde_core/"
-
-exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
-exclude "docs/contributors" "lib/ferro/*/internal"
-exclude "sig/**/{native,internal}*.rbs"

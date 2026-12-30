@@ -1,8 +1,2 @@
 name "ferro-icu_properties_data"
 tags "ferro-icu_properties_data/v*"
-versions "minor"
-canonical-root "https://ferro.setdef.com/docs/icu_properties_data/"
-
-exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
-exclude "docs/contributors" "lib/ferro/*/internal"
-exclude "sig/**/{native,internal}*.rbs"

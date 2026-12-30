@@ -1,8 +1,2 @@
 name "ferro-windows_core"
 tags "ferro-windows_core/v*"
-versions "minor"
-canonical-root "https://ferro.setdef.com/docs/windows_core/"
-
-exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
-exclude "docs/contributors" "lib/ferro/*/internal"
-exclude "sig/**/{native,internal}*.rbs"

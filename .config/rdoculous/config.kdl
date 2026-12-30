@@ -1,0 +1,14 @@
+// The settings of the gems' docs sites, and of the page that lists them,
+// which `rdoculous build` at the repository's root builds
+// (docs/contributors/design/repository.md, "Docs sites").
+name "Ferro"
+canonical-root "https://ferro.setdef.com/docs/"
+gem-index ".config/rdoculous/gem-index.html.erb"
+
+// Paths in the block start in each gem's folder.
+gems "gems/*" {
+  versions "minor"
+  exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
+  exclude "docs/contributors" "lib/ferro/*/internal"
+  exclude "sig/**/{native,internal}*.rbs"
+}

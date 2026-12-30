@@ -151,10 +151,10 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
 - A new gem starts at `0.1.0` with its entries under Unreleased, and
   its README installs it from RubyGems.org by its name, as
   `gem install ferro-<name>` does. Add its package to
-  `.config/cutter.yml`, and run `cutter lint`. Copy another gem's
-  `.config/rdoculous/config.kdl`, which gives the gem its docs site, and
-  change its `name`, `tags`, and `canonical-root`. With no release before
-  it, Cutter releases it as `0.1.0` once a `trunk` run passes
+  `.config/cutter.yml`, and run `cutter lint`. Give the gem its docs site
+  with a `.config/rdoculous/config.kdl` in its folder that holds its `name`
+  and `tags`, as ferro-dirs's does. With no release before it, Cutter
+  releases it as `0.1.0` once a `trunk` run passes
   (`docs/contributors/design/repository.md`, "Releasing through Cutter").
 
 The mistakes that shaped these rules are in

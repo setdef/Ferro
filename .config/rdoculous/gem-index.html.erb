@@ -1,0 +1,52 @@
+<%-
+# RDoculous's list of gems in two parts, so that a Rubyist finds the gems to
+# call apart from those that only carry a crate for the others.
+
+# Whether a Rubyist can call the gem: its published signatures declare a
+# method, where those of a gem that only carries its crate declare none.
+# RDoculous runs this template in the folder that the build started in.
+callable = lambda do |gem|
+  folder = File.join("gems", gem.folder)
+  raise "found no #{folder}: run rdoculous build at the repository's root" unless File.directory?(folder)
+
+  Dir.glob("sig/**/*.rbs", base: folder)
+    .grep_v(%r{/(?:native|internal)[^/]*\z})
+    .any? { |signature| File.foreach(File.join(folder, signature), encoding: "UTF-8").grep(/\A\s*(?:def|attr_\w+) /).any? }
+end
+ruby, carriers = gems.partition(&callable)
+parts = { "Gems to use from Ruby" => ruby, "Gems that carry a crate for the others" => carriers }
+-%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= ERB::Util.h(name) %> documentation</title>
+<link rel="alternate" type="text/markdown" href="index.md">
+<link rel="describedby" href="llms.txt">
+<%- scheme_scripts.each do |path| -%>
+<script src="<%= ERB::Util.h(path) %>"></script>
+<%- end -%>
+<%- style_sheets.each do |path| -%>
+<link rel="stylesheet" href="<%= ERB::Util.h(path) %>">
+<%- end -%>
+<link rel="canonical" href="<%= ERB::Util.h(canonical_url) %>">
+<script src="<%= ERB::Util.h(script) %>" data-libraries="<%= ERB::Util.h(libraries) %>" defer></script>
+</head>
+<body class="rdoculous-front-page">
+<main>
+<h1><%= ERB::Util.h(name) %> documentation</h1>
+<p>Rust crates for Ruby, one gem per crate, each bound one to one.</p>
+<%- parts.each do |heading, listed| -%>
+<h2><%= ERB::Util.h(heading) %></h2>
+<ul>
+<%- listed.each do |gem| -%>
+<li><a href="<%= ERB::Util.h(gem.href) %>"><%= ERB::Util.h(gem.name) %></a> <%= ERB::Util.h(gem.latest_version) %>
+<p><%= ERB::Util.h(gem.summary) %></p></li>
+<%- end -%>
+</ul>
+<%- end -%>
+<%= markdown_actions %>
+</main>
+</body>
+</html>

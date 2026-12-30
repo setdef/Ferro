@@ -1,8 +1,2 @@
 name "ferro-dpi"
 tags "ferro-dpi/v*"
-versions "minor"
-canonical-root "https://ferro.setdef.com/docs/dpi/"
-
-exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
-exclude "docs/contributors" "lib/ferro/*/internal"
-exclude "sig/**/{native,internal}*.rbs"

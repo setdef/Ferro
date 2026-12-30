@@ -1,10 +1,4 @@
 name "ferro-arboard"
 tags "ferro-arboard/v*"
-versions "minor"
 // Earlier releases declare private modules in their published signatures.
 oldest-version "0.5.1"
-canonical-root "https://ferro.setdef.com/docs/arboard/"
-
-exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
-exclude "docs/contributors" "lib/ferro/*/internal"
-exclude "sig/**/{native,internal}*.rbs"

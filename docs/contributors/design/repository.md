@@ -694,16 +694,15 @@ text names its target.
 
 Each gem has a docs site of its own, which
 [RDoculous](https://github.com/setdef/RDoculous) builds from the gem's
-folder and its releases' tags. `bin/docs` builds every site, and a page
-that lists them, in `tmp/sites/`.
+folder and its releases' tags. At the repository's root, `rdoculous build`
+builds every site, and a page that lists them, in `tmp/site/`. Whoever
+publishes the docs needs RDoculous and a clone with its tags, and no script
+of Ferro's.
 
-A gem's `.config/rdoculous/config.kdl` holds everything its site needs,
-so that whoever builds the site, `bin/docs` or another project that
-publishes the gems' docs, needs that file and nothing else from Ferro.
-The files differ in the gem's name, tags, address, and oldest version.
-RDoculous reads one settings file for each site and no file that another
-one names, so a list of exclusions in one place would have to be written
-into each anyway.
+What the sites share is in the `.config/rdoculous/config.kdl` at the root.
+The file of that name in a gem's folder is for what differs: the gem's name,
+its tags, and for some its oldest version. A gem without one doesn't get a
+site.
 
 The exclusions leave the public API, the README, and the CHANGELOG.
 `rdoc` gives a page to every text file, so without them a site has one for
@@ -713,33 +712,44 @@ documents are for contributors, and `lib/`'s `internal/` folders and the
 ([`gate.md`](gate.md), "Doc comments in sig/"). RDoculous applies today's
 exclusions to every release, however old.
 
-The list puts a gem among those to use from Ruby when its published
-signatures declare a method, so the script needs no list of gems, and a
-gem that comes to bind its crate's items moves by itself.
+RDoculous's list has every gem in one run of names, where the few that a
+Rubyist can call are lost among those that only carry a crate for the
+others. So `gem-index` gives it a template that divides them. A gem is among
+those to use from Ruby when its published signatures declare a method, so
+nobody keeps a list of gems, and a gem that comes to bind its crate's items
+moves by itself. Two other ways to tell them apart lost:
+
+- **The words of each gem's summary.** RDoculous gives them to the template,
+  but a summary written another way would move its gem without a word.
+- **A setting in each gem's file.** RDoculous has none for this, and stops at
+  a setting it doesn't know.
+
+The template reads the signatures from the folder that the build started in,
+and stops the build where that isn't the root. The list's Markdown copy and
+its `llms.txt` have the gems in one run, since RDoculous takes a template for
+the page alone.
 
 RDoculous is pinned in `mise.docs.toml`, which only `MISE_ENV=docs`
 reads:
 
 ```sh
-MISE_ENV=docs mise x -- ruby bin/docs
+MISE_ENV=docs mise x -- rdoculous build
 ```
 
 In `mise.toml` it would be downloaded, about 48 MB, by every CI job and
-by `bin/setup` in every checkout. A download in the workflow file with a
-checksum beside it lost, since nobody could then build the sites with the
-pinned release, and each new release of it would change a workflow file
-("Changing a workflow file").
+by `bin/setup` in every checkout. RDoculous's reusable workflow for GitHub
+Pages, whose pin is its pin of RDoculous too, lost: each new release would
+change a workflow file ("Changing a workflow file"), and a build on a
+contributor's computer would need a second pin.
 
 Some releases have no page on their gem's site. RDoculous reads a release
-from the folder that holds the settings, so it leaves out those from
-before a gem's folder was renamed, such as ferro-global_hotkey's from
-`gems/global-hotkey`.
+from the gem's folder, so it leaves out those from before the folder was
+renamed, such as ferro-global_hotkey's from `gems/global-hotkey`.
 
-`.github/workflows/docs.yml` publishes what `bin/docs` builds to the
-repository's GitHub Pages, once a day and when someone starts it. It is a
-workflow of its own, so that a failure there neither turns `trunk` red
-nor holds a release back, though GitHub marks `trunk`'s tip with it. A run
-for each release's tag lost: GitHub starts no workflow for a tag that
+`.github/workflows/docs.yml` publishes the sites to the repository's GitHub
+Pages, once a day and when someone starts it. It is a workflow of its own,
+so that a failure there neither turns `trunk` red nor holds a release back,
+though GitHub marks `trunk`'s tip with it. A run for each release's tag lost: GitHub starts no workflow for a tag that
 another workflow pushed with its token, nor for more than three tags
 pushed at once, and Cutter releases dozens of gems in one run.
 
@@ -750,15 +760,14 @@ ferro-rfd, ferro-time, and ferro-url starts each of those sites at the
 first release after the last that did.
 
 GitHub Pages takes a site of 1 GB at most, and to it the sites are one.
-Built on Linux with RDoculous 0.14.1, with a tag for each release that
-3b89f41b, a release commit that was reverted, listed, the sites of 77
-gems were 805 MB as `actions/upload-pages-artifact` packs them, with
-each hard link a file of its own. Each site's copy of RDoculous's
-scripts, 6.5 MB, made 500 MB of that. A minor release adds its version's
-docs, 0.8 MB for a gem on average and 14 MB for ferro-time. Where the
-sites would pass the limit, each settings file takes `versions "major"`
-in place of `versions "minor"`, which keeps the newest release of each
-major version alone.
+Built on Linux at 5019c011 with RDoculous 0.16.0, the sites of 77 gems are
+364 MB as an archive that has each hard link as a file of its own, which is
+how `actions/upload-pages-artifact` packs them. The scripts that draw math
+and diagrams, 6.5 MB, are there once for all of them. A minor release adds
+its version's docs, 0.8 MB for a gem on average and 14 MB for ferro-time.
+Where the sites would pass the limit, the shared settings take `versions
+"major"` in place of `versions "minor"`, which keeps the newest release of
+each major version alone.
 
 ## Licenses
 

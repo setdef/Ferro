@@ -1,8 +1,2 @@
 name "ferro-unicode_width"
 tags "ferro-unicode_width/v*"
-versions "minor"
-canonical-root "https://ferro.setdef.com/docs/unicode_width/"
-
-exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
-exclude "docs/contributors" "lib/ferro/*/internal"
-exclude "sig/**/{native,internal}*.rbs"

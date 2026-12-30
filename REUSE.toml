@@ -46,7 +46,7 @@ SPDX-License-Identifier = ["MIT OR Apache-2.0", "MIT OR Apache-2.0 OR MIT-0"]
 path = [
   "Gemfile", "Rakefile", "Steepfile", "clippy_exceptions.rb", "rbs_exceptions.rb", "rustfmt.toml",
   "mise.toml", "mise.ruby40.toml", "mise.docs.toml", ".gitattributes", ".gitignore", ".gitmodules", ".rubocop.yml",
-  ".config/cutter.yml", ".githooks/**", ".github/scripts/**", ".github/workflows/**",
+  ".config/cutter.yml", ".config/rdoculous/**", ".githooks/**", ".github/scripts/**", ".github/workflows/**",
   "bin/**", "tasks/**", "test/**", "gems/kdl/.rubocop.yml", "gems/*/.gitignore",
   "gems/*/.config/rdoculous/config.kdl",
 ]

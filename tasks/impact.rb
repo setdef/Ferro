@@ -111,9 +111,9 @@ class Impact
   # The tasks every push runs, whichever gems it changes.
   WHOLE = (CHECKS.values.flatten.uniq.grep_v(/%s/) - TOGETHER).freeze
 
-  # Each gem's settings for its docs site, which no check reads, so a change
-  # to one selects no gem.
-  SITE_SETTINGS = %r{\Agems/[^/]+/\.config/}
+  # The settings of the docs sites, those of each gem and those the gems
+  # share, which no check reads, so a change to one selects no gem.
+  SITE_SETTINGS = %r{\A(?:gems/[^/]+/)?\.config/rdoculous/}
 
   # Paths that only the repository's checks read, the tasks every push runs
   # (WHOLE), so a change to one selects no gem: the documents, the agents'
@@ -128,6 +128,7 @@ class Impact
     /\A(?:README|AGENTS|CLAUDE|CONTRIBUTING|SECURITY)\.md\z/,
     %r{\A\.config/cutter\.yml\z},
     SITE_SETTINGS,
+    # A deleted file, still in the diff from a gem's base older than that.
     %r{\Abin/docs\z},
     /\Amise\.docs\.toml\z/,
     # Only Ruby files: any other file there runs every check.

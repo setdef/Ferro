@@ -41,19 +41,14 @@ jobs:
           cache: false
           add_shims_to_path: false
 
-      # bin/docs uses Ruby's standard library alone.
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        with:
-          ruby-version: "4.0"
-
       - name: Build the sites
         run: |
           rdoculous=$(mise where github:setdef/RDoculous)
-          PATH="$rdoculous:$PATH" ruby bin/docs
+          "$rdoculous/rdoculous" build
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: tmp/sites
+          path: tmp/site
 
   publish:
     needs: build

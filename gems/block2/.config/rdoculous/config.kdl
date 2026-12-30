@@ -1,8 +1,2 @@
 name "ferro-block2"
 tags "ferro-block2/v*"
-versions "minor"
-canonical-root "https://ferro.setdef.com/docs/block2/"
-
-exclude "ext" "vendor" "LICENSES" "NOTICE*" "Cargo*" "sig/manifest.yaml"
-exclude "docs/contributors" "lib/ferro/*/internal"
-exclude "sig/**/{native,internal}*.rbs"
