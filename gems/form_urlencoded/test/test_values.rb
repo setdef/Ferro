@@ -593,6 +593,28 @@ class TestValues < Minitest::Test
     end
   end
 
+  # Every method that writes takes &mut self (src/lib.rs:233-325).
+  def test_a_frozen_serializer_writes_nothing
+    calls = { clear: [], append_pair: %w[b 2], append_key_only: ["b"], extend_pairs: [[%w[b 2]]], extend_keys_only: [["b"]] }
+    calls.each do |method, arguments|
+      [+"a=1", "a=1".b].each do |target|
+        serializer = F::Serializer.new(target).freeze
+
+        assert_raises(FrozenError, method.to_s) { serializer.public_send(method, *arguments) }
+        assert_equal "a=1".b, target.b, method.to_s
+      end
+    end
+  end
+
+  # What Rust doesn't compile runs nothing, the caller's iterator included.
+  def test_a_frozen_serializer_reads_nothing_from_an_iterable
+    %i[extend_pairs extend_keys_only].each do |method|
+      items = Enumerator.new { flunk "#{method} read its argument" }
+
+      assert_raises(FrozenError, method.to_s) { F::Serializer.new(+"").freeze.public_send(method, items) }
+    end
+  end
+
   # A subclass of Serializer is made by the same class methods.
   def test_a_subclass_of_serializer_makes_instances_of_itself
     subclass = Class.new(F::Serializer)

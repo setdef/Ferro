@@ -133,6 +133,8 @@ module Ferro
   # FrozenError
   # :   A Serializer that writes to a frozen String, such as a `""` literal
   #     in a file with `# frozen_string_literal: true`, or to a frozen Url.
+  #     Also a frozen Serializer's #clear, `append_*`, `extend_*`,
+  #     #encoding_override, and #finish.
   #     Also #next, or a #peek that has to take an item, of a frozen Parse or
   #     ByteSerialize, and a walk of a frozen ByteSerialize, before the
   #     iterator moves.

@@ -34,6 +34,10 @@ module Ferro
     # `Ractor::Error` ([the Exceptions
     # section of Ferro::FormUrlencoded](rdoc-ref:Ferro::FormUrlencoded@Exceptions)).
     #
+    # A frozen Serializer raises `FrozenError` from every method that writes
+    # or changes it, as each of the crate's takes `&mut self` (changes the
+    # serializer), and writes nothing.
+    #
     # In Rust the target is any value whose type implements `Target`, a
     # trait of the crate (a trait is a named set of methods a Rust type can
     # implement): a `String`, a `&mut String` (a reference through which the

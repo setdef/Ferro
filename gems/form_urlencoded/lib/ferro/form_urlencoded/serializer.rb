@@ -61,10 +61,12 @@ module Ferro
       end
 
       def extend_pairs(iter)
+        Arguments.writable!(self)
         run(:extend_pairs, Arguments.pairs(iter, "iter").flatten(1))
       end
 
       def extend_keys_only(iter)
+        Arguments.writable!(self)
         run(:extend_keys_only, Arguments.as_ref_strs(iter, "iter"))
       end
 
@@ -92,6 +94,7 @@ module Ferro
       end
 
       private def run(name, texts)
+        Arguments.writable!(self)
         open!
         raise IOError, "url::form_urlencoded::Serializer finished" if @finished
 
