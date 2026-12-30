@@ -133,6 +133,9 @@ module Ferro
   # FrozenError
   # :   A Serializer that writes to a frozen String, such as a `""` literal
   #     in a file with `# frozen_string_literal: true`, or to a frozen Url.
+  #     Also #next, or a #peek that has to take an item, of a frozen Parse or
+  #     ByteSerialize, and a walk of a frozen ByteSerialize, before the
+  #     iterator moves.
   #
   # RuntimeError
   # :   The crate panicked, with the message `form_urlencoded panicked: ...`.

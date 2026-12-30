@@ -31,6 +31,7 @@ module Ferro
       end
 
       def next
+        Arguments.writable!(self)
         slice = @peeked || Native.byte_serialize_next(@native) || raise(StopIteration, "iteration reached an end")
         @peeked = nil
         slice
@@ -40,6 +41,7 @@ module Ferro
         peeked = @peeked
         return peeked if peeked
 
+        Arguments.writable!(self)
         rest = Native.byte_serialize_size_hint(@native).last || 0
         slice = Native.byte_serialize_next(@native) || raise(StopIteration, "iteration reached an end")
         @unpeeked_from = @bytes.bytesize - rest
@@ -85,6 +87,7 @@ module Ferro
       end
 
       private def walk(slices)
+        Arguments.writable!(self)
         while (slice = @peeked || Native.byte_serialize_next(@native))
           @peeked = nil
           slices << slice

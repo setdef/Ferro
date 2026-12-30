@@ -28,13 +28,18 @@ module Ferro
       end
 
       def next
+        Arguments.writable!(self)
         pair = peek
         @peeked = nil
         pair
       end
 
       def peek
-        @peeked ||= Native.parse_next(@native)
+        peeked = @peeked
+        return peeked if peeked
+
+        Arguments.writable!(self)
+        @peeked = Native.parse_next(@native)
         @peeked || raise(StopIteration, "iteration reached an end")
       end
 

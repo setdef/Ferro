@@ -29,6 +29,11 @@ module Ferro
     # Converts the gem's Ruby values to what the native layer takes. Private
     # to the gem.
     module Arguments
+      # Raises `FrozenError` for a frozen `object`. A method that stands for
+      # one of the crate's taking `&mut self` calls this before it moves or
+      # changes anything, since the `FrozenError` of an instance variable's
+      # assignment would come after the change.
+      def self.writable!: (Object object) -> void
       # `target` as a Serializer's target that is not a String: an object
       # that writes the pairs itself or lends its String, or `TypeError`.
       def self.target: [F] (Object target) -> _Target[F]

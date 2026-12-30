@@ -573,6 +573,26 @@ class TestValues < Minitest::Test
     assert_raises(TypeError) { Marshal.dump(serializer) }
   end
 
+  # next takes &mut self, so a frozen iterator is refused, and nothing moves
+  # it (docs/contributors/design/translation.md, the &mut self row).
+  def test_a_frozen_parse_raises_frozen_error_without_moving
+    %i[next peek].each do |method|
+      pairs = F.parse("a=1&b=2").freeze
+
+      assert_raises(FrozenError, method.to_s) { pairs.public_send(method) }
+      assert_equal [%w[a 1], %w[b 2]], pairs.to_a, method.to_s
+    end
+  end
+
+  def test_a_frozen_byte_serialize_raises_frozen_error_without_moving
+    %i[next peek to_a].each do |method|
+      chunks = F.byte_serialize("a b").freeze
+
+      assert_raises(FrozenError, method.to_s) { chunks.public_send(method) }
+      assert_equal "ByteSerialize { bytes: [97, 32, 98] }", chunks.debug, method.to_s
+    end
+  end
+
   # A subclass of Serializer is made by the same class methods.
   def test_a_subclass_of_serializer_makes_instances_of_itself
     subclass = Class.new(F::Serializer)

@@ -8,6 +8,10 @@
 module Ferro
   module FormUrlencoded
     module Arguments # :nodoc:
+      def self.writable!(object)
+        raise FrozenError.new("can't modify frozen #{object.class}: #{object.inspect}", receiver: object) if object.frozen?
+      end
+
       def self.target(target)
         return _ = target if writes?(target) && target.respond_to?(:finish, true)
         return _ = target if target.respond_to?(:as_mut_string) && target.respond_to?(:finish)

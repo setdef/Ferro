@@ -42,6 +42,10 @@ module Ferro
     # bit-for-bit copy wherever it is passed) nor `Clone` (a copy on
     # request, as `dup` is Ruby's), so a Rust caller cannot copy one either.
     #
+    # A frozen ByteSerialize cannot move: #next, a walk, and a #peek that
+    # has to take a slice raise `FrozenError`, as the crate's `next` takes
+    # `&mut self` (changes the iterator). #size_hint and #debug still answer.
+    #
     # A walk leaves a ByteSerialize at its end, so a second `to_a` returns
     # `[]`, with no error. A FormUrlencoded::Parse walks the other way and
     # stays where it was. Keep what the first walk returns, or call #rewind

@@ -31,6 +31,10 @@ module Ferro
     # it. #into_owned returns a ParseIntoOwned of the pairs from where it
     # stands.
     #
+    # A frozen Parse cannot move: #next and a #peek that has to take a pair
+    # raise `FrozenError`, as the crate's `next` takes `&mut self` (changes
+    # the iterator). A walk still works, since it goes over a copy.
+    #
     # On Ruby 4.1 another Ractor gets a copy where it stands; Ruby 4.0
     # cannot copy an Enumerator to another Ractor, and raises
     # `Ractor::Error` ([the Exceptions
@@ -90,7 +94,8 @@ module Ferro
       private def self.new: (Native::Parse native) -> instance
 
       # The next `[name, value]` pair, which moves the iterator past it, or
-      # `StopIteration` at the end. Mirrors `Parse`'s `Iterator::next`
+      # `StopIteration` at the end. A frozen Parse raises `FrozenError`, since
+      # the crate's `next` takes `&mut self` (changes the iterator). Mirrors `Parse`'s `Iterator::next`
       # ([src/lib.rs:48-68](https://docs.rs/crate/form_urlencoded/1.2.3/source/src/lib.rs#48-68)),
       # which returns `None` there.
       #
@@ -102,7 +107,8 @@ module Ferro
       #     # raises StopIteration: iteration reached an end
       def next: () -> [String, String]
       # The pair #next would return, which stays to come, or
-      # `StopIteration` at the end, as Enumerator#peek does.
+      # `StopIteration` at the end, as Enumerator#peek does. A frozen Parse
+      # raises `FrozenError` unless an earlier call already took the pair.
       #
       # ### Example
       #

@@ -12,6 +12,10 @@ its own API. Releases are tagged `ferro-form_urlencoded/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `next` and `peek` of a frozen `Parse` or `ByteSerialize`, and a walk of a frozen `ByteSerialize`, raise `FrozenError` without moving the iterator. They moved it first, so an item was lost.
+
 ## [0.1.1] - 2026-12-30
 
 ### Changed
