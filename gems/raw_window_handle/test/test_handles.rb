@@ -53,7 +53,7 @@ class TestHandles < Minitest::Test
   end
 
   def test_the_gem_has_no_other_handle_class
-    names = RWH.constants.grep(/(?:Window|Display)Handle\z/) - %i[WindowHandle DisplayHandle RawWindowHandle RawDisplayHandle]
+    names = RWH.constants.grep(/(?:Window|Display)Handle\z/) - %i[WindowHandle DisplayHandle RawWindowHandle RawDisplayHandle HasRawWindowHandle HasRawDisplayHandle]
 
     assert_equal (WINDOW_FIELDS.keys.map { |kind| :"#{kind}WindowHandle" } + DISPLAY_FIELDS.keys.map { |kind| :"#{kind}DisplayHandle" }).sort,
       names.sort

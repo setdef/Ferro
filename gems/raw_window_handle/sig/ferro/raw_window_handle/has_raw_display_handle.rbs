@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+module Ferro
+  module RawWindowHandle
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+    # SPDX-SnippetCopyrightText: 2019 Osspial
+    # SPDX-SnippetComment: the deprecated HasRawDisplayHandle from
+    #   raw-window-handle 0.6.2 src/lib.rs:230-237
+    #++
+
+    # The crate's deprecated `HasRawDisplayHandle` trait, as the crate implements
+    # it for everything that has a display's handle, brought into scope with
+    # `using`.
+    #
+    # Code written for raw-window-handle's older traits asks an object for its
+    # raw display handle with `raw_display_handle`. An object with a
+    # `display_handle` method, such as a window class of yours, has no such
+    # method of its own. After `using Ferro::RawWindowHandle::HasRawDisplayHandle`,
+    # every object that answers `display_handle` answers it too: it answers the
+    # raw handle inside, with a deprecation warning, which
+    # `Warning[:deprecated] = true` shows. DisplayHandle has the method without
+    # `using`.
+    #
+    # The method is there where the `using` is in force, from that line to the
+    # end of the file, or of the class or module body it is in. An object
+    # with no `display_handle` raises `NoMethodError` for that name, and a
+    # HandleError from `display_handle` passes through.
+    #
+    # Deprecated: Use an object's `display_handle`, which is the crate's
+    # `HasDisplayHandle`, instead.
+    #
+    # Mirrors raw-window-handle's blanket impl of `HasRawDisplayHandle`
+    # ([src/lib.rs:230-237](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#230-237)).
+    #
+    # ### Example
+    #
+    #     using Ferro::RawWindowHandle::HasRawDisplayHandle
+    #
+    #     window = Struct.new(:display_handle).new(Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::WindowsDisplayHandle.new)))
+    #     window.raw_display_handle.debug # => "Windows(WindowsDisplayHandle)"
+    module HasRawDisplayHandle : _HasDisplayHandle
+      # The raw handle inside the DisplayHandle that `display_handle` answers.
+      #
+      # Deprecated: Use `display_handle` instead.
+      #
+      # ### Example
+      #
+      #     using Ferro::RawWindowHandle::HasRawDisplayHandle
+      #
+      #     Ferro::RawWindowHandle::DisplayHandle.borrow_raw(Ferro::RawWindowHandle::RawDisplayHandle.from(Ferro::RawWindowHandle::WindowsDisplayHandle.new)).raw_display_handle.debug # => "Windows(WindowsDisplayHandle)"
+      def raw_display_handle: () -> RawDisplayHandle
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end

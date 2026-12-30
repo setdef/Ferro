@@ -146,6 +146,13 @@ for the same messages.
 - **A field is an Integer,** not an object with `to_int`, which magnus's
   conversions would take, and by which a Float would be truncated into another
   window's number.
+- **The deprecated `HasRawWindowHandle` and `HasRawDisplayHandle` are
+  refinements of `BasicObject`,** by the row of the translation table for an
+  extension trait ([`translation.md`](../../../../docs/contributors/design/translation.md),
+  "Core Ruby classes"), so that every object with the handle method has the
+  trait's after `using`, as every such type has in Rust, and no program that
+  only loads the gem sees a method on its objects. `WindowHandle` and
+  `DisplayHandle` have the method without `using`.
 - **`with_held` raises `RuntimeError` for a panic,** since raw-window-handle
   has no error type for one. A gem that has an error class of its own for its
   crate's panics catches them in the work it gives.
@@ -205,5 +212,4 @@ The gem binds every other public item of raw-window-handle 0.6.2.
 |---|---|---|
 | `WebCanvasWindowHandle` and `WebOffscreenCanvasWindowHandle`'s `from_wasm_bindgen_0_2` and `as_wasm_bindgen_0_2`, and the features `wasm-bindgen-0-2` and `wasm-bindgen` | `src/web.rs:125-149`, `:194-218` | compiled for WebAssembly alone, where Ruby's extensions don't run |
 | the impls of `HasWindowHandle` and `HasDisplayHandle` for `&H`, `&mut H`, `Box<H>`, `Rc<H>`, and `Arc<H>` | `src/borrowed.rs:38-72`, `:166-200` | translated: a Ruby variable is a reference to the object that has the method |
-| the blanket impls of the deprecated `HasRawWindowHandle` and `HasRawDisplayHandle` | `src/lib.rs:84-90`, `:231-237` | bound on `WindowHandle` and `DisplayHandle`, the crate's own types with the traits. For every other object that answers `window_handle`, the impl would be a method on `Object` |
 | `Send` and `Sync` | auto traits | translated ("Choices the translation table leaves open") |

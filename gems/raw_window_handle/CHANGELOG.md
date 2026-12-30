@@ -12,6 +12,10 @@ its own API. Releases are tagged `ferro-raw_window_handle/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `Ferro::RawWindowHandle::HasRawWindowHandle` and `HasRawDisplayHandle`, the crate's deprecated traits as refinements: after `using` one, any object that answers `window_handle` or `display_handle` answers `raw_window_handle` or `raw_display_handle`, with a deprecation warning.
+
 ### Changed
 
 - **Breaking:** A handle's `new` and `with` raise `TypeError` for a field that is neither an Integer nor a `nil` the field takes, and `RangeError` for a number that the crate's field can't hold, zero among them where the crate has no zero. Before, they took any value, and only `debug` or a gem that took the handle raised.

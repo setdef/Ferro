@@ -276,6 +276,30 @@ window that has closed is an error, not a crash. Nothing can look a Wayland addr
 up, so a gem whose crate would follow one refuses it with +ArgumentError+; the
 gem's documentation says where that is.
 
+=== Code that asks for a raw handle
+
+raw-window-handle's deprecated +HasRawWindowHandle+ and
++HasRawDisplayHandle+ traits give every type that has a handle a method for
+the raw one. Bring them into scope with +using+, and any object that answers
++window_handle+ or +display_handle+ answers +raw_window_handle+ or
++raw_display_handle+, with Ruby's deprecation warning. +NoteWindow+ is the
+class in "Say which window is yours":
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  using Ferro::RawWindowHandle::HasRawWindowHandle
+
+  NoteWindow.new(0x40A2C).raw_window_handle.debug
+  # => "Win32(Win32WindowHandle { hwnd: 264748, hinstance: None })"
+
+--
+SPDX-SnippetEnd
+++
+
 === A macOS window
 
 In Rust, raw-window-handle's +AppKitWindowHandle+ is a pointer to the window's

@@ -51,6 +51,15 @@ class TestBorrowedHandles < Minitest::Test
     end
   end
 
+  # Without the refinements, the deprecated traits are on the crate's own
+  # types alone (test_deprecated_traits.rb has them with the refinements).
+  def test_the_deprecated_traits_reach_other_objects_only_through_their_refinements
+    window = Struct.new(:window_handle, :display_handle).new(RWH::WindowHandle.borrow_raw(RAW_WINDOW), RWH::DisplayHandle.windows)
+
+    assert_raises(NoMethodError) { window.raw_window_handle }
+    assert_raises(NoMethodError) { window.raw_display_handle }
+  end
+
   private def with_deprecations
     before = Warning[:deprecated]
     Warning[:deprecated] = true

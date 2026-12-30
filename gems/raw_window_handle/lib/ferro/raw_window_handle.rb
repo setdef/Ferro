@@ -48,6 +48,8 @@ require_relative "raw_window_handle/raw_window_handle"
 require_relative "raw_window_handle/raw_display_handle"
 require_relative "raw_window_handle/window_handle"
 require_relative "raw_window_handle/display_handle"
+require_relative "raw_window_handle/has_raw_window_handle"
+require_relative "raw_window_handle/has_raw_display_handle"
 
 module Ferro
   module RawWindowHandle

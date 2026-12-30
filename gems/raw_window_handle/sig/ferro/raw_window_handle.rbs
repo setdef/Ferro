@@ -66,7 +66,9 @@ module Ferro
   #
   # *   The traits `HasWindowHandle` and `HasDisplayHandle` are the methods
   #     `window_handle` and `display_handle` on any object; there is no module
-  #     to include.
+  #     to include. The deprecated `HasRawWindowHandle` and
+  #     `HasRawDisplayHandle` are modules of those names, which `using` brings
+  #     into scope.
   # *   AppKitWindowHandle holds a window's number in place of `ns_view`.
   # *   A handle's optional fields are arguments of `new`, since a handle is
   #     frozen.

@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+
+module Ferro
+  module RawWindowHandle
+    #--
+    # SPDX-SnippetBegin
+    # SPDX-License-Identifier: MIT OR Apache-2.0 OR Zlib
+    # SPDX-SnippetCopyrightText: 2019 Osspial
+    # SPDX-SnippetComment: the deprecated HasRawWindowHandle from
+    #   raw-window-handle 0.6.2 src/lib.rs:83-90
+    #++
+
+    # The crate's deprecated `HasRawWindowHandle` trait, as the crate implements
+    # it for everything that has a window's handle, brought into scope with
+    # `using`.
+    #
+    # Code written for raw-window-handle's older traits asks an object for its
+    # raw window handle with `raw_window_handle`. An object with a
+    # `window_handle` method, such as a window class of yours, has no such
+    # method of its own. After `using Ferro::RawWindowHandle::HasRawWindowHandle`,
+    # every object that answers `window_handle` answers it too: it answers the
+    # raw handle inside, with a deprecation warning, which
+    # `Warning[:deprecated] = true` shows. WindowHandle has the method without
+    # `using`.
+    #
+    # The method is there where the `using` is in force, from that line to the
+    # end of the file, or of the class or module body it is in. An object
+    # with no `window_handle` raises `NoMethodError` for that name, and a
+    # HandleError from `window_handle` passes through.
+    #
+    # Deprecated: Use an object's `window_handle`, which is the crate's
+    # `HasWindowHandle`, instead.
+    #
+    # Mirrors raw-window-handle's blanket impl of `HasRawWindowHandle`
+    # ([src/lib.rs:83-90](https://docs.rs/crate/raw-window-handle/0.6.2/source/src/lib.rs#83-90)).
+    #
+    # ### Example
+    #
+    #     using Ferro::RawWindowHandle::HasRawWindowHandle
+    #
+    #     window = Struct.new(:window_handle).new(Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))))
+    #     window.raw_window_handle.debug # => "Win32(Win32WindowHandle { hwnd: 7, hinstance: None })"
+    module HasRawWindowHandle : _HasWindowHandle
+      # The raw handle inside the WindowHandle that `window_handle` answers.
+      #
+      # Deprecated: Use `window_handle` instead.
+      #
+      # ### Example
+      #
+      #     using Ferro::RawWindowHandle::HasRawWindowHandle
+      #
+      #     Ferro::RawWindowHandle::WindowHandle.borrow_raw(Ferro::RawWindowHandle::RawWindowHandle.from(Ferro::RawWindowHandle::Win32WindowHandle.new(7))).raw_window_handle.debug # => "Win32(Win32WindowHandle { hwnd: 7, hinstance: None })"
+      def raw_window_handle: () -> RawWindowHandle
+    end
+
+    #--
+    # SPDX-SnippetEnd
+    #++
+  end
+end
