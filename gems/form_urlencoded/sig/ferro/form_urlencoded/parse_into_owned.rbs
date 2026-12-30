@@ -55,7 +55,6 @@ module Ferro
     #     owned.rewind.next # => ["a", "1"]
     class ParseIntoOwned < Enumerator[[String, String], nil]
       @start: Native::Parse
-      @start_peeked: [String, String]?
       @native: Native::Parse
       @peeked: [String, String]?
 
@@ -63,9 +62,7 @@ module Ferro
       #
       # native
       # :   A copy of the native Parse, where the Parse stood.
-      # peeked
-      # :   The pair the Parse had peeked, or `nil`.
-      private def self.new: (Native::Parse native, [String, String]? peeked) -> instance
+      private def self.new: (Native::Parse native) -> instance
 
       # The next `[name, value]` pair, which moves the iterator past it, or
       # `StopIteration` at the end. A frozen one raises `FrozenError`.

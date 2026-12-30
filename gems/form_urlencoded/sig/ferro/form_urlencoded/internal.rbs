@@ -88,7 +88,7 @@ module Ferro
     end
 
     class ParseIntoOwned
-      def initialize: (Native::Parse native, [String, String]? peeked) -> void
+      def initialize: (Native::Parse native) -> void
     end
 
     class ByteSerialize

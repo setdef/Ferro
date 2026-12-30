@@ -18,11 +18,10 @@ module Ferro
     class ParseIntoOwned < Enumerator
       private_class_method :new
 
-      def initialize(native, peeked) # :nodoc:
+      def initialize(native) # :nodoc:
         @start = native
-        @start_peeked = peeked
         @native = Native.parse_copy(native)
-        @peeked = peeked&.map(&:dup)
+        @peeked = nil
         # A lambda rather than a block: Steep fails on a block given to
         # super, as ferro-global_hotkey's IterNames says.
         super(&-> (pairs) { walk(pairs) })
@@ -54,7 +53,7 @@ module Ferro
 
       def rewind
         @native = Native.parse_copy(@start)
-        @peeked = @start_peeked&.map(&:dup)
+        @peeked = nil
         self
       end
 

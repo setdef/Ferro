@@ -24,9 +24,9 @@ module Ferro
     # moves its iterator, and a walk with `each`, `to_a`, `find`, or any
     # other Enumerable method goes over a copy from where #next stands and
     # leaves it there, as a Rust `for` loop over this `Copy` iterator does.
-    # A pair #peek has taken is still to come. No copy or walk yields the
-    # Strings #peek returned, so changing those of one changes nothing
-    # another yields. #rewind goes back to the
+    # A pair #peek has taken is still to come, and #next returns the same
+    # Strings. A copy, a walk, and #into_owned decode that pair anew, so
+    # changing what #peek returned changes nothing they yield. #rewind goes back to the
     # first pair. `dup` and `clone` copy it where it stands, and the copy
     # goes on alone. It reads a copy of the input taken when it was made, so
     # a later change to the String or the Url it came from does not reach
@@ -87,6 +87,7 @@ module Ferro
       @start: Native::Parse
       @native: Native::Parse
       @peeked: [String, String]?
+      @unpeeked: Native::Parse
 
       # Makes the Enumerator over `native`, the crate's iterator. Use
       # FormUrlencoded.parse or ferro-url's `Url#query_pairs`.
@@ -169,8 +170,7 @@ module Ferro
       #     # raises StopIteration: iteration reached an end
       def into_owned: () -> ParseIntoOwned
 
-      # Walks a copy from where the Parse stands, for `each`: the pair
-      # #peek took, if any, then each pair to come.
+      # Walks a copy from where the Parse stands, for `each`.
       private def walk: (Enumerator::Yielder pairs) -> nil
       # Copies the iterator where `source` stands, and points the copy's
       # walks at the copy.
@@ -178,11 +178,12 @@ module Ferro
       # The Parse's state, for Marshal's hook, which Ruby 4.1 calls to copy
       # the Parse to another Ractor; the native iterators refuse Marshal
       # itself.
-      private def marshal_dump: () -> [Native::Parse, Native::Parse, [String, String]?]
+      private def marshal_dump: () -> [Native::Parse, Native::Parse]
       # Makes this copy from the state #marshal_dump gave.
-      private def marshal_load: ([Native::Parse, Native::Parse, [String, String]?] state) -> void
-      # The native iterator where the Parse stands, for #initialize_copy.
-      private attr_reader native: Native::Parse
+      private def marshal_load: ([Native::Parse, Native::Parse] state) -> void
+      # The native iterator where the Parse stands, before any pair #peek
+      # took, which copies and walks start from.
+      private def native: () -> Native::Parse
     end
 
     #--

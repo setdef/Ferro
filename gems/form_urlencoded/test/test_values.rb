@@ -680,6 +680,26 @@ class TestValues < Minitest::Test
     assert_equal %w[b 2], Thread.new { owned.next }.value
   end
 
+  # Peekable's pair is the caller's to change; every copy, walk, and
+  # rewind decodes the pair anew from the crate's iterator.
+  def test_a_change_to_a_peeked_pair_reaches_no_copy_or_walk
+    pairs = F.parse("a=1")
+    pair = pairs.peek
+    owned = pairs.into_owned
+    pair.first << "!"
+    copies = {
+      walk: pairs.to_a,
+      dup: pairs.dup.to_a,
+      clone: pairs.clone.to_a,
+      into_owned: pairs.into_owned.to_a,
+      made_before: owned.to_a,
+      rewound: owned.rewind.to_a,
+    }
+
+    copies.each { |name, yielded| assert_equal [%w[a 1]], yielded, name.to_s }
+    assert_same pair, pairs.next
+  end
+
   # A subclass of Serializer is made by the same class methods.
   def test_a_subclass_of_serializer_makes_instances_of_itself
     subclass = Class.new(F::Serializer)
