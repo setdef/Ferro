@@ -48,9 +48,8 @@ class MacosChecks
     @impact.tasks_for(@gems, repository: false, platform: PLATFORM).select { |name| allowed.include?(name) }
   end
 
-  # Each gem and option set the job checks, as pairs: the sets whose
-  # features change the code on macOS, of each gem whose sets the Impact
-  # reaches.
+  # Each gem and option set the job checks, as pairs: the sets that can show
+  # something on macOS, of each gem whose sets the Impact reaches.
   def option_sets
     @impact.option_set_gems.flat_map { |gem| gem.option_sets_on(PLATFORM).map { |set| [gem, set] } }
   end

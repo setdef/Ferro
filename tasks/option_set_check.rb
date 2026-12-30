@@ -12,8 +12,8 @@ require_relative "impact"
 # documents something no default build does, the documentation checks in a
 # rake beside the gate's checks, and its desktop tests after the gate's own.
 # The pre-push hook checks the sets of the gems a push changes, and CI's
-# options job those of its system for the gems it checks, one at a time
-# (OptionSetCheck.run_all; "Option sets in CI").
+# options job those of its system for the gems it checks, one at a time, each
+# in one rake (OptionSetCheck.run_all; "Option sets in CI").
 #
 # FERRO_OPTIONS chooses a set as the Rakefile loads, and a build with a
 # set writes the gem's extension where the default build writes it, into
@@ -147,23 +147,26 @@ class OptionSetCheck
   end
 
   # Moves the set's checkout to +head+, making it first if it has none,
-  # and starts its checks that leave the desktop alone beside this rake.
-  # With +needs_compiled+, the gems the gem needs are compiled there
-  # already.
+  # and starts its checks that leave the desktop alone beside this rake, or
+  # all of them where the gem's sets are checked in turn, since no other
+  # desktop test runs then. The desktop tests of a gem that holds a shared
+  # library build the fixture its other tests build, and one rake's tests
+  # share its crates (FixtureBuilds). With +needs_compiled+, the gems the gem
+  # needs are compiled there already.
   def start(head, needs_compiled: false)
     checkout(head)
     assumed = needs_compiled ? assume(gem.with_needed - [gem]) : []
     @beside = Beside.new("options:#{label}", log: File.join(@root, "tmp", "options-#{gem.short_name}-#{set}.log"),
-      command: [Gem.ruby, "-S", "rake", *assumed, *core_tasks], env:, chdir: dir).start
+      command: [Gem.ruby, "-S", "rake", *assumed, *(@in_turn ? tasks : core_tasks)], env:, chdir: dir).start
   end
 
   # Waits for the checks started beside this rake, then runs the set's
-  # desktop tests in this one's stead, after the gate's own, since two
-  # runs of desktop tests at once would race for the session. Raises
-  # Beside::Failure if either fails.
+  # desktop tests, unless they were among those checks, in this one's stead,
+  # after the gate's own, since two runs of desktop tests at once would race
+  # for the session. Raises Beside::Failure if either fails.
   def finish(out: $stdout)
     @beside.wait!(out:)
-    return if desktop_tasks.empty?
+    return if @in_turn || desktop_tasks.empty?
 
     command = [Gem.ruby, "-S", "rake", *assume(gem.with_needed), *desktop_tasks]
     out.puts "#{label}: #{desktop_tasks.join(' ')}"

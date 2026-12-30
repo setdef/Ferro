@@ -81,11 +81,12 @@ require_relative "../vendor/patched_crates"
 # [option_sig_platforms] The key of platform_sigs that a build with an option
 #   set has, by the set's name, where it isn't the system's own name, as
 #   platform_probe answers it: <tt>"d" => "linux-d"</tt>; none by default.
-# [option_platforms] The platforms where each option set's features change
-#   the code, by the set's name, as the extension names them (+linux+,
-#   +macos+, +windows+): the pre-push hook checks a set there, when a push
-#   changes the gem.
-#
+# [option_platforms] The platforms where a check of each option set can show
+#   something that no other run does, by the set's name, as the extension
+#   names them (+linux+, +macos+, +windows+): CI checks the set there, and the
+#   pre-push hook when a push changes a file of the set's
+#   (docs/contributors/design/gate.md, "The systems that check an option
+#   set").
 # [built_on] The platforms whose Ferro gems use the gem's crate, of
 #   PLATFORMS. On any other, the gem's extconf.rb builds nothing and its Ruby
 #   loads no extension, so the tasks compile, lint, and package none there
@@ -106,10 +107,10 @@ require_relative "../vendor/patched_crates"
 # build with its hooks.
 #
 # A gem's option sets are built as an installer chooses them: Clippy lints
-# each but +unlinted_sets+ on every system, CI tests each where it changes
-# the code, the pre-push gate tests a changed gem's sets there too (both through
-# OptionSetCheck), and the full packaging check installs each from the
-# built gem. FERRO_OPTIONS, as
+# each but +unlinted_sets+ on every system, CI tests each where that can show
+# something (option_platforms), the pre-push gate tests a changed gem's sets
+# there too (both through OptionSetCheck), and the full packaging check
+# installs each from the built gem. FERRO_OPTIONS, as
 # <tt>FERRO_OPTIONS=rfd:gtk3</tt>, chooses one set per gem for the compile
 # task and the Rust tests, so the gem's tests run against that build.
 class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, :native_namespace,
@@ -209,8 +210,8 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
     built_on.include?(platform)
   end
 
-  # The names of the option sets whose features change the code on
-  # +platform+ (option_platforms).
+  # The names of the option sets that are checked on +platform+
+  # (option_platforms).
   def option_sets_on(platform = FerroGem.host_platform)
     option_sets.keys.select { |set| option_platforms.fetch(set, []).include?(platform) }
   end
@@ -2975,7 +2976,10 @@ FERRO_GEMS = [
       "d" => %w[linux],
       "d_vendored" => %w[linux],
       "d-only" => %w[linux],
-      "d_vendored-only" => %w[linux],
+      # Every cfg that names d_vendored, in notify-rust and in the gem, takes
+      # d in its place, so this build compiles the Rust that d-only's does and
+      # links the libdbus that d_vendored's does.
+      "d_vendored-only" => [],
     },
     option_sig_platforms: {
       "preview-macos-un" => "macos-un",
@@ -3058,7 +3062,12 @@ FERRO_GEMS = [
       "markdown" => %w[--no-default-features --features=markdown],
       "manpage" => %w[--no-default-features --features=manpage],
     },
-    option_platforms: %w[validation unstable_choices_env no-default-features cli-help markdown manpage].to_h { |set| [set, FerroGem::PLATFORMS] },
+    # validation alone brings crates the default build lacks, such as psm,
+    # which has assembly for each system.
+    option_platforms: {
+      "validation" => FerroGem::PLATFORMS,
+      **%w[unstable_choices_env no-default-features cli-help markdown manpage].to_h { |set| [set, %w[linux]] },
+    },
     unlinted_sets: %w[cli-help markdown manpage],
     # The unstable_choices_env build also defines SpecChoices#env=,
     # #set_env, SpecChoices.env, and SpecArgBuilder#choices_env. A build
@@ -3160,10 +3169,11 @@ FERRO_GEMS = [
     test_hooks: true,
     # kdl's v1, which reads KDL version 1.0.0 through kdl 4.7.1, and its
     # v1-fallback, which makes every parse fall back to it and implies v1
-    # (gems/kdl/docs/contributors/design.md, "Cargo features"). kdl is pure
-    # computation, so each changes code on every system.
+    # (gems/kdl/docs/contributors/design.md, "Cargo features"). v1 brings
+    # kdl 4.7.1 and two more shared libraries, which each system's linker and
+    # loader meet, and v1-fallback brings none beyond v1's.
     option_sets: { "v1" => %w[--features=v1], "v1-fallback" => %w[--features=v1-fallback] },
-    option_platforms: { "v1" => FerroGem::PLATFORMS, "v1-fallback" => FerroGem::PLATFORMS },
+    option_platforms: { "v1" => FerroGem::PLATFORMS, "v1-fallback" => %w[linux] },
     # parse_v1 on the four types that parse, v1_to_v2, v2_to_v1, and ensure_v1
     # exist only in a build with v1, which v1-fallback builds too.
     feature_sigs: {

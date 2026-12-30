@@ -298,6 +298,20 @@ every compile, and in the measurements on
 tests take 1.6 to 12 times as long as alone, so a file of ten seconds can
 take the hook's whole minute.
 
+On macOS the slow tests of ferro-idna, ferro-url, and ferro-form_urlencoded
+don't run, since a run there can't show anything that Linux's and Windows'
+don't, and they took 5.6 minutes of the macOS job in [run
+52735457613](https://github.com/setdef/Ferro/actions/runs/52735457613). The
+longest String of a Ruby whose lengths are 32 bits, as Ruby 4.0's are on
+Windows, is the one that Ruby goes wrong on. On macOS and Linux lengths are 64
+bits, and the tests pass a String of 2**31 bytes, which such a Ruby treats as
+any other. ferro-url's other slow test takes url's `u32` offsets past their
+end, by the same arithmetic on every system. No `cfg` for macOS is in what
+these tests call, in the gems, in the crates they bind, or in the crates
+below them, and the Ruby has no branch for it but the one on 32-bit lengths,
+which Linux takes alike. ferro-usage_lib's slow tests do run there, since the
+stack they fill differs by system.
+
 The hook opts out, rather than CI opting in, so that a task that never
 sets the variable runs the slow tests: a slow test can run where it
 needn't, never nowhere. Other ways lost:
@@ -656,20 +670,28 @@ A run that is not on `trunk`, such as a pull request's, records nothing.
 
 ## Option sets in CI
 
-Every option set is checked in `options`, which runs `rake
+The option sets are checked in `options`, which runs `rake
 gate:option_sets[BASES,PART]` on Linux and Windows, or in the macOS job
 ("The macOS job"): the `OptionSetCheck` of
 each set whose `option_platforms` lists that system, and no other check.
 The job checks the sets of each gem the run checks, and of every gem when
 what changed reaches a check a set's own check runs for its gem, its
-tests or its signature checks (`Impact#option_set_gems`). A
-set that changes the code everywhere is checked on all three systems.
+tests or its signature checks (`Impact#option_set_gems`).
 
 A job runs its sets one after another (`OptionSetCheck.run_all`), so no
 set's tests run while anything else in the job compiles or tests. A
 set's tests, its signature checks, and then its desktop tests run in
-turn. A set that fails does not stop the others, so one run reports
-every failed set.
+turn, in one rake. A set that fails does not stop the others, so one run
+reports every failed set.
+
+The desktop tests of ferro-arboard, ferro-notify_rust, and ferro-rfd build
+the same fixture as their other tests, so in one rake the second build finds
+the first's crates compiled ("The fixtures' builds"). On an idle Linux
+machine, ferro-notify_rust's `d` took 131 and 133 s so, against 151 and 181
+with a second rake for the desktop tests. A folder for the fixtures of all of
+a gem's sets lost, since what one set's tests compiled would then reach
+another's. The hook, which runs a set beside the gate, does start a second
+rake, after the gate's own desktop tests.
 
 The sets of one gem share a checkout and a target folder in a job, so the
 gems that gem needs compile for its first set alone, and Cargo compiles
@@ -689,6 +711,54 @@ remains. Cargo names a gem's library file without its features, and counts a
 build it made before as fresh though another set's has replaced the file
 since. So no set builds twice in one checkout: a job deletes a gem's
 checkout before the gem's first set (`OptionSetCheck.run_all`).
+
+### The systems that check an option set
+
+A set is checked on Linux, and on another system only where its build has
+something that no other run reaches there: a crate that the default build
+lacks, or Rust that takes a path of that system's. The default build runs on
+every system, with its linker, its loader, and all the code a set leaves as it
+is, and Clippy compiles the gem's Rust with each set on every system, but for
+the sets that add none (`unlinted_sets`). What each set compiles comes from `cargo tree` for
+each target, and the paths from a search of the crates' source and the gem's
+for a `cfg` that names a system.
+
+- **ferro-time's `large-dates`** runs on all three. time converts the longer
+  years to the system's clock, whose range is shorter on Windows, and asks the
+  system for their offsets, with `localtime_r` on macOS and Linux and with
+  Windows' own functions there.
+- **ferro-usage_lib's `validation`** runs on all three. It alone brings crates
+  that the default build lacks, among them `stacker`, which asks each system
+  for the stack left, and `psm`, whose code is assembly for each, and it links
+  ferro-libc's library.
+- **ferro-usage_lib's other five** run on Linux alone. Cargo compiles the same
+  crates for them, with the same features, as for the default build or fewer,
+  but for usage-lib and the gem's three. `no-default-features`, `cli-help`,
+  `markdown`, and `manpage` only take renderers out, and what usage-lib puts in
+  their place answers a constant text (`src/parse.rs:4721-4729`).
+  `unstable_choices_env` adds to usage-lib a read of a variable with
+  `std::env::var` (`src/spec/choices.rs:301-325`), as the default build reads
+  an argument's (`src/parse.rs:4108`).
+- **ferro-kdl's `v1`** runs on all three. It brings kdl 4.7.1 and the crates
+  below it, and links two libraries that the default build doesn't,
+  ferro-memchr's and ferro-once_cell's, which only macOS's linker records
+  (`gems/kdl/test/test_linking.rb`). **`v1-fallback`** brings no crate beyond
+  `v1`'s, and neither kdl nor the gem has code for one system, so it runs on
+  Linux alone.
+- **The sets of ferro-arboard, ferro-notify_rust, and ferro-rfd** choose a
+  backend that one system has, and run there. ferro-notify_rust's
+  `d_vendored-only` runs nowhere. Its Rust is `d-only`'s, since each `cfg` that
+  names `d_vendored` takes `d` in its place, but for its line in `FEATURES`, and
+  it links the libdbus that
+  `d_vendored` builds, so those two sets check all it has.
+
+A crate's release, or a change to a gem, that gives a set a path of one
+system's puts that system in the set's `option_platforms`. Checking each set on
+every system lost: on macOS the six sets that run elsewhere took 20 of the 82
+minutes of [run
+52735457613](https://github.com/setdef/Ferro/actions/runs/52735457613).
+
+### The parts of the option sets
 
 Each system's sets are dealt among its jobs, two on Linux and three on
 Windows: each job takes every COUNT-th set from the
@@ -940,12 +1010,15 @@ a check on Linux or Windows can't show, `rake gate:macos[BASES]`, and
 then builds the arm64-darwin precompiled gems:
 
 - **For each gem the run checks,** the checks whose result can differ by
-  system: the strict compile, the tests with the desktop tests, RBS
-  parity, Clippy, and the packaging check (`MacosChecks::SYSTEM`).
+  system: the strict compile, the tests with the desktop tests, and with the
+  slow tests of a gem whose slow tests can show something there ("The slow
+  tests"), RBS parity, Clippy, and the packaging check
+  (`MacosChecks::SYSTEM`).
 - **`docs:visibility` and `docs:pages`,** for each gem that documents
   something for macOS alone, as ferro-notify_rust does ("The documentation
   checks on other systems").
-- **The option sets that change the code on macOS.**
+- **The option sets that can show something on macOS** ("The systems that
+  check an option set").
 
 A gem that macOS doesn't build (`FerroGem#built_on?`), as ferro-rustix, takes
 none of these checks there, and a run that reaches no other gem holds no Mac.
@@ -983,17 +1056,17 @@ calls for nothing on (setdef/Fledge#307, requirement 17). The job still
 starts, since Cutter releases nothing from a run with a skipped job.
 
 One job takes a run's every check only macOS can show, so a gem added
-lengthens it. In run 52412046521, attempt 2, that step took 35.2 minutes
-for 39 gems and four option sets: 4.5 to compile, 7.8 for the sets, and the
-rest for the tests, RBS parity, Clippy, and the packaging checks. A gem
-that only holds a library took about 15 s of it, and each other gem about
-1.5 minutes, so count 0.35 minutes for each library, 1.5 for each other
-gem, 2.2 for each set, and 2 for the setup. By those figures, a run that
-checks every gem takes 67.7 minutes,
-for 52 libraries, 17 other gems, and 10 option sets, or 115.1 on a runner
-1.7 times slower. The step's limit is 130 minutes, which leaves room for
-80 gems, and the job's 200 leaves the arm64-darwin build 70 ("The
-precompiled builds"). For a gem
+lengthens it. In [run
+52735457613](https://github.com/setdef/Ferro/actions/runs/52735457613), which
+checked every gem there, that step took 82.3 minutes: 11 to compile and
+package the gems, 9.8 for the other checks of the 52 that only hold a library,
+22.5 for those of the 17 others, and 39 for ten option sets. Without the slow
+tests and the six sets that a run on macOS shows nothing with, those times add
+up to 56 minutes, or 96 on a runner 1.7 times slower. So count 0.35 minutes
+for each library, 1.2 for each other gem, and 19 for the four sets. With 80
+gems, 61 of them libraries, that is 63 minutes, or 107 on the slower runner,
+within the step's limit of 130. The job's 200 leaves the arm64-darwin build 70
+("The precompiled builds"). For a gem
 or set that takes the slower run past the step's limit, the limit
 rises, or the job's work is cut, since a second macOS job is what the rule
 forbids.

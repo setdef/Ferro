@@ -233,9 +233,8 @@ without them.
 `--no-default-features --features=roff` builds the code of the `manpage`
 set, and the two builds differ only in `FEATURES`, which lists `roff` in
 the one. The default build lists it too, since `docs` turns it on. A set
-for it would compile and test the gem once more on three systems to
-check one edge of the gem's `[features]` table, that `roff` turns on
-`manpage`, and `TestGem` reads the table for that.
+for it would compile and test the gem once more to check one edge of the
+gem's `[features]` table, that `roff` turns on `manpage`, and `TestGem` reads the table for that.
 
 The library is built with the installer's choice, so a process's one usage-lib
 has it. A gem that uses the library builds with the same choice, from the

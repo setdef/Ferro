@@ -7,6 +7,11 @@
 
 require "test_helper"
 
+# A Ruby on macOS has 64-bit lengths, as on Linux, and neither the gem nor
+# idna has code for macOS alone in what these tests call, so the file runs
+# on Linux and Windows and not there.
+return if RbConfig::CONFIG["host_os"].include?("darwin")
+
 # The Strings a caller lends the gem to append to, at the whole of a Ruby's
 # String length. Ruby 4.0 on Windows, where a C long is 32 bits, ends the
 # process in String#<< onto a String of 2**31 - 1 bytes, its longest, that

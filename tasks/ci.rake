@@ -60,7 +60,7 @@ def together(tasks)
 end
 
 # CI's options jobs on each system (docs/contributors/design/gate.md,
-# "Option sets in CI"): the option sets that change the code on this system,
+# "Option sets in CI"): the option sets that can show something on this system,
 # of each gem whose sets what changed since each gem's base can affect
 # (Impact#option_set_gems), or the part of them a job takes
 # (OptionSetCheck.part), and no other check, through the OptionSetCheck
@@ -70,7 +70,7 @@ namespace :gate do
   desc "Run the option sets for this system of the gems what changed since each gem's base (BASES) can affect, " \
     "or the part of them PART (INDEX/COUNT) names"
   task :option_sets, [:bases, :part] => "test:allow_desktop" do |_, args|
-    abort "❌ no option set changes the code on #{RbConfig::CONFIG['host_os']}" if FERRO_GEMS.all? { |gem| gem.option_sets_on.empty? }
+    abort "❌ no option set is checked on #{RbConfig::CONFIG['host_os']}" if FERRO_GEMS.all? { |gem| gem.option_sets_on.empty? }
 
     impact = Impact.for(args[:bases], gems: FERRO_GEMS)
     sets = impact.option_set_gems.flat_map { |gem| gem.option_sets_on.map { |set| [gem, set] } }
@@ -92,7 +92,7 @@ end
 # CI's one macOS job (docs/contributors/design/gate.md, "The macOS job"):
 # the checks whose result can differ on macOS, for what changed since each
 # gem's base (BASES), or for every gem, one after another as gate:since
-# runs them, then the option sets that change the code on macOS, through
+# runs them, then the option sets that can show something on macOS, through
 # the OptionSetCheck the hook uses (MacosChecks). They use the desktop, so
 # the task allows it.
 namespace :gate do

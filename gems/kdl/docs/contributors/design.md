@@ -643,7 +643,9 @@ gated on. By `cargo-features.md`'s sorting:
   install. The gem's `v1-fallback` is `["v1", "kdl/v1-fallback"]`, since
   the gem's `v1` is what compiles `parse_v1` and its siblings: forwarding
   only to kdl's would leave kdl with `parse_v1` and the gem without it.
-  kdl is pure computation, so the option sets run on every system.
+  CI checks `v1` on every system and `v1-fallback` on Linux alone
+  ([`gate.md`](../../../../docs/contributors/design/gate.md), "The systems
+  that check an option set").
 
 The library is built with the installer's choice, so a process's one kdl has
 it. A gem that uses the library builds with the same choice, from the record
