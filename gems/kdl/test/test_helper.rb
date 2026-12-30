@@ -154,7 +154,7 @@ module KdlSuite
   # rather than growing until the machine has none. Linux enforces the
   # limit; macOS refuses to set one and Windows has none, so there the
   # child runs without it.
-  private def in_child(script, deadline: CHILD_DEADLINE, cap: nil)
+  private def in_child(script, cap: nil)
     limit = cap && <<~RUBY
       begin
         Process.setrlimit(Process::RLIMIT_AS, #{Integer(cap)})
@@ -162,7 +162,7 @@ module KdlSuite
         nil
       end
     RUBY
-    output, errors, status = run_child(<<~RUBY, deadline)
+    output, errors, status = run_child(<<~RUBY, CHILD_DEADLINE)
       #{limit}
       require "ferro/kdl"
       require "json"

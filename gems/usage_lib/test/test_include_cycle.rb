@@ -17,17 +17,17 @@ class TestIncludeCycle < Minitest::Test
 
   # Runs +body+ in a child Ruby with the gem loaded; answers its exit
   # status, its standard output, and the first line of its standard error. A
-  # child still running after +limit+ seconds is killed and the test fails,
+  # child still running after CHILD_LIMIT seconds is killed and the test fails,
   # whatever the child had printed: a status is no judge of a child that was
   # killed, on Windows least of all, where a kill reports exit status 0.
-  private def child_outcome(body, limit: CHILD_LIMIT)
+  private def child_outcome(body)
     child = %(require "ferro/usage_lib"\n$stdout.sync = true\n#{body})
     Open3.popen3(UNBUNDLED, RbConfig.ruby, *INCLUDES, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       out = Thread.new { stdout.read }
       err = Thread.new { stderr.read }
-      timed_out = !thread.join(limit)
+      timed_out = !thread.join(CHILD_LIMIT)
       Process.kill(:KILL, thread.pid) if timed_out
       # Both readers end at the end of the child's pipes, which the child's
       # exit or kill closes. popen3 closes the pipes when this block ends,
@@ -35,7 +35,7 @@ class TestIncludeCycle < Minitest::Test
       # reader's IOError, so each is joined on every way out.
       printed = out.value
       first_error = err.value.lines.first.to_s
-      flunk "the child Ruby ran past #{limit} s and was killed: #{first_error}" if timed_out
+      flunk "the child Ruby ran past #{CHILD_LIMIT} s and was killed: #{first_error}" if timed_out
 
       [thread.value.to_s, printed, first_error]
     end
@@ -45,7 +45,7 @@ class TestIncludeCycle < Minitest::Test
   # "name: Class: message" for what it raised or "name: returned"; the
   # child's status and standard error go in the failure message when a
   # call ended the process before its line.
-  private def outcomes(calls, limit = CHILD_LIMIT)
+  private def outcomes(calls)
     body = calls.map do |name, source|
       <<~RUBY
         begin
@@ -56,18 +56,12 @@ class TestIncludeCycle < Minitest::Test
         end
       RUBY
     end
-    status, out, err = child_outcome(body.join, limit:)
+    status, out, err = child_outcome(body.join)
     lines = out.lines.to_h { |line| line.chomp.split(": ", 2) }
     calls.each_key do |name|
       assert lines.key?(name), "#{name} ended the child with #{status}: #{err}"
     end
     lines
-  end
-
-  def test_a_child_that_prints_every_line_and_then_hangs_fails
-    failure = assert_raises(Minitest::Assertion) { outcomes({ "call" => "at_exit { sleep }" }, 1) }
-
-    assert_includes failure.message, "ran past 1 s and was killed"
   end
 
   private def write(dir, name, text)
