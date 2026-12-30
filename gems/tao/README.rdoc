@@ -106,6 +106,10 @@ and on Fedora with:
 
   sudo dnf install gtk3 dbus-libs
 
+and on Alpine, as root, with:
+
+  apk add gtk+3.0 dbus-libs
+
 Where one is missing, <tt>require "ferro/tao"</tt> raises +LoadError+, which
 names the library.
 
@@ -129,7 +133,8 @@ the extension then reads wrong String and Array lengths. Install from source
 there.
 
 On Linux with musl, as on Alpine, no precompiled gem applies. Install from
-source.
+source, as
+"Install from source" says for Alpine.
 
 An install from source stops with an error for any rustc but 1.100.1, before
 it builds anything: every Ferro gem is built with that one release, since a
@@ -180,6 +185,20 @@ too. RubyGems and Bundler take the precompiled gem there, which loads and
 then reads wrong String and Array lengths ("Compatibility" says why).
 
 === Install from source
+
+On Alpine, first install what the build needs there, as root, and
+{rustup}[https://rustup.rs/]'s toolchain manager:
+
+  apk add build-base clang-dev lld rustup
+  rustup-init -y --default-toolchain none
+  . "$HOME/.cargo/env"
+
+Alpine's +rust+ package can't build a Ferro gem, since it lacks std as a
+shared library.
+
+ferro-tao also needs, there:
+
+  apk add pkgconf gtk+3.0-dev dbus-dev
 
 First install what "Compatibility" lists to install from source, and rustc
 1.100.1 with {rustup}[https://rustup.rs/]:

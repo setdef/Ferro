@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc, where Rust 1.88 or newer built the gem. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
 - The gem builds with libc 0.2.192, log 0.4.35, memchr 2.8.4, rustix 1.1.7, smallvec 1.16.6, and thiserror 2.0.27, where it built with 0.2.191, 0.4.34, 2.8.3, 1.1.5, 1.16.4, and 2.0.21.
 
+### Fixed
+
+- On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
+
 ## [0.8.4] - 2026-12-29
 
 ### Changed

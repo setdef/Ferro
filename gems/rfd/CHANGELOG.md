@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The gem builds with bytes 1.12.2, libc 0.2.192, log 0.4.35, memchr 2.8.4, pin-project-lite 0.2.19, rustix 1.1.7, and smallvec 1.16.6, where it built with 1.12.1, 0.2.191, 0.4.34, 2.8.3, 0.2.17, 1.1.5, and 1.16.4.
 - **Breaking:** On an object of your own class that includes `Ferro::Rfd::MessageDialogResult`, `to_s`, `debug`, and `==` with another object of that class raise `TypeError`, where they raised `NoMethodError`, or took what the class's `name` method answered for the name of rfd's variant.
 
+### Fixed
+
+- On Linux with musl, as on Alpine, an install from source succeeds, where it stopped with Cargo's error that the target doesn't support the library types the gem builds. It needs Alpine's `build-base`, `clang-dev`, `lld`, `rustup`, `pkgconf`, and `wayland-dev` packages.
+
 ## [0.7.10] - 2026-12-29
 
 ### Fixed

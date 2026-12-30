@@ -186,6 +186,23 @@ then reads wrong String and Array lengths ("Compatibility" says why).
 
 === Install from source
 
+On Alpine, first install what the build needs there, as root, and
+{rustup}[https://rustup.rs/]'s toolchain manager:
+
+  apk add build-base clang-dev lld rustup
+  rustup-init -y --default-toolchain none
+  . "$HOME/.cargo/env"
+
+Alpine's +rust+ package can't build a Ferro gem, since it lacks std as a
+shared library.
+
+The default build of ferro-rfd also needs, there:
+
+  apk add pkgconf wayland-dev
+
+A system that runs it without those, such as a second container image,
+needs <tt>apk add wayland-libs-client</tt>.
+
 First install rustc 1.100.1 with {rustup}[https://rustup.rs/]. On Linux
 and macOS:
 
