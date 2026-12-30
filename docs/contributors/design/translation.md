@@ -308,6 +308,7 @@ ferro-kdl's design ("serde's data model") records the options that lost.
 | a value that implements `Send` and is not frozen | another Ractor gets a copy, as a Rust caller hands a copy to another thread; on Ruby 4.0 an `Enumerator` subclass is refused, since Ruby 4.0 copies no Enumerator |
 | a value that implements `Send` and `Sync` and not `Clone`, not frozen | refused, with `TypeError` on Ruby 4.0 and `Ractor::Error` on Ruby 4.1; a frozen one is shareable |
 | a value that is not `Send`, or is `Send` and not `Sync` | refused, frozen or not |
+| a value that is not `Send` only for what its Ruby counterpart leaves out, such as a pointer that Ruby holds as a number | as the rows above have the rest of it |
 
 A frozen object is shared, which is what `Sync` allows and `Send` alone
 does not, so a gem declares a type shareable only where it is `Sync` as
@@ -315,6 +316,13 @@ well as `Send`, and asserts that when it compiles, so a crate release
 that took `Sync` away fails the build. Ruby moves no typed object, so a
 value that is `Send` and not `Sync` has no Ruby counterpart across
 Ractors.
+
+raw-window-handle's handles aren't `Send`, since they hold pointers. A
+Ruby handle holds a number in the place of each, which the system looks up,
+or which a gem refuses to follow (the raw-pointer row, "Platforms, features,
+and the host"). So a thread can do nothing with a handle from another that it
+couldn't with one it made from the same Integer, and a frozen handle is
+shared.
 
 A crate's `Sync` can be a promise its platform's API does not keep:
 global-hotkey's macOS manager and arboard's `Clipboard` crash or
