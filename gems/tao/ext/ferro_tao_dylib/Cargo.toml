@@ -53,6 +53,9 @@ rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-depreca
 ferro_cfg_if_dylib = { path = "../ferro_cfg_if_dylib" }
 ferro_parking_lot_dylib = { path = "../ferro_parking_lot_dylib" }
 
+# tao depends on libc on Windows too, and `cargo tree` lists it there, but no
+# Windows code of tao's names it, so rustc links none of it into this library:
+# `RUSTC_BOOTSTRAP=1 rustc -Zls=root` on the DLL lists std's libc alone.
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 ferro_libc_dylib = { path = "../ferro_libc_dylib" }
 
