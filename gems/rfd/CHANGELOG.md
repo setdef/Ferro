@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `gem install` and Bundler install ferro-rfd from RubyGems.org. With 0.8.0, `gem install` stopped with "ferro-rfd requires" and the name of a gem, and Bundler raised `APIResponseMismatchError`, because the RubyGems.org index left out some of the gems that 0.8.0 requires. Install this release or a later one.
+
 ## [0.8.0] - 2026-12-30
 
 ### Added

@@ -12,6 +12,10 @@ its own API. Releases are tagged `ferro-urlpattern/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `gem install` and Bundler install ferro-urlpattern from RubyGems.org. With 0.3.1, `gem install` stopped with "ferro-urlpattern requires" and the name of a gem, and Bundler raised `APIResponseMismatchError`, because the RubyGems.org index left out some of the gems that 0.3.1 requires. Install this release or a later one.
+
 ## [0.3.1] - 2026-12-30
 
 ### Added
