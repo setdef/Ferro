@@ -7,6 +7,6 @@
 
 module Ferro
   module Rfd
-    VERSION = "0.7.10"
+    VERSION = "0.8.0"
   end
 end

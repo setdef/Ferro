@@ -12,6 +12,8 @@ its own API. Releases are tagged `ferro-form_urlencoded/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 ### Added
 
 - `Ferro::FormUrlencoded::Target`, the crate's implementation of its `Target` trait for `String`: after `using Ferro::FormUrlencoded::Target`, a String answers `as_mut_string` and `finish`.
@@ -44,5 +46,6 @@ its own API. Releases are tagged `ferro-form_urlencoded/vX.Y.Z`.
 - Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with form_urlencoded's shared library beside each. Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-form_urlencoded/v0.1.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-form_urlencoded/v0.2.0...HEAD
+[0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-form_urlencoded/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-form_urlencoded/v0.1.0

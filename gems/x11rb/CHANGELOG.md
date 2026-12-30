@@ -12,10 +12,13 @@ its own API. Releases are tagged `ferro-x11rb/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-30
+
 ### Added
 
 - `require "ferro/x11rb"`, which on Linux loads x11rb 0.13.2, Rust's bindings to the X11 protocol, which arboard and global-hotkey use, as one shared library that the gem carries beside its extension, built with x11rb's `xkb` feature. 0.13.2 isn't the latest release of x11rb; it is the newest that arboard and global-hotkey can build with. ferro-x11rb loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, ferro-bitflags, and ferro-rustix. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of x11rb once ferro-x11rb is loaded. On macOS and Windows, where no Ferro gem uses x11rb, it defines the `Ferro::X11rb` module and loads nothing else. The gem doesn't bind any item of x11rb yet.
 - Installing from source on Linux needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On macOS and Windows the gem has nothing to compile, and needs what the gems it requires need. On Linux with musl, as on Alpine, an install from source needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with x11rb's shared library beside each. Those for macOS on arm64 and Windows on x64 and arm64 hold no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/x11rb
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-x11rb/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-x11rb/v0.1.0

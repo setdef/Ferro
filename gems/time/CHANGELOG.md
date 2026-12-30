@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-30
+
 ### Added
 
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with time's shared library beside each. They are built without `large-dates`, which needs an install from source. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires.
@@ -243,7 +245,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UtcOffset.current_local_offset`, `.local_offset_at`, `OffsetDateTime.now_local`, and `Util` with `refresh_tz`.
 - `Error` with a class for each of time's error types and variants, and time's messages. Inputs time panics on raise `RangeError` with time's message instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.7.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.7.1...HEAD
+[0.7.1]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.1
 [0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.0
 [0.6.3]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.3
 [0.6.2]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.6.2

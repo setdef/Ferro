@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-30
+
 ### Added
 
 - ferro-notify_rust carries notify-rust, with the crates only notify-rust uses, as a shared library beside its extension, so another Ferro gem whose Rust is built against that library uses the same copy of the crate. That gem takes and makes a `Notification`, a `NotificationHandle`, an `Error`, or another of ferro-notify_rust's values as notify-rust's, and what it does with notifications keeps what this gem's reference says of threads, interrupts, Ractors, errors, and the program's exit. On macOS, both gems share the one application that `set_application` sets. It runs with the build you chose for ferro-notify_rust. Where you have since installed ferro-notify_rust with another, or on macOS ferro-time, requiring that gem raises `LoadError`, which says to install it again from source.
@@ -284,7 +286,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.11.6...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.12.0...HEAD
+[0.12.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.12.0
 [0.11.6]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.6
 [0.11.5]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.5
 [0.11.4]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.11.4

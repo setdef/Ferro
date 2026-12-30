@@ -12,6 +12,8 @@ its own API. Releases are tagged `ferro-raw_window_handle/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-30
+
 ### Added
 
 - `Ferro::RawWindowHandle`, which binds raw-window-handle 0.6.2, with a frozen `Data` class for each of the crate's window and display handles, such as `Win32WindowHandle` and `WaylandDisplayHandle`, on every system. Each has the crate's fields as Integers, and `debug`, the crate's text. `AppKitWindowHandle` holds a macOS window's `windowNumber` where the crate's holds a pointer to its view, and has `debug` on macOS alone.
@@ -24,4 +26,5 @@ its own API. Releases are tagged `ferro-raw_window_handle/vX.Y.Z`.
 - Installing the gem from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang. On Linux with musl, as on Alpine, an install from source needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with raw-window-handle's shared library beside each. Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires.
 
-[Unreleased]: https://github.com/setdef/Ferro/commits/trunk/gems/raw_window_handle
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-raw_window_handle/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-raw_window_handle/v0.1.0

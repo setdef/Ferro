@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-30
+
 ### Added
 
 - After `using Ferro::Url::FormUrlencoded::Target`, a String answers `as_mut_string` and `finish`.
@@ -342,7 +344,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.18.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.19.0...HEAD
+[0.19.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.19.0
 [0.18.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.18.0
 [0.17.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.17.1
 [0.17.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.17.0
