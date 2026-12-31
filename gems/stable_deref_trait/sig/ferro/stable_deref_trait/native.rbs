@@ -3,8 +3,8 @@
 
 module Ferro
   module StableDerefTrait
-    # What the extension defines: nothing yet, since the gem binds no item
-    # of stable_deref_trait yet.
+    # What the extension defines: nothing, since stable_deref_trait's
+    # traits have no methods.
     module Native
     end
   end

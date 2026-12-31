@@ -3,8 +3,8 @@
 
 module Ferro
   module CfgIf
-    # What the extension defines: nothing yet, since the gem binds no item
-    # of cfg-if yet.
+    # What the extension defines: nothing, since cfg-if's one item
+    # is a macro.
     module Native
     end
   end

@@ -117,8 +117,8 @@ that a symbol added to the library later doesn't move any dependent's copy
 
 ## What it doesn't do
 
-- It doesn't bind any item of stable_deref_trait yet, so
-  `Ferro::StableDerefTrait::Native` is empty.
+- `Ferro::StableDerefTrait::Native` is empty, since a trait with no methods
+  has no Ruby counterpart.
 - Its extension doesn't mark itself Ractor-safe, since it defines no
   methods.
 - Nothing in it lists the gems that use it, or checks at another gem's

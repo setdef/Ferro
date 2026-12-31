@@ -11,7 +11,7 @@
 //! system loads").
 //!
 //! The extension defines `Ferro::StableDerefTrait::Native`, a private
-//! module, and nothing in it yet: the gem's items are still to be bound.
+//! module, with nothing in it: the crate's traits have no methods.
 //! It reaches Ruby through magnus.
 
 use ferro_magnus_dylib::magnus::{self, Error, Module, Ruby};

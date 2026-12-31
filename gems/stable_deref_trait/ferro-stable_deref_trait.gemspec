@@ -19,7 +19,8 @@ Gem::Specification.new do |spec|
     ferro-stable_deref_trait carries stable_deref_trait, the Rust crate of
     marker traits for types whose dereferenced address stays put when they
     move, as a shared library, so that Ferro gems can build on one copy of
-    it. It binds none of the crate's items to Ruby yet.
+    it. The crate's only items are two traits with no methods, so there is
+    nothing to call from Ruby.
   DESCRIPTION
   spec.licenses = ["MIT", "Apache-2.0"]
   spec.homepage = "https://github.com/setdef/Ferro/tree/trunk/gems/stable_deref_trait"

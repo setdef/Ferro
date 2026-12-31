@@ -15,8 +15,8 @@ module Ferro
   # contain a third crate, so Ferro gems whose Rust uses stable_deref_trait
   # take it from the one library ferro-stable_deref_trait carries.
   #
-  # The gem doesn't bind any item of stable_deref_trait yet, so there is
-  # nothing to call from Ruby. It is to bind the whole crate.
+  # The crate's only items are two traits with no methods, so there is
+  # nothing to call from Ruby.
   module StableDerefTrait
     # The version of the gem. The version of stable_deref_trait it carries
     # is in the gemspec's metadata, as `stable_deref_trait_version`.

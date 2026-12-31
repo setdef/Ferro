@@ -13,8 +13,8 @@ SPDX-License-Identifier: CC-BY-4.0
 
 Rust's +stable_deref_trait+ for the Ferro gems: ferro-stable_deref_trait
 carries stable_deref_trait 1.2.1 as one shared library that other Ferro
-gems build against. It binds none of the crate's items, so there is
-nothing to call from Ruby yet.
+gems build against. The crate's only items are two traits with no methods,
+so there is nothing to call from Ruby.
 
 {stable_deref_trait}[https://github.com/storyyeller/stable_deref_trait]
 is a {Rust}[https://www.rust-lang.org/] crate with two marker traits,
