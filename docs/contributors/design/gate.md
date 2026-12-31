@@ -314,7 +314,7 @@ end, by the same arithmetic on every system. No `cfg` for macOS is in what
 these tests call, in the gems, in the crates they bind, or in the crates
 below them, and the Ruby has no branch for it but the one on 32-bit lengths,
 which Linux takes alike. ferro-usage_lib's slow tests do run there, since the
-stack they fill differs by system.
+stack that its `test_stack.rb` fills differs by system.
 
 The hook opts out, rather than CI opting in, so that a task that never
 sets the variable runs the slow tests: a slow test can run where it
