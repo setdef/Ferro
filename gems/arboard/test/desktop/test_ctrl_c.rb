@@ -7,20 +7,14 @@
 
 require "test_helper"
 require "bounded_child"
+require "lazy_owner"
 require "rbconfig"
 require "tmpdir"
-require_relative "test_gvl"
 
-# Ctrl-C ends a wait for the clipboard on every system, and on Linux a write
-# that waits for the next copy (Ferro::Arboard::Clipboard and
-# SetExtLinux#wait in sig/). This file runs on Linux and macOS, the systems
-# its ways of pressing Ctrl-C and holding the clipboard have been run on.
-# Windows has the wait too, and no test here presses Ctrl-C on it
-# (setdef/Ferro#558).
-return unless %i[linux macos].include?(ClipboardSuite::PLATFORM)
-
-# Each test presses Ctrl-C on a child Ruby, so a wait that it does not end
-# fails the test rather than hanging the suite.
+# Ctrl-C ends a wait for the clipboard, and on Linux a write that waits for
+# the next copy (Ferro::Arboard::Clipboard and SetExtLinux#wait in sig/).
+# Each test presses it on a child Ruby, so a wait that it does not end fails
+# the test rather than hanging the suite.
 class TestCtrlC < Minitest::Test
   include ClipboardSuite
 
@@ -35,7 +29,9 @@ class TestCtrlC < Minitest::Test
   #
   # It presses it from another thread, since Ruby's Process.kill on the main
   # thread queues a signal for its own process without sending one
-  # (signal.c, rb_f_kill, at Ruby v4.0.9).
+  # (signal.c, rb_f_kill, at Ruby v4.0.9). From another thread it sends
+  # SIGINT, and on Windows raises it (win32/win32.c:4944-4950), which runs
+  # the handler that a console's Ctrl-C runs, and reaches no other process.
   CTRL_C = <<~RUBY
     require "ferro/arboard"
     $stdout.sync = true
@@ -74,8 +70,11 @@ class TestCtrlC < Minitest::Test
 
   # Lines that start a call on another thread which keeps the turn of
   # +clipboard+ until +release+ is called. On Linux it is a write that
-  # waits, which the process's exit ends. macOS has no such write, so it is
-  # a read from the owner that supplies late, and +release+ ends the owner.
+  # waits, which the process's exit ends. Elsewhere no write waits, so it is
+  # a read from an owner that supplies late, and +release+ ends the owner:
+  # the delay outlasts CHILD_LIMIT, so nothing else ends the read. The owner
+  # writes no errors to the child's, which the test reads to their end: an
+  # owner left behind by a child that was killed would hold that end open.
   private def holder(dir)
     return <<~RUBY if PLATFORM == :linux
       probe = Ferro::Arboard::Clipboard.new
@@ -84,10 +83,8 @@ class TestCtrlC < Minitest::Test
       release = -> {}
     RUBY
 
-    path = File.join(dir, "owner.js")
-    File.write(path, unending_owner)
     <<~RUBY
-      owner = IO.popen(["osascript", "-l", "JavaScript", #{path.dump}], err: File::NULL)
+      owner = IO.popen(#{LazyOwner.command(PLATFORM, dir, delay: CHILD_LIMIT * 2)}, err: File::NULL)
       owner.gets == "ready\\n" or abort "the owner never set the clipboard"
       holder = Thread.new { clipboard.get_text rescue nil }
       owner.gets == "asked\\n" or abort "the read never asked the owner"
@@ -98,15 +95,8 @@ class TestCtrlC < Minitest::Test
     RUBY
   end
 
-  # The macOS owner of TestGvl, which says when a read asks it and supplies
-  # only after CHILD_LIMIT, so that nothing but +release+ ends the read.
-  private def unending_owner
-    asked = '$.NSFileHandle.fileHandleWithStandardOutput.writeData($("asked\n").dataUsingEncoding($.NSUTF8StringEncoding));'
-    TestGvl::LAZY_OWNERS.fetch(:macos).sub("delay(2);") { "#{asked}\n          delay(#{CHILD_LIMIT * 2});" }
-  end
-
   # A call waits for its turn while another has it: on Linux a call on the
-  # same Clipboard, and on macOS any call (SYSTEM_GATE in
+  # same Clipboard, and elsewhere any call (SYSTEM_GATE in
   # ext/ferro_arboard_dylib/src/clipboard.rs).
   def test_ctrl_c_ends_a_wait_for_the_clipboard
     Dir.mktmpdir("ferro-ctrl-c-owner") do |dir|
