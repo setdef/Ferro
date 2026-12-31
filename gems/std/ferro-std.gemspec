@@ -6,6 +6,7 @@
 #++
 
 require_relative "lib/ferro/std/version"
+require_relative "../../tasks/packaged_files"
 
 Gem::Specification.new do |spec|
   spec.name = "ferro-std"
@@ -35,9 +36,7 @@ Gem::Specification.new do |spec|
   # Ship what an installed app loads, what compiles the native extension
   # against its pinned dependencies, and the license texts.
   packaged = %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES]
-  spec.files = IO.popen(["git", "ls-files", "-z", "--", *packaged], chdir: __dir__, err: IO::NULL) do |ls|
-    ls.readlines("\x0", chomp: true)
-  end
+  spec.files = PackagedFiles.under(__dir__, packaged)
   spec.require_paths = ["lib"]
   spec.rdoc_options = ["--main", "README.rdoc", "--exclude", "\\Alib/ferro/std/internal/"]
   # RDoc 8.1 reads the doc comments on the signatures, all but those of

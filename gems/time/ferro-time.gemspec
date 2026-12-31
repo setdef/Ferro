@@ -7,6 +7,7 @@
 
 require "yaml"
 require_relative "lib/ferro/time/version"
+require_relative "../../tasks/packaged_files"
 
 Gem::Specification.new do |spec|
   spec.name = "ferro-time"
@@ -49,9 +50,7 @@ Gem::Specification.new do |spec|
   patched = Dir.glob("#{folder}/**/*", File::FNM_DOTMATCH, base: __dir__).select do |file|
     File.file?(File.join(__dir__, file))
   end
-  listed = IO.popen(["git", "ls-files", "-z", "--", *packaged], chdir: __dir__, err: IO::NULL) do |ls|
-    ls.readlines("\x0", chomp: true)
-  end
+  listed = PackagedFiles.under(__dir__, packaged)
   spec.files = listed | ["#{folder}/Cargo.toml"] | patched
   spec.require_paths = ["lib"]
   spec.rdoc_options = ["--main", "README.rdoc", "--exclude", "\\Alib/ferro/time/internal/"]
