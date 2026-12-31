@@ -91,7 +91,7 @@ class TestGem < Minitest::Test
         require "ferro/arboard"
         Ferro::Arboard::FEATURES.each { |name| puts "\#{name} \#{name.class} \#{name.frozen?}" }
       RUBY
-      status, output = BoundedChild.run(RbConfig.ruby, "-I", File.join(ROOT, "lib"), path, limit: 30)
+      status, output = BoundedChild.run(ClipboardSuite::UNBUNDLED, RbConfig.ruby, *ClipboardSuite::INCLUDES, path, limit: 30)
 
       assert_predicate status, :success?, output
       assert_equal "wayland-data-control String true\n", output

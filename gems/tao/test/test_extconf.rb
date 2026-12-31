@@ -35,7 +35,9 @@ class TestExtconf < Minitest::Test
   # the pinned one's.
   def test_another_rustc_is_refused_before_anything_builds
     Dir.mktmpdir("ferro-tao-rustc") do |dir|
-      output, status = Open3.capture2e({ "RUSTC" => RbConfig.ruby }, RbConfig.ruby, EXTCONF, chdir: dir)
+      # rb_sys, which mkmf needs, is where the bundle put it.
+      env = UNBUNDLED.merge("RUSTC" => RbConfig.ruby, "GEM_PATH" => Gem.loaded_specs.fetch("rb_sys").base_dir)
+      output, status = Open3.capture2e(env, RbConfig.ruby, EXTCONF, chdir: dir)
 
       refute_predicate status, :success?
       assert_includes output, "ferro-tao builds with ferro-std #{Ferro::Std::VERSION}'s toolchain."

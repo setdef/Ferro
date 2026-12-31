@@ -292,7 +292,7 @@ class TestImageData < Minitest::Test
   end
 
   private def run_copy_child(size, kind, program, limit)
-    Open3.popen2e(UNBUNDLED, RbConfig.ruby, *LIBS.flat_map { |lib| ["-I", lib] }, "-e", program, size.to_s, kind) do |input, output, waiter|
+    Open3.popen2e(UNBUNDLED, RbConfig.ruby, *INCLUDES, "-e", program, size.to_s, kind) do |input, output, waiter|
       input.close
       Timeout.timeout(limit) { [output.read.strip, waiter.value] }
     rescue Timeout::Error

@@ -35,7 +35,7 @@ class TestClassLookups < Minitest::Test
           end
           puts lookups.size
         RUBY
-        status, output = BoundedChild.run(RbConfig.ruby, "-I", File.expand_path("../lib", __dir__), path, limit: 30)
+        status, output = BoundedChild.run(ClipboardSuite::UNBUNDLED, RbConfig.ruby, *ClipboardSuite::INCLUDES, path, limit: 30)
 
         assert_predicate status, :success?, output
         assert_equal "0\n", output

@@ -84,7 +84,7 @@ class TestOutOfMemory < Minitest::Test
 
   %w[literal parse_literal parse_literal_rest parse_items parse_with_defaults format format_into text description_text item macro_date macro_description debug].each do |operation|
     define_method("test_#{operation}_raises_no_memory_error_for_a_copy_it_cannot_make") do
-      output, status = MemoryLimit.run(CHILD, SIZE, operation, load_path: LIBS)
+      output, status = MemoryLimit.run(CHILD, SIZE, operation, load_path: LIBS, env: UNBUNDLED)
 
       assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
       assert_equal "NoMemoryError: failed to allocate memory\n", output

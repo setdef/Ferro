@@ -57,6 +57,9 @@ module ClipboardSuite
   # versions, which it loads first, for child processes.
   LIBS = [File.join(ROOT, "lib"), *NEEDED_FEATURES.map { |feature| File.join(dir_of(feature), "lib") }].freeze
 
+  # The -I arguments that put LIBS on a child's load path.
+  INCLUDES = LIBS.flat_map { |lib| ["-I", lib] }.freeze
+
   # The folder the extension and arboard's shared library loaded from.
   NATIVE = Ferro::Std.const_get(:DllFolders)
     .native_folder(File.join(ROOT, "lib", "ferro", "arboard"), "ferro_arboard", $LOAD_PATH.resolve_feature_path("ferro/arboard/ferro_arboard"))
