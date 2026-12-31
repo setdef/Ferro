@@ -15,8 +15,10 @@ require "rbconfig"
 # that has changed the time of now.
 class CompileRecord
   # The paths of a gem, relative to its folder, that its build reads: its
-  # crates and extconf.rb, its patched crates, and Cargo's files.
-  INPUTS = %w[ext vendor .cargo Cargo.toml Cargo.lock].freeze
+  # crates and extconf.rb, its patched crates, Cargo's files, and the Ruby of
+  # ferro-std's lib that other gems' extconf.rb loads (gems/std/docs/contributors/design.md,
+  # "The features a library was built with").
+  INPUTS = %w[ext vendor .cargo Cargo.toml Cargo.lock lib/ferro/std/internal].freeze
 
   # The files outside a gem that every compile runs on.
   TOOLING = %w[Rakefile mise.toml tasks/cargo_output.rb tasks/compile.rake tasks/compile_record.rb tasks/ferro_extension_task.rb].freeze
