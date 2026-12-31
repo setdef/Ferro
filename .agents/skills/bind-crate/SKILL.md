@@ -143,10 +143,9 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
   version. Every README carries the Certified Shovelware badge directly
   under its title: in RDoc,
   `{rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]`.
-- `bundle exec rake gate:<name>` while you work; the full gate before you
-  hand off. Then walk your notes item by item and mark each done or
-  deferred as impossible in Ruby (anything else is unfinished work, with an
-  issue; see CONTRIBUTING.md).
+- `bundle exec rake gate:<name>` while you work. When you finish, walk your
+  notes item by item and mark each done or deferred as impossible in Ruby
+  (anything else is unfinished work, with an issue; see CONTRIBUTING.md).
 - Commit and push as CONTRIBUTING.md says ("Committing to the trunk",
   "Commit messages").
 - A new gem starts at `0.1.0` with its entries under Unreleased, and

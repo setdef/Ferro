@@ -56,8 +56,8 @@ Check the failure modes bindings have hit before:
   that fails when it is removed.
 - Ruby API touched while the GVL is released, or a blocking call that holds
   it.
-- Items of the brief silently skipped, or "done" without the clean-build
-  gate (step 4).
+- Items of the brief silently skipped, or "done" while a gate fails
+  (step 4).
 - A deferral whose reason is not that the item is impossible to bind in Ruby
   (cost, a missing test resource, an unsettled upstream API, no user needing
   it yet): unfinished work, a PARITY finding for any gem claiming 1.0.0
@@ -78,11 +78,15 @@ Automated mutation testing does not exist yet. Do it by hand:
 3. Report each spot-check: the line, the mutation, the test, and whether it
    failed.
 
-## 4. Run the gates
+## 4. Read the gates' results
 
-Run `bundle exec rake` (CONTRIBUTING.md, "Quality gates").
-Report test counts, skips with their reasons, and any error or warning. A
-gate you could not run is UNVERIFIED.
+Every change has to pass every gate (CONTRIBUTING.md, "Quality gates"). The
+pre-push hook runs a few of them, and CI runs the rest after the push
+(`docs/contributors/design/gate.md`, "What the hook leaves to CI"). Don't
+run `bundle exec rake` on your computer. Look up CI's run of the change, or
+of a later commit that has it, once, without waiting for it. Report its
+result, with the audited gems' test counts, each skip with its reason, and
+any error or warning. A gate with no finished result is UNVERIFIED.
 
 ## 5. Report
 
@@ -102,7 +106,7 @@ Sources read: <crate> <version>; magnus <version>; rb-sys <version>
 | 1 | BUG | gems/arboard/ext/ferro_arboard/src/lib.rs:310 | src/platform/linux/mod.rs:30-46 | An empty image reaches the PNG encoder, which panics | Refuse it with ConversionFailure first |
 
 Mutation spot-checks: | Line | Mutation | Test | Failed? |
-Gates: clean build pass/fail, runs, assertions, failures, errors, skips, warnings
+Gates: CI run ID, pass/fail, runs, assertions, failures, errors, skips, warnings
 UNVERIFIED: <claim>: <why not checked> (<what would check it>)
 ```
 

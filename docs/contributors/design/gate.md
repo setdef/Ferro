@@ -1,12 +1,13 @@
 # The Gate
 
-The gate is every check a commit must pass before it reaches `trunk`:
-`bundle exec rake`, across every gem. Each check's code says what it
-does and why; `tasks/impact.rb` lists them, and `.githooks/pre-push`
-says what the hook runs and refuses. This document holds what spans
-those files: the rules RDoc's reading of signatures sets for every gem,
-how the desktop tests are kept apart, and what keeps the hook's shortcuts
-sound.
+The gate is every check a commit on `trunk` has to pass:
+`bundle exec rake`, across every gem. The pre-push hook runs the few
+checks nearest what a push changes, and CI runs the rest after the push
+("What the hook leaves to CI"). Each check's code says what it does and
+why; `tasks/impact.rb` lists them, and `.githooks/pre-push` says what the
+hook runs and refuses. This document holds what spans those files: the
+rules RDoc's reading of signatures sets for every gem, how the desktop
+tests are kept apart, and what keeps the hook's shortcuts sound.
 
 ## The checks
 
@@ -361,7 +362,7 @@ Other ways lost:
 
 ## The pre-push hook
 
-The gate runs before a push, not at each commit, so that a commit can
+The hook runs before a push, not at each commit, so that a commit can
 stay one step and the work still lands checked.
 
 ## What a push can affect
