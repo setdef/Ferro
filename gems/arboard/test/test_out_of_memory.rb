@@ -41,7 +41,7 @@ class TestOutOfMemory < Minitest::Test
   RUBY
 
   private def in_child(operation)
-    output, status = MemoryLimit.run(child_script(CHILD), SIZE, operation, load_path: [File.expand_path("../lib", __dir__)])
+    output, status = MemoryLimit.run(child_script(CHILD), SIZE, operation, load_path: LIBS, env: UNBUNDLED)
 
     assert_predicate status, :success?, "the child ended with #{status.inspect}: #{output}"
     output

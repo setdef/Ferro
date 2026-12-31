@@ -147,17 +147,18 @@ module MemoryLimit
   # Runs +script+ in a child Ruby, with ROOT and each of +load_path+ on its
   # load path and +args+ as its ARGV, and returns its output, standard
   # error included, and its Process::Status. A child that runs past +limit+
-  # seconds, by the clock, is killed, and the status is +nil+.
+  # seconds, by the clock, is killed, and the status is +nil+. +env+ adds to
+  # CHILD_ENV.
   #
   # The script goes in a file, since Ruby on Windows expands an <tt>-e</tt>
   # argument's wildcards as a shell would (<tt>cmdglob</tt>, Ruby v4.0.10
   # <tt>win32/win32.c:1685-1859</tt>), and a script may hold <tt>*</tt>.
-  def self.run(script, *args, load_path: [], limit: 30)
+  def self.run(script, *args, load_path: [], env: {}, limit: 30)
     Dir.mktmpdir("ferro-memory-limit") do |dir|
       file = File.join(dir, "child.rb")
       File.binwrite(file, script)
       includes = [ROOT, *load_path].flat_map { |path| ["-I", path] }
-      Open3.popen2e(CHILD_ENV, RbConfig.ruby, *includes, file, *args.map(&:to_s)) do |input, output, waiter|
+      Open3.popen2e(CHILD_ENV.merge(env), RbConfig.ruby, *includes, file, *args.map(&:to_s)) do |input, output, waiter|
         input.close
         reader = Thread.new { output.read }
         return [reader.value, waiter.value] if waiter.join(limit)
