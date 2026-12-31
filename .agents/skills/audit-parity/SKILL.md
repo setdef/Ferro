@@ -80,8 +80,7 @@ Automated mutation testing does not exist yet. Do it by hand:
 
 ## 4. Run the gates
 
-Run the clean-build gate: remove build output as commit-session's step 3
-does, then run `bundle exec rake` (CONTRIBUTING.md, "Quality gates").
+Run `bundle exec rake` (CONTRIBUTING.md, "Quality gates").
 Report test counts, skips with their reasons, and any error or warning. A
 gate you could not run is UNVERIFIED.
 

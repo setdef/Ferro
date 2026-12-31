@@ -147,7 +147,8 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
   hand off. Then walk your notes item by item and mark each done or
   deferred as impossible in Ruby (anything else is unfinished work, with an
   issue; see CONTRIBUTING.md).
-- Hand off with the commit-session skill.
+- Commit and push as CONTRIBUTING.md says ("Committing to the trunk",
+  "Commit messages").
 - A new gem starts at `0.1.0` with its entries under Unreleased, and
   its README installs it from RubyGems.org by its name, as
   `gem install ferro-<name>` does. Add its package to
