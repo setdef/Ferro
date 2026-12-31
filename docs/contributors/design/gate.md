@@ -284,8 +284,8 @@ answers, and its desktop tests open their panels in child processes.
 The pre-push hook has about a minute for every check a push reaches,
 and a few tests take longer than that alone: a test of the longest
 String a crate takes builds Strings of gigabytes, and ferro-idna's two
-such classes took 315 s and 94 s on a Linux build machine with other
-work beside them. Each gem keeps such tests in its `test/slow/`, as it
+such classes took 315 s and 94 s on Linux with other work
+beside them. Each gem keeps such tests in its `test/slow/`, as it
 keeps its desktop tests in `test/desktop/`, so a file's path says which
 kind it is. `rake test`,
 CI's gate jobs and macOS job, and an option set's check run them after
@@ -295,7 +295,7 @@ slow task then runs nothing and says why. So CI runs a gem's slow tests
 on every push that reaches the gem, and the hook leaves them to it.
 
 A test file goes in `test/slow/` when its tests take more than about ten
-seconds alone on a build machine. The hook runs a gem's tests beside
+seconds alone. The hook runs a gem's tests beside
 every compile, and in the measurements on
 [#97](https://github.com/setdef/Ferro/issues/97) that load made a gem's
 tests take 1.6 to 12 times as long as alone, so a file of ten seconds can
