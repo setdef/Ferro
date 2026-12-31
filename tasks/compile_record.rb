@@ -44,7 +44,7 @@ class CompileRecord
     gems.each_with_object({}) do |gem, records|
       needed = gem.needs.map { |need| records.fetch(need).inputs }
       read = files.fetch(gem.dir, []).to_h { |path| [path, digest_of(File.join(root, path))] }
-      inputs = digest([built_on, gem.inspect, gem.chosen_options, needed, patched.stamps(gem.dir), read])
+      inputs = digest([built_on, gem.inspect, gem.test_hooks_config, gem.chosen_options, needed, patched.stamps(gem.dir), read])
       records[gem.short_name] = new(gem, inputs, read, root:)
     end.values
   end
