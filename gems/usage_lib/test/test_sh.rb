@@ -69,15 +69,18 @@ class TestSh < Minitest::Test
   # A script that runs this Ruby on a file holding +code+. usage runs a
   # script with sh -c, and on Windows with cmd /c where it finds no sh
   # (src/sh.rs:33); the crate's tests of output bytes and the environment
-  # are written for sh alone (#[cfg(unix)]). A program and a file name,
-  # neither holding a space or a quote, read alike in both shells, so each
-  # test runs on every system, whichever shell usage finds.
+  # are written for sh alone (#[cfg(unix)]). A program, its switches, and a
+  # file name, none holding a space or a quote, read alike in both shells,
+  # so each test runs on every system, whichever shell usage finds. The
+  # child needs no gem, and without the switches it loads the Bundler that
+  # the test process's RUBYOPT names.
   private def ruby(code)
     @dir = Dir.mktmpdir("ferro-usage-sh")
     file = File.join(@dir, "script.rb")
     File.write(file, code)
-    script = "#{RbConfig.ruby} #{file}"
-    flunk "#{script.inspect} holds a space or a quote, which one of the shells would split" if script.count(" \"'") > 1
+    words = [RbConfig.ruby, "--disable-gems", "--disable-rubyopt", file]
+    script = words.join(" ")
+    flunk "#{script.inspect} holds a path with a space or a quote, which one of the shells would split" if words.grep(/[ "']/).any?
 
     script
   end
