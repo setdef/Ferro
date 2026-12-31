@@ -170,6 +170,7 @@ class Impact
     "tasks/crate_watch.rb" => [],
     "tasks/data_members.rb" => %w[test],
     "tasks/compile.rake" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
+    "tasks/compile_record.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
     "tasks/ferro_extension_task.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
     "tasks/desktop.rb" => %w[test steep lint:rbs package:check],
     "tasks/doc_entries.rb" => %w[docs:placement docs:visibility docs:pages],

@@ -125,9 +125,9 @@ class Beside
     raise Failure, "#{name} failed (#{status})"
   end
 
-  # The task's name, with the child's variables if it has any.
+  # The task's name, or the name given for it.
   def name
-    [@task.is_a?(Rake::Task) ? @task.name : @task, *@env.map { |variable, value| "#{variable}=#{value}" }].join(" ")
+    @task.is_a?(Rake::Task) ? @task.name : @task
   end
 
   # What Process.spawn takes to start the child, with the folder and the

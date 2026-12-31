@@ -149,10 +149,8 @@ class OptionSetCheck
   # Moves the set's checkout to +head+, making it first if it has none,
   # and starts its checks that leave the desktop alone beside this rake, or
   # all of them where the gem's sets are checked in turn, since no other
-  # desktop test runs then. The desktop tests of a gem that holds a shared
-  # library build the fixture its other tests build, and one rake's tests
-  # share its crates (FixtureBuilds). With +needs_compiled+, the gems the gem
-  # needs are compiled there already.
+  # desktop test runs then. With +needs_compiled+, the gems the gem needs are
+  # compiled there already.
   def start(head, needs_compiled: false)
     checkout(head)
     assumed = needs_compiled ? assume(gem.with_needed - [gem]) : []

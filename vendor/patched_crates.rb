@@ -388,6 +388,12 @@ class PatchedCrates
     @crates.select { |crate| crate.folder_for(gem_dir) }.flat_map { |crate| [crate.submodule, crate.patch] }
   end
 
+  # The stamp of each crate the gem at +gem_dir+ takes (Crate#stamp): what
+  # #write would write its folders from now.
+  def stamps(gem_dir)
+    @crates.select { |crate| crate.folder_for(gem_dir) }.map(&:stamp)
+  end
+
   # Brings each patched crate's folder in the gem at +gem_dir+ up to date,
   # and answers the folders it wrote, leaving out those whose stamp matched.
   def write(gem_dir)

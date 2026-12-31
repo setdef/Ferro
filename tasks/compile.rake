@@ -29,34 +29,60 @@ FERRO_GEMS.each do |gem|
     ext.config_options += gem.test_hooks_config + gem.chosen_options
   end
   # A compile asks for extconf.rb before the Makefile and the sources, so
-  # the crates are in place before extconf.rb or make reads them (Rakefile).
-  task extension.extconf => "crates:#{gem.short_name}"
-
-  # The gems it needs come first, since its extconf.rb may read the record of
-  # the features that a needed gem's library was built with, which that gem's
+  # the crates are in place before extconf.rb or make reads them (Rakefile), and
+  # so are the gems it needs, since its extconf.rb may read the record of the
+  # features that a needed gem's library was built with, which that gem's
   # compile writes (gems/std/docs/contributors/design.md, "The features a
   # library was built with").
+  task extension.extconf => ["crates:#{gem.short_name}", *gem.needs.map { |need| "compile:#{need}" }]
+
   desc "Compile #{gem.name}'s native extension"
-  task "compile:#{gem.short_name}" => [*gem.needs.map { |need| "compile:#{need}" }, "compile:#{gem.extension_name}"]
+  task "compile:#{gem.short_name}" => "compile:#{gem.extension_name}"
 end
 
 require_relative "cargo_output"
+require_relative "compile_record"
 
-# Runs +tasks+, each compile or compile:<gem>, in one child rake, and aborts
-# on any warning in its output (CargoOutput), since rake-compiler runs make,
-# and rb_sys's Makefile runs cargo, without looking at what either prints.
-# One rake runs each extension's compile once, where a rake for each gem
-# would run it again for every gem that needs it.
-def compile_strictly(*tasks)
-  CargoOutput.run!(Gem.ruby, "-S", "rake", *tasks)
+# Compiles +gems+, and the gems they need, those that don't need each other at
+# once, and aborts on any warning, since a compile passes with one.
+#
+# It takes as compiled each gem that a strict compile has left as this one would
+# (CompileRecord). It dates the files that have changed since, and those of the
+# fixtures that the gems' tests compile, before a gem copies any of them, since
+# Cargo compiles what it finds newer than its output. A block runs once the files
+# and the crates that Cargo reads are ready, before the compile.
+def compile_strictly(gems)
+  kept, changed = CompileRecord.of(gems.flat_map(&:with_needed).uniq).partition(&:current?)
+  changed.each(&:date_changes)
+  FileUtils.touch(gems.flat_map { |gem| Dir.glob("#{gem.dir}/test/fixtures/**/*.rs") })
+  gems.each { |gem| Rake::Task["crates:#{gem.short_name}"].invoke }
+  kept.each { |record| Rake::Task["compile:assume:#{record.gem.short_name}"].invoke }
+  yield if block_given?
+  puts "compile:strict: nothing changed in #{kept.map { |record| record.gem.short_name }.join(' ')} since a strict compile" if kept.any?
+  at_once { gems.each { |gem| Rake::Task["compile:#{gem.short_name}"].invoke } }
+  warnings = Array.new(FerroExtensionTask::WARNINGS.size) { FerroExtensionTask::WARNINGS.pop }
+  abort "❌ The compile warned:\n#{warnings.uniq.map { |line| "  #{line}" }.join("\n")}" if warnings.any?
+
+  changed.each(&:write)
 rescue CargoOutput::Failure => e
   abort "❌ #{e.message}"
+end
+
+# Runs the block with each task's prerequisites invoked at once, as rake's
+# --multitask does.
+def at_once
+  options = Rake.application.options
+  before = options.always_multitask
+  options.always_multitask = true
+  yield
+ensure
+  options.always_multitask = before
 end
 
 # The gate starts here; later compiles are no-ops.
 desc "Compile every gem's extension, failing on any rustc or Cargo warning"
 task "compile:strict" do
-  compile_strictly("compile")
+  compile_strictly(FERRO_GEMS)
 end
 
 namespace :compile do
@@ -64,7 +90,7 @@ namespace :compile do
     FERRO_GEMS.each do |gem|
       desc "Compile #{gem.name}'s extension, failing on any rustc or Cargo warning"
       task gem.short_name do
-        compile_strictly("compile:#{gem.short_name}")
+        compile_strictly([gem])
       end
     end
   end

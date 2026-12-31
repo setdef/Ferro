@@ -37,13 +37,19 @@ class CargoOutput
   # Runs +command+ in +chdir+, echoing its output to +out+, and raises
   # Failure if it exits non-zero or prints a warning. Returns the output.
   def self.run!(*command, chdir: Dir.pwd, out: $stdout, env: {})
+    output = run(*command, chdir:, out:, env:)
+    found = warnings(output)
+    raise Failure, "#{command.join(' ')} warned:\n#{found.map { |line| "  #{line}" }.join("\n")}" if found.any?
+
+    output
+  end
+
+  # Runs +command+ as run! does, and lets it warn.
+  def self.run(*command, chdir: Dir.pwd, out: $stdout, env: {})
     out.puts "(cd #{chdir} && #{command.join(' ')})"
     output, status = Open3.capture2e(env, *command, chdir:)
     out.print output
     raise Failure, "#{command.join(' ')} failed in #{chdir}" unless status.success?
-
-    found = warnings(output)
-    raise Failure, "#{command.join(' ')} warned:\n#{found.map { |line| "  #{line}" }.join("\n")}" if found.any?
 
     output
   end

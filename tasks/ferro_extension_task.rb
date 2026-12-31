@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 require "rb_sys/extensiontask"
+require "shellwords"
+require "stringio"
+require_relative "cargo_output"
 
 # rb_sys's extension task for a gem under gems/.
 #
@@ -116,5 +119,39 @@ class FerroExtensionTask < RbSys::ExtensionTask
       Rake::Task[compile].clear_prerequisites.clear_actions
       Rake::Task["crates:#{@ferro_gem.short_name}"].clear
     end
+  end
+
+  # The warnings that the commands of the compiles in this rake have printed
+  # (CargoOutput), for a strict compile to fail on.
+  WARNINGS = Thread::Queue.new
+
+  # make, with this Ruby's path in RUBY as the gems' tests give it when they
+  # compile a fixture. mkmf's Makefile spells the path another way on Windows,
+  # and Cargo compiles rb-sys again when RUBY differs from the last build
+  # (FixtureBuilds).
+  private def make
+    "#{super} RUBY=#{RbConfig.ruby.shellescape}"
+  end
+
+  # A strict compile runs the tasks of several gems at once (compile_strictly,
+  # tasks/compile.rake), where rake-compiler's change the folder of the whole
+  # process and let a command print as it goes. So a change of folder is this
+  # thread's alone, for the commands it runs, and what a command prints comes
+  # out whole once it ends, with each warning at the start of a line, where
+  # CargoOutput looks.
+  private def chdir(folder)
+    Thread.current[:ferro_folder] = folder
+    yield
+  ensure
+    Thread.current[:ferro_folder] = nil
+  end
+
+  private def sh(*command, chdir: Thread.current[:ferro_folder] || Dir.pwd)
+    printed = StringIO.new
+    command = command.first.shellsplit if command.one?
+    output = CargoOutput.run(*command, chdir:, out: printed)
+    CargoOutput.warnings(output).each { |warning| WARNINGS << "#{@ferro_gem.name}: #{warning}" }
+  ensure
+    $stdout.print(printed.string)
   end
 end

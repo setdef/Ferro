@@ -333,32 +333,33 @@ needn't, never nowhere. Other ways lost:
 
 The tests of each gem that holds a crate's shared library compile a
 fixture against the library, as another gem's extension would be
-compiled (`test/fixtures/dependent`). Each fixture compiles rb-sys,
-bindgen, and the crates below them alike, which was nearly all of the
-time such a gem's tests took. So the test processes that one rake starts
-share a folder for Cargo's intermediate output, its `build.build-dir`,
-while each fixture's extension goes into a target folder of its own
-(`tasks/fixture_builds.rb`). Built one after another in one folder, a
-second fixture took 1.3 s in place of 13 on macOS, 0.5 in place of 5.4
-on Linux, and 1.5 in place of 16 on Windows.
+compiled (`test/fixtures/dependent`). Each fixture is compiled from the crates
+that the gem is, rb-sys, bindgen, and the crate it binds among them, which was
+nearly all of the time such a gem's tests took. So Cargo builds the fixtures in
+the target folder that the gem's compile built in, its `build.build-dir`, and
+compiles only the fixture, while each fixture's extension goes into a target
+folder of its own (`tasks/fixture_builds.rb`). For ferro-dpi, the fixture then
+took 2.1 s on Linux.
 
-The extension is the one a build in an empty folder makes. For three
-gems, built in turn in one folder and then again, it was the same byte
-for byte on macOS and Linux as a build in that folder emptied. On
-Windows two or four bytes differed, where the linker writes the time, as
-they do between two builds in an empty folder.
+Cargo takes rb-sys as built only while the variables that its build script
+reads are the same, and rb_sys's Makefile sets about 250 of them. With one
+different, Cargo compiled rb-sys and every crate above it again for the
+fixture, and again for the next compile. So the tests get those variables as
+`make` gives them, and `make` gets `RUBY` as the tests set it.
+
+The extension is the one a build in an empty folder makes. For
+ferro-bitflags and ferro-dpi, it was the same byte for byte on Linux as a build
+from nothing, after a change to the fixture and to the library with the files'
+times set two days back. So were the extension and the libraries of each gem.
 
 Other ways lost:
 
-- **A folder kept between runs.** Cargo tells that a file changed by its
-  time. With a changed fixture, or library crate, whose time was a day
-  old, Cargo compiled nothing, and the test would have run the extension
-  built before the change. A gem's files don't change while one rake runs.
-- **The gate's `target/`.** It is kept between runs too, and CI's cache
-  saves it.
-- **A folder that each gem's tests name.** Every gem's `test_sharing.rb`
-  would have to agree on it, where Cargo reads the variable whatever the
-  test passes it.
+- **A folder of the fixtures' own, for one rake.** The first gem's fixture
+  compiles again everything that the gem's compile has just compiled, 32 s of
+  the 67 that the hook took for ferro-tao on Linux with everything compiled.
+- **A folder of their own, kept between runs.** The first run for a gem
+  compiles everything twice all the same, and the folder is as large as the
+  gate's.
 
 ## The pre-push hook
 
@@ -433,15 +434,44 @@ Anything that breaks that, such as a new branch or a push that does not
 descend from BASE, gets the repository's checks alone in the hook, and
 CI checks every gem of a branch other than `trunk`.
 
+### The gems a push doesn't change
+
+The hook tests one gem, and that gem loads the extension of every gem it
+needs, 52 for ferro-tao. With nothing changed in them, running `extconf.rb` and
+`make` for each still took 25 s on Linux and 180 s on Windows. So a strict
+compile records, for each gem, a digest of what its build read and of what it
+left in the gem's `lib/`, and the next one passes over each gem whose record
+still holds (`CompileRecord`). A gem's digest includes those of the gems it
+needs, so a change to one compiles every gem above it again.
+
+A gem passed over is what a compile from an empty folder would make:
+
+- **The record compares bytes.** Cargo tells that a file changed by its time,
+  and a changed file can have an old one. So a strict compile gives each file
+  that differs from the record the time of now before Cargo reads it, and every
+  file of a gem that has no record.
+- **Only a strict compile writes a record,** and only once it has passed. It
+  drops the old one before it starts. So neither a warning nor a failed compile
+  can hide behind one.
+- **A record covers what the build leaves,** so a `lib/` that another build has
+  written since, as one with an option set, is compiled again.
+
+What a build reads outside the repository and the variables in the record, such
+as a system library's headers, it doesn't cover, and neither does Cargo.
+
+CI starts from a checkout with no record, so it compiles every gem.
+
 ### Checks that run beside the others
 
 The hook runs checks that share nothing in separate processes at once.
 That is safe only while each one beside the others reads what nothing
 else writes: the static checks read only the
 checkout, and each gem's core tests read an extension nothing writes
-once it is compiled, and use no desktop. A check added beside the
-others must keep to that, or it becomes flaky in a way no single run
-shows.
+once it is compiled, and use no desktop. The gem's Rust tests, Clippy, and the
+other checks that read its Rust or its signatures read no extension, and Cargo
+builds what they need in the target folder's `debug`, apart from the compile's
+`release`, so they start with the compile and not after it. A check added beside
+the others must keep to that, or it becomes flaky in a way no single run shows.
 
 The hook runs a Steep for the one gem it checks (`SteepOutput.gem_run`),
 since a Steep process spends its time loading signatures and checks little
@@ -688,14 +718,8 @@ set's tests, its signature checks, and then its desktop tests run in
 turn, in one rake. A set that fails does not stop the others, so one run
 reports every failed set.
 
-The desktop tests of ferro-arboard, ferro-notify_rust, and ferro-rfd build
-the same fixture as their other tests, so in one rake the second build finds
-the first's crates compiled ("The fixtures' builds"). On an idle Linux
-machine, ferro-notify_rust's `d` took 131 and 133 s so, against 151 and 181
-with a second rake for the desktop tests. A folder for the fixtures of all of
-a gem's sets lost, since what one set's tests compiled would then reach
-another's. The hook, which runs a set beside the gate, does start a second
-rake, after the gate's own desktop tests.
+The hook, which runs a set beside the gate, starts a second rake for the set's
+desktop tests, after the gate's own.
 
 The sets of one gem share a checkout and a target folder in a job, so the
 gems that gem needs compile for its first set alone, and Cargo compiles
@@ -903,9 +927,8 @@ signatures runs as well where the change can reach it, in a part, and in
 the hook where the push changes a gem's signatures (`Impact::TOGETHER`).
 
 The compiles and the packaging checks are the exceptions, since each
-reaches the gems a gem needs. One rake compiles a part's gems, and the
-part's rake then takes them and the gems they need as compiled, as the
-hook's does. One packaging check covers a part's gems at the part's end,
+reaches the gems a gem needs. A part compiles its gems, and the gems they
+need, together, those that don't need each other at once, as the hook does. One packaging check covers a part's gems at the part's end,
 and each gem's smoke script still sees only the gems its gemspec
 declares, so a gem that leaves one out fails whichever gems are checked
 with it. The check resolves each package's lockfile offline, so rake first

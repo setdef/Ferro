@@ -49,30 +49,33 @@ namespace :gate do
     compiles, others = checks.other_tasks.partition { |name| name.start_with?("compile:strict") }
     packages, others = others.partition { |name| name.start_with?("package:check:") }
     Rake::Task["lint:static:beside"].invoke(args[:base])
+    early = checks.gems.map { |gem| checks_without_the_extension(gem) }
     begin
       beside_the_option_sets(checks.option_sets) do
-        compile_together(compiles)
+        compile_together(compiles) { early.each(&:start) }
         beside_the_core_tests(checks.gems) do
           others.each { |name| Rake::Task[name].invoke(args[:base]) }
           check_packages_together(packages)
         end
       end
     ensure
-      Rake::Task["lint:static:wait"].invoke
+      begin
+        Beside.wait_all!(early)
+      rescue Beside::Failure => e
+        abort "❌ #{e.message}"
+      ensure
+        Rake::Task["lint:static:wait"].invoke
+      end
     end
   end
 end
 
-# Runs +tasks+, each compile:strict:<gem>, as one rake's compile of their
-# gems and the gems those need, and has this rake take each as compiled
-# from then on, since each rake that compiles a gem runs extconf.rb and make
-# again for it and for every gem it needs.
-def compile_together(tasks)
+# Runs +tasks+, each compile:strict:<gem>, as one compile of their gems and the
+# gems those need, with the block that compile_strictly takes.
+def compile_together(tasks, &)
   return if tasks.empty?
 
-  gems = FERRO_GEMS.select { |gem| tasks.include?("compile:strict:#{gem.short_name}") }
-  compile_strictly(*gems.map { |gem| "compile:#{gem.short_name}" })
-  gems.flat_map(&:with_needed).uniq.each { |gem| Rake::Task["compile:assume:#{gem.short_name}"].invoke }
+  compile_strictly(FERRO_GEMS.select { |gem| tasks.include?("compile:strict:#{gem.short_name}") }, &)
 end
 
 # Runs +tasks+, each package:check:<gem>, as one packaging check of their
@@ -163,10 +166,21 @@ def beside_the_option_sets(labels)
   end
 end
 
-# Runs the block with the tests of +gems+ that leave the desktop alone in a
-# rake for each gem, beside it, each started once its gem is compiled, and
-# waits for them, a failed block too. Each gem's tests run apart from the
-# others', so a gem's tests need not wait for every gem before it.
+# The checks of +gem+ that read no compiled extension, in a rake to start beside
+# the compile: its Rust tests, Clippy, the other Rust checks, and rbs validate.
+# Cargo builds the tests and what Clippy reads in the target folder's +debug+,
+# apart from the compile's +release+. This rake then has nothing left to do for
+# them.
+def checks_without_the_extension(gem)
+  names = %w[test:rust:%s rust:clippy:%s rust:fmt:%s rust:on_stack:%s rbs:validate:%s].map { |name| format(name, gem.short_name) }
+  names.each { |name| Rake::Task[name].clear }
+  Beside.new(names.join(" "), log: "tmp/early-#{gem.short_name}.log", command: [Gem.ruby, "-S", "rake", *names])
+end
+
+# Runs the block with the Ruby tests of +gems+ that leave the desktop alone
+# beside it, each gem's in a process of its own, started once its gem is
+# compiled, and waits for them, a failed block too. Each gem's tests run apart
+# from the others', so a gem's tests need not wait for every gem before it.
 def beside_the_core_tests(gems)
   gems.each { |gem| Rake::Task["test:core:#{gem.short_name}:beside"].invoke }
   yield

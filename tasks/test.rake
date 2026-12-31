@@ -68,6 +68,10 @@ namespace :test do
     sh FileUtils::RUBY, *TestCommand.argv(repository_tests), verbose: repository_tests.verbose
   end
 
+  # What starts each gem's tests that leave the desktop alone: the process's
+  # environment and its command, once the gem is compiled.
+  core_command = {}
+
   FERRO_GEMS.each do |gem|
     desc "Run #{gem.name}'s Rust unit tests"
     task "rust:#{gem.short_name}" => "crates:#{gem.short_name}" do
@@ -95,6 +99,8 @@ namespace :test do
       # whatever the shell exported, and those run only when it is 1 here.
       Rake::Task["test:#{name}"].clear_actions.clear_comments
       fetch = ["package:fetch:#{gem.short_name}"] if kind == :core
+      test_command = -> { [Desktop.run_env(desktop).merge(FixtureBuilds.env(gem)), FileUtils::RUBY, *TestCommand.argv(test_task)] }
+      core_command[gem.short_name] = test_command if kind == :core
       task name => ["compile:#{gem.short_name}", *fetch] do
         if desktop && !Desktop.allowed?
           puts "test:desktop:#{gem.short_name}: skipped, since its tests would use this session's desktop " \
@@ -106,7 +112,8 @@ namespace :test do
             "(#{fast_tier}=1); CI runs them"
           next
         end
-        sh Desktop.run_env(desktop).merge(FixtureBuilds.env), FileUtils::RUBY, *TestCommand.argv(test_task), verbose: test_task.verbose
+        env, *command = test_command.call
+        sh env, *command, verbose: test_task.verbose
       end
     end
 
@@ -131,30 +138,27 @@ namespace :test do
     task gem.short_name => ["test:core:#{gem.short_name}", *kinds.keys.drop(1).map { |kind| "test:#{kind}:#{gem.short_name}" }]
   end
 
-  # The pre-push hook's run starts each gem's tests that leave the desktop
-  # alone in a rake of its own, once the gem is compiled, and goes on with
+  # The pre-push hook's run starts each gem's Ruby tests that leave the desktop
+  # alone in a process beside it, once the gem is compiled, and goes on with
   # the other checks, the desktop tests among them, meanwhile
   # (docs/contributors/design/gate.md, "Checks that run beside the others").
-  # The child takes the extension as compiled, and so does this rake from
-  # then on, so neither writes it while the other has it loaded. Both take
-  # the extensions of the gems it needs as compiled too, since compiling the
-  # gem compiled them, and two children that compiled one needed gem each
-  # would run its extconf.rb and make in one build folder at once. The
-  # rakes share slots, so that a run holds the memory of a few gems' tests
-  # and their compiles, not of every gem's.
+  # This rake has compiled the gem and the gems it needs by then, and compiles
+  # neither again, so nothing writes an extension while the tests have it
+  # loaded. The gem's Rust tests don't wait for the compile
+  # (checks_without_the_extension, tasks/gate.rake). The processes share slots,
+  # so that a run holds the memory of a few gems' tests and their fixtures'
+  # compiles, not of every gem's.
   slots = Beside.slots
-  core = FERRO_GEMS.to_h do |gem|
+  beside = []
+  FERRO_GEMS.each do |gem|
     name = gem.short_name
-    assumed = gem.with_needed.map { |each| "compile:assume:#{each.short_name}" }
-    beside = Beside.new(Rake::Task["test:core:#{name}"], log: "tmp/test-core-#{name}.log",
-      command: [Gem.ruby, "-S", "rake", *assumed, "test:core:#{name}"], slots:)
-    task "core:#{name}:beside" => ["compile:#{name}", *assumed] do
-      beside.start
+    task "core:#{name}:beside" => ["compile:#{name}", "package:fetch:#{name}"] do
+      env, *command = core_command.fetch(name).call
+      beside << Beside.new(Rake::Task["test:core:#{name}"], log: "tmp/test-core-#{name}.log", command:, env:, slots:).start
     end
-    [name, beside]
   end
   task "core:wait" do
-    Beside.wait_all!(core.values)
+    Beside.wait_all!(beside)
   rescue Beside::Failure => e
     abort "❌ #{e.message}"
   end
