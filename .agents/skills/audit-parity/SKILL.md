@@ -82,11 +82,12 @@ Automated mutation testing does not exist yet. Do it by hand:
 
 Every change has to pass every gate (CONTRIBUTING.md, "Quality gates"). The
 pre-push hook runs a few of them, and CI runs the rest after the push
-(`docs/contributors/design/gate.md`, "What the hook leaves to CI"). Don't
-run `bundle exec rake` on your computer. Look up CI's run of the change, or
-of a later commit that has it, once, without waiting for it. Report its
-result, with the audited gems' test counts, each skip with its reason, and
-any error or warning. A gate with no finished result is UNVERIFIED.
+(`docs/contributors/design/gate.md`, "What the hook leaves to CI"). Look up
+CI's run of the change, or of a later commit that has it, once, without
+waiting for it. Report its result, with the audited gems' test counts, each
+skip with its reason, and any error or warning. A gate with no finished
+result is UNVERIFIED. On your computer, run only what a specific finding
+needs.
 
 ## 5. Report
 
