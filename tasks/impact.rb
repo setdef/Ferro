@@ -41,8 +41,8 @@ require "yaml"
 # scheduled run checks every gem, so what the hook leaves out is checked
 # after the push, on a commit that already landed.
 class Impact
-  # Each check the gate runs, in its order, by the task the Rakefile's
-  # default task names, with the tasks that stand in for it when the gate
+  # Each check the gate runs, in its order, by the task that gate:every_gem
+  # names, with the tasks that stand in for it when the gate
   # checks only some gems: a name with <tt>%s</tt> once for each selected
   # gem's short name, and any other name once, since it reads the whole
   # repository; a task of TOGETHER runs only when what it reads changed. The
@@ -335,10 +335,26 @@ class Impact
     "terminal-table" => %w[steep],
   }.freeze
 
-  # The paths that changed between +base+ and +head+ in the repository at
-  # +chdir+, as an Impact on +gems+. With no base, a base that is not a
-  # commit there, or one +head+ does not descend from, the diff cannot
-  # show everything the push changes, so the Impact runs every check.
+  # The commit where the work in the repository at +chdir+ left the trunk it
+  # last fetched, or +nil+ where there is none, as in a clone without
+  # +origin+.
+  def self.trunk_base(chdir: Dir.pwd)
+    commit, status = Open3.capture2("git", "merge-base", "HEAD", "origin/trunk", chdir:, err: File::NULL)
+    commit.strip if status.success?
+  end
+
+  # The paths that changed between +base+ and the checkout at +chdir+, as an
+  # Impact on +gems+: what is committed since, what isn't yet, and each new file
+  # that git doesn't ignore.
+  def self.of_checkout(base, gems:, chdir: Dir.pwd)
+    between(base, gems:, head: nil, chdir:)
+  end
+
+  # The paths that changed between +base+ and +head+, or the checkout where
+  # +head+ is +nil+, in the repository at +chdir+, as an Impact on +gems+. With
+  # no base, a base that is not a commit there, or one +head+ does not descend
+  # from, the diff cannot show everything the push changes, so the Impact runs
+  # every check.
   def self.between(base, gems:, head: "HEAD", chdir: Dir.pwd)
     return new(paths: [], gems:, reason: "the push replaces no commit on the remote") if base.to_s.empty?
 
@@ -346,13 +362,14 @@ class Impact
     _, found = Open3.capture2e("git", "rev-parse", "--verify", "--quiet", "#{base}^{commit}", chdir:)
     return new(paths: [], gems:, reason: "#{short}, which the push replaces, is not a commit here") unless found.success?
 
-    _, descends = Open3.capture2e("git", "merge-base", "--is-ancestor", base, head, chdir:)
-    return new(paths: [], gems:, reason: "#{head} does not build on #{short}, which the push replaces") unless descends.success?
+    _, descends = Open3.capture2e("git", "merge-base", "--is-ancestor", base, head || "HEAD", chdir:)
+    return new(paths: [], gems:, reason: "#{head || 'the checkout'} does not build on #{short}, which the push replaces") unless descends.success?
 
-    listed, status = Open3.capture2e("git", "diff", "--name-only", "--no-renames", "-z", base, head, chdir:)
+    listed, status = Open3.capture2e("git", "diff", "--name-only", "--no-renames", "-z", base, *head, chdir:)
     raise "git diff #{base} #{head} failed: #{listed}" unless status.success?
 
     paths = listed.split("\0")
+    paths |= new_files(chdir:) unless head
     texts = (paths & COMPARED).to_h { |path| [path, [base, head].map { |commit| show(commit, path, chdir:) }] }
     new(paths:, gems:, base:, texts:)
   end
@@ -382,18 +399,32 @@ class Impact
   end
 
   # The Impact a gate task's argument names: one commit, the base
-  # Impact.between takes, or each gem's own base, as
+  # Impact.of_checkout takes, or each gem's own base, as
   # Impact.bases_argument writes them. With neither, every check runs.
   def self.for(argument, gems:, head: "HEAD", chdir: Dir.pwd)
     text = argument.to_s.strip
     return new(paths: [], gems:, reason: "no gem has a base") if text.empty?
-    return between(text, gems:, head:, chdir:) unless text.include?("=")
+    return of_checkout(text, gems:, chdir:) unless text.include?("=")
 
     since(text.split.to_h { |pair| pair.split("=", 2) }, gems:, head:, chdir:)
   end
 
-  # The text of +path+ at +commit+, or +nil+ where it has none.
+  # The files that git neither tracks nor ignores.
+  def self.new_files(chdir:)
+    listed, status = Open3.capture2("git", "ls-files", "--others", "--exclude-standard", "-z", chdir:)
+    raise "git ls-files failed" unless status.success?
+
+    listed.split("\0")
+  end
+
+  # The text of +path+ at +commit+, or in the checkout for +nil+, or +nil+ where
+  # it has none.
   def self.show(commit, path, chdir:)
+    unless commit
+      file = File.join(chdir, path)
+      return File.file?(file) ? File.read(file) : nil
+    end
+
     text, status = Open3.capture2("git", "show", "#{commit}:#{path}", chdir:, err: File::NULL)
     text if status.success?
   end
@@ -497,12 +528,12 @@ class Impact
     whole?("test") ? @all : gems
   end
 
-  # The tasks the gate runs, in order: +default+, the whole gate, or each
-  # check, cut to the gems it runs for, or whole by the task the default
-  # task names, which checks every gem in one run (one Steep, say, not one
+  # The tasks the gate runs, in order: gate:every_gem, the whole gate, or each
+  # check, cut to the gems it runs for, or whole by the task that
+  # gate:every_gem names, which checks every gem in one run (one Steep, say, not one
   # for each gem, each loading the core signatures again).
   def tasks
-    full? ? %w[default] : CHECKS.flat_map { |check, templates| expand(check, templates) }.uniq
+    full? ? %w[gate:every_gem] : CHECKS.flat_map { |check, templates| expand(check, templates) }.uniq
   end
 
   # The tasks a part of the gate runs, in the gate's order, for CI's

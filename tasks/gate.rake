@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "open3"
 require_relative "hook_checks"
 require_relative "option_set_check"
 require_relative "steep_output"
@@ -9,8 +8,8 @@ require_relative "steep_output"
 # names once for each gem, which is each check the pre-push gate runs for
 # a gem, the one-gem form of each check that reads the whole repository
 # and has one, and RuboCop on the gem's folder. The repository's tests, REUSE,
-# and the pins every gem must share have no task for one gem, so the full
-# gate (rake with no arguments) alone runs them.
+# and the pins every gem must share have no task for one gem, so
+# gate:every_gem runs them.
 namespace :gate do
   FERRO_GEMS.each do |gem|
     desc "Run every check of the gate for #{gem.name} alone, its desktop tests included"
@@ -34,27 +33,29 @@ namespace :gate do
   end
 end
 
-# The pre-push hook's gate (docs/contributors/design/gate.md, "What the
-# hook leaves to CI"): the checks nearest what a push changes since BASE,
-# the commit it replaces on the remote, which HookChecks chooses, less the
-# slow tests ("The slow tests"). CI runs every check the push can affect
+# The pre-push hook's gate, and rake's default task
+# (docs/contributors/design/gate.md, "What the hook leaves to CI"): the checks
+# nearest what the checkout changes since BASE, which HookChecks chooses. The
+# hook gives the commit that the push replaces on the remote as BASE. They
+# leave out the slow tests ("The slow tests"). CI runs every check the push can affect
 # after it. The checks that read only what git tracks run in a rake of
 # their own, lint:static, beside the others ("Checks that run beside the
 # others").
 namespace :gate do
-  desc "Run the pre-push hook's checks for what changed since BASE, the repository's alone without one"
+  desc "Run the pre-push hook's checks for what changed since BASE, by default since your work left trunk"
   task :affected, [:base] => %w[test:allow_desktop test:fast_tier] do |_, args|
-    checks = HookChecks.new(Impact.between(args[:base], gems: FERRO_GEMS))
+    base = args[:base] || Impact.trunk_base
+    checks = HookChecks.new(Impact.of_checkout(base, gems: FERRO_GEMS))
     puts "gate:affected: #{checks.description}"
     compiles, others = checks.other_tasks.partition { |name| name.start_with?("compile:strict") }
     packages, others = others.partition { |name| name.start_with?("package:check:") }
-    Rake::Task["lint:static:beside"].invoke(args[:base])
+    Rake::Task["lint:static:beside"].invoke(base)
     early = checks.gems.map { |gem| checks_without_the_extension(gem) }
     begin
       beside_the_option_sets(checks.option_sets) do
         compile_together(compiles) { early.each(&:start) }
         beside_the_core_tests(checks.gems) do
-          others.each { |name| Rake::Task[name].invoke(args[:base]) }
+          others.each { |name| Rake::Task[name].invoke(base) }
           check_packages_together(packages)
         end
       end
@@ -93,7 +94,7 @@ end
 namespace :lint do
   desc "Run the pre-push hook's checks that read only what git tracks, for what changed since BASE"
   task :static, [:base] do |_, args|
-    checks = HookChecks.new(Impact.between(args[:base], gems: FERRO_GEMS))
+    checks = HookChecks.new(Impact.of_checkout(args[:base], gems: FERRO_GEMS))
     # A Steep for each gem the hook checks (at most one), in a process that
     # reads nothing another writes.
     gems = checks.gems.map(&:short_name)
@@ -119,7 +120,7 @@ end
 
 # The checks of each gem's option sets, which gate:affected runs beside its
 # own for the gems a push changes (OptionSetCheck): options:<gem>:<set>:beside
-# moves the set's checkout to the commit checked and starts its checks
+# moves the set's checkout to what this checkout holds and starts its checks
 # that leave the desktop alone, and options:<gem>:<set>:desktop waits for
 # them and runs its desktop tests. They use the desktop, so only the gate,
 # which allows it, runs them.
@@ -127,9 +128,7 @@ namespace :options do
   checks = FERRO_GEMS.flat_map { |gem| gem.option_sets.keys.map { |set| OptionSetCheck.new(gem, set) } }
   checks.each do |check|
     task "#{check.label}:beside" do
-      head, status = Open3.capture2("git", "rev-parse", "HEAD")
-      abort "❌ git rev-parse HEAD failed" unless status.success?
-      check.start(head.strip)
+      check.start(OptionSetCheck.checkout_commit)
     rescue Beside::Failure => e
       abort "❌ #{e.message}"
     end

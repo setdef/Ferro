@@ -3,6 +3,7 @@
 require "fileutils"
 require "open3"
 require "rake"
+require "tmpdir"
 require_relative "beside"
 require_relative "impact"
 
@@ -87,6 +88,24 @@ class OptionSetCheck
     raise ArgumentError, "part #{index} of #{count} does not exist" unless (0...count).cover?(index)
 
     checks.select.with_index { |_, place| place % count == index }
+  end
+
+  # A commit of what the checkout at +root+ holds: HEAD where nothing has
+  # changed since, or else one that no branch has, of HEAD with every change and
+  # each new file that git doesn't ignore, made in an index of its own.
+  def self.checkout_commit(root: Dir.pwd)
+    Dir.mktmpdir("ferro-checkout") do |tmp|
+      git = lambda do |*command|
+        output, status = Open3.capture2({ "GIT_INDEX_FILE" => File.join(tmp, "index") }, "git", *command, chdir: root)
+        status.success? ? output.strip : raise("git #{command.first} failed")
+      end
+      git.call("read-tree", "HEAD")
+      git.call("add", "--all")
+      tree = git.call("write-tree")
+      next git.call("rev-parse", "HEAD") if tree == git.call("rev-parse", "HEAD^{tree}")
+
+      git.call("commit-tree", tree, "-p", "HEAD", "-m", "The checkout's changes, for its option sets")
+    end
   end
 
   # The FerroGem.

@@ -1,9 +1,9 @@
 # The Gate
 
-The gate is every check a commit on `trunk` has to pass:
-`bundle exec rake`, across every gem. The pre-push hook runs the few
-checks nearest what a push changes, and CI runs the rest after the push
-("What the hook leaves to CI"). Each check's code says what it does and
+The gate is every check a commit on `trunk` has to pass, across every gem:
+`rake gate:every_gem`, which CI runs, in parts, after the push. The pre-push
+hook runs the few checks nearest what a push changes, and `bundle exec rake`
+runs the same ones on your checkout ("What the hook leaves to CI"). Each check's code says what it does and
 why; `tasks/impact.rb` lists them, and `.githooks/pre-push` says what the
 hook runs and refuses. This document holds what spans those files: the
 rules RDoc's reading of signatures sets for every gem, how the desktop
@@ -366,6 +366,18 @@ Other ways lost:
 The hook runs before a push, not at each commit, so that a commit can
 stay one step and the work still lands checked.
 
+`bundle exec rake` runs the same task, `gate:affected`, while you work. The task
+compares the checkout with a base, so it sees what you haven't committed, and
+each new file that git doesn't ignore. The hook refuses a push from a checkout
+with either, so for the hook the checkout is the commit you push. Two other ways
+lost:
+
+- **Every check of every gem as the default task.** Whoever ran `rake` got
+  the checks that CI runs after the push, 82 minutes of them in [run
+  52735457613](https://github.com/setdef/Ferro/actions/runs/52735457613)'s
+  macOS job, which leaves out the ones Linux alone shows.
+- **A task apart from the hook's.** What the two run would drift.
+
 ## What a push can affect
 
 `Impact` sorts the files a push changes into the gems and checks they can
@@ -421,18 +433,20 @@ these pass the hook and fail in CI:
   that leaves a text in `LICENSES/` that no file is under;
 - a change to `REUSE.toml` that leaves a file the push doesn't change without a
   license or a copyright notice;
-- a license fault in a push with no base, such as a new branch, since the hook
-  can't tell which files such a push changes;
+- a license fault in a push with no base ("The base"), since the hook can't tell
+  which files such a push changes;
 - an undocumented item in a changed gem other than the one the hook checks, or
   in a gem the push doesn't change, as after an RDoc upgrade.
 
 ### The base
 
-BASE is the commit the push replaces on the remote. A push that lands
-fast-forwards it, so the diff from it is exactly what the push adds.
-Anything that breaks that, such as a new branch or a push that does not
-descend from BASE, gets the repository's checks alone in the hook, and
-CI checks every gem of a branch other than `trunk`.
+For the hook, BASE is the commit the push replaces on the remote. A push that
+lands fast-forwards it, so the diff from it is exactly what the push adds. A
+new branch replaces no commit, and neither does your checkout, so for them BASE
+is the commit where the work left `origin/trunk`, as you last fetched it. A push
+that does not descend from BASE, or a clone with no `origin/trunk`, gets the
+repository's checks alone, and CI checks every gem of a branch other than
+`trunk`.
 
 ### The gems a push doesn't change
 
@@ -481,7 +495,7 @@ one target, the gem's, with the gems it needs as a group of it that Steep
 reads and doesn't check (`Steepfile`). With a target for each needed gem,
 ferro-urlpattern, which then needed 26, took 11.4 s on macOS, against 3.6 s, and
 ferro-smallvec, which needs 4, took 3.3 s against 2.6. Three other ways
-lost. One Steep over every gem, as rake's default task
+lost. One Steep over every gem, as `gate:every_gem`
 runs it, has each worker load every gem's target, and took 260 to 450 s
 of a hook run that ran every check
 ([#97](https://github.com/setdef/Ferro/issues/97)). One Steep given a
@@ -837,8 +851,7 @@ Each gate job on Linux and Windows takes one part of the gate. In
 system takes on one Ruby: four on Linux and ten on Windows. macOS takes
 no parts ("The macOS job"). `rake
 gate:since[BASES,PART]` runs one part when it has a `PART`
-(`INDEX/COUNT`), and the whole gate when it has none, as the pre-push
-hook runs it.
+(`INDEX/COUNT`), and the whole gate when it has none.
 
 Every job of a run that checks every gem has to finish within its limits
 on a runner 1.7 times slower than usual
@@ -920,7 +933,7 @@ gate, each Linux part runs its share of the Wayland pass ("The Wayland
 pass").
 
 A part runs each check's per-gem form, as the hook does for a selection,
-and for Steep in every run, where rake's default task runs one RBS
+and for Steep in every run, where `gate:every_gem` runs one RBS
 validation and one Steep for every gem. So a part loads the core
 signatures once for each gem. The one validation of every gem's
 signatures runs as well where the change can reach it, in a part, and in

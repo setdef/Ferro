@@ -66,7 +66,7 @@ namespace :reuse do
   # hundred at a time, since Windows limits the length of a command line.
   desc "Check the licensing of each file changed since BASE"
   task :changed, [:base] do |_, args|
-    files = HookChecks.new(Impact.between(args[:base], gems: FERRO_GEMS)).license_files
+    files = HookChecks.new(Impact.of_checkout(args[:base], gems: FERRO_GEMS)).license_files
     next puts("reuse:changed: no changed file whose license to check") if files.empty?
 
     files.each_slice(200) { |some| sh "reuse", "lint-file", *some }

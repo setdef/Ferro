@@ -12,8 +12,8 @@ require_relative "option_set_check"
 # The gate as CI's gate jobs run it (docs/contributors/design/gate.md,
 # "What a trunk run checks"): the checks for what changed since each gem's
 # base, BASES as Impact.bases_argument writes them, or the whole gate,
-# rake's default task, when no gem has one. They run one after another, as
-# the default task runs them, since a CI runner has the gate alone to run,
+# gate:every_gem, when no gem has one. They run one after another, as
+# gate:every_gem runs them, since a CI runner has the gate alone to run,
 # but for the compiles and the packaging checks (run_checks).
 # A job that takes a part of the gate (PART, INDEX/COUNT) runs the checks
 # of its share of the gems, and the repository's own checks if it has the

@@ -42,9 +42,15 @@ task crates: FERRO_GEMS.map { |gem| "crates:#{gem.short_name}" }
 
 Dir.glob("tasks/*.rake").each { |file| import file }
 
+# The pre-push hook's checks, for what you have changed since your work left
+# trunk, committed or not (tasks/gate.rake;
+# docs/contributors/design/gate.md, "The pre-push hook").
+desc "The pre-push hook's checks, for what you have changed, committed or not"
+task default: "gate:affected"
+
 # The gate runs the desktop tests too, in the session that runs it, so its
 # first step sets FERRO_DESKTOP=1. Its checks are Impact::CHECKS, which also
-# says how each is cut to the gems a push changes (rake gate:affected).
-# docs/contributors/design/gate.md explains both.
-desc "The gate: every check, across every gem, the desktop tests included"
-task default: ["test:allow_desktop", *Impact::CHECKS.keys]
+# says how each is cut to some of the gems. docs/contributors/design/gate.md
+# explains both.
+desc "Every check of every gem, the desktop tests included, which CI runs in parts"
+task "gate:every_gem" => ["test:allow_desktop", *Impact::CHECKS.keys]

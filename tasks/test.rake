@@ -42,7 +42,7 @@ namespace :test do
   desc "Run every gem's Ruby tests, the desktop ones if #{Desktop::VARIABLE}=1"
   task ruby: FERRO_GEMS.map { |gem| "test:ruby:#{gem.short_name}" }
 
-  # The gate runs the desktop tests (the Rakefile's default task, and
+  # The gate runs the desktop tests (the Rakefile's gate:every_gem, and
   # tasks/gate.rake), so it sets the variable first.
   task :allow_desktop do
     ENV[Desktop::VARIABLE] = "1"

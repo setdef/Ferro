@@ -1,9 +1,9 @@
 #!/bin/sh
 # Runs the gate before a push that changes a branch, so a commit that
 # would turn CI red stops here. It runs the checks nearest what the push
-# changes since the commit it replaces on the remote, rake gate:affected:
-# the repository's checks, and the fast checks of each gem whose folder
-# the push changes (docs/contributors/design/gate.md, "What the hook
+# changes since the commit it replaces on the remote, rake gate:affected,
+# rake's default task: the repository's checks, and the fast checks of each
+# gem whose folder the push changes (docs/contributors/design/gate.md, "What the hook
 # leaves to CI"). CI runs every check the push can affect after the push,
 # from each gem's own base, and checks every gem once a day ("What a
 # trunk run checks"). tasks/setup.rb, which a
@@ -39,7 +39,8 @@ gate=no
 gated=
 # The commit the push replaces on the remote, which the gate diffs against.
 # A new branch replaces none, and branches that replace different commits
-# have no one base, so then the gate gets none and runs every check.
+# have no one base, so then the gate takes the commit where the work left
+# trunk.
 base=
 while read -r local_ref local_sha remote_ref remote_sha; do
   # Only a branch that moves needs the gate: not a tag, and not a deletion.

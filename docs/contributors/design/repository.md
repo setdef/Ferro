@@ -467,7 +467,7 @@ hold back one platform's gem and not another's, and on a platform that a
 release has no precompiled gem for, the gem installs from source.
 `ci.yml`'s `choose_gems` job reads the lists from there, so the workflow
 files don't name the gems ("Changing a workflow file"), and each platform's
-job builds the gems whose lists have its platform. The gate, `bundle exec rake`,
+job builds the gems whose lists have its platform. The gate, `rake gate:every_gem`,
 doesn't build precompiled gems, so CI's run on `trunk` builds those of
 each gem that what changed can affect, and of each gem it releases, and
 the scheduled run every gem's ([`gate.md`](gate.md), "What a trunk run

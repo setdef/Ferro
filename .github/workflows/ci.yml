@@ -1,4 +1,4 @@
-# The gate contributors run, bundle exec rake, on each operating system a
+# Every check of the gate, rake gate:every_gem, on each operating system a
 # gem binds, on every Ruby release that still gets fixes, 4.1 being Outfit's
 # build (docs/contributors/design/setup.md, "The Ruby pins"). A run on
 # trunk checks each gem that what changed since the gem's own base can
