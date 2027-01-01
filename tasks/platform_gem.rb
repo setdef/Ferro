@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "fileutils"
-require "json"
 require "open3"
 require "rbconfig"
 require "rubygems/package"
@@ -9,6 +8,9 @@ require "stringio"
 require "tmpdir"
 require_relative "cargo_output"
 require_relative "ferro_gems"
+require_relative "../gems/std/ext/ferro_std/crates"
+require_relative "../gems/std/ext/ferro_std/notices"
+require_relative "../gems/std/ext/ferro_std/std_notices"
 require_relative "../vendor/patched_crates"
 require_relative "package_check"
 require_relative "precompiled_rubies"
@@ -319,262 +321,8 @@ class PlatformGem
   end
 
   # The file, at the gem's root, that lists what each crate the extension
-  # links asks to travel with a binary (see PlatformGem.notices). Nokogiri's
-  # precompiled gems name theirs the same.
+  # links asks to travel with a binary (FerroStdNotices).
   NOTICES = PackageCheck::DEPENDENCY_NOTICES
-
-  # The files of a package that hold its copyright notices, NOTICE text,
-  # and patent license, which a binary distribution passes on (MIT and the
-  # BSD licenses: the copyright notice; Apache-2.0, section 4(d): the
-  # NOTICE file; the Alliance for Open Media Patent License 1.0, section
-  # 1.2.1: its own text, which rav1e holds in PATENTS).
-  NOTICE_FILES = /\A(LICEN[CS]E|COPYING|COPYRIGHT|NOTICE|PATENTS|UNLICENSE)/i
-
-  # The files of NOTICE_FILES that the notices quote whole.
-  QUOTED_FILES = /\A(NOTICE|PATENTS)/i
-
-  # The folders of a package whose files are not part of the code it links.
-  UNLINKED_FOLDERS = %w[tests test benches examples fuzz target].freeze
-
-  # The extensions of source files, which a file named like "licenses.rs" is.
-  SOURCE_EXTENSIONS = /\A\.(rs|rb|c|h|cc|cpp|py|js|json|toml|lock|yml|yaml)\z/i
-
-  # A copyright line: it begins with "Copyright" or the symbol, as a holder's
-  # notice does, not with the license's own talk of "copyright notice" or
-  # "copyright license", and it is no placeholder from a license's appendix
-  # ("Copyright [yyyy] [name of copyright owner]").
-  COPYRIGHT_LINE = /\A(Copyright\b(?!\s+(notice|license|owner|holder|and|in|of)\b)|\u00a9)(?!.*(yyyy|<year>|\[year\]))/
-
-  # The licenses a compiled extension carries that +shipped+, the SPDX
-  # identifiers of the source gem's license texts, lacks: a Hash of each
-  # identifier to the packages (from <tt>cargo metadata</tt>'s +metadata+)
-  # that carry it, one of whose license files holds its text.
-  #
-  # A source gem holds only its own code, so it ships the texts of its own
-  # licenses. Its compiled extension also holds the code of every crate
-  # the extension links, each under its own license, and a binary
-  # distribution of most of them must carry their text: ferro-url's links
-  # ICU4X's crates, under Unicode-3.0. Those crates are the normal
-  # dependencies reachable from the extension's crate at +manifest+, less
-  # proc macros, which run in the compiler, and what only they reach. A
-  # crate under "A OR B" needs nothing when either text ships; one under
-  # "A AND B" needs both.
-  def self.missing_licenses(metadata, manifest, shipped)
-    linked_packages(metadata, manifest).each_with_object({}) do |package, missing|
-      license_terms(package["license"].to_s).each do |alternatives|
-        next if alternatives.intersect?(shipped)
-
-        (missing[alternatives.first] ||= []) << package
-      end
-    end
-  end
-
-  # The notices file's text for the crates the extension at +manifest+
-  # links: for each, in name order, its name, version, license expression,
-  # authors, and repository from +metadata+, and what its package holds:
-  # the copyright lines of its LICENSE, COPYING, and COPYRIGHT files, and
-  # the whole of its NOTICE and PATENTS files and of the license files it
-  # holds below its top level (extra_license_files), quoted and never
-  # supplied. A crate whose
-  # package holds no copyright line says so.
-  def self.notices(metadata, manifest)
-    packages = linked_packages(metadata, manifest).sort_by { |package| [package["name"], package["version"]] }
-    sections = packages.map { |package| notice_section(package) }
-    intro = "This gem's compiled extension links the #{packages.size} crates below. Each is listed with the " \
-      "license it declares and the copyright notices, NOTICE files, and PATENTS files its package holds, quoted as " \
-      "they are there."
-    ["# Third-party notices", intro, *sections].join("\n\n") << "\n"
-  end
-
-  # The packages the extension at +manifest+ links, from +metadata+.
-  def self.linked_packages(metadata, manifest)
-    packages = metadata.fetch("packages").to_h { |package| [package["id"], package] }
-    nodes = metadata.fetch("resolve").fetch("nodes").to_h { |node| [node["id"], node] }
-    root = packages.values.find { |package| real_path(package["manifest_path"]) == real_path(manifest) }
-    raise Failure, "cargo metadata names no package at #{manifest}" unless root
-
-    linked(root["id"], packages, nodes).map { |id| packages.fetch(id) }
-  end
-
-  # One crate's section of the notices file.
-  def self.notice_section(package)
-    lines = ["## #{package['name']} #{package['version']}", ""]
-    lines << "License: #{package['license'] || package['license_file'] || 'none declared'}"
-    authors = Array(package["authors"])
-    lines << "Authors: #{authors.join(', ')}" unless authors.empty?
-    lines << "Repository: #{package['repository']}" if package["repository"]
-    dir = File.dirname(package["manifest_path"])
-    held = Dir.children(dir).sort.grep(NOTICE_FILES).select { |name| File.file?(File.join(dir, name)) }
-    notices, others = held.partition { |name| name.match?(QUOTED_FILES) }
-    copyrights = others.flat_map do |name|
-      File.read(File.join(dir, name), encoding: "UTF-8").scrub.lines.map(&:strip).grep(COPYRIGHT_LINE).map do |line|
-        [name, line]
-      end
-    end.uniq(&:last)
-    lines << "" << "No copyright notice is in the package's license files." if copyrights.empty?
-    copyrights.group_by(&:first).each do |name, found|
-      lines << "" << "Copyright notices, from #{name}:" << "" << found.map { |_, line| "- #{line}" }
-    end
-    (notices + extra_license_files(dir, notices)).each do |name|
-      text = File.read(File.join(dir, name), encoding: "UTF-8").scrub.strip
-      fence = "`" * [3, text.scan(/`+/).map(&:size).max.to_i + 1].max
-      lines << "" << "#{name}:" << "" << "#{fence}text" << text << fence
-    end
-    lines.join("\n")
-  end
-  private_class_method :notice_section
-
-  # The license files a package at +dir+ holds below its top level, as paths
-  # relative to +dir+, in name order: a LICENSE, COPYING, UNLICENSE,
-  # NOTICE, or PATENTS file in a folder of its own (a crate's <tt>third-party/</tt>,
-  # <tt>LICENSES/</tt>, or the folder of code it vendors), and any file its
-  # top-level +notices+ name by its path. Its top-level files are covered by
-  # its license expression and its copyright lines, but a crate under MIT
-  # that takes some code under Apache-2.0 (usage-lib's NOTICE says so for
-  # kdl, heck, and shell-words) holds that license's text only here, and a
-  # binary distribution of that code must carry it. Folders of tests,
-  # benchmarks, and examples are not linked, so their files are left out, as
-  # are hidden ones.
-  def self.extra_license_files(dir, notices)
-    found = Dir.glob("**/*", File::FNM_DOTMATCH, base: dir).select do |path|
-      parts = path.split("/")
-      parts.size > 1 && File.file?(File.join(dir, path)) && parts.none? { |part| part.start_with?(".") } &&
-        parts[0..-2].none? { |part| UNLINKED_FOLDERS.include?(part) } && parts.last.match?(NOTICE_FILES) &&
-        !File.extname(path).match?(SOURCE_EXTENSIONS)
-    end
-    named = notices.flat_map do |name|
-      File.read(File.join(dir, name), encoding: "UTF-8").scrub.scan(%r{[\w.][\w./-]*}).select do |token|
-        token.include?("/") && File.file?(File.join(dir, token)) && !token.start_with?("../")
-      end
-    end
-    (found + named).uniq.sort
-  end
-  private_class_method :extra_license_files
-
-  # <tt>cargo metadata</tt>, parsed, for the crate in +dir+, from its
-  # lockfile and the crates Cargo has already downloaded, narrowed to the
-  # crates the build compiles. It covers the platform the extension is built
-  # for (CARGO_BUILD_TARGET, else the host's), since the extension links no
-  # other platform's crates. Cargo downloads only the crates a build
-  # compiles, so without that its metadata asks for crates only another
-  # platform builds (a Windows-only dependency, on a runner with an empty
-  # registry cache) and fails offline.
-  #
-  # The metadata alone overstates what is linked: its graph keeps a crate
-  # that only a weak feature names (ferro-url's url keeps serde through
-  # "serde?/std"), which Cargo does not compile. The build compiles what
-  # <tt>cargo tree --edges normal</tt> lists, so the result holds the
-  # packages and edges among those and no others.
-  def self.cargo_metadata(dir)
-    target = ENV.fetch("CARGO_BUILD_TARGET", "").then { |name| name.empty? ? host_target(dir) : name }
-    output, errors, status = Open3.capture3(COMPILE_ENV, "cargo", "metadata", "--format-version", "1", "--locked",
-      "--offline", "--filter-platform", target, chdir: dir)
-    raise Failure, "cargo metadata failed in #{dir}:\n#{errors}" unless status.success?
-
-    compiled = compiled_crates(dir, target)
-    metadata = JSON.parse(output)
-    kept = metadata.fetch("packages").select { |package| compiled.include?([package["name"], package["version"]]) }
-    ids = kept.to_h { |package| [package["id"], true] }
-    nodes = metadata.fetch("resolve").fetch("nodes").select { |node| ids[node["id"]] }
-    nodes.each { |node| node["deps"] = node.fetch("deps").select { |dep| ids[dep["pkg"]] } }
-    metadata.merge("packages" => kept, "resolve" => metadata.fetch("resolve").merge("nodes" => nodes))
-  end
-
-  # The name and version of each package <tt>cargo tree --edges normal</tt>
-  # lists for +target+ in +dir+: what a build of the crate there compiles,
-  # proc macros among it, and no build dependency or dev dependency.
-  def self.compiled_crates(dir, target)
-    output, errors, status = Open3.capture3(COMPILE_ENV, "cargo", "tree", "--locked", "--offline", "--target", target,
-      "--edges", "normal", "--prefix", "none", "--format", "{p}", chdir: dir)
-    raise Failure, "cargo tree failed in #{dir}:\n#{errors}" unless status.success?
-
-    output.lines.filter_map { |line| line.match(/\A(\S+) v(\S+)/)&.captures }.uniq
-  end
-  private_class_method :compiled_crates
-
-  # The target triple rustc builds for by default, from <tt>rustc -vV</tt>.
-  def self.host_target(dir)
-    output, errors, status = Open3.capture3("rustc", "-vV", chdir: dir)
-    raise Failure, "rustc -vV failed in #{dir}:\n#{errors}" unless status.success?
-
-    output[/^host: (\S+)$/, 1] or raise Failure, "rustc -vV names no host in:\n#{output}"
-  end
-
-  # +path+ with its symlinks resolved, since Cargo reports the resolved
-  # path (macOS's temporary folders are under /var, a link to /private/var)
-  # of a manifest the caller named by the unresolved one.
-  def self.real_path(path)
-    File.realpath(path)
-  rescue SystemCallError
-    File.expand_path(path)
-  end
-  private_class_method :real_path
-
-  # The ids of the packages the extension's crate links, itself excluded.
-  def self.linked(root, packages, nodes)
-    seen = { root => true }
-    queue = [root]
-    until queue.empty?
-      nodes.fetch(queue.shift).fetch("deps").each do |dep|
-        id = dep["pkg"]
-        next if seen[id] || dep["dep_kinds"].none? { |kind| kind["kind"].nil? }
-        next if packages.fetch(id)["targets"].any? { |target| target["kind"].include?("proc-macro") }
-
-        seen[id] = true
-        queue << id
-      end
-    end
-    seen.keys - [root]
-  end
-  private_class_method :linked
-
-  # An SPDX expression as the terms all of which apply, each the licenses
-  # any one of which will do. Cargo's old "MIT/Apache-2.0" is an OR.
-  def self.license_terms(expression)
-    expression.split(/\s+AND\s+/).map do |term|
-      term.delete("()").split(%r{\s+OR\s+|/}).map(&:strip).reject(&:empty?)
-    end.reject(&:empty?)
-  end
-  private_class_method :license_terms
-
-  # The first of +packages+ whose own files hold the text of +license+, and
-  # that text. A crate that ships none is passed over for the next under the
-  # same license, so only when none ships it does the build fail.
-  def self.license_source(packages, license)
-    failures = []
-    packages.each do |package|
-      return [package, license_text(package, license)]
-    rescue Failure => e
-      failures << e.message
-    end
-    raise Failure, failures.join("\n")
-  end
-
-  # The text of +license+ in +package+: its license_file, or a LICENSE file
-  # beside its manifest. A file named for the license's short name, the
-  # identifier up to its first hyphen in capitals, is the one Rust's API
-  # guidelines name for each text of a dual-licensed crate (C-PERMISSIVE):
-  # LICENSE-APACHE for Apache-2.0 and LICENSE-MIT for MIT.
-  def self.license_text(package, license)
-    dir = File.dirname(package["manifest_path"])
-    short = "LICENSE-#{license.split('-').first.upcase}"
-    candidates = [
-      package["license_file"],
-      "LICENSE-#{license}",
-      "LICENSE-#{license}.txt",
-      short,
-      "#{short}.txt",
-      "LICENSE",
-      "LICENSE.txt",
-      "LICENSE.md",
-      # The Unlicense's text is in a file of its own name.
-      ("UNLICENSE" if license == "Unlicense"),
-].compact
-    path = candidates.map { |name| File.expand_path(name, dir) }.find { |file| File.file?(file) }
-    raise Failure, "#{package['name']} #{package['version']} has no license file for #{license} in #{dir}" unless path
-
-    File.read(path)
-  end
 
   # The path inside the gem of the extension compiled for +abi+: in a folder
   # named for it, beside where the source gem's extension goes.
@@ -606,16 +354,6 @@ class PlatformGem
 
   # The file name of Rust's standard library as a shared library.
   RUST_STD = /\A(lib)?std-\h+\.(so|dylib|dll)\z/
-
-  # Rust's notices for its standard library, which rustc's component
-  # installs in a toolchain's documentation folder, and the name a gem that
-  # carries the library gives them, at its root beside NOTICES.
-  RUST_NOTICES = PackageCheck::RUST_NOTICES
-
-  # The license texts of the parts of Rust's standard library that Rust's
-  # own license, Apache-2.0 or MIT, doesn't cover, as its notices name
-  # them: Unicode's tables in core, and compiler-builtins' code from LLVM.
-  RUST_LICENSES = %w[Unicode-3.0 LLVM-exception].freeze
 
   # The loader's path inside the gem: the extension's, as a Ruby file, so
   # that the gem's <tt>require</tt> of its extension finds it.
@@ -814,7 +552,7 @@ class PlatformGem
     return licenses if text.nil? && rust.empty? && !system_libraries?
 
     text ||= +"# Third-party notices\n"
-    text << rust_notices_section unless rust.empty?
+    text << rust_notices.section unless rust.empty?
     text << system_libraries_section(unpacked)
     File.write(File.join(unpacked, NOTICES), text)
     licenses + rust + [NOTICES]
@@ -841,58 +579,46 @@ class PlatformGem
   # NOTICES for those crates, or +nil+ where it links none, as ferro-std's
   # links nothing but std.
   private def add_crate_notices(unpacked, manifest, shipped)
-    metadata = self.class.cargo_metadata(File.dirname(manifest))
-    return [[], nil] if self.class.linked_packages(metadata, manifest).empty?
+    crates = FerroStdCrates.of(manifest, options: %w[--locked --offline], env: COMPILE_ENV,
+      target: ENV.fetch("CARGO_BUILD_TARGET", "").then { |name| name unless name.empty? }).linked
+    return [[], nil] if crates.empty?
 
-    licenses = self.class.missing_licenses(metadata, manifest, shipped).map do |license, crates|
-      crate, text = self.class.license_source(crates, license)
+    notices = FerroStdNotices.new(crates, shipped)
+    licenses = notices.missing_licenses.map do |license, packages|
+      crate, text = notices.license_source(license, packages)
       file = "LICENSES/#{license}.txt"
       FileUtils.mkdir_p(File.join(unpacked, "LICENSES"))
       File.write(File.join(unpacked, file), text)
       @out.puts "Added #{file}, from #{crate['name']} #{crate['version']}"
       file
     end
-    @out.puts "Added #{NOTICES}, for #{self.class.linked_packages(metadata, manifest).size} crates"
-    [licenses, self.class.notices(metadata, manifest)]
+    @out.puts "Added #{NOTICES}, for #{notices.size} crates"
+    [licenses, notices.to_s]
+  rescue FerroStdCrates::Failure, FerroStdNotices::Missing => e
+    raise Failure, e.message
   end
 
   # Where the gem carries Rust's standard library, copies Rust's notices for
-  # it (RUST_NOTICES), and the texts of RUST_LICENSES that +shipped+ lacks,
-  # from the toolchain's documentation folder into the gem, and returns the
-  # files it wrote: Rust ships the notices with every toolchain, and they
-  # list each crate the library is built from with its license and its
-  # notices.
+  # it (FerroStdStdNotices), and the license texts among them that +shipped+
+  # lacks, from the toolchain's documentation folder into the gem, and
+  # returns the files it wrote.
   private def add_rust_notices(unpacked, shipped)
     return [] unless @beside.values.flatten.any? { |name| name.match?(RUST_STD) }
+    raise Failure, "Rust's notices for its standard library aren't all in #{@rust_doc}" unless rust_notices.whole?
 
-    doc = @rust_doc || self.class.rust_doc
-    FileUtils.cp(File.join(doc, "COPYRIGHT-library.html"), File.join(unpacked, RUST_NOTICES))
-    texts = (RUST_LICENSES - shipped).map do |license|
+    FileUtils.cp(rust_notices.source, File.join(unpacked, FerroStdStdNotices::FILE))
+    texts = rust_notices.texts.except(*shipped).map do |license, source|
       file = "LICENSES/#{license}.txt"
       FileUtils.mkdir_p(File.join(unpacked, "LICENSES"))
-      FileUtils.cp(File.join(doc, "licenses", "#{license}.txt"), File.join(unpacked, file))
+      FileUtils.cp(source, File.join(unpacked, file))
       file
     end
-    @out.puts "Added #{RUST_NOTICES}, for Rust's standard library"
-    [RUST_NOTICES, *texts]
-  rescue SystemCallError => e
-    raise Failure, "Rust's notices for its standard library could not be copied: #{e.message}"
+    @out.puts "Added #{FerroStdStdNotices::FILE}, for Rust's standard library"
+    [FerroStdStdNotices::FILE, *texts]
   end
 
-  # The section of NOTICES for Rust's standard library.
-  private def rust_notices_section
-    <<~MARKDOWN
-
-      ## Rust's standard library
-
-      License: Apache-2.0 OR MIT, with the exceptions #{RUST_NOTICES} lists
-
-      The gem carries Rust's standard library beside each extension, as the
-      Rust toolchain that compiled the extension holds it. #{RUST_NOTICES},
-      beside this file, is that toolchain's own notices for the library:
-      the license of each part of it, and each crate it is built from with
-      its license, authors, and notices.
-    MARKDOWN
+  private def rust_notices
+    FerroStdStdNotices.new(@rust_doc ||= self.class.rust_doc)
   end
 
   # The documentation folder of the Rust toolchain rustc names, which holds

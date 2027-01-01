@@ -9,6 +9,8 @@ require "rubygems/package"
 require "stringio"
 require "tmpdir"
 require_relative "../gems/rb_sys/ext/ferro_rb_sys/library_crate"
+require_relative "../gems/std/ext/ferro_std/notices"
+require_relative "../gems/std/ext/ferro_std/std_notices"
 require_relative "desktop"
 require_relative "ferro_gems"
 require_relative "gem_uses"
@@ -391,11 +393,11 @@ class PackageCheck
 
   # The file, at a precompiled gem's root, that lists what each crate the
   # extension links asks to travel with a binary (PlatformGem).
-  DEPENDENCY_NOTICES = "LICENSE-DEPENDENCIES.md"
+  DEPENDENCY_NOTICES = FerroStdNotices::FILE
 
   # Rust's notices for its standard library, at the root of a precompiled
-  # gem that carries the library (PlatformGem::RUST_NOTICES).
-  RUST_NOTICES = "LICENSE-RUST-STANDARD-LIBRARY.html"
+  # gem that carries the library.
+  RUST_NOTICES = FerroStdStdNotices::FILE
 
   # Checks the licensing of a precompiled gem's own files with
   # PackageCheck.verify_licensing, the check the source gem passes. The
