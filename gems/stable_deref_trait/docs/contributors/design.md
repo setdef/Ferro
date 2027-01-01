@@ -105,7 +105,7 @@ its extension takes stable_deref_trait from it. Such a gem:
   reads a dependency only where the code refers to it;
 - locks stable_deref_trait at the version this gem's `Cargo.lock` locks;
 - gives every crate `-C prefer-dynamic`; and
-- requires ferro-stable_deref_trait at its exact version, and requires
+- requires ferro-stable_deref_trait at a range of its releases, and requires
   `ferro/stable_deref_trait` before its extension, which on macOS records
   the library.
 

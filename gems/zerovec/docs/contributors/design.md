@@ -120,8 +120,8 @@ lists. For zerovec it:
   `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-zerovec at its exact version, and requires `ferro/zerovec`
-  before its extension.
+- requires ferro-zerovec at a range of its releases, and requires
+  `ferro/zerovec` before its extension.
 
 ## What it doesn't do
 

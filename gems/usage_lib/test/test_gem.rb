@@ -50,19 +50,13 @@ class TestGem < Minitest::Test
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "usage-lib #{locked('usage-lib')}"
   end
 
-  # Each needed gem's own version, in the repository beside the gem.
-  def test_the_gem_requires_the_gems_beside_it_exactly
+  # rake pins:check says whether needs.yml requires the right releases
+  # (tasks/needs_check.rb).
+  def test_the_gem_requires_what_needs_yml_lists
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_usage_lib", "needs.yml"))
-    beside = UsageSuite::NEEDED_FEATURES.to_h do |feature|
-      name = feature.sub("/", "-")
-      dir = File.dirname(UsageSuite.lib_of(feature))
-      [name, Gem::Specification.load(File.join(dir, "#{name}.gemspec")).version.to_s]
-    end
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement] }
 
-    assert_equal beside, needs
-    needs.each do |name, version|
-      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
-    end
+    assert_equal needs.transform_values { |requirement| Gem::Requirement.new(requirement) }, required.except("rb_sys")
   end
 
   # The core and the library name usage-lib and miette, and the extension

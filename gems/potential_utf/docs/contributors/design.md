@@ -128,7 +128,7 @@ design document lists. For potential_utf it:
   `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-potential_utf at its exact version, and requires
+- requires ferro-potential_utf at a range of its releases, and requires
   `ferro/potential_utf` before its extension.
 
 ## What it doesn't do

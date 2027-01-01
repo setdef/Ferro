@@ -117,8 +117,8 @@ one compiled with GCC from Ruby's source, loads it without an error, and the
 extension then reads wrong String and Array lengths. Install from source
 there.
 
-ferro-notify_rust runs on thirty-five other Ferro gems, and requires each at
-one exact version. Each carries one Rust crate, the one in its name, as a
+ferro-notify_rust runs on thirty-five other Ferro gems, which are installed along
+with it. Each carries one Rust crate, the one in its name, as a
 shared library that every Ferro gem in a Ruby process uses, so that a
 process holds each once:
 {ferro-time}[https://github.com/setdef/Ferro/tree/trunk/gems/time] carries

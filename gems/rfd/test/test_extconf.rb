@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "yaml"
 require "fileutils"
 require "tmpdir"
 require File.join(File.dirname(RfdSuite.lib_of("ferro/std")), "ext", "ferro_std", "toolchain")
@@ -19,6 +20,9 @@ require File.join(File.dirname(RfdSuite.lib_of("ferro/std")), "ext", "ferro_std"
 # to install.
 class TestExtconf < Minitest::Test
   include RfdSuite
+
+  # What the gem requires of each Ferro gem it needs.
+  NEEDS = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_rfd", "needs.yml"))
 
   # Runs extconf.rb of a copy of the gem in +dir+, where RubyGems finds
   # neither ferro-std nor ferro-rb_sys installed, and answers its output
@@ -42,7 +46,7 @@ class TestExtconf < Minitest::Test
         File.join(ROOT, "ext", "ferro_rfd", "extconf.rb"), chdir: dir)
 
       refute_predicate status, :success?
-      assert_includes output, "ferro-rfd builds with ferro-std #{Ferro::Std::VERSION}'s toolchain."
+      assert_includes output, "ferro-rfd builds with the toolchain of ferro-std #{NEEDS.fetch('ferro-std')}."
       assert_includes output, "builds with rustc #{FerroStdToolchain::RUST}"
       refute_path_exists File.join(dir, "Makefile")
     end
@@ -53,7 +57,7 @@ class TestExtconf < Minitest::Test
       output, status = configure(dir)
 
       refute_predicate status, :success?
-      assert_includes output, "Could not find 'ferro-std' (= #{Ferro::Std::VERSION})"
+      assert_includes output, "Could not find 'ferro-std' (#{Gem::Requirement.new(NEEDS.fetch('ferro-std'))})"
     end
   end
 
@@ -71,7 +75,7 @@ class TestExtconf < Minitest::Test
       output, status = configure(dir)
 
       refute_predicate status, :success?
-      assert_includes output, "gem install ferro-rb_sys -v #{Ferro::RbSys::VERSION}"
+      assert_includes output, %(gem install ferro-rb_sys -v "#{NEEDS.fetch('ferro-rb_sys')}")
     end
   end
 end

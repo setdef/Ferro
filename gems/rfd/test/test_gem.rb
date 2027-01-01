@@ -92,15 +92,13 @@ class TestGem < Minitest::Test
     assert(Ferro::Rfd::FEATURES.all? { |name| name.is_a?(String) && name.frozen? })
   end
 
-  # Each needed gem's own version, in the repository beside the gem.
-  def test_the_gem_requires_the_gems_beside_it_exactly
+  # rake pins:check says whether needs.yml requires the right releases
+  # (tasks/needs_check.rb).
+  def test_the_gem_requires_what_needs_yml_lists
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_rfd", "needs.yml"))
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement] }
 
-    needs.each do |name, version|
-      assert_equal File.read(File.join(RfdSuite.lib_of(name.sub("-", "/")), "ferro", name.delete_prefix("ferro-"), "version.rb"))[/VERSION = "(.+)"/, 1], version, name
-      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
-    end
-    assert_equal needs.keys, SPEC.dependencies.map(&:name).grep(/\Aferro-/)
+    assert_equal needs.transform_values { |requirement| Gem::Requirement.new(requirement) }, required.except("rb_sys")
   end
 
   def test_the_readme_names_that_rfd

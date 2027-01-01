@@ -127,7 +127,7 @@ documents list. For regex it:
   `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-regex at its exact version, and requires `ferro/regex`
+- requires ferro-regex at a range of its releases, and requires `ferro/regex`
   before its extension.
 
 ## What it doesn't do

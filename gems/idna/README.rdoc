@@ -184,8 +184,8 @@ On arm64, Rust needs its
 <tt>aarch64-pc-windows-gnullvm</tt> toolchain, and the build reads Ruby's
 headers with the DevKit's libclang.
 
-ferro-idna runs on twenty other Ferro gems, and requires each at one
-exact version. Each carries one Rust crate as a shared library, which
+ferro-idna runs on twenty other Ferro gems, which are installed along with
+it. Each carries one Rust crate as a shared library, which
 every Ferro gem in a Ruby process uses: Rust's standard library, the
 crates through which Rust code reaches Ruby, and the crates below the
 idna crate, most of them from {ICU4X}[https://github.com/unicode-org/icu4x],
@@ -731,12 +731,13 @@ reference's Ferro::Idna page lists each translation.
 === Upgrading
 
 Read CHANGELOG.md for what changed, then run
-<tt>bundle update ferro-idna</tt>, with the name of each other Ferro gem in
-your Gemfile after it, since they move together. If you install from source,
-install the rustc that the release's Compatibility section lists first. The
-gem's version follows its Ruby API, not the crate's version. Before 1.0.0, a
-minor release can break the API; the CHANGELOG marks each such change
-*Breaking*.
+<tt>bundle update ferro-idna</tt>. Bundler updates the other Ferro gems in
+your app with it where it has to, and keeps the version you have while one
+of them has no release that goes with the new one. If you install from
+source, install the rustc that the release's Compatibility section lists
+first. The gem's version follows its Ruby API, not the crate's version.
+Before 1.0.0, a minor release can break the API; the CHANGELOG marks each
+such change *Breaking*.
 
 == Documentation
 

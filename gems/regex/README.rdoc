@@ -255,15 +255,19 @@ specified module could not be found."
 
 === Upgrading
 
-A release of regex, memchr, magnus, bytes, rb-sys, or Rust brings a release
-of ferro-regex, and of every Ferro gem that uses it, since each requires the
-others at exact versions. Read CHANGELOG.md for what changed, then run
-<tt>bundle update ferro-regex</tt>, with the name of each other Ferro gem in
-your Gemfile after it, since they move together. If you install from source,
-install the rustc that the release's Compatibility section lists first. The
-gem's version follows its Ruby API, not the version of regex. Before 1.0.0,
-a minor release can break the API; the CHANGELOG marks each such change
-*Breaking*.
+Read CHANGELOG.md for what changed, then run
+<tt>bundle update ferro-regex</tt>. The Ferro gems that use ferro-regex
+accept each release of it up to the next breaking one, so a fix in it leaves
+them as they are. With a breaking release, which the CHANGELOG marks
+*Breaking*, Bundler updates them too, and it keeps the version you have
+while one of them has no release that goes with the new one. If you install
+from source, install the rustc that the release's Compatibility section
+lists first.
+
+The gem has nothing for Ruby code to call, so its version is about the
+extensions built on it. A release that an extension built on the one before
+can't run with is a breaking one, as a release with another regex, magnus,
+bytes, rb-sys, or Rust is. Before 1.0.0, it raises the second number.
 
 == Cargo features
 

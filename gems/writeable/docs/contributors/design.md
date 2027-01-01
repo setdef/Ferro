@@ -105,7 +105,7 @@ ferro-rb_sys's design document lists for rb-sys
 - depends on `ferro_writeable_dylib` and refers to it in its code;
 - locks writeable at this gem's version;
 - builds with this gem's release profile; and
-- requires ferro-writeable at its exact version, and requires
+- requires ferro-writeable at a range of its releases, and requires
   `ferro/writeable` before its extension.
 
 The library only re-exports writeable, so the symbols a gem imports from it

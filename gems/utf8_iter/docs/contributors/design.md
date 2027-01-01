@@ -100,7 +100,7 @@ ferro-rb_sys's design document lists for rb-sys
 - depends on `ferro_utf8_iter_dylib` and refers to it in its code;
 - locks utf8_iter and utf_types at this gem's versions;
 - builds with this gem's release profile; and
-- requires ferro-utf8_iter at its exact version, and requires
+- requires ferro-utf8_iter at a range of its releases, and requires
   `ferro/utf8_iter` before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the

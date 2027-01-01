@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "yaml"
 require "fileutils"
 require "tmpdir"
 
@@ -18,6 +19,9 @@ require "tmpdir"
 # to install.
 class TestExtconf < Minitest::Test
   include UsageSuite
+
+  # What the gem requires of each Ferro gem it needs.
+  NEEDS = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_usage_lib", "needs.yml"))
 
   # Runs extconf.rb of a copy of the gem in +dir+, where RubyGems finds
   # neither ferro-std nor ferro-rb_sys installed, and answers its output
@@ -38,7 +42,7 @@ class TestExtconf < Minitest::Test
       output, status = configure(dir)
 
       refute_predicate status, :success?
-      assert_includes output, "Could not find 'ferro-std' (= #{Ferro::Std::VERSION})"
+      assert_includes output, "Could not find 'ferro-std' (#{Gem::Requirement.new(NEEDS.fetch('ferro-std'))})"
     end
   end
 
@@ -54,7 +58,7 @@ class TestExtconf < Minitest::Test
       output, status = configure(dir)
 
       refute_predicate status, :success?
-      assert_includes output, "gem install ferro-rb_sys -v #{Ferro::RbSys::VERSION}"
+      assert_includes output, %(gem install ferro-rb_sys -v "#{NEEDS.fetch('ferro-rb_sys')}")
     end
   end
 end

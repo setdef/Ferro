@@ -39,11 +39,13 @@ class TestGem < Minitest::Test
     assert_equal "true", SPEC.metadata.fetch("rubygems_mfa_required")
   end
 
-  def test_the_gem_requires_each_gem_of_needs_yml_at_its_exact_version
+  # rake pins:check says whether needs.yml requires the right releases
+  # (tasks/needs_check.rb).
+  def test_the_gem_requires_what_needs_yml_lists
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_urlpattern", "needs.yml"))
-    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement.to_s] }
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement] }
 
-    assert_equal needs.transform_values { |version| "= #{version}" }, required.slice(*needs.keys)
+    assert_equal needs.transform_values { |requirement| Gem::Requirement.new(requirement) }, required.except("rb_sys")
     assert_includes needs.keys, "ferro-url"
     assert_includes needs.keys, "ferro-regex"
   end

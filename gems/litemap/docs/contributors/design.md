@@ -113,8 +113,8 @@ without it. For litemap such a gem:
   `FerroRbSysLibraryCrate`;
 - depends on `ferro_litemap_dylib` and refers to it in its code;
 - locks litemap at this gem's version; and
-- requires ferro-litemap at its exact version, and requires `ferro/litemap`
-  before its extension.
+- requires ferro-litemap at a range of its releases, and requires
+  `ferro/litemap` before its extension.
 
 The path matters once the library holds a wrapped type, whose symbols'
 names Cargo hashes with that path

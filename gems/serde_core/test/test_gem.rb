@@ -38,22 +38,13 @@ class TestGem < Minitest::Test
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "serde_core #{LOCKED}"
   end
 
-  # Each needed gem's own version, in the repository beside the gem.
-  def test_the_gem_requires_the_gems_beside_it_exactly
+  # rake pins:check says whether needs.yml requires the right releases
+  # (tasks/needs_check.rb).
+  def test_the_gem_requires_what_needs_yml_lists
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_serde_core", "needs.yml"))
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement] }
 
-    assert_equal(
-      {
-        "ferro-std" => Ferro::Std::VERSION,
-        "ferro-rb_sys" => Ferro::RbSys::VERSION,
-        "ferro-bytes" => Ferro::Bytes::VERSION,
-        "ferro-magnus" => Ferro::Magnus::VERSION,
-      },
-      needs
-    )
-    needs.each do |name, version|
-      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
-    end
+    assert_equal needs.transform_values { |requirement| Gem::Requirement.new(requirement) }, required.except("rb_sys")
   end
 
   def test_the_gem_takes_serde_core_s_licenses_and_ruby_4
