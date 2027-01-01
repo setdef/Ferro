@@ -43,15 +43,18 @@ namespace :rubocop do
   desc "Run RuboCop on what changed since BASE, a commit or each gem's, that a whole run would inspect"
   task :changed, [:base] do |_, args|
     impact = Impact.for(args[:base], gems: FERRO_GEMS)
-    arguments = impact.rubocop_arguments
+    targets = impact.rubocop_targets
     # A change to RuboCop's configuration, its version, or how it runs can
     # change any file's verdict.
     if impact.whole?("rubocop")
       sh "bundle", "exec", "rubocop"
-    elsif arguments.empty?
+    elsif targets.empty?
       puts "rubocop:changed: no file changed that RuboCop inspects"
     else
-      sh "bundle", "exec", "rubocop", *arguments
+      # Limited to the files a whole run inspects, and 50 at a time: bundle is
+      # a batch file on Windows, where a command line for one has at most 8191
+      # characters.
+      targets.each_slice(50) { |some| sh "bundle", "exec", "rubocop", "--force-exclusion", "--only-recognized-file-types", *some }
     end
   end
 end

@@ -574,14 +574,10 @@ class Impact
     end.uniq
   end
 
-  # RuboCop's arguments for what the change can give another verdict under
-  # +root+: the changed files that exist, and the folder of each changed
-  # configuration. They are limited to the files a whole run inspects; none
-  # when there is nothing to inspect, since RuboCop with no paths inspects
-  # every file.
-  def rubocop_arguments(root = Dir.pwd)
-    targets = paths.filter_map { |path| rubocop_target(path, root) }.uniq
-    targets.empty? ? [] : ["--force-exclusion", "--only-recognized-file-types", *targets]
+  # What RuboCop inspects for the change under +root+: the changed files that
+  # exist, and the folder of each changed configuration.
+  def rubocop_targets(root = Dir.pwd)
+    paths.filter_map { |path| rubocop_target(path, root) }.uniq
   end
 
   # One line that says what the gate runs, and why.
