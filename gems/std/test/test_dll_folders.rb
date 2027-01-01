@@ -95,6 +95,19 @@ class TestDllFolders < Minitest::Test
     assert_nil DllFolders.require_load_library(nil)
   end
 
+  # File.join("", name) is a path in the root of the drive, where a file may
+  # be. A test can't put one there, so its child answers that every path has a
+  # file, and a require of any path it then asks about fails.
+  def test_a_nil_folder_looks_for_no_extension
+    _, errors, status = in_child(<<~RUBY)
+      require "ferro/std"
+      def File.file?(_path) = true
+      Ferro::Std.const_get(:DllFolders).require_load_library(nil)
+    RUBY
+
+    assert_predicate status, :success?, errors
+  end
+
   def test_only_windows_builds_have_the_extension_that_loads_dlls
     expected = Gem.win_platform? ? ["ferro_std_load_library.so"] : []
 

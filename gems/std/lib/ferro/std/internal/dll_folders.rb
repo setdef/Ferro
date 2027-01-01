@@ -13,7 +13,9 @@ module Ferro
       end
 
       def self.require_load_library(folder)
-        extension = File.join(folder.to_s, "ferro_std_load_library.#{RbConfig::CONFIG['DLEXT']}")
+        return unless folder
+
+        extension = File.join(folder, "ferro_std_load_library.#{RbConfig::CONFIG['DLEXT']}")
         require extension if File.file?(extension)
       end
 
