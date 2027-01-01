@@ -8,9 +8,15 @@ SPDX-License-Identifier: CC-BY-4.0
 All notable changes to ferro-serde_core are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 gem follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for
-its own API. Releases are tagged `ferro-serde_core/vX.Y.Z`.
+the extensions of other gems that are built on it, since it has no Ruby
+API. Releases are tagged `ferro-serde_core/vX.Y.Z`.
 
 ## [Unreleased]
+
+### Changed
+
+- Requires a range of releases of each Ferro gem that only holds a library for the others, such as ferro-std, every one up to the next breaking one, where it required one exact version. So an app can update one of those gems, or this one, and leave the others as they are. Bundler updates the other Ferro gems in an app with it this time, since a release of theirs from before this change requires exact versions.
+- The gem's version is about the extensions of other gems that are built on it, since the gem has nothing for Ruby code to call. A release that an extension built on the one before can't run with is a breaking one.
 
 ## [0.1.2] - 2027-01-01
 

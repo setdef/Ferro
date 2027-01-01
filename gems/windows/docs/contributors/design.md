@@ -108,8 +108,8 @@ design documents list. For windows it:
   ferro-windows_core's and ferro-windows_link's libraries at the versions this
   gem's `Cargo.lock` locks;
 - builds with this gem's release profile; and
-- requires ferro-windows at its exact version, and requires `ferro/windows`
-  before its extension, on every system.
+- requires ferro-windows at a range of its releases, and requires
+  `ferro/windows` before its extension, on every system.
 
 A type magnus wraps in the library would add symbols whose names hold the
 library crate's path

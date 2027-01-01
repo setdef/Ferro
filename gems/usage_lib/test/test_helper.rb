@@ -31,7 +31,7 @@ module UsageSuite
   # The gem's test fixtures.
   FIXTURES = File.join(ROOT, "test", "fixtures")
 
-  # The features of the gems the gem requires at exact versions, as
+  # The features of the gems the gem requires, as
   # <tt>ferro/std</tt> names ferro-std, in the order needs.yml lists them,
   # which is the order the gem loads them.
   NEEDED_FEATURES = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_usage_lib", "needs.yml")).keys

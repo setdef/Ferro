@@ -141,8 +141,8 @@ it builds anything: every Ferro gem is built with that one release, since a
 Rust library built by one release of rustc can't be used by code another
 release built.
 
-ferro-tao runs on fifty-two other Ferro gems, and requires each at one
-exact version. Each binds a Rust crate that tao, or ferro-tao, shares
+ferro-tao runs on fifty-two other Ferro gems, which are installed along with
+it. Each binds a Rust crate that tao, or ferro-tao, shares
 with other gems, so that a process holds one copy of it. You reach two of
 them through ferro-tao's own names:
 {ferro-dpi}[https://github.com/setdef/Ferro/tree/trunk/gems/dpi] holds
@@ -269,11 +269,12 @@ Then require it:
 === Upgrading
 
 Read CHANGELOG.md for what changed, then run
-<tt>bundle update ferro-tao</tt>, with the name of each other Ferro gem in
-your Gemfile after it, since they move together. If you install from source,
-install the rustc that the release's Compatibility section lists first. The
-gem's version follows its Ruby API, not the crate's version. Before 1.0.0, a
-minor release can break the API, and the CHANGELOG says how.
+<tt>bundle update ferro-tao</tt>. Bundler updates the other Ferro gems in
+your app with it where it has to, and keeps the version you have while one
+of them has no release that goes with the new one. If you install from
+source, install the rustc that the release's Compatibility section lists
+first. The gem's version follows its Ruby API, not the crate's version.
+Before 1.0.0, a minor release can break the API, and the CHANGELOG says how.
 
 == Documentation
 

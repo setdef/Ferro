@@ -19,7 +19,7 @@ require "yaml"
 # from the library of that crate's gem
 # (gems/notify_rust/docs/contributors/design.md, "The crates it shares"). So
 # they compile against the library crates of those gems and the patched magnus
-# that ferro-magnus holds. Each gem needs.yml lists is the release it lists,
+# that ferro-magnus holds. Each gem needs.yml lists is a release it allows,
 # beside this gem in a checkout of the repository, as Bundler makes of a git
 # source, or else installed, as RubyGems installs a dependency before the gem
 # that needs it. ferro-std's FerroStdNeeds finds a needed gem by that rule, so
@@ -27,7 +27,7 @@ require "yaml"
 # (gems/std/docs/contributors/design.md, "Finding the gems a gem needs").
 ferro_std = YAML.safe_load_file(File.join(__dir__, "needs.yml")).fetch("ferro-std")
 std_dir = File.expand_path("../../../std", __dir__)
-std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
+std_dir = Gem::Specification.find_by_name("ferro-std", ferro_std).gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
 require File.join(std_dir, "ext", "ferro_std", "toolchain")
 require File.join(std_dir, "ext", "ferro_std", "needs")
 require File.join(std_dir, "lib", "ferro", "std", "internal", "library_features")
@@ -43,7 +43,7 @@ toolchain = FerroStdToolchain.of
 begin
   toolchain.check!
 rescue FerroStdToolchain::Refused => e
-  abort "ferro-notify_rust builds with ferro-std #{ferro_std}'s toolchain. #{e.message}"
+  abort "ferro-notify_rust builds with the toolchain of ferro-std #{ferro_std}. #{e.message}"
 end
 
 # Each needed gem carries its crate's library crate at the path this gem's

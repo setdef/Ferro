@@ -128,7 +128,7 @@ icu_collections it:
   `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-icu_collections at its exact version, and requires
+- requires ferro-icu_collections at a range of its releases, and requires
   `ferro/icu_collections` before its extension.
 
 ## What it doesn't do

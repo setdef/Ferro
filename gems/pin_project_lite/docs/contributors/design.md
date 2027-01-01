@@ -104,8 +104,8 @@ For pin-project-lite it:
 - locks pin-project-lite at the version this gem's
   `Cargo.lock` locks;
 - builds with this gem's release profile; and
-- requires ferro-pin_project_lite at its exact version, and requires `ferro/pin_project_lite`
-  before its extension, on every system.
+- requires ferro-pin_project_lite at a range of its releases, and requires
+  `ferro/pin_project_lite` before its extension, on every system.
 
 A type magnus wraps in the library would add symbols whose names hold the
 library crate's path

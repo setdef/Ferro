@@ -113,8 +113,8 @@ ferro-rb_sys's design document lists for rb-sys
 - asks unicode-width for no feature the library lacks;
 - locks unicode-width at this gem's version;
 - builds with this gem's release profile; and
-- requires ferro-unicode_width at its exact version, and requires `ferro/unicode_width`
-  before its extension.
+- requires ferro-unicode_width at a range of its releases, and requires
+  `ferro/unicode_width` before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the
 library crate's path

@@ -129,7 +129,7 @@ without it. Such a gem:
   `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-zerofrom at its exact version, and requires
+- requires ferro-zerofrom at a range of its releases, and requires
   `ferro/zerofrom` before its extension.
 
 ## What it doesn't do

@@ -130,7 +130,7 @@ does for each what its design document lists. For yoke it:
   `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-yoke at its exact version, and requires `ferro/yoke`
+- requires ferro-yoke at a range of its releases, and requires `ferro/yoke`
   before its extension.
 
 ## What it doesn't do

@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "yaml"
 require "fileutils"
 require "open3"
 
@@ -15,6 +16,9 @@ require "open3"
 # that lacks a gem it needs.
 class TestExtconf < Minitest::Test
   include NotifySuite
+
+  # What the gem requires of each Ferro gem it needs.
+  NEEDS = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_notify_rust", "needs.yml"))
 
   EXTCONF = File.join(ROOT, "ext", "ferro_notify_rust", "extconf.rb")
 
@@ -40,7 +44,7 @@ class TestExtconf < Minitest::Test
       output, status = Open3.capture2e(env, RbConfig.ruby, EXTCONF, chdir: dir)
 
       refute_predicate status, :success?
-      assert_includes output, "ferro-notify_rust builds with ferro-std #{Ferro::Std::VERSION}'s toolchain."
+      assert_includes output, "ferro-notify_rust builds with the toolchain of ferro-std #{NEEDS.fetch('ferro-std')}."
       assert_includes output, "rustup toolchain install"
       refute_path_exists File.join(dir, "Makefile")
     end
@@ -51,7 +55,7 @@ class TestExtconf < Minitest::Test
       output, status = configure_installed(dir)
 
       refute_predicate status, :success?
-      assert_includes output, "Could not find 'ferro-std' (= #{Ferro::Std::VERSION})"
+      assert_includes output, "Could not find 'ferro-std' (#{Gem::Requirement.new(NEEDS.fetch('ferro-std'))})"
     end
   end
 end

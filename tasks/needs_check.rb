@@ -31,8 +31,8 @@ class NeedsCheck
   end
 
   private def right?(needed, listed, version)
-    return true if listed == version.to_s
+    return listed == version.to_s unless needed.library_only?
 
-    needed.library_only? && RANGE.match?(listed) && Gem::Requirement.new(listed).satisfied_by?(version)
+    RANGE.match?(listed) && Gem::Requirement.new(listed).satisfied_by?(version)
   end
 end

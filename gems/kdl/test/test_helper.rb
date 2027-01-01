@@ -31,7 +31,7 @@ module KdlSuite
   # The gem's directory.
   ROOT = File.expand_path("..", __dir__)
 
-  # The features of the gems the gem requires at exact versions, as
+  # The features of the gems the gem requires, as
   # <tt>ferro/std</tt> names ferro-std, in the order needs.yml lists them,
   # which is the order the gem loads them.
   NEEDED_FEATURES = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_kdl", "needs.yml")).keys
