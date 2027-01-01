@@ -6,7 +6,6 @@
 #++
 
 require "test_helper"
-require "yaml"
 
 # extconf.rb builds on Windows alone, with the toolchain of the ferro-std
 # that needs.yml lists, against the library crates of the gems it lists:
@@ -15,9 +14,6 @@ require "yaml"
 # each test gives it one, and every system runs every test.
 class TestExtconf < Minitest::Test
   include WindowsCoreSuite
-
-  # What the gem requires of each Ferro gem it needs.
-  NEEDS = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_windows_core", "needs.yml"))
 
   # Runs the extconf.rb at +extconf+ in +dir+ as a Ruby on +host_os+ would,
   # with +env+ added to its environment, and answers its output and status.
@@ -78,7 +74,7 @@ class TestExtconf < Minitest::Test
       output, status = run_extconf(installed_extconf(dir), dir, host_os: "mingw32", env: gems(dir))
 
       refute_predicate status, :success?
-      assert_includes output, "Could not find 'ferro-std' (#{Gem::Requirement.new(NEEDS.fetch('ferro-std'))})"
+      assert_includes output, "Could not find 'ferro-std' (= #{Ferro::Std::VERSION})"
     end
   end
 
@@ -94,7 +90,7 @@ class TestExtconf < Minitest::Test
       output, status = run_extconf(installed_extconf(dir), dir, host_os: "mingw32", env: gems(dir))
 
       refute_predicate status, :success?
-      assert_includes output, %(gem install ferro-rb_sys -v "#{NEEDS.fetch('ferro-rb_sys')}")
+      assert_includes output, "gem install ferro-rb_sys -v #{Ferro::RbSys::VERSION}"
     end
   end
 end

@@ -29,13 +29,36 @@ class TestGem < Minitest::Test
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "icu_properties #{LOCKED}"
   end
 
-  # rake pins:check says whether needs.yml requires the right releases
-  # (tasks/needs_check.rb).
-  def test_the_gem_requires_what_needs_yml_lists
+  # Each needed gem's own version, in the repository beside the gem.
+  def test_the_gem_requires_the_gems_beside_it_exactly
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_icu_properties", "needs.yml"))
-    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement] }
 
-    assert_equal needs.transform_values { |requirement| Gem::Requirement.new(requirement) }, required.except("rb_sys")
+    assert_equal(
+      {
+        "ferro-std" => Ferro::Std::VERSION,
+        "ferro-rb_sys" => Ferro::RbSys::VERSION,
+        "ferro-bytes" => Ferro::Bytes::VERSION,
+        "ferro-magnus" => Ferro::Magnus::VERSION,
+        "ferro-stable_deref_trait" => Ferro::StableDerefTrait::VERSION,
+        "ferro-zerofrom" => Ferro::Zerofrom::VERSION,
+        "ferro-yoke" => Ferro::Yoke::VERSION,
+        "ferro-zerovec" => Ferro::Zerovec::VERSION,
+        "ferro-tinystr" => Ferro::Tinystr::VERSION,
+        "ferro-litemap" => Ferro::Litemap::VERSION,
+        "ferro-writeable" => Ferro::Writeable::VERSION,
+        "ferro-zerotrie" => Ferro::Zerotrie::VERSION,
+        "ferro-icu_locale_core" => Ferro::IcuLocaleCore::VERSION,
+        "ferro-potential_utf" => Ferro::PotentialUtf::VERSION,
+        "ferro-utf8_iter" => Ferro::Utf8Iter::VERSION,
+        "ferro-icu_collections" => Ferro::IcuCollections::VERSION,
+        "ferro-icu_provider" => Ferro::IcuProvider::VERSION,
+        "ferro-icu_properties_data" => Ferro::IcuPropertiesData::VERSION,
+      },
+      needs
+    )
+    needs.each do |name, version|
+      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
+    end
   end
 
   def test_the_gem_takes_icu_properties_s_license_and_ruby_4

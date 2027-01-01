@@ -147,7 +147,7 @@ document lists. For icu_provider it:
   `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-icu_provider at a range of its releases, and requires
+- requires ferro-icu_provider at its exact version, and requires
   `ferro/icu_provider` before its extension.
 
 ## What it doesn't do

@@ -89,7 +89,7 @@ For windows-core it:
 - locks windows-core, windows-result, windows-strings, and windows-link at
   the versions this gem's `Cargo.lock` locks;
 - builds with this gem's release profile; and
-- requires ferro-windows_core at a range of its releases, and requires
+- requires ferro-windows_core at its exact version, and requires
   `ferro/windows_core` before its extension, on every system.
 
 A type magnus wraps in the library would add symbols whose names hold the

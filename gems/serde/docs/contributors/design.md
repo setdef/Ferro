@@ -132,7 +132,7 @@ ferro-rb_sys's design document lists for rb-sys
 - asks serde for no feature the library lacks;
 - locks serde, serde_core, serde_derive, syn, quote, proc-macro2, and unicode-ident at this gem's versions;
 - builds with this gem's release profile; and
-- requires ferro-serde at a range of its releases, and requires `ferro/serde`
+- requires ferro-serde at its exact version, and requires `ferro/serde`
   before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the

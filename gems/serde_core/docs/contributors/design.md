@@ -120,8 +120,8 @@ ferro-rb_sys's design document lists for rb-sys
 - asks serde_core for no feature the library lacks;
 - locks serde_core at this gem's version;
 - builds with this gem's release profile; and
-- requires ferro-serde_core at a range of its releases, and requires
-  `ferro/serde_core` before its extension.
+- requires ferro-serde_core at its exact version, and requires `ferro/serde_core`
+  before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the
 library crate's path

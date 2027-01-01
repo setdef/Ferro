@@ -171,8 +171,8 @@ On arm64, Rust needs its
 <tt>aarch64-pc-windows-gnullvm</tt> toolchain, and the build reads Ruby's
 headers with the DevKit's libclang.
 
-ferro-usage_lib runs on eighteen other Ferro gems, which are installed along with
-it. Each carries one Rust crate as a shared library, which every
+ferro-usage_lib runs on eighteen other Ferro gems, and requires each at one
+exact version. Each carries one Rust crate as a shared library, which every
 Ferro gem in a Ruby process uses, so that a process holds each once:
 Rust's standard library; rb-sys, bytes, and magnus, through which Rust
 code reaches Ruby; and the crates that usage-lib shares with other gems'
@@ -741,9 +741,8 @@ the reference's Ferro::UsageLib page lists each translation.
 === Upgrading
 
 Read CHANGELOG.md for what changed, then run
-<tt>bundle update ferro-usage_lib</tt>. Bundler updates the other Ferro gems
-in your app with it where it has to, and keeps the version you have while
-one of them has no release that goes with the new one. If you install from
+<tt>bundle update ferro-usage_lib</tt>, with the name of each other Ferro
+gem in your Gemfile after it, since they move together. If you install from
 source, install the rustc that the release's Compatibility section lists
 first. The gem's version follows its Ruby API, not usage-lib's version.
 Before 1.0.0, a minor release can break the API; the CHANGELOG marks each

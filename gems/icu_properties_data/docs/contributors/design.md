@@ -121,7 +121,7 @@ ferro-icu_properties_data and without it. Such a gem:
 - locks icu_properties_data at the version this gem's `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-icu_properties_data at a range of its releases, and requires
+- requires ferro-icu_properties_data at its exact version, and requires
   `ferro/icu_properties_data` before its extension.
 
 ## What it doesn't do

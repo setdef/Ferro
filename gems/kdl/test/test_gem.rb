@@ -56,13 +56,30 @@ class TestGem < Minitest::Test
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "kdl #{locked('kdl')}"
   end
 
-  # rake pins:check says whether needs.yml requires the right releases
-  # (tasks/needs_check.rb).
-  def test_the_gem_requires_what_needs_yml_lists
+  # Each needed gem's own version, in the repository beside the gem.
+  def test_the_gem_requires_the_gems_beside_it_exactly
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_kdl", "needs.yml"))
-    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement] }
 
-    assert_equal needs.transform_values { |requirement| Gem::Requirement.new(requirement) }, required.except("rb_sys")
+    assert_equal(
+      {
+        "ferro-std" => Ferro::Std::VERSION,
+        "ferro-rb_sys" => Ferro::RbSys::VERSION,
+        "ferro-bytes" => Ferro::Bytes::VERSION,
+        "ferro-magnus" => Ferro::Magnus::VERSION,
+        "ferro-memchr" => Ferro::Memchr::VERSION,
+        "ferro-cfg_if" => Ferro::CfgIf::VERSION,
+        "ferro-once_cell" => Ferro::OnceCell::VERSION,
+        "ferro-num_traits" => Ferro::NumTraits::VERSION,
+        "ferro-serde_core" => Ferro::SerdeCore::VERSION,
+        "ferro-serde" => Ferro::Serde::VERSION,
+        "ferro-unicode_width" => Ferro::UnicodeWidth::VERSION,
+        "ferro-miette" => Ferro::Miette::VERSION,
+      },
+      needs
+    )
+    needs.each do |name, version|
+      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
+    end
   end
 
   def test_the_gem_takes_kdls_license_and_ruby_4

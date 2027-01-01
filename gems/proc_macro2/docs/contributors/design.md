@@ -114,7 +114,7 @@ does for proc-macro2 what ferro-rb_sys's design document lists for rb-sys
 - depends on `ferro_proc_macro2_dylib` and refers to it in its code;
 - locks proc-macro2 and unicode-ident at this gem's versions;
 - builds with this gem's release profile; and
-- requires ferro-proc_macro2 at a range of its releases, and requires
+- requires ferro-proc_macro2 at its exact version, and requires
   `ferro/proc_macro2` before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the

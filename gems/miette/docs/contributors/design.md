@@ -126,7 +126,7 @@ ferro-rb_sys's design document lists for rb-sys
 - asks miette for no feature the library lacks;
 - locks miette, cfg-if, and unicode-width at this gem's versions;
 - builds with this gem's release profile; and
-- requires ferro-miette at a range of its releases, and requires `ferro/miette`
+- requires ferro-miette at its exact version, and requires `ferro/miette`
   before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the

@@ -123,8 +123,8 @@ lists. For tinystr it:
   `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-tinystr at a range of its releases, and requires
-  `ferro/tinystr` before its extension.
+- requires ferro-tinystr at its exact version, and requires `ferro/tinystr`
+  before its extension.
 
 ## What it doesn't do
 

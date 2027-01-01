@@ -348,13 +348,12 @@ difference.
 === Upgrading
 
 Read CHANGELOG.md for what changed, then run
-<tt>bundle update ferro-urlpattern</tt>. Bundler updates the other Ferro
-gems in your app with it where it has to, and keeps the version you have
-while one of them has no release that goes with the new one. If you install
-from source, install the rustc that the release's Compatibility section
-lists first. The gem's version follows its Ruby API, not the crate's
-version. Before 1.0.0, a minor release can break the API; the CHANGELOG
-marks each such change *Breaking*.
+<tt>bundle update ferro-urlpattern</tt>, with the name of each other Ferro
+gem in your Gemfile after it, since they move together. If you install from
+source, install the rustc that the release's Compatibility section lists
+first. The gem's version follows its Ruby API, not the crate's version.
+Before 1.0.0, a minor release can break the API; the CHANGELOG marks each
+such change *Breaking*.
 
 == Documentation
 

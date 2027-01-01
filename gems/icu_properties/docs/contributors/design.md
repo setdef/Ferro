@@ -160,7 +160,7 @@ each what its design document lists. For icu_properties it:
   `Cargo.lock` locks;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-icu_properties at a range of its releases, and requires
+- requires ferro-icu_properties at its exact version, and requires
   `ferro/icu_properties` before its extension.
 
 ## What it doesn't do

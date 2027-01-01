@@ -89,7 +89,7 @@ what ferro-rb_sys's design document lists for rb-sys
 - depends on `ferro_unicode_ident_dylib` and refers to it in its code;
 - locks unicode-ident at this gem's version;
 - builds with this gem's release profile; and
-- requires ferro-unicode_ident at a range of its releases, and requires
+- requires ferro-unicode_ident at its exact version, and requires
   `ferro/unicode_ident` before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the
