@@ -613,9 +613,9 @@ stands below the later heading conflicts
 ([setdef/Cutter#344](https://github.com/setdef/Cutter/issues/344)).
 
 The build cop can't take the commit back where a later push changed a line
-that the commit changed, or one next to it. A gem that gains a dependency
-does that, with a line in its `needs.yml` and in `Gemfile.lock` beside the
-versions that the commit raised
+that the commit changed, or changed or added one next to it. A gem that
+gains a dependency does that, with a line in its `needs.yml` and in
+`Gemfile.lock` beside the versions that the commit raised
 ([#730](https://github.com/setdef/Ferro/issues/730),
 [#738](https://github.com/setdef/Ferro/issues/738)). Then `trunk` waits for
 a person to revert the commit.
