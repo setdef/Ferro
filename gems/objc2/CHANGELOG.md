@@ -13,6 +13,8 @@ Releases are tagged `ferro-objc2/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.3] - 2027-01-01
+
 ### Changed
 
 - Requires a range of releases of each Ferro gem that only holds a library for the others, such as ferro-std, every one up to the next breaking one, where it required one exact version. So an app can update one of those gems, or this one, and leave the others as they are. Bundler updates the other Ferro gems in an app with it this time, since a release of theirs from before this change requires exact versions.
@@ -38,7 +40,8 @@ Releases are tagged `ferro-objc2/vX.Y.Z`.
 - Installing from source on macOS needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Linux and Windows the gem has nothing to compile, and needs what the gems it requires need. On Linux with musl, as on Alpine, an install from source needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
 - Precompiled gems, which install without Rust or libclang: macOS on arm64, holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with objc2's shared library beside each; and Linux on x86_64 and arm64 with glibc 2.28 or newer, and Windows on x64 and arm64, holding no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-objc2/v0.1.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-objc2/v0.1.3...HEAD
+[0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-objc2/v0.1.3
 [0.1.2]: https://github.com/setdef/Ferro/releases/tag/ferro-objc2/v0.1.2
 [0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-objc2/v0.1.1
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-objc2/v0.1.0

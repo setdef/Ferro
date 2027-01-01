@@ -92,7 +92,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_once_cell"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "ferro_magnus_dylib",
  "ferro_once_cell_dylib",
