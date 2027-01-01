@@ -7,6 +7,6 @@
 
 module Ferro
   module NumTraits
-    VERSION = "0.1.0"
+    VERSION = "0.1.1"
   end
 end

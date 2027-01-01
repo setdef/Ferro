@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_icu_locale_core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ferro_icu_locale_core_dylib",
  "ferro_magnus_dylib",

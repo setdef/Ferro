@@ -97,7 +97,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_crossbeam_channel"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ferro_crossbeam_channel_dylib",
  "ferro_magnus_dylib",

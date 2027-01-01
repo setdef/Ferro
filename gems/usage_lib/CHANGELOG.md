@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.2] - 2027-01-01
+
 ### Changed
 
 - Requires the releases of ferro-std and the other Ferro gems it runs on that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -304,7 +306,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Docs::Cli.render_help`, `render_help_styled`, and `render_runtime_help`, and `Docs::Cli::Style` with `PLAIN`, `COLOURED`, and `auto`.
 - `Miette::Error` (also `Miette::Report`) with `downcast_ref`, `Miette::MietteError`, `Miette::SourceSpan`, `Miette::SourceOffset`, and `Miette::NamedSource`.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.14.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-usage_lib/v0.14.2...HEAD
+[0.14.2]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.14.2
 [0.14.1]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.14.1
 [0.14.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.14.0
 [0.13.0]: https://github.com/setdef/Ferro/releases/tag/ferro-usage_lib/v0.13.0

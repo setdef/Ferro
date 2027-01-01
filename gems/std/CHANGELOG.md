@@ -12,6 +12,8 @@ own API. Releases are tagged `ferro-std/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-01
+
 ### Fixed
 
 - On Windows with a Ruby that isn't RubyInstaller's, `require "ferro/std"` succeeds in a program that has limited where Windows looks for DLLs with `SetDefaultDllDirectories`, as an app built with Fledge has. It raised `LoadError` there, "The specified module could not be found.", and so did each Ferro gem that requires ferro-std.
@@ -36,6 +38,7 @@ own API. Releases are tagged `ferro-std/vX.Y.Z`.
 - Installing from source needs rustc 1.100.1, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
 - Precompiled gems, which install without Rust: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with std's shared library beside each. A precompiled gem carries `LICENSE-RUST-STANDARD-LIBRARY.html`, Rust's notices for std, which give the license of each part of it.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-std/v0.1.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-std/v0.1.2...HEAD
+[0.1.2]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.2
 [0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.1
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.0

@@ -82,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_futures_io"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ferro_futures_io_dylib",
  "ferro_magnus_dylib",

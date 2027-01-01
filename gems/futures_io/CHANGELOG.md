@@ -12,6 +12,8 @@ its own API. Releases are tagged `ferro-futures_io/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-01
+
 ### Changed
 
 - Requires the releases of ferro-std and the other Ferro gems it runs on that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -24,5 +26,6 @@ its own API. Releases are tagged `ferro-futures_io/vX.Y.Z`.
 - Installing from source on Linux and macOS needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows the gem has nothing to compile, and needs what the gems it requires need. On Linux with musl, as on Alpine, an install from source needs Alpine's `build-base`, `clang-dev`, `lld`, and `rustup` packages.
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 or arm64 with glibc 2.28 or newer, and macOS on arm64, holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with futures-io's shared library beside each; and Windows on x64 or arm64, holding no extension. Each installs with the precompiled gems of the gems it requires, for the same system, of the versions it requires.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-futures_io/v0.1.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-futures_io/v0.1.1...HEAD
+[0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-futures_io/v0.1.1
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-futures_io/v0.1.0

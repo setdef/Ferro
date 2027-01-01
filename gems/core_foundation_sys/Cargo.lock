@@ -88,7 +88,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_core_foundation_sys"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ferro_core_foundation_sys_dylib",
  "ferro_magnus_dylib",

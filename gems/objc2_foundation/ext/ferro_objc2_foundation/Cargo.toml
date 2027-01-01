@@ -3,7 +3,7 @@
 
 [package]
 name = "ferro_objc2_foundation"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 publish = false

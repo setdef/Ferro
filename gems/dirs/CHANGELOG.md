@@ -12,6 +12,8 @@ own API. Releases are tagged `ferro-dirs/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.2.2] - 2027-01-01
+
 ### Changed
 
 - Requires the releases of ferro-std and the other Ferro gems it runs on that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -50,7 +52,8 @@ own API. Releases are tagged `ferro-dirs/vX.Y.Z`.
 - `Ferro::Dirs`, binding dirs 7.0.0: `home_dir`, `cache_dir`, `config_dir`, `config_local_dir`, `data_dir`, `data_local_dir`, `executable_dir`, `preference_dir`, `runtime_dir`, `state_dir`, `audio_dir`, `desktop_dir`, `document_dir`, `download_dir`, `font_dir`, `picture_dir`, `public_dir`, `template_dir`, and `video_dir`, each answering the folder as a new String, or `nil` where the system has none. On Linux and macOS a path's bytes are kept in the filesystem encoding; on Windows a path is UTF-8. Any Ractor may call them.
 - On Linux, a line of `user-dirs.dirs` that dirs would crash on, a name of exactly `XDG_DIR` or a value of one double quote, raises `RangeError` with Rust's text, and any other panic inside dirs raises `RuntimeError` with the message `dirs panicked: ` and Rust's text, instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-dirs/v0.2.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-dirs/v0.2.2...HEAD
+[0.2.2]: https://github.com/setdef/Ferro/releases/tag/ferro-dirs/v0.2.2
 [0.2.1]: https://github.com/setdef/Ferro/releases/tag/ferro-dirs/v0.2.1
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-dirs/v0.2.0
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-dirs/v0.1.0

@@ -88,7 +88,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_crossbeam_utils"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ferro_crossbeam_utils_dylib",
  "ferro_magnus_dylib",

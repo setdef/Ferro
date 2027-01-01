@@ -165,7 +165,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_objc2_foundation"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ferro_magnus_dylib",
  "ferro_objc2_foundation_dylib",

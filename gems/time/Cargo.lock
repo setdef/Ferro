@@ -123,7 +123,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_time"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "ferro_magnus_dylib",
  "ferro_rb_sys_dylib",
