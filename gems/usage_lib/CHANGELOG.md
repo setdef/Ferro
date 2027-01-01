@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Builds with magnus 0.10.0, where it built with 0.9.4, and requires ferro-magnus's release made together with this one, with the releases of the other Ferro gems on ferro-magnus that it requires, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
-- Where Ruby has no memory for the object that wraps one of the crate's values, the call raises Ruby's uncatchable `fatal`, which ends the process, where it raised `NoMemoryError`.
+- **Breaking:** Where Ruby has no memory for the object that wraps one of the crate's values, a call that raised `NoMemoryError` fails in another way. A reader of a field, such as `Spec#cmd`, raises `Ferro::UsageLib::Error` (`usage panicked: ...`). Where Ruby itself allocates the object, as in `Spec#dup`, the call may abort the process, which skips every `ensure`. Any other call raises Ruby's uncatchable `fatal`, which ends the process.
 
 ## [0.14.2] - 2027-01-01
 
