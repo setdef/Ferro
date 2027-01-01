@@ -598,6 +598,28 @@ A fixture's crate states version 0.0.0. Cutter finds the manifests in a
 gem's folder that state the gem's last version, so a fixture that stated
 the same one would move with the gem.
 
+### A release that is taken back
+
+Where a version doesn't come out, as when a job of its run fails, Cutter's
+build cop takes the release's commit back ([when a version doesn't come
+out](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/release.md#when-a-version-doesnt-come-out)).
+It does so though a later push added CHANGELOG entries beside the ones the
+commit moved, where `git revert` would conflict, as in
+[a95f458b](https://github.com/setdef/Ferro/commit/a95f458beeb3ef3a07a59c3675a4739bcac48c54).
+`## [Unreleased]` can then have two headings of one kind, which Cutter
+leaves so. It is one list, by CONTRIBUTING.md's "Writing things down", so
+whoever sees them joins them. Until then, the build cop's revert of a broken commit whose entry
+stands below the later heading conflicts
+([setdef/Cutter#344](https://github.com/setdef/Cutter/issues/344)).
+
+The build cop can't take the commit back where a later push changed a line
+that the commit changed, or one next to it. A gem that gains a dependency
+does that, with a line in its `needs.yml` and in `Gemfile.lock` beside the
+versions that the commit raised
+([#730](https://github.com/setdef/Ferro/issues/730),
+[#738](https://github.com/setdef/Ferro/issues/738)). Then `trunk` waits for
+a person to revert the commit.
+
 ### Changing a workflow file
 
 A push that edits, renames, or removes a file under `.github/workflows/`
