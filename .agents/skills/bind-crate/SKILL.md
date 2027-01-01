@@ -150,8 +150,9 @@ see `gems/arboard/lib/ferro/arboard/error.rb`.
   "Commit messages").
 - A new gem starts at `0.1.0` with its entries under Unreleased, and
   its README installs it from RubyGems.org by its name, as
-  `gem install ferro-<name>` does. Add its package to
-  `.config/cutter.yml`, and run `cutter lint`. Give the gem its docs site
+  `gem install ferro-<name>` does. Once the gem has its gemspec, run
+  `bundle exec rake cutter:packages`, which writes the gem into
+  `.config/cutter.yml`, and then `cutter lint`. Give the gem its docs site
   with a `.config/rdoculous/config.kdl` in its folder that holds its `name`
   and `tags`, as ferro-dirs's does. With no release before it, Cutter
   releases it as `0.1.0` once a `trunk` run passes

@@ -171,6 +171,7 @@ class Impact
     "tasks/compatibility_check.rb" => [],
     "tasks/compatible_releases.rb" => [],
     "tasks/crate_watch.rb" => [],
+    "tasks/cutter_packages.rb" => [],
     "tasks/data_members.rb" => %w[test],
     "tasks/compile.rake" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
     "tasks/compile_record.rb" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],

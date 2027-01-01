@@ -2,9 +2,9 @@
 
 # Each gem, by its tag prefix and CHANGELOG, after the gems that it requires:
 # Cutter publishes the gems of a release in this order, and a gem can be
-# installed only once what it requires is there (tasks/needs_check.rb checks
-# the order, and docs/contributors/design/repository.md, "Publishing to
-# RubyGems.org", says more).
+# installed only once what it requires is there
+# (docs/contributors/design/repository.md, "Publishing to RubyGems.org").
+# bundle exec rake cutter:packages writes the list, so don't edit it by hand.
 packages:
 - prefix: ferro-std/
   changelog: gems/std/CHANGELOG.md
@@ -14,152 +14,152 @@ packages:
   changelog: gems/bytes/CHANGELOG.md
 - prefix: ferro-magnus/
   changelog: gems/magnus/CHANGELOG.md
+- prefix: ferro-bitflags/
+  changelog: gems/bitflags/CHANGELOG.md
+- prefix: ferro-objc2/
+  changelog: gems/objc2/CHANGELOG.md
+- prefix: ferro-block2/
+  changelog: gems/block2/CHANGELOG.md
+- prefix: ferro-cfg_if/
+  changelog: gems/cfg_if/CHANGELOG.md
+- prefix: ferro-crossbeam_utils/
+  changelog: gems/crossbeam_utils/CHANGELOG.md
+- prefix: ferro-libc/
+  changelog: gems/libc/CHANGELOG.md
+- prefix: ferro-dispatch2/
+  changelog: gems/dispatch2/CHANGELOG.md
+- prefix: ferro-either/
+  changelog: gems/either/CHANGELOG.md
+- prefix: ferro-num_traits/
+  changelog: gems/num_traits/CHANGELOG.md
+- prefix: ferro-smallvec/
+  changelog: gems/smallvec/CHANGELOG.md
+- prefix: ferro-image/
+  changelog: gems/image/CHANGELOG.md
+- prefix: ferro-log/
+  changelog: gems/log/CHANGELOG.md
+- prefix: ferro-memchr/
+  changelog: gems/memchr/CHANGELOG.md
+- prefix: ferro-objc2_core_foundation/
+  changelog: gems/objc2_core_foundation/CHANGELOG.md
+- prefix: ferro-objc2_core_graphics/
+  changelog: gems/objc2_core_graphics/CHANGELOG.md
+- prefix: ferro-objc2_foundation/
+  changelog: gems/objc2_foundation/CHANGELOG.md
+- prefix: ferro-objc2_uniform_type_identifiers/
+  changelog: gems/objc2_uniform_type_identifiers/CHANGELOG.md
+- prefix: ferro-objc2_app_kit/
+  changelog: gems/objc2_app_kit/CHANGELOG.md
+- prefix: ferro-windows_link/
+  changelog: gems/windows_link/CHANGELOG.md
+- prefix: ferro-parking_lot/
+  changelog: gems/parking_lot/CHANGELOG.md
 - prefix: ferro-percent_encoding/
   changelog: gems/percent_encoding/CHANGELOG.md
+- prefix: ferro-rustix/
+  changelog: gems/rustix/CHANGELOG.md
+- prefix: ferro-thiserror/
+  changelog: gems/thiserror/CHANGELOG.md
+- prefix: ferro-windows_sys/
+  changelog: gems/windows_sys/CHANGELOG.md
+- prefix: ferro-x11rb/
+  changelog: gems/x11rb/CHANGELOG.md
+- prefix: ferro-arboard/
+  changelog: gems/arboard/CHANGELOG.md
+- prefix: ferro-core_foundation_sys/
+  changelog: gems/core_foundation_sys/CHANGELOG.md
+- prefix: ferro-crossbeam_channel/
+  changelog: gems/crossbeam_channel/CHANGELOG.md
+- prefix: ferro-dirs/
+  changelog: gems/dirs/CHANGELOG.md
+- prefix: ferro-dpi/
+  changelog: gems/dpi/CHANGELOG.md
 - prefix: ferro-form_urlencoded/
   changelog: gems/form_urlencoded/CHANGELOG.md
+- prefix: ferro-futures_core/
+  changelog: gems/futures_core/CHANGELOG.md
+- prefix: ferro-futures_io/
+  changelog: gems/futures_io/CHANGELOG.md
+- prefix: ferro-once_cell/
+  changelog: gems/once_cell/CHANGELOG.md
+- prefix: ferro-global_hotkey/
+  changelog: gems/global_hotkey/CHANGELOG.md
 - prefix: ferro-stable_deref_trait/
   changelog: gems/stable_deref_trait/CHANGELOG.md
 - prefix: ferro-writeable/
   changelog: gems/writeable/CHANGELOG.md
 - prefix: ferro-zerofrom/
   changelog: gems/zerofrom/CHANGELOG.md
-- prefix: ferro-libc/
-  changelog: gems/libc/CHANGELOG.md
-- prefix: ferro-smallvec/
-  changelog: gems/smallvec/CHANGELOG.md
-- prefix: ferro-bitflags/
-  changelog: gems/bitflags/CHANGELOG.md
-- prefix: ferro-cfg_if/
-  changelog: gems/cfg_if/CHANGELOG.md
-- prefix: ferro-log/
-  changelog: gems/log/CHANGELOG.md
-- prefix: ferro-once_cell/
-  changelog: gems/once_cell/CHANGELOG.md
-- prefix: ferro-crossbeam_utils/
-  changelog: gems/crossbeam_utils/CHANGELOG.md
-- prefix: ferro-crossbeam_channel/
-  changelog: gems/crossbeam_channel/CHANGELOG.md
-- prefix: ferro-thiserror/
-  changelog: gems/thiserror/CHANGELOG.md
-- prefix: ferro-rustix/
-  changelog: gems/rustix/CHANGELOG.md
-- prefix: ferro-x11rb/
-  changelog: gems/x11rb/CHANGELOG.md
-- prefix: ferro-pin_project_lite/
-  changelog: gems/pin_project_lite/CHANGELOG.md
-- prefix: ferro-futures_core/
-  changelog: gems/futures_core/CHANGELOG.md
-- prefix: ferro-windows_link/
-  changelog: gems/windows_link/CHANGELOG.md
-- prefix: ferro-windows_core/
-  changelog: gems/windows_core/CHANGELOG.md
-- prefix: ferro-futures_io/
-  changelog: gems/futures_io/CHANGELOG.md
-- prefix: ferro-parking/
-  changelog: gems/parking/CHANGELOG.md
-- prefix: ferro-windows_version/
-  changelog: gems/windows_version/CHANGELOG.md
-- prefix: ferro-windows_sys/
-  changelog: gems/windows_sys/CHANGELOG.md
-- prefix: ferro-windows/
-  changelog: gems/windows/CHANGELOG.md
-- prefix: ferro-parking_lot/
-  changelog: gems/parking_lot/CHANGELOG.md
-- prefix: ferro-litemap/
-  changelog: gems/litemap/CHANGELOG.md
 - prefix: ferro-yoke/
   changelog: gems/yoke/CHANGELOG.md
-- prefix: ferro-utf8_iter/
-  changelog: gems/utf8_iter/CHANGELOG.md
-- prefix: ferro-unicode_ident/
-  changelog: gems/unicode_ident/CHANGELOG.md
-- prefix: ferro-proc_macro2/
-  changelog: gems/proc_macro2/CHANGELOG.md
-- prefix: ferro-icu_properties_data/
-  changelog: gems/icu_properties_data/CHANGELOG.md
 - prefix: ferro-zerovec/
   changelog: gems/zerovec/CHANGELOG.md
-- prefix: ferro-zerotrie/
-  changelog: gems/zerotrie/CHANGELOG.md
-- prefix: ferro-tinystr/
-  changelog: gems/tinystr/CHANGELOG.md
 - prefix: ferro-potential_utf/
   changelog: gems/potential_utf/CHANGELOG.md
-- prefix: ferro-memchr/
-  changelog: gems/memchr/CHANGELOG.md
-- prefix: ferro-either/
-  changelog: gems/either/CHANGELOG.md
-- prefix: ferro-num_traits/
-  changelog: gems/num_traits/CHANGELOG.md
-- prefix: ferro-serde_core/
-  changelog: gems/serde_core/CHANGELOG.md
-- prefix: ferro-serde/
-  changelog: gems/serde/CHANGELOG.md
-- prefix: ferro-winnow/
-  changelog: gems/winnow/CHANGELOG.md
-- prefix: ferro-unicode_width/
-  changelog: gems/unicode_width/CHANGELOG.md
-- prefix: ferro-miette/
-  changelog: gems/miette/CHANGELOG.md
-- prefix: ferro-regex/
-  changelog: gems/regex/CHANGELOG.md
-- prefix: ferro-icu_locale_core/
-  changelog: gems/icu_locale_core/CHANGELOG.md
+- prefix: ferro-utf8_iter/
+  changelog: gems/utf8_iter/CHANGELOG.md
 - prefix: ferro-icu_collections/
   changelog: gems/icu_collections/CHANGELOG.md
+- prefix: ferro-litemap/
+  changelog: gems/litemap/CHANGELOG.md
+- prefix: ferro-tinystr/
+  changelog: gems/tinystr/CHANGELOG.md
+- prefix: ferro-icu_locale_core/
+  changelog: gems/icu_locale_core/CHANGELOG.md
+- prefix: ferro-icu_properties_data/
+  changelog: gems/icu_properties_data/CHANGELOG.md
+- prefix: ferro-zerotrie/
+  changelog: gems/zerotrie/CHANGELOG.md
 - prefix: ferro-icu_provider/
   changelog: gems/icu_provider/CHANGELOG.md
 - prefix: ferro-icu_properties/
   changelog: gems/icu_properties/CHANGELOG.md
-- prefix: ferro-objc2/
-  changelog: gems/objc2/CHANGELOG.md
-- prefix: ferro-block2/
-  changelog: gems/block2/CHANGELOG.md
-- prefix: ferro-dispatch2/
-  changelog: gems/dispatch2/CHANGELOG.md
-- prefix: ferro-objc2_core_foundation/
-  changelog: gems/objc2_core_foundation/CHANGELOG.md
-- prefix: ferro-objc2_foundation/
-  changelog: gems/objc2_foundation/CHANGELOG.md
-- prefix: ferro-objc2_core_graphics/
-  changelog: gems/objc2_core_graphics/CHANGELOG.md
-- prefix: ferro-objc2_uniform_type_identifiers/
-  changelog: gems/objc2_uniform_type_identifiers/CHANGELOG.md
-- prefix: ferro-objc2_app_kit/
-  changelog: gems/objc2_app_kit/CHANGELOG.md
-- prefix: ferro-core_foundation_sys/
-  changelog: gems/core_foundation_sys/CHANGELOG.md
-- prefix: ferro-image/
-  changelog: gems/image/CHANGELOG.md
-- prefix: ferro-arboard/
-  changelog: gems/arboard/CHANGELOG.md
-- prefix: ferro-raw_window_handle/
-  changelog: gems/raw_window_handle/CHANGELOG.md
-- prefix: ferro-dpi/
-  changelog: gems/dpi/CHANGELOG.md
-- prefix: ferro-rfd/
-  changelog: gems/rfd/CHANGELOG.md
-- prefix: ferro-global_hotkey/
-  changelog: gems/global_hotkey/CHANGELOG.md
 - prefix: ferro-idna/
   changelog: gems/idna/CHANGELOG.md
-- prefix: ferro-url/
-  changelog: gems/url/CHANGELOG.md
-- prefix: ferro-time/
-  changelog: gems/time/CHANGELOG.md
-- prefix: ferro-notify_rust/
-  changelog: gems/notify_rust/CHANGELOG.md
-- prefix: ferro-usage_lib/
-  changelog: gems/usage_lib/CHANGELOG.md
+- prefix: ferro-unicode_width/
+  changelog: gems/unicode_width/CHANGELOG.md
+- prefix: ferro-miette/
+  changelog: gems/miette/CHANGELOG.md
+- prefix: ferro-serde_core/
+  changelog: gems/serde_core/CHANGELOG.md
+- prefix: ferro-serde/
+  changelog: gems/serde/CHANGELOG.md
 - prefix: ferro-kdl/
   changelog: gems/kdl/CHANGELOG.md
-- prefix: ferro-dirs/
-  changelog: gems/dirs/CHANGELOG.md
-- prefix: ferro-urlpattern/
-  changelog: gems/urlpattern/CHANGELOG.md
+- prefix: ferro-parking/
+  changelog: gems/parking/CHANGELOG.md
+- prefix: ferro-pin_project_lite/
+  changelog: gems/pin_project_lite/CHANGELOG.md
+- prefix: ferro-unicode_ident/
+  changelog: gems/unicode_ident/CHANGELOG.md
+- prefix: ferro-proc_macro2/
+  changelog: gems/proc_macro2/CHANGELOG.md
+- prefix: ferro-time/
+  changelog: gems/time/CHANGELOG.md
+- prefix: ferro-windows_core/
+  changelog: gems/windows_core/CHANGELOG.md
+- prefix: ferro-windows/
+  changelog: gems/windows/CHANGELOG.md
+- prefix: ferro-windows_version/
+  changelog: gems/windows_version/CHANGELOG.md
+- prefix: ferro-winnow/
+  changelog: gems/winnow/CHANGELOG.md
+- prefix: ferro-notify_rust/
+  changelog: gems/notify_rust/CHANGELOG.md
+- prefix: ferro-raw_window_handle/
+  changelog: gems/raw_window_handle/CHANGELOG.md
+- prefix: ferro-regex/
+  changelog: gems/regex/CHANGELOG.md
+- prefix: ferro-rfd/
+  changelog: gems/rfd/CHANGELOG.md
+- prefix: ferro-url/
+  changelog: gems/url/CHANGELOG.md
 - prefix: ferro-tao/
   changelog: gems/tao/CHANGELOG.md
+- prefix: ferro-urlpattern/
+  changelog: gems/urlpattern/CHANGELOG.md
+- prefix: ferro-usage_lib/
+  changelog: gems/usage_lib/CHANGELOG.md
 
 # Where a gem's version stands beyond the files Cutter finds: in the
 # needs.yml of each gem that requires it at its exact version. Cutter leaves

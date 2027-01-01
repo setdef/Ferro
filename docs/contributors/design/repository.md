@@ -650,11 +650,19 @@ back ([#746](https://github.com/setdef/Ferro/issues/746)).
 
 ### Publishing to RubyGems.org
 
-Every gem goes to RubyGems.org, at every version, since a gem that
-requires others at exact versions ([ADR 008](../adr/008.md)) installs from
-there only when RubyGems.org has each of them. So a version that is missing
-there, such as one released before its gem was set up, keeps each release
-that requires it from installing.
+Every gem goes to RubyGems.org, at every version, since a gem installs from
+there only when RubyGems.org has each gem that it requires, at a release that
+it accepts.
+
+Cutter publishes the gems of a release in the order of `packages` in
+`.config/cutter.yml`. `rake cutter:packages` writes that list from the
+gemspecs, with each gem after those that it depends on, so a gem can be
+installed from the moment it is there, and nobody works the order out by hand.
+Gems that don't depend on each other are in the alphabet's order, so the list
+changes only with a gem or a dependency. Cutter reads the
+file from the commit that it releases, so the list is committed, and `rake
+pins:check`, which every push runs, fails where it isn't what the task
+writes. The task leaves the rest of the file as it is.
 [Cutter's guide](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/push-gems.md)
 says how to set a gem up, and how to push a version by hand.
 

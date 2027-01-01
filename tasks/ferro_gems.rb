@@ -386,6 +386,13 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
       .any? { |path| File.read(File.join(dir, path), encoding: "UTF-8").match?(/^\s*(?:def|attr_\w+) /) }
   end
 
+  # What the gem requires of each Ferro gem that it needs, by that gem's
+  # name, as its needs.yml lists it: empty for ferro-std, which has none.
+  def requirements
+    file = File.expand_path(File.join("..", dir, crate, "needs.yml"), __dir__)
+    File.file?(file) ? YAML.safe_load_file(file) : {}
+  end
+
   # The gem's directory, relative to the repository.
   def dir
     File.join("gems", short_name)
