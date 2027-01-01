@@ -15,12 +15,6 @@ Releases are tagged `ferro-std/vX.Y.Z`.
 
 ### Fixed
 
-- A later release of rb_sys, which the Ferro gems accept, can't stop their installs from source by renaming a private class of its own. ferro-std read the target to compile for from that class.
-
-## [0.1.4] - 2027-01-01
-
-### Fixed
-
 - An install from source of Ferro's gems for a target given to Cargo or rb_sys, as with `CARGO_BUILD_TARGET`, builds them on that target's std. ferro-std carried the std of the machine that compiled them, so the gems, built for another Linux such as one with musl, needed a std that no gem carried. The install now stops, naming the target and what to install, where the Rust toolchain has no shared std for it, or, for Linux, where the C compiler compiles for another machine.
 - Compiling for Linux with musl on a system without musl no longer needs Alpine's packages.
 
@@ -56,8 +50,7 @@ Releases are tagged `ferro-std/vX.Y.Z`.
 - Installing from source needs rustc 1.100.1, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
 - Precompiled gems, which install without Rust: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with std's shared library beside each. A precompiled gem carries `LICENSE-RUST-STANDARD-LIBRARY.html`, Rust's notices for std, which give the license of each part of it.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-std/v0.1.4...HEAD
-[0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.4
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-std/v0.1.3...HEAD
 [0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.3
 [0.1.2]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.2
 [0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.1
