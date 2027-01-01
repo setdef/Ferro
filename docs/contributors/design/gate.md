@@ -1158,6 +1158,13 @@ A gem with no extension on a platform counts there as a library all the
 same. Its build there only packs, installs, and loads it, so the platform has
 more room than these figures give it.
 
+The figures don't include the check of each gem with the releases people have
+([`repository.md`](repository.md), "The version of a gem that only holds a
+library"), which came after those runs. On ARM64 macOS it took under a second
+for most gems, once their last releases were downloaded, 20 s for a gem that
+it also loaded with 23 older ones, and about two minutes for ferro-std where
+Ruby that other gems call had changed.
+
 With a few minutes of each job's setup, the gems with precompiled gems, at
 1.7 times those figures, have to fit within its job's room: the
 precompiled job's limit, 120 minutes on Windows and 60 on Linux, or what

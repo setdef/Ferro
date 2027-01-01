@@ -166,7 +166,10 @@ class Impact
     "tasks/cargo_metadata.rb" => %w[test],
     "tasks/checked_runs.rb" => [],
     "tasks/class_lookups.rb" => %w[test],
+    "tasks/accept_breaking_release.rb" => [],
     "tasks/codes.rake" => [],
+    "tasks/compatibility_check.rb" => [],
+    "tasks/compatible_releases.rb" => [],
     "tasks/crate_watch.rb" => [],
     "tasks/data_members.rb" => %w[test],
     "tasks/compile.rake" => %w[compile:strict test lint:rbs docs:visibility docs:pages package:check],
@@ -187,10 +190,12 @@ class Impact
     "tasks/keyboard_types_codes.rb" => [],
     "tasks/tao_keyboard.rb" => [],
     "tasks/late_tests.rb" => %w[test],
+    "tasks/library_interface.rb" => [],
     "tasks/macos_checks.rb" => [],
     "tasks/lint.rake" => %w[rubocop rdoc:check],
     "tasks/lint.rb" => %w[test steep lint:rbs lint:rust package:check],
     "tasks/memory_limit.rb" => %w[test],
+    "tasks/needs_check.rb" => [],
     "tasks/package.rake" => %w[package:check],
     "tasks/package_check.rb" => %w[package:check],
     "tasks/pin_check.rb" => [],
@@ -199,6 +204,8 @@ class Impact
     "tasks/precompiled.rake" => [],
     "tasks/precompiled_rubies.rb" => [],
     "tasks/rbs.rake" => %w[steep lint:rbs],
+    "tasks/release_mix.rb" => [],
+    "tasks/released_gems.rb" => [],
     "tasks/rbs_parity.rb" => %w[steep lint:rbs],
     "tasks/ruby_objects_on_heap.rb" => %w[test lint:rust package:check],
     "tasks/rust.rake" => %w[test lint:rust package:check],
@@ -210,7 +217,8 @@ class Impact
     "tasks/test_command.rb" => %w[test],
     "tasks/test_watchdog.rb" => %w[test],
     "tasks/test_watchdog_guard.rb" => %w[test],
-    "tasks/windows_imports.rb" => [],
+    "tasks/unreleased_changes.rb" => [],
+    "tasks/windows_dll.rb" => [],
   }.freeze
 
   # The files in tasks/ a change to which runs every check: the ones every
@@ -240,15 +248,21 @@ class Impact
   # (SHARED_TASK_FILES, and the paths no rule names).
   PRECOMPILED = %w[
     tasks/cargo_output.rb
+    tasks/compatibility_check.rb
+    tasks/compatible_releases.rb
     tasks/desktop.rb
     tasks/gem_uses.rb
+    tasks/library_interface.rb
     tasks/package_check.rb
     tasks/platform_gem.rb
     tasks/precompiled.rake
     tasks/precompiled_rubies.rb
+    tasks/release_mix.rb
+    tasks/released_gems.rb
     tasks/system_libraries.rb
     tasks/system_libraries.yml
-    tasks/windows_imports.rb
+    tasks/unreleased_changes.rb
+    tasks/windows_dll.rb
   ].freeze
 
   # The checks whose tasks an option set's check runs for its gem

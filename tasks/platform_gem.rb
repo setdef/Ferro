@@ -13,7 +13,7 @@ require_relative "../vendor/patched_crates"
 require_relative "package_check"
 require_relative "precompiled_rubies"
 require_relative "system_libraries"
-require_relative "windows_imports"
+require_relative "windows_dll"
 
 # Builds a gem's precompiled gem, for the platform it runs on and the Rubies
 # that tasks/precompiled_rubies.yml lists there, from its source gem
@@ -179,10 +179,6 @@ class PlatformGem
   # [out] Where the compile's output goes.
   # [system_dir] Windows' system folder, which holds the DLLs Windows
   #   provides (#verify_imports).
-  # [imports] What lists the DLLs a Windows extension imports: anything that
-  #   answers +of+ with the names in the table of the file at a path, as
-  #   WindowsImports does, which is the default. A test whose fixture
-  #   extension is no DLL gives it a list of its own.
   # [rust_doc] The documentation folder of the Rust toolchain that compiles,
   #   whose notices for Rust's standard library a gem that carries the
   #   library carries too (#add_rust_notices); +nil+ asks rustc for it.
@@ -198,7 +194,7 @@ class PlatformGem
   #   a gem whose notices don't list them.
   def initialize(source:, extension:, platform: Gem::Platform.local, host_os: RbConfig::CONFIG["host_os"],
     rubies: [Ruby.host], dlext: RbConfig::CONFIG["DLEXT"], reuse: false, cargo_target: nil, out: $stdout,
-    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32"), imports: WindowsImports, rust_doc: nil,
+    system_dir: File.join(ENV.fetch("SystemRoot", "C:/Windows"), "System32"), rust_doc: nil,
     dependencies: [], system_libraries: nil
   )
     abis = rubies.map(&:abi)
@@ -214,38 +210,45 @@ class PlatformGem
     @cargo_target = cargo_target
     @out = out
     @system_dir = system_dir
-    @imports = imports
     @rust_doc = rust_doc
     @dependencies = dependencies
     @system_libraries = system_libraries
     @beside = Hash.new { |hash, abi| hash[abi] = [] }
   end
 
-  # The precompiled gems for +platform+ in +folder+ that the gem +spec+
-  # describes depends on at an exact version, and those they depend on in
-  # turn, each before the gems that depend on it: what RubyGems installs
-  # before the gem, and so what PlatformGem#build and
-  # PackageCheck#precompiled install with it. A Ferro gem requires each gem
-  # it needs at an exact version (docs/contributors/adr/008.md). A
-  # dependency on a range of versions, such as a source gem's on rb_sys, is
-  # left to RubyGems. Raises Failure when +folder+ lacks one.
+  # The precompiled gems for +platform+ in +folder+ of the Ferro gems that
+  # the gem +spec+ describes depends on, and of those they depend on in turn,
+  # each before the gems that depend on it: what RubyGems installs before the
+  # gem, and so what PlatformGem#build and PackageCheck#precompiled install
+  # with it. Another dependency, such as a source gem's on rb_sys, is left to
+  # RubyGems. Raises Failure when +folder+ lacks one.
   def self.needed(spec, folder, platform)
     FerroGem.needed_first(:gem) { |file| needed_files((file == :gem) ? spec : Gem::Package.new(file).spec, folder, platform) } - [:gem]
   end
 
-  # The precompiled gem for +platform+ in +folder+ of each gem that the gem
-  # +spec+ describes itself depends on at an exact version.
+  # The precompiled gem for +platform+ in +folder+ of each Ferro gem that the
+  # gem +spec+ describes itself depends on: of several releases there, the
+  # newest that the gem accepts.
   def self.needed_files(spec, folder, platform)
-    spec.runtime_dependencies.select { |dependency| dependency.requirement.exact? }.map do |dependency|
-      version = dependency.requirement.requirements.first.last
-      file = File.join(folder, "#{dependency.name}-#{version}-#{platform}.gem")
-      next file if File.file?(file)
+    spec.runtime_dependencies.select { |dependency| dependency.name.start_with?("ferro-") }.map do |dependency|
+      built = Dir.glob(File.join(folder, "#{dependency.name}-[0-9]*-#{platform}.gem")).to_h do |file|
+        [Gem::Version.new(File.basename(file, "-#{platform}.gem").delete_prefix("#{dependency.name}-")), file]
+      end
+      accepted = built.keys.select { |version| dependency.requirement.satisfied_by?(version) }.max
+      next built.fetch(accepted) if accepted
 
-      raise Failure, "#{spec.name} #{spec.version} depends on #{dependency.name} #{version}, and #{folder} holds no " \
-        "#{File.basename(file)}"
+      raise Failure, "#{spec.name} #{spec.version} depends on #{dependency.name} #{dependency.requirement}, and #{folder} " \
+        "holds no precompiled gem of such a release for #{platform}"
     end
   end
   private_class_method :needed_files
+
+  # The arguments that put the bundle's rb_sys on a Ruby's load path.
+  def self.rb_sys_load_path
+    Gem::Specification.find_by_name("rb_sys").full_require_paths.flat_map { |path| ["-I", path] }
+  rescue Gem::MissingSpecError
+    []
+  end
 
   # The gem's platform. A Mac's has no darwin version: RubyGems installs an
   # <tt>arm64-darwin-24</tt> gem only on a Ruby that reports exactly darwin
@@ -691,7 +694,7 @@ class PlatformGem
     make = ENV.fetch("MAKE", "make")
     @out.puts "Compiling the extension with Ruby #{ruby.version} (#{ruby.abi}), #{ruby.executable}"
     env = cargo_target_for(ruby).merge(install_dependencies(build, ruby))
-    run!(ruby.executable, *rb_sys_load_path, File.join(unpacked, extconf), chdir: build, env:)
+    run!(ruby.executable, *self.class.rb_sys_load_path, File.join(unpacked, extconf), chdir: build, env:)
     run!(make, chdir: build, env:)
     run!(make, "DESTDIR=", "sitearchdir=#{site}", "sitelibdir=#{site}", "install", chdir: build, env:)
     installed = File.join(site, loaded)
@@ -729,7 +732,7 @@ class PlatformGem
   private def verify_imports(file, ruby, carried = [])
     return unless platform.os == "mingw"
 
-    missing = @imports.of(file).reject do |dll|
+    missing = WindowsDll.read(file).imports.reject do |dll|
       dll.casecmp?(ruby.libruby) || dll.downcase.start_with?("api-ms-win-") || File.file?(File.join(@system_dir, dll)) ||
         carried.any? { |name| name.casecmp?(dll) }
     end
@@ -738,7 +741,7 @@ class PlatformGem
     shown = (File.basename(file) == File.basename(loaded)) ? loaded : "#{File.dirname(loaded)}/#{File.basename(file)}"
     raise Failure, "#{shown}, compiled with Ruby #{ruby.version}, imports #{missing.join(', ')}, which neither " \
       "Windows (#{@system_dir}) nor Ruby (#{ruby.libruby}) provides, so it loads only on a computer that has them"
-  rescue WindowsImports::Failure => e
+  rescue WindowsDll::Failure => e
     raise Failure, e.message
   end
 
@@ -796,13 +799,6 @@ class PlatformGem
   # extension lists its extension folder first in +require_paths+.
   private def loaded
     "#{@extension}.#{@dlext}".delete_prefix("#{source_spec.raw_require_paths.first}/")
-  end
-
-  # The arguments that put the bundle's rb_sys on a Ruby's load path.
-  private def rb_sys_load_path
-    Gem::Specification.find_by_name("rb_sys").full_require_paths.flat_map { |path| ["-I", path] }
-  rescue Gem::MissingSpecError
-    []
   end
 
   # Writes the text of each license the extension needs and the source

@@ -702,6 +702,86 @@ an argument the gem used to accept and now refuses. The CHANGELOG
 heading an entry sits under and a `BREAKING CHANGE:` footer do not
 decide it.
 
+### The version of a gem that only holds a library
+
+61 of the 77 gems only hold a library: the signatures they publish declare
+no method (`FerroGem#library_only?`), and what uses them is the extensions of
+other gems. Their versions are about those extensions
+([ADR 011](../adr/011.md)). A release of such a gem is breaking where an
+extension built on the release before can't run with it, which comes of any of
+these:
+
+- **Its libraries export other names.** Cargo hashes a crate's version,
+  source, features, and profile, and those of every crate below it, into the
+  names of its symbols, so a new release of the crate, or of one that its
+  `Cargo.lock` locks below it, gives the library other names. A new rustc
+  gives `std`'s library another file name as well.
+- **The Rust that other gems compile against is different.** Names say
+  nothing of a path package's code, so a change to `vendor/magnus.patch`
+  could lay a type out another way under the names it had. A change to
+  comments alone doesn't count.
+- **It requires a breaking release of a gem below it.** An extension that
+  uses a library uses those below it too, so one built with the old ones
+  can't be in a process with the new.
+- **Ruby that other gems call is gone, or answers something else.** As they
+  load, gems call ferro-std's `DllFolders` and `LibraryFeatures`, and their
+  `extconf.rb` calls its `FerroStdToolchain` and `FerroStdNeeds`, and
+  ferro-rb_sys's `FerroRbSysLibraryCrate`. All are private, and no app calls
+  them, but a gem that is released goes on calling them as they were.
+- **It comes to have a Ruby API.** From that release on, its version is about
+  the API, and a rebuilt crate doesn't make a release breaking. The gems
+  released before accept every release up to the next breaking one, so this
+  one has to be that, or they would take a later one that they can't run
+  with. From then on, each gem that needs it requires its exact version.
+
+So between two breaking releases, the names and the crates are the same, and
+an extension is the same whichever of those releases it was built on.
+
+Whoever makes a breaking change marks its CHANGELOG entry with
+`**Breaking:**`, and CI checks that it is marked. On each platform,
+`package:deliver` compares the precompiled gem that it built with the last
+release's, from GitHub, since RubyGems.org may still lack that one
+(`CompatibilityCheck`). It fails, with the gem's name and what is different,
+where the next release would publish the gem: in a run that releases it, or
+where its CHANGELOG lists something unreleased. For any other gem it prints
+what it found, since a gem may be released later than the change that reached
+its build.
+
+The comparison is of whole lists of names, and a name that is only new counts
+too. An install from source builds on the newest release that is installed,
+and Bundler may have locked an older one
+([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
+"Finding the gems a gem needs"), so an extension could import the new name
+from a library that lacks it. Each gem's last three releases as of 2027-01-01
+were compared, one with the next, on every platform but ARM64 Windows. The
+lists were the same in 480 of 488 comparisons, and the other 8 were
+ferro-rb_sys 0.1.1, whose build turned on features of libc and memchr, and
+ferro-magnus 0.1.3, which has another release of magnus.
+
+Three other ways to tell lost:
+
+- **Loading the gems of the last release with the new library,** and nothing
+  more. It shows only what Ferro's gems import, where a project's gem may
+  import something else, and it doesn't say which of several new libraries is
+  at fault.
+- **A list of what goes into a build,** such as the lockfiles, the pins, and
+  the features, compared between two commits. It would run before a push,
+  with no build. But whoever changes how the gems build would have to keep the
+  list whole, and a break would get through for each thing that it lacked.
+- **A table of each library's names, kept in the repository.** Each platform
+  has other names, so a contributor could write only one platform's.
+
+No library exports the Ruby that one gem calls in another. So where that Ruby
+changed, the check installs the last release of each gem that accepts the
+new one, loads it, and runs its `extconf.rb`. For ferro-std that is 76 gems,
+which took about two minutes on one Ruby on ARM64 macOS.
+
+The check also loads each gem that is to be released with the oldest releases
+that it accepts, and runs its `extconf.rb` with them, where those aren't the
+ones that it was built with. That fails where a gem calls what a library
+added after the oldest release it says it runs with, and where a gem would be
+released before one that it needs.
+
 ### 1.0.0
 
 A gem's README and RDoc are all a user of the installed gem has, so for

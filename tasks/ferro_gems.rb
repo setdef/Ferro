@@ -167,8 +167,7 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   # Raises ArgumentError unless each of +gems+ states its precompiled
   # platforms, names only PRECOMPILED_PLATFORMS, and needs only gems that
   # have a precompiled gem for each platform it has one for: its precompiled
-  # gem requires theirs at exact versions, so without them it would not
-  # install with no Rust.
+  # gem requires theirs, so without them it would not install with no Rust.
   def self.check_precompiled(gems)
     by_name = gems.to_h { |gem| [gem.short_name, gem] }
     gems.each do |gem|
@@ -371,10 +370,20 @@ class FerroGem < Data.define(:short_name, :name, :crate, :extension, :packaged, 
   end
 
   # Whether the gem only holds its crate for other gems' extensions, and
-  # binds none of its items to Ruby yet: it has a library crate, and its
-  # lib/ has only the file that loads the extension and version.rb.
+  # binds none of its items to Ruby yet (FerroGem.ruby_api?). Its version is
+  # then about those extensions, and each gem that needs it accepts a range of
+  # its releases (docs/contributors/design/repository.md, "The version of a
+  # gem that only holds a library").
   def library_only?
-    !library_crates.empty? && Dir.glob("lib/**/*.rb", base: File.expand_path("../#{dir}", __dir__)).size == 2
+    !FerroGem.ruby_api?(File.expand_path("../#{dir}", __dir__))
+  end
+
+  # Whether the gem in the folder +dir+, of the repository or of a package,
+  # has a Ruby API: whether a signature it publishes declares a method, as
+  # .config/rdoculous/gem-index.html.erb tells the gems apart too.
+  def self.ruby_api?(dir)
+    Dir.glob("sig/**/*.rbs", base: dir).reject { |path| hidden_sig?(path) }
+      .any? { |path| File.read(File.join(dir, path), encoding: "UTF-8").match?(/^\s*(?:def|attr_\w+) /) }
   end
 
   # The gem's directory, relative to the repository.

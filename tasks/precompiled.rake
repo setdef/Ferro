@@ -2,9 +2,11 @@
 
 require "digest"
 require "tmpdir"
+require_relative "compatibility_check"
 require_relative "package_check"
 require_relative "platform_gem"
 require_relative "precompiled_rubies"
+require_relative "released_gems"
 
 # Each gem's precompiled gem for this platform, holding an extension for
 # each Ruby tasks/precompiled_rubies.yml lists here
@@ -15,12 +17,12 @@ require_relative "precompiled_rubies"
 # check installs what it built. Nothing here tags, releases, or pushes a
 # gem anywhere.
 #
-# A gem that needs another (FerroGem#needs) depends on it at an exact
-# version, so its precompiled gem installs only beside that gem's: its
-# build first builds the precompiled gem of each gem it needs, as a
-# prerequisite, which Rake runs once however many gems need it, then
-# compiles with them installed, and its check installs them with it
-# (docs/contributors/design/repository.md, "Precompiled gems").
+# A gem that needs another (FerroGem#needs) depends on it, so its
+# precompiled gem installs only beside that gem's: its build first builds the
+# precompiled gem of each gem it needs, as a prerequisite, which Rake runs
+# once however many gems need it, then compiles with them installed, and its
+# check installs them with it (docs/contributors/design/repository.md,
+# "Precompiled gems").
 #
 # FERRO_CARGO_TARGET names a folder in which the build keeps Cargo's output
 # for the gems built after it and for the next build
@@ -63,8 +65,10 @@ namespace :package do
 
   # Builds nothing, so it checks a gem built on another machine as well as
   # one package:native built here, with the precompiled gems it depends on
-  # from the folder it is in.
+  # from the folder it is in. Then it checks the gem with the releases people
+  # have, which it downloads from GitHub (CompatibilityCheck).
   namespace :deliver do
+    released = ReleasedGems.new(PrecompiledRubies.platform)
     FERRO_GEMS.each do |gem|
       desc "Install #{gem.name}'s precompiled gems given (default pkg/ ones for this platform) with no Rust on PATH, " \
         "and load each, on each Ruby of this platform"
@@ -80,8 +84,9 @@ namespace :package do
           dependencies = PlatformGem.needed(Gem::Package.new(file).spec, File.dirname(file), platform)
           PackageCheck.new(root: Dir.pwd, gems: [target]).precompiled(target, file, rubies: rubies.map(&:executable),
             abis: rubies.map(&:abi), dependencies:)
+          CompatibilityCheck.new(root: Dir.pwd, released:, rubies:, folder: File.dirname(file), platform:).check(gem, file)
         end
-      rescue PackageCheck::Failure, PlatformGem::Failure, PrecompiledRubies::Failure => e
+      rescue CompatibilityCheck::Failure, PackageCheck::Failure, PlatformGem::Failure, PrecompiledRubies::Failure => e
         abort "❌ #{e.message}"
       end
     end

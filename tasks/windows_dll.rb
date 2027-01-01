@@ -1,14 +1,16 @@
 # frozen_string_literal: true
 
-# The DLLs a Windows extension imports: the ones its import table lists,
-# each of which Windows' loader has to find before the extension loads
-# (Microsoft's "PE Format", "The .idata Section"). PlatformGem checks them
-# in every Windows gem it builds.
+# What the tables of a Windows extension, or of another DLL, list: the DLLs
+# it imports, each of which Windows' loader has to find before the extension
+# loads, and the names it exports for others to import (Microsoft's "PE
+# Format", "The .idata Section" and "The .edata Section"). PlatformGem checks
+# the imports of every Windows gem it builds, and LibraryInterface reads the
+# exports.
 #
-# It reads the table itself, rather than run a tool that prints it, since
+# It reads the tables itself, rather than run a tool that prints them, since
 # the two Windows builds' MSYS2s carry different tools (GNU objdump in
 # UCRT64, LLVM's in CLANGARM64).
-class WindowsImports
+class WindowsDll
   # Raised for a file that is not a PE file, or whose tables point outside
   # it; the message says which.
   class Failure < StandardError; end
@@ -25,10 +27,9 @@ class WindowsImports
   # The size of a section header.
   SECTION = 40
 
-  # The names of the DLLs the PE file at +path+ imports, in the table's
-  # order.
-  def self.of(path)
-    new(File.binread(path), path).dlls
+  # Reads the PE file at +path+.
+  def self.read(path)
+    new(File.binread(path), path)
   end
 
   def initialize(bytes, name)
@@ -38,8 +39,8 @@ class WindowsImports
 
   # The names of the DLLs the import table lists, in its order: none when
   # the file has no import table.
-  def dlls
-    entry = import_table or return []
+  def imports
+    entry = table(1) or return []
     names = []
     until u32(entry + 12).zero?
       names << name_at(offset_of(u32(entry + 12)))
@@ -48,10 +49,22 @@ class WindowsImports
     names
   end
 
-  # The file offset of the import table, or nil when there is none: the
-  # second entry of the optional header's data directories, which a file
-  # may leave out by listing fewer.
-  private def import_table
+  # The names the export table lists, in its order, which is the alphabet's:
+  # none when the file has no export table.
+  def exports
+    table = table(0) or return []
+    count = u32(table + 24)
+    return [] if count.zero?
+
+    names = offset_of(u32(table + 32))
+    Array.new(count) { |index| name_at(offset_of(u32(names + (4 * index)))) }
+  end
+
+  # The file offset of the table that the entry at +index+ of the optional
+  # header's data directories points to, or nil when there is none: 0 for the
+  # exports and 1 for the imports. A file may leave an entry out by listing
+  # fewer.
+  private def table(index)
     raise Failure, "#{@name} is not a PE file" unless @bytes.start_with?("MZ")
 
     header = u32(0x3C)
@@ -59,10 +72,10 @@ class WindowsImports
 
     optional = header + 24
     directories = optional + ((u16(optional) == PE32_PLUS) ? 112 : 96)
-    return if u32(directories - 4) < 2 || u32(directories + 8).zero?
+    return if u32(directories - 4) <= index || u32(directories + (8 * index)).zero?
 
     @sections = (0...u16(header + 6)).map { |index| optional + u16(header + 20) + (index * SECTION) }
-    offset_of(u32(directories + 8))
+    offset_of(u32(directories + (8 * index)))
   end
 
   # The file offset of the relative virtual address +rva+: its offset in
@@ -79,7 +92,8 @@ class WindowsImports
   end
 
   private def name_at(offset)
-    @bytes.byteslice(offset, @bytes.bytesize)[/\A[^\0]*/]
+    ending = @bytes.index("\0", offset) or raise Failure, "#{@name} ends before a name in it does"
+    @bytes.byteslice(offset, ending - offset)
   end
 
   private def u16(offset)

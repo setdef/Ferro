@@ -6,7 +6,7 @@
 #++
 
 require "test_helper"
-require "tasks/windows_imports"
+require "tasks/windows_dll"
 
 # How the gem has Windows load the DLLs beside an extension before the
 # extension, given the facts of the machine as values.
@@ -117,7 +117,7 @@ class TestDllFolders < Minitest::Test
   # Windows has to load that extension before any of the gems' DLLs, so it can
   # import only what Windows and Ruby hold.
   def test_the_extension_that_loads_dlls_imports_no_dll_of_a_gem
-    imports = Dir.glob("ferro_std_load_library.*", base: NATIVE).flat_map { |name| WindowsImports.of(File.join(NATIVE, name)) }
+    imports = Dir.glob("ferro_std_load_library.*", base: NATIVE).flat_map { |name| WindowsDll.read(File.join(NATIVE, name)).imports }
 
     assert_empty(imports.reject do |dll|
       dll.casecmp?(RbConfig::CONFIG["LIBRUBY_SO"]) || dll.downcase.start_with?("api-ms-win-") ||
