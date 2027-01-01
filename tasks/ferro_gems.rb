@@ -520,7 +520,7 @@ FERRO_GEMS = [
     display: false,
     crate: "ext/ferro_std",
     extension: "lib/ferro/std/ferro_std",
-    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
+    packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES LICENSE-MIT],
     native_namespace: "Ferro::Std",
     platform_sigs: { "windows" => "sig/ferro/std/native_windows.rbs" },
     platform_probe: %(print RbConfig::CONFIG["host_os"].match?(/mingw|mswin/) ? "windows" : "any"),

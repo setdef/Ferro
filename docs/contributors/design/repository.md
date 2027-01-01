@@ -943,6 +943,18 @@ whether it was precompiled or compiled from source
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "License notices").
 
+Each gem under MIT has the license twice. `LICENSES/MIT.txt` is the SPDX
+text, with `<year> <copyright holders>` in it: the REUSE Specification has
+each license's text there, and [its
+FAQ](https://reuse.software/faq/) says never to edit one. MIT asks whoever
+passes a gem on to keep its copyright notice, and that text doesn't have one.
+So `LICENSE-MIT`, at the gem's root, is the license with the gem's copyright
+lines: Ferro's, and that of each author whose text a file of the gem quotes
+under MIT. The REUSE tool passes over a file of that name. Filling in the
+years and holders in `LICENSES/MIT.txt` lost to the FAQ, and a script that
+makes the file as a gem is packaged lost since an app that takes the gem from
+git wouldn't get it.
+
 ## Ruby versions
 
 When a new Ruby ships, Ferro adds it and keeps the older ones until they

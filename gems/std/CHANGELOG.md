@@ -16,6 +16,7 @@ Releases are tagged `ferro-std/vX.Y.Z`.
 ### Added
 
 - An install from source of a Ferro gem puts the license notices of the crates in it in a `licenses` folder beside the gem's extension: `LICENSE-DEPENDENCIES.md`, which lists every crate in that build with its license, copyright notices, and NOTICE files, and each license text that the gem's `LICENSES` folder doesn't have. ferro-std's has Rust's notices for std. Every Ferro gem that compiles with this release of ferro-std gets them, whatever its version.
+- `LICENSE-MIT`, the gem's MIT license with its copyright line, for whoever passes the notice on to copy.
 
 ### Changed
 

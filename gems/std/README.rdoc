@@ -414,6 +414,9 @@ licenses. On Linux with musl, the build also makes a shared library of the
 LLVM unwinder in your Rust toolchain, which is under Apache-2.0 with the LLVM
 exception.
 
+To pass on ferro-std's MIT notice, copy <tt>LICENSE-MIT</tt> in the gem's
+folder, which has its copyright lines.
+
 === The notices an app passes on
 
 An app that ships a compiled Ferro gem ships the code of the crates in it, and
