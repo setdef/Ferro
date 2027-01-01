@@ -5,7 +5,7 @@
 # (docs/contributors/design/repository.md, "The version of a gem that only
 # holds a library"). A breaking release raises the first number from 1.0.0
 # on, and the second before it, as Cutter counts
-# (https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/versions.md).
+# (https://github.com/setdef/Cutter/blob/v3.4.0/docs/explanation/versions.md).
 module CompatibleReleases
   # Whether +after+ is a breaking release for who has +before+, each a
   # Gem::Version.

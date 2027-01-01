@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # What a gem's CHANGELOG lists as not released yet, as Cutter reads it
-# (https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/versions.md).
+# (https://github.com/setdef/Cutter/blob/v3.4.0/docs/explanation/versions.md).
 class UnreleasedChanges
   # [changelog] The CHANGELOG's text.
   def initialize(changelog)

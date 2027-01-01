@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v3.2.1/schema/cutter.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v3.4.0/schema/cutter.schema.json
 
 # Each gem, by its tag prefix and CHANGELOG, after the gems that it requires:
 # Cutter publishes the gems of a release in this order, and a gem can be

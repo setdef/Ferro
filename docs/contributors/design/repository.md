@@ -589,13 +589,13 @@ plain `v0.11.4` tags would collide between gems.
 [Cutter](https://github.com/setdef/Cutter) releases the gems and keeps
 `trunk` green. Its documentation says how:
 
-- [Why it releases the way it does](https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/releases.md),
-  and [how it picks a version](https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/versions.md)
-- [Several packages in one repository](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/release-packages.md)
-- [How a job with nothing to do still lets a release out](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/leave-out-work.md)
-- [How to stop a release](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/stop-a-release.md),
-  and [how to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/release-1.0.md)
-- [What to do when `trunk` is red](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/build-cop.md)
+- [Why it releases the way it does](https://github.com/setdef/Cutter/blob/v3.4.0/docs/explanation/releases.md),
+  and [how it picks a version](https://github.com/setdef/Cutter/blob/v3.4.0/docs/explanation/versions.md)
+- [Several packages in one repository](https://github.com/setdef/Cutter/blob/v3.4.0/docs/how-to/release-packages.md)
+- [How a job with nothing to do still lets a release out](https://github.com/setdef/Cutter/blob/v3.4.0/docs/how-to/leave-out-work.md)
+- [How to stop a release](https://github.com/setdef/Cutter/blob/v3.4.0/docs/how-to/stop-a-release.md),
+  and [how to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.4.0/docs/how-to/release-1.0.md)
+- [What to do when `trunk` is red](https://github.com/setdef/Cutter/blob/v3.4.0/docs/how-to/build-cop.md)
 
 The rest of this section is what is particular to Ferro.
 
@@ -629,7 +629,7 @@ the same one would move with the gem.
 
 Where a version doesn't come out, as when a job of its run fails, Cutter's
 build cop takes the release's commit back ([when a version doesn't come
-out](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/release.md#when-a-version-doesnt-come-out)).
+out](https://github.com/setdef/Cutter/blob/v3.4.0/docs/reference/release.md#when-a-version-doesnt-come-out)).
 It does so though a later push added CHANGELOG entries beside the ones the
 commit moved, where `git revert` would conflict, as in
 [a95f458b](https://github.com/setdef/Ferro/commit/a95f458beeb3ef3a07a59c3675a4739bcac48c54).
@@ -649,7 +649,7 @@ a person to revert the commit.
 
 Until Cutter finds that revert, it releases nothing. It counts a commit as
 the revert only where both of these hold ([what counts as a
-revert](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/build-cop.md#what-counts-as-a-revert)):
+revert](https://github.com/setdef/Cutter/blob/v3.4.0/docs/reference/build-cop.md#what-counts-as-a-revert)):
 
 - **Its message has the line `This reverts commit SHA.`,** as `git revert`
   writes it, with all 40 characters of the SHA.
@@ -673,7 +673,7 @@ way from when Cutter's `prepare` job pushes its `chore: release` commit
 until a run tags that commit or the build cop takes it back. After such a
 push, GitHub may refuse the run's token the release's tags, and Cutter then
 makes them with the token of setdef's GitHub App ([what a GitHub App is
-for](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/github-app.md#what-its-for)),
+for](https://github.com/setdef/Cutter/blob/v3.4.0/docs/reference/github-app.md#what-its-for)),
 as the build cop does for a revert or a `bisect/` branch that GitHub refuses
 it.
 
@@ -686,7 +686,7 @@ has no reviewer or wait timer. The App's ID is the repository's variable
 have, in place of the `cutter` environment and `CUTTER_APP_` names of
 Cutter's guide. Whoever has the key can push to every repository that the
 App is installed on, and change its workflows ([Cutter's account of
-it](https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/security.md#a-github-app)).
+it](https://github.com/setdef/Cutter/blob/v3.4.0/docs/explanation/security.md#a-github-app)).
 
 Releasing without an App lost. Nobody would have such a key to guard,
 but a push to a workflow file could then stop a release, which for every
@@ -708,7 +708,7 @@ changes only with a gem or a dependency. Cutter reads the
 file from the commit that it releases, so the list is committed, and `rake
 pins:check`, which every push runs, fails where it isn't what the task
 writes. The task leaves the rest of the file as it is.
-[Cutter's guide](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/push-gems.md)
+[Cutter's guide](https://github.com/setdef/Cutter/blob/v3.4.0/docs/how-to/push-gems.md)
 says how to set a gem up, and how to push a version by hand.
 
 A gem that RubyGems.org lacks is set up there only after every Ferro gem
