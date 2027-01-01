@@ -193,6 +193,28 @@ here in bash or zsh (on Ruby 4.0, with <tt>--no-document</tt> too):
 
 Each gem compiles with the exact crate versions in its <tt>Cargo.lock</tt>.
 
+=== Compile for another target
+
+A tool that compiles an app's gems for another system, such as
+{Fledge}[https://github.com/setdef/Fledge], gives Cargo the target, with
+<tt>CARGO_BUILD_TARGET</tt>, and Ruby the <tt>rbconfig.rb</tt> of a Ruby
+for it. Ferro's gems then build for that target, on its std. They take the
+target from <tt>CARGO_BUILD_TARGET</tt>, <tt>RUST_TARGET</tt>, or
+<tt>build.target</tt> in Cargo's configuration.
+
+Install std for the target first, here for Linux with musl on x86_64:
+
+  rustup target add x86_64-unknown-linux-musl --toolchain 1.100.1
+
+For Linux, the C compiler that <tt>rbconfig.rb</tt> names has to compile
+for the target: the install stops, before it builds anything, when that
+compiler compiles for another processor or C library. It stops the same way
+when the toolchain has no shared std for the target.
+
+An app for Linux with musl also needs +libgcc+ on the system that runs it,
+which std's library imports. On Alpine, install it with
+<tt>apk add libgcc</tt>.
+
 == Usage
 
 === Load it before an extension that uses it

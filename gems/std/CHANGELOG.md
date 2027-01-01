@@ -13,6 +13,11 @@ Releases are tagged `ferro-std/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- An install from source of Ferro's gems for a target given to Cargo or rb_sys, as with `CARGO_BUILD_TARGET`, builds them on that target's std. ferro-std carried the std of the machine that compiled them, so the gems, built for another Linux such as one with musl, needed a std that no gem carried. The install now stops, naming the target and what to install, where the Rust toolchain has no shared std for it, or, for Linux, where the C compiler compiles for another machine.
+- Compiling for Linux with musl on a system without musl no longer needs Alpine's packages.
+
 ## [0.1.3] - 2027-01-01
 
 ### Changed

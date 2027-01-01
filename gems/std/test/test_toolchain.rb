@@ -215,6 +215,140 @@ class TestToolchain < Minitest::Test
     refute FerroStdToolchain.windows_x64?("arm64-darwin25")
   end
 
+  MUSL = "x86_64-unknown-linux-musl"
+  GLIBC = "x86_64-unknown-linux-gnu"
+
+  # A build on a glibc Linux for another target, which Cargo or rb_sys was
+  # given, whose C compiler says it compiles for +cc_machine+.
+  private def cross_toolchain(libdir, given_target: MUSL, cc_machine: "x86_64-linux-musl", **machine)
+    toolchain(libdir, given_target:, host: GLIBC, linux: true, musl: given_target.include?("musl"),
+      cc: "cross-cc", cc_machine: -> { cc_machine }, **machine)
+  end
+
+  def test_cargo_builds_for_the_target_it_was_given
+    assert_equal MUSL, cross_toolchain(nil).target
+    assert_equal GLIBC, toolchain(nil, given_target: GLIBC, host: GLIBC).target
+  end
+
+  def test_windows_x64_builds_for_gnullvm_where_the_target_given_is_a_windows_one
+    ["x86_64-pc-windows-gnu", "x86_64-pc-windows-gnullvm"].each do |given_target|
+      assert_equal "x86_64-pc-windows-gnullvm", toolchain(nil, windows_x64: true, given_target:).target
+    end
+    assert_equal MUSL, toolchain(nil, windows_x64: true, given_target: MUSL).target
+  end
+
+  def test_a_target_given_without_a_shared_library_of_std_is_refused_naming_it
+    target_libdir("libstd-0123abcd.rlib") do |dir|
+      [nil, dir].each do |libdir|
+        error = assert_raises(FerroStdToolchain::Refused) { cross_toolchain(libdir).check! }
+
+        assert_includes error.message, "rustup target add #{MUSL} --toolchain #{FerroStdToolchain::RUST}"
+      end
+    end
+  end
+
+  def test_a_c_compiler_for_the_target_passes
+    target_libdir("libstd-0123abcd.so") do |dir|
+      assert_nil cross_toolchain(dir).check!
+      assert_nil cross_toolchain(dir, cc_machine: "x86_64-alpine-linux-musl").check!
+      assert_nil cross_toolchain(dir, given_target: "aarch64-unknown-linux-gnu", cc_machine: "aarch64-linux-gnu").check!
+      assert_nil cross_toolchain(dir, given_target: "armv7-unknown-linux-gnueabihf", cc_machine: "arm-linux-gnueabihf").check!
+    end
+  end
+
+  def test_a_c_compiler_for_another_target_is_refused_naming_both
+    target_libdir("libstd-0123abcd.so") do |dir|
+      ["x86_64-linux-gnu", "x86_64-redhat-linux", "aarch64-linux-musl", "x86_64-w64-mingw32", nil].each do |cc_machine|
+        error = assert_raises(FerroStdToolchain::Refused) { cross_toolchain(dir, cc_machine:).check! }
+
+        assert_includes error.message, "compile for #{MUSL}"
+        assert_includes error.message, "cross-cc"
+        assert_includes error.message, cc_machine.to_s
+        assert_includes error.message, "Install a C compiler for #{MUSL}"
+      end
+    end
+  end
+
+  def test_off_linux_the_c_compiler_is_not_asked_what_it_compiles_for
+    target_libdir("libstd-0123abcd.dylib") do |dir|
+      built = toolchain(dir, given_target: "x86_64-apple-darwin", host: "aarch64-apple-darwin", cc_machine: -> { flunk })
+
+      assert_nil built.check!
+    end
+  end
+
+  def test_a_target_given_that_is_the_host_is_built_as_one_not_given
+    target_libdir("libstd-0123abcd.so") do |dir|
+      built = toolchain(dir, given_target: MUSL, host: MUSL, linux: true, musl: true, cc_machine: -> { flunk })
+
+      assert_includes built.target_flags, "ferro_system_lld"
+      assert_raises(FerroStdToolchain::Refused) { built.check! }
+    end
+  end
+
+  def test_for_musl_from_another_system_every_crate_links_the_c_library_as_a_shared_one
+    assert_equal %w[-C target-feature=-crt-static], cross_toolchain(nil).target_flags
+    assert_empty cross_toolchain(nil, given_target: "aarch64-unknown-linux-gnu").target_flags
+  end
+
+  def test_for_another_target_rustc_links_with_the_hosts_lld
+    rustlib(gcc_ld: true) do |host_libdir, folder|
+      target_libdir("libstd-0123abcd.so") do |dir|
+        built = cross_toolchain(dir, host_libdir:)
+
+        assert_equal ["-C", "prefer-dynamic", "-C", "link-arg=-fuse-ld=lld", "-C", "link-arg=-B#{folder}"], built.rustc_args
+      end
+    end
+  end
+
+  # +vars+ in the environment, and nothing that gives a target besides them,
+  # for the length of the block.
+  private def environment(vars)
+    names = %w[CARGO_BUILD_TARGET RUST_TARGET CARGO_HOME]
+    before = ENV.to_h.slice(*names)
+    Dir.mktmpdir("ferro-std-cargo-home") do |home|
+      names.each { |name| ENV.delete(name) }
+      ENV.update({ "CARGO_HOME" => home }.merge(vars))
+      yield home
+    end
+  ensure
+    names.each { |name| ENV[name] = before[name] }
+  end
+
+  private def machine(**given)
+    FerroStdToolchain.of(rustc: "rustc-that-is-missing", windows_x64: false, path: "", host_os: "linux", **given)
+  end
+
+  def test_the_target_is_the_one_cargo_or_rb_sys_was_given
+    environment("CARGO_BUILD_TARGET" => MUSL, "RUST_TARGET" => GLIBC) { assert_equal MUSL, machine.target }
+    environment("RUST_TARGET" => MUSL) { assert_equal MUSL, machine.target }
+    environment("CARGO_BUILD_TARGET" => "") { assert_nil machine.target }
+    environment({}) do |home|
+      File.write(File.join(home, "config.toml"), "[build]\ntarget = \"#{MUSL}\"\n")
+
+      assert_equal MUSL, machine.target
+    end
+  end
+
+  def test_a_target_given_for_musl_is_told_by_its_name
+    environment("CARGO_BUILD_TARGET" => MUSL) { assert_equal %w[-C target-feature=-crt-static], machine.target_flags }
+  end
+
+  def test_this_machine_given_its_own_target_builds_as_without_one
+    host = FerroStdToolchain.host_of(ENV.fetch("RUSTC", "rustc"))
+    built = FerroStdToolchain.of(windows_x64: false, path: "", given_target: host)
+
+    assert_nil built.check!
+    assert_equal host, built.target
+  end
+
+  def test_this_machine_asked_for_a_target_it_has_not_installed_is_told_to_add_it
+    built = FerroStdToolchain.of(windows_x64: false, path: "", given_target: "mips-unknown-linux-gnu")
+    error = assert_raises(FerroStdToolchain::Refused) { built.check! }
+
+    assert_includes error.message, "rustup target add mips-unknown-linux-gnu"
+  end
+
   def test_this_machine_is_asked_for_its_toolchain
     machine = FerroStdToolchain.of(windows_x64: false, path: "")
 

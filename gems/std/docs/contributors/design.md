@@ -10,8 +10,8 @@ ferro-std binds Rust's standard library, `std`, the crate every Ferro
 gem's Rust runs on, so that a process holds one copy of it
 ([ADR 008](../../../../docs/contributors/adr/008.md), #494). It is the
 first gem whose copy of its crate other gems use. This document holds
-what spans its files: where its copy of `std` comes from, how the
-extension links it and reaches Ruby, how each system's loader finds it,
+what spans its files: where its copy of `std` comes from, how a build is
+for another target, how the extension links it and reaches Ruby, how each system's loader finds it,
 what loads the DLLs on Windows, and how another gem's extension comes to
 use it. Citations are to rb_sys 0.9.130 and rustc 1.100.1, the versions
 the gem builds with.
@@ -27,10 +27,45 @@ for `std` as a shared library, so it is the one the gem carries:
 `extconf.rb` has `make` copy it beside the extension, and `make install`
 installs it where it installs the extension. The hash stands for the
 rustc build and the target, so the file's name says which rustc made it.
+`rustc --print target-libdir` answers for rustc's host unless it is given
+a `--target` ("Compiling for another target").
 
 Building `std` from source would take Cargo's `-Z build-std`, which only
 a nightly rustc accepts, and would give a library of another name than
 the one every other gem's rustc links against.
+
+## Compiling for another target
+
+A build is for the target that Cargo or rb_sys was given, where that isn't
+rustc's host, as when [Fledge](https://github.com/setdef/Fledge) compiles
+an app's gems for another system. rb_sys then passes `--target` to Cargo,
+so `FerroStdToolchain` takes the target from rb_sys's
+`CargoBuilder#target`, which reads `CARGO_BUILD_TARGET`, `RUST_TARGET`, and
+then `build.target` in Cargo's configuration. It is rb_sys's private class,
+taken all the same: a second reader of the three would drift from the one
+that writes Cargo's command.
+
+What the build is for, Linux or musl, then follows from the target's name.
+Some of what the toolchain does is instead about the machine that
+compiles: the folder of `ld.lld`, which runs on the host, and what musl
+needs of a system that compiles on it ("Linux with musl"). A target given
+that is the host counts as none.
+
+Ruby's headers and configuration have to be the target's too, since rb-sys
+reads them and rb_sys takes the linker from `RbConfig`'s `CC`. A build for
+another system gets them from an `rbconfig.rb` of a Ruby for it. For
+Linux, the toolchain asks that compiler what it compiles for, with
+`-dumpmachine`, and refuses one for another processor or C library: a GCC
+for glibc links a shared library for musl without an error, and it doesn't
+load. Off Linux, a compiler for another system fails at the link, and
+rustc tells Apple's which processor to compile for, so what it says of
+itself is not what it compiles for.
+
+A mingw Ruby on Windows x64 takes gnullvm whatever Windows target it is
+given ("Windows x64"), as rake-compiler-dock gives the GNU one.
+
+Comparing `RbConfig`'s `host_os` and `host_cpu` with the target lost: it
+says what Ruby the build is for, and not what the compiler makes.
 
 ## How the extension links it
 
@@ -67,7 +102,7 @@ with rustc 1.100.1, the Ruby 4.1.0 whose compiler is `gcc` got GNU ld,
 and the Ruby 4.0.10 whose compiler is `cc` got the LLD that rustc uses by
 default. So `FerroStdToolchain#rustc_args` asks for LLD itself, for every
 extension that builds with it: the toolchain's own `ld.lld`, in the
-`gcc-ld` folder beside the target's libraries, or else an `ld.lld` on
+`gcc-ld` folder beside the host's libraries, or else an `ld.lld` on
 `PATH`. rustup's toolchains for x86_64 and arm64 Linux have the folder.
 
 Where there is neither, the arguments leave the linker alone, so the
@@ -101,8 +136,10 @@ Other ways lost:
 
 ## Linux with musl
 
-On Linux with musl, as on Alpine, an install needs three things that one
-with glibc doesn't, each of which stops it alone.
+An install on Linux with musl, as on Alpine, needs three things that one
+with glibc doesn't, each of which stops it alone. The first is about the
+target, so a build for musl from another system takes it too. The other
+two are about the system that compiles.
 
 - **The C library linked as a shared one.** musl's targets have
   `crt-static` on, and Cargo then refuses to build a `cdylib` or a `dylib`
