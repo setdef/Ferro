@@ -13,6 +13,8 @@ Releases are tagged `ferro-std/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.5] - 2027-01-01
+
 ### Fixed
 
 - On Linux with musl, an app with Ferro's gems runs where GCC's `libgcc_s.so.1` isn't installed, as in an Alpine image without the `libgcc` package, where `require "ferro/std"` raised `LoadError`. ferro-std carries LLVM's unwinder, from the Rust toolchain that compiles it, and the other Ferro gems link with it when they compile. Where the system has GCC's, the gems use that one. An app built with Fledge no longer lists `libgcc_s.so.1` in `system-libraries` for Ferro's gems. The licenses of the unwinder and of std are in the `licenses` folder beside the extension.
@@ -56,7 +58,8 @@ Releases are tagged `ferro-std/vX.Y.Z`.
 - Installing from source needs rustc 1.100.1, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, and needs that target's standard library and llvm-mingw 20261202's clang.
 - Precompiled gems, which install without Rust: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with std's shared library beside each. A precompiled gem carries `LICENSE-RUST-STANDARD-LIBRARY.html`, Rust's notices for std, which give the license of each part of it.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-std/v0.1.4...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-std/v0.1.5...HEAD
+[0.1.5]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.5
 [0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.4
 [0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.3
 [0.1.2]: https://github.com/setdef/Ferro/releases/tag/ferro-std/v0.1.2
