@@ -37,7 +37,7 @@ contain a third (#470, "Facts"). So
 `ferro_objc2_uniform_type_identifiers_dylib` depends on the library crates
 of ferro-objc2, ferro-block2, ferro-libc, ferro-bitflags, ferro-dispatch2,
 ferro-objc2_core_foundation, and ferro-objc2_foundation, which `extconf.rb`
-copies into `ext/` from the releases `needs.yml` lists, and
+copies into `ext/` from releases `needs.yml` allows, and
 `lib/ferro/objc2_uniform_type_identifiers.rb` requires those gems first, so
 that dyld answers the requests for their libraries with the copies they
 loaded.

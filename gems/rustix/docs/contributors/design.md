@@ -34,7 +34,7 @@ library (`Cargo.toml`, the `linux-raw-sys` and `libc` targets). No crate
 but rustix uses linux-raw-sys in Ferro's gems, so it stays inside the
 library. bitflags is another gem's crate, so `ferro_rustix_dylib` depends
 on ferro-bitflags's library crate, which `extconf.rb` copies into `ext/`
-from the release `needs.yml` lists.
+from a release `needs.yml` allows.
 
 Building with `--cfg rustix_use_libc` in `RUSTFLAGS` changes the crates
 below rustix and the code inside it, so a build that sets it doesn't match
@@ -134,7 +134,7 @@ For rustix it:
 - locks rustix and linux-raw-sys, the crate below it, at the versions this gem's
   `Cargo.lock` locks;
 - builds with this gem's release profile; and
-- requires ferro-rustix at its exact version, and requires `ferro/rustix`
+- requires ferro-rustix at a range of its releases, and requires `ferro/rustix`
   before its extension, on every system.
 
 A type magnus wraps in the library would add symbols whose names hold the

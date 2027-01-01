@@ -92,7 +92,7 @@ objc2 what ferro-rb_sys's design document lists for rb-sys
 - locks objc2 and objc2-encode, the crate below it, at the versions this
   gem's `Cargo.lock` locks;
 - builds with this gem's release profile; and
-- requires ferro-objc2 at its exact version, and requires `ferro/objc2`
+- requires ferro-objc2 at a range of its releases, and requires `ferro/objc2`
   before its extension, on every system.
 
 ## What it doesn't do

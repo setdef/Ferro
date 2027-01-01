@@ -7,8 +7,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 All notable changes to ferro-std are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the gem
-follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for its
-own API. Releases are tagged `ferro-std/vX.Y.Z`.
+follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for the
+extensions of other gems that are built on it, since it has no Ruby API.
+Releases are tagged `ferro-std/vX.Y.Z`.
 
 ## [Unreleased]
 

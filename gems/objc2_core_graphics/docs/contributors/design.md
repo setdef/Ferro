@@ -35,8 +35,8 @@ and objc2-core-foundation, which other gems' programs use too, and a crate
 can't use two shared libraries that each contain a third (#470, "Facts"). So
 `ferro_objc2_core_graphics_dylib` depends on the library crates of
 ferro-objc2, ferro-block2, ferro-libc, ferro-bitflags, ferro-dispatch2, and
-ferro-objc2_core_foundation, which `extconf.rb` copies into `ext/` from the
-releases `needs.yml` lists, and `lib/ferro/objc2_core_graphics.rb` requires
+ferro-objc2_core_foundation, which `extconf.rb` copies into `ext/` from
+releases `needs.yml` allows, and `lib/ferro/objc2_core_graphics.rb` requires
 those gems first, so that dyld answers the requests for their libraries with
 the copies they loaded.
 

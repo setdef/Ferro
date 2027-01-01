@@ -29,19 +29,14 @@ class TestGem < Minitest::Test
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "image #{LOCKED}"
   end
 
-  # Each needed gem's own version, in the repository beside the gem.
-  def test_the_gem_requires_the_gems_beside_it_exactly
+  # rake pins:check says whether needs.yml requires the right releases
+  # (tasks/needs_check.rb).
+  def test_the_gem_requires_what_needs_yml_lists
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_image", "needs.yml"))
-    beside = needs.keys.to_h do |name|
-      short = name.delete_prefix("ferro-")
-      [name, File.read(File.join(ROOT, "..", short, "lib", "ferro", short, "version.rb"))[/VERSION = "([^"]+)"/, 1]]
-    end
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement] }
 
+    assert_equal needs.transform_values { |requirement| Gem::Requirement.new(requirement) }, required.except("rb_sys")
     assert_equal 10, needs.size
-    assert_equal beside, needs
-    needs.each do |name, version|
-      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
-    end
   end
 
   def test_the_gem_takes_image_s_licenses_and_ruby_4

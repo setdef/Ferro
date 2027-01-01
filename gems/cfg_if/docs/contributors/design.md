@@ -91,7 +91,7 @@ it. Such a gem:
 - locks cfg-if at this gem's version;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-cfg_if at its exact version, and requires `ferro/cfg_if`
+- requires ferro-cfg_if at a range of its releases, and requires `ferro/cfg_if`
   before its extension.
 
 ## What it doesn't do

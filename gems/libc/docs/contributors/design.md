@@ -92,8 +92,8 @@ Such a gem:
 - locks libc at this gem's version;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-libc at its exact version, and requires `ferro/libc` before
-  its extension.
+- requires ferro-libc at a range of its releases, and requires `ferro/libc`
+  before its extension.
 
 ## What it doesn't do
 

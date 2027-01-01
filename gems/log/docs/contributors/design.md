@@ -111,7 +111,7 @@ what ferro-rb_sys's design document lists for rb-sys
 - asks log for no feature the library lacks;
 - locks log at this gem's version;
 - builds with this gem's release profile; and
-- requires ferro-log at its exact version, and requires
+- requires ferro-log at a range of its releases, and requires
   `ferro/log` before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the

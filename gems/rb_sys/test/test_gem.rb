@@ -28,12 +28,13 @@ class TestGem < Minitest::Test
     assert_includes File.read(File.join(ROOT, "README.rdoc")), "rb-sys #{LOCKED}"
   end
 
-  # ferro-std's own version, in the repository beside the gem.
-  def test_the_gem_requires_the_ferro_std_beside_it_exactly
+  # rake pins:check says whether needs.yml requires the right releases
+  # (tasks/needs_check.rb).
+  def test_the_gem_requires_what_needs_yml_lists
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_rb_sys", "needs.yml"))
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement] }
 
-    assert_equal({ "ferro-std" => Ferro::Std::VERSION }, needs)
-    assert_equal Gem::Requirement.new("= #{Ferro::Std::VERSION}"), SPEC.dependencies.find { |dependency| dependency.name == "ferro-std" }.requirement
+    assert_equal needs.transform_values { |requirement| Gem::Requirement.new(requirement) }, required.except("rb_sys")
   end
 
   def test_the_gem_takes_rb_sys_s_licenses_and_ruby_4

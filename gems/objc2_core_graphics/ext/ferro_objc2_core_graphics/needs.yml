@@ -1,19 +1,21 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: Zlib OR Apache-2.0 OR MIT
 
-# The Ferro gems whose copies of a crate ferro-objc2_core_graphics's extension
-# uses, each with the exact version the gem requires of it
-# (docs/contributors/adr/008.md). The gemspec makes each a dependency at that
-# version, and extconf.rb builds with that ferro-std's toolchain and with the
-# library crates of that ferro-rb_sys and the gems after it. Cutter moves a
-# version here with each release of that gem.
-ferro-std: "0.1.3"
-ferro-rb_sys: "0.1.2"
-ferro-bytes: "0.1.2"
-ferro-magnus: "0.1.3"
-ferro-objc2: "0.1.2"
-ferro-block2: "0.1.2"
-ferro-libc: "0.1.3"
-ferro-bitflags: "0.1.2"
-ferro-dispatch2: "0.1.2"
-ferro-objc2_core_foundation: "0.1.2"
+# The Ferro gems whose copies of a crate ferro-objc2_core_graphics's
+# extension uses, each with the releases of it that the gem accepts
+# (docs/contributors/design/repository.md, "A gem that depends on another
+# gem"): each from the one given up to the next breaking one. The gemspec
+# makes each a dependency, and extconf.rb builds with that ferro-std's
+# toolchain and with the library crates of that ferro-rb_sys and the gems
+# after it. Cutter moves a range here with each breaking release of that
+# gem.
+ferro-std: "~> 0.1.3"
+ferro-rb_sys: "~> 0.1.2"
+ferro-bytes: "~> 0.1.2"
+ferro-magnus: "~> 0.1.3"
+ferro-objc2: "~> 0.1.2"
+ferro-block2: "~> 0.1.2"
+ferro-libc: "~> 0.1.3"
+ferro-bitflags: "~> 0.1.2"
+ferro-dispatch2: "~> 0.1.2"
+ferro-objc2_core_foundation: "~> 0.1.2"

@@ -34,7 +34,7 @@ dispatch2 is built on objc2, block2, libc, and bitflags, which other gems'
 programs use too, and a crate can't use two shared libraries that each
 contain a third (#470, "Facts"). So `ferro_dispatch2_dylib` depends on the
 library crates of ferro-objc2, ferro-block2, ferro-libc, and ferro-bitflags,
-which `extconf.rb` copies into `ext/` from the releases `needs.yml` lists,
+which `extconf.rb` copies into `ext/` from releases `needs.yml` allows,
 and `lib/ferro/dispatch2.rb` requires those gems first, so that dyld answers
 the requests for their libraries with the copies they loaded.
 

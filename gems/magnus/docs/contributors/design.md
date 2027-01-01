@@ -47,17 +47,16 @@ Another way lost:
 
 ## magnus's crates
 
-magnus calls Ruby's C API through rb-sys and converts bytes's types, so
-the library has to use the copies of rb-sys and bytes that ferro-rb_sys
-and ferro-bytes carry: a dylib that held its own copy of either would put
-a second one in the process, and an extension that used both libraries
-would fail to build (#470, "Facts"). So `ferro_magnus_dylib` depends on
-the library crates of both gems, which `extconf.rb` copies into
-`ext/` with ferro-rb_sys's `FerroRbSysLibraryCrate`, from the
-releases `needs.yml` lists, as ferro-bytes's `extconf.rb` copies
-ferro-rb_sys's. Every gem whose Rust uses magnus's library uses
-ferro-rb_sys's too, so the class is one each such gem can load at the
-release it was built with.
+magnus calls Ruby's C API through rb-sys and converts bytes's types, so the
+library has to use the copies of rb-sys and bytes that ferro-rb_sys and
+ferro-bytes carry: a dylib that held its own copy of either would put a
+second one in the process, and an extension that used both libraries would
+fail to build (#470, "Facts"). So `ferro_magnus_dylib` depends on the
+library crates of both gems, which `extconf.rb` copies into `ext/` with
+ferro-rb_sys's `FerroRbSysLibraryCrate`, from releases `needs.yml` allows,
+as ferro-bytes's `extconf.rb` copies ferro-rb_sys's. Every gem whose Rust
+uses magnus's library uses ferro-rb_sys's too, so the class is one each such
+gem can load at the release it was built with.
 
 It also depends on rb-sys by name, with the features ferro-rb_sys's
 library asks for. Cargo hands rb-sys's report of Ruby's library
@@ -175,7 +174,7 @@ too, and does for each what their design documents list. For magnus it:
 - locks magnus and every crate below it at the versions this gem's
   `Cargo.lock` locks;
 - builds with this gem's release profile; and
-- requires ferro-magnus at its exact version, and requires
+- requires ferro-magnus at a range of its releases, and requires
   `ferro/magnus` before its extension.
 
 `vendor/patched_crates.rb` writes a gem a patched magnus of its own,

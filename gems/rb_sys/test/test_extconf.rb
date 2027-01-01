@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "yaml"
 
 # extconf.rb builds with the toolchain of the ferro-std that needs.yml
 # lists: beside the gem in a checkout, which every compile in the
@@ -14,6 +15,9 @@ require "test_helper"
 # that names the ferro-std it finds no copy of.
 class TestExtconf < Minitest::Test
   include RbSysSuite
+
+  # What the gem requires of each Ferro gem it needs.
+  NEEDS = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_rb_sys", "needs.yml"))
 
   def test_an_installed_gem_without_its_ferro_std_says_which_ferro_std_rubygems_finds_no
     Dir.mktmpdir("ferro-rb_sys-installed") do |dir|
@@ -27,7 +31,7 @@ class TestExtconf < Minitest::Test
       output, status = Open3.capture2e(UNBUNDLED.merge(gems), RbConfig.ruby, File.join(ext, "extconf.rb"), chdir: dir)
 
       refute_predicate status, :success?
-      assert_includes output, "Could not find 'ferro-std' (= #{Ferro::Std::VERSION})"
+      assert_includes output, "Could not find 'ferro-std' (#{Gem::Requirement.new(NEEDS.fetch('ferro-std'))})"
     end
   end
 end

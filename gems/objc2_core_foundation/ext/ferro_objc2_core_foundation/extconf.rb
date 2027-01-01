@@ -31,7 +31,7 @@ require "yaml"
 # ferro-dispatch2. So they compile against the library crates of those eight
 # gems and the patched magnus that ferro-magnus holds
 # (gems/objc2_core_foundation/docs/contributors/design.md). Each of the nine
-# gems is the release needs.yml lists, beside this gem in a checkout of the
+# gems is a release needs.yml allows, beside this gem in a checkout of the
 # repository, as Bundler makes of a git source, or else installed, as RubyGems
 # installs a dependency before the gem that needs it. ferro-std's
 # FerroStdNeeds finds a needed gem by that rule, so extconf.rb finds ferro-std
@@ -39,7 +39,7 @@ require "yaml"
 # "Finding the gems a gem needs").
 ferro_std = YAML.safe_load_file(File.join(__dir__, "needs.yml")).fetch("ferro-std")
 std_dir = File.expand_path("../../../std", __dir__)
-std_dir = Gem::Specification.find_by_name("ferro-std", "= #{ferro_std}").gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
+std_dir = Gem::Specification.find_by_name("ferro-std", ferro_std).gem_dir unless File.file?(File.join(std_dir, "ferro-std.gemspec"))
 require File.join(std_dir, "ext", "ferro_std", "toolchain")
 require File.join(std_dir, "ext", "ferro_std", "needs")
 needs = FerroStdNeeds.new("ferro-objc2_core_foundation", __dir__)
@@ -60,7 +60,7 @@ toolchain = FerroStdToolchain.of
 begin
   toolchain.check!
 rescue FerroStdToolchain::Refused => e
-  abort "ferro-objc2_core_foundation builds with ferro-std #{ferro_std}'s toolchain. #{e.message}"
+  abort "ferro-objc2_core_foundation builds with the toolchain of ferro-std #{ferro_std}. #{e.message}"
 end
 
 # magnus's path in this workspace is hashed into the names of its symbols,

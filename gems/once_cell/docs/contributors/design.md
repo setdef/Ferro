@@ -105,7 +105,7 @@ what ferro-rb_sys's design document lists for rb-sys
 - asks once_cell for no feature the library lacks;
 - locks once_cell at this gem's version;
 - builds with this gem's release profile; and
-- requires ferro-once_cell at its exact version, and requires
+- requires ferro-once_cell at a range of its releases, and requires
   `ferro/once_cell` before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the

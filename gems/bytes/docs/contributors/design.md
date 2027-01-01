@@ -103,7 +103,7 @@ ferro-rb_sys's design document lists for rb-sys: it holds
 ferro-bytes it requires with ferro-rb_sys's `FerroRbSysLibraryCrate`,
 depends on it and refers to it in its code, asks bytes for no feature the
 library lacks, locks bytes at this gem's version, builds with this gem's
-release profile, requires ferro-bytes at its exact version, and requires
+release profile, requires ferro-bytes at a range of its releases, and requires
 `ferro/bytes` before its extension.
 
 ## What it doesn't do

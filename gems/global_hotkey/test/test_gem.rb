@@ -44,18 +44,13 @@ class TestGem < Minitest::Test
       "keyboard-types #{locked('keyboard-types')}"
   end
 
-  # Each needed gem's own version, in the repository beside the gem.
-  def test_the_gem_requires_the_gems_beside_it_exactly
+  # rake pins:check says whether needs.yml requires the right releases
+  # (tasks/needs_check.rb).
+  def test_the_gem_requires_what_needs_yml_lists
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_global_hotkey", "needs.yml"))
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement] }
 
-    versions = needs.to_h do |name, _|
-      constant = name.delete_prefix("ferro-").split("_").map(&:capitalize).join
-      [name, Ferro.const_get(constant).const_get(:VERSION)]
-    end
-    assert_equal versions, needs
-    needs.each do |name, version|
-      assert_equal Gem::Requirement.new("= #{version}"), SPEC.dependencies.find { |dependency| dependency.name == name }.requirement
-    end
+    assert_equal needs.transform_values { |requirement| Gem::Requirement.new(requirement) }, required.except("rb_sys")
   end
 
   def test_the_gem_takes_global_hotkeys_licenses_and_ruby_4

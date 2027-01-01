@@ -158,15 +158,15 @@ Other ways lost:
 
 The extension declares the two functions of Ruby's C API it calls,
 `rb_define_module` and `rb_define_module_under`, with `extern "C"`, as
-Ruby's headers declare them, and defines `ruby_abi_version`, which a
-Ruby that isn't a release asks every extension for before it initializes
-it. Every other Ferro gem's extension reaches Ruby through rb-sys, most
-of them through magnus too, and rb-sys defines `ruby_abi_version` for
-each. ferro-std can use neither: ferro-rb_sys's library of rb-sys, and
-ferro-magnus's of magnus, run on the `std` that ferro-std carries and
-build with its toolchain, and both gems require ferro-std at an exact
-version. And a copy of either crate inside this extension would be a
-second one in a process that loads those gems (#547).
+Ruby's headers declare them, and defines `ruby_abi_version`, which a Ruby
+that isn't a release asks every extension for before it initializes it.
+Every other Ferro gem's extension reaches Ruby through rb-sys, most of them
+through magnus too, and rb-sys defines `ruby_abi_version` for each.
+ferro-std can use neither: ferro-rb_sys's library of rb-sys, and
+ferro-magnus's of magnus, run on the `std` that ferro-std carries and build
+with its toolchain, and both gems require ferro-std. And a copy of either
+crate inside this extension would be a second one in a process that loads
+those gems (#547).
 
 `extconf.rb` reads the ABI version from the `config.h` of the Ruby it
 builds for, where Ruby's `configure` writes it on a Ruby that isn't a
@@ -306,8 +306,8 @@ load: ferro-std's `extconf.rb` refuses any rustc but
 `FerroStdToolchain::RUST`, which a test holds to `mise.toml`'s pin and to
 the gemspec's `std_version`.
 
-A Ferro gem that uses ferro-std takes code from the release of it that the
-gem requires: its `extconf.rb` loads
+A Ferro gem that uses ferro-std takes code from the release of it that is
+installed: its `extconf.rb` loads
 `ext/ferro_std/toolchain.rb` from that ferro-std and builds with
 `FerroStdToolchain`. Where a DLL imports a library that the gem carries
 beside its extension, the gem's Ruby asks `DllFolders` for its
@@ -319,8 +319,11 @@ needs others besides ferro-std, its `extconf.rb` finds them with
 A gem whose library is built with features its installer chooses, and each
 gem that uses that library, take `LibraryFeatures` the same way ("The
 features a library was built with"). So a change to any of the four is a
-change to the gems that use it, and the gate checks each gem that needs
-ferro-std when ferro-std changes (`FerroGem#needs`).
+change to the gems that use it, those already released among them, and has to
+keep what they call until ferro-std's next breaking release
+([`repository.md`](../../../../docs/contributors/design/repository.md), "The
+version of a gem that only holds a library"). The gate checks each gem that
+needs ferro-std when ferro-std changes (`FerroGem#needs`).
 
 A crate that compiles to no machine code of its own leaves its gem's
 library with nothing to import, so no DLL and no Linux extension imports
@@ -352,7 +355,10 @@ Of several installed releases in a range, it takes the newest. Bundler
 doesn't tell `extconf.rb` which release it locked: on RubyGems and Bundler
 4.1.4, with two releases in the range installed and the older one locked,
 `find_by_name` in an `extconf.rb` that `bundle install` ran answered the
-newer, and the app then ran with the older.
+newer, and the app then ran with the older. That is safe since the libraries
+of every release in a range have the same names
+([`repository.md`](../../../../docs/contributors/design/repository.md), "The
+version of a gem that only holds a library").
 
 The class can't find itself, so each `extconf.rb` that uses it finds
 ferro-std first, with three lines that follow the same rule,
@@ -474,7 +480,6 @@ name.
   `std` has the gem bind it when it needs it (#494).
 - Its extension doesn't mark itself Ractor-safe, since it defines no
   methods.
-- Nothing in it lists the gems that use it. Each such gem requires it at
-  an exact version.
+- Nothing in it lists the gems that use it. Each such gem requires it.
 - It doesn't stop another gem from holding a copy of `std` inside its
   extension, as every gem built before ferro-std does.

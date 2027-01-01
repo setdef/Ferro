@@ -40,7 +40,7 @@ scopeguard. No program in Ferro's gems uses the last three but through
 parking_lot, so they stay inside the library. cfg-if, smallvec, libc on
 Linux, and windows-link on Windows are other gems' crates, so the library
 depends on those gems' library crates, which `extconf.rb` copies into `ext/`
-from the releases `needs.yml` lists. The library of each is built with every
+from releases `needs.yml` allows. The library of each is built with every
 feature parking_lot_core asks for.
 
 Most of parking_lot is generic or marked `#[inline]`, through lock_api. The
@@ -128,7 +128,7 @@ what its design document lists. For parking_lot it:
 - locks parking_lot, parking_lot_core, lock_api, and scopeguard at the
   versions this gem's `Cargo.lock` locks;
 - builds with this gem's release profile; and
-- requires ferro-parking_lot at its exact version, and requires
+- requires ferro-parking_lot at a range of its releases, and requires
   `ferro/parking_lot` before its extension, on every system.
 
 A type magnus wraps in the library would add symbols whose names hold the

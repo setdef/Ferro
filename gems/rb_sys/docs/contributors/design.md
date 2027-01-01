@@ -107,9 +107,11 @@ Another way for Windows lost:
   several gems share in their build (`repository.md`, "Builds"). Every
   gem whose crate others use carries a library beside its extension, so
   each would carry the same class, the extension that makes the call for
-  it, and their tests. ferro-rb_sys requires ferro-std at its exact
-  version, so ferro-std's class is the one of the release the gem was
-  built with.
+  it, and their tests. ferro-std keeps what the class answers from one
+  breaking release to the next, so the gem can call it in every release of
+  ferro-std that it accepts
+  ([`repository.md`](../../../../docs/contributors/design/repository.md),
+  "The version of a gem that only holds a library").
 
 ## rb-sys's C fallbacks
 
@@ -217,7 +219,7 @@ arm64). So such a gem's build:
 - gives every crate `-C prefer-dynamic`, as `extconf.rb` does, and uses
   ferro-std's toolchain;
 - on macOS, links its extension with `-bind_at_load`; and
-- requires ferro-rb_sys at its exact version, and requires
+- requires ferro-rb_sys at a range of its releases, and requires
   `ferro/rb_sys` before its extension.
 
 The dylib crate's path is in no name such a gem imports: Cargo hashes it
@@ -273,7 +275,7 @@ gem, and its design document records the other ways that lost
 
 Every gem whose Rust uses another Ferro gem's shared library uses this
 one too, since its Rust reaches Ruby through rb-sys, so it requires
-ferro-rb_sys at its exact version. So `FerroRbSysLibraryCrate` copies the
+ferro-rb_sys. So `FerroRbSysLibraryCrate` copies the
 crate of any such library, given the crate's folder and the folder it
 goes to, and no gem carries a copy of the class. In the repository,
 `FerroGem#library_crates` lists the crates each gem carries for others,
@@ -282,15 +284,14 @@ does in an installed gem.
 
 ## Precompiled gems
 
-A precompiled gem carries rb-sys's library beside the extension of each
-Ruby ABI it holds, where the build's `make install` put it, as
-ferro-std's carries `std`'s. It carries no `std`: it depends on
-ferro-std's precompiled gem at its exact version, and runs on the `std`
-that gem carries, so the build compiles it with ferro-std's precompiled
-gem installed and checks the two together
+A precompiled gem carries rb-sys's library beside the extension of each Ruby
+ABI it holds, where the build's `make install` put it, as ferro-std's
+carries `std`'s. It carries no `std`: it depends on ferro-std's precompiled
+gem, and runs on the `std` that gem carries, so the build compiles it with
+ferro-std's precompiled gem installed and checks the two together
 ([`repository.md`](../../../../docs/contributors/design/repository.md),
-"Precompiled gems"). ferro-std's precompiled gem carries Rust's notices
-for `std`, and this gem's `LICENSE-DEPENDENCIES.md` lists the crates its
+"Precompiled gems"). ferro-std's precompiled gem carries Rust's notices for
+`std`, and this gem's `LICENSE-DEPENDENCIES.md` lists the crates its
 extension and library link.
 
 ## What it doesn't do

@@ -152,7 +152,7 @@ each what its design document lists. For image it:
 - asks image for no feature the library lacks;
 - locks image and every crate below it at this gem's versions;
 - builds with this gem's release profile; and
-- requires ferro-image at its exact version, and requires `ferro/image`
+- requires ferro-image at a range of its releases, and requires `ferro/image`
   before its extension.
 
 ## Precompiled gems

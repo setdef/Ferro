@@ -47,7 +47,7 @@ It is a gem that uses ferro-magnus, and builds as ferro-magnus's design
 document lists for one
 ([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
 "A gem that uses ferro-magnus"). Its `extconf.rb` copies four crates
-into the gem, each from the release `needs.yml` lists, with
+into the gem, each from a release `needs.yml` allows, with
 ferro-rb_sys's `FerroRbSysLibraryCrate`: the library crates of
 ferro-rb_sys, ferro-bytes, and ferro-magnus into `ext/`, and the patched
 magnus that ferro-magnus holds into `vendor/magnus_magnus`, its path

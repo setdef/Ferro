@@ -92,7 +92,7 @@ For windows-sys it:
 - locks windows-sys and windows-link at the versions this gem's `Cargo.lock`
   locks;
 - builds with this gem's release profile; and
-- requires ferro-windows_sys at its exact version, and requires
+- requires ferro-windows_sys at a range of its releases, and requires
   `ferro/windows_sys` before its extension, on every system.
 
 ## What it doesn't do

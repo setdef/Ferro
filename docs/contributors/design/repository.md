@@ -116,18 +116,44 @@ ferro-tao requires ferro-dpi, and `Ferro::Tao::Dpi` names its module, as
 `Ferro::Url::FormUrlencoded` names ferro-form_urlencoded's.
 
 A gem whose extension uses another gem's copy of a crate has that gem as
-a dependency too, as ferro-rb_sys has ferro-std, and requires it at its
-exact version, since the gem's libraries are built to match that
-release's ([ADR 008](../adr/008.md)). Its Ruby requires the other gem
-before it requires its extension, so the copy is in the process first.
-The gem lists each such gem and its version in its extension crate's
+a dependency too, as ferro-rb_sys has ferro-std. Its Ruby requires the other
+gem before it requires its extension, so the copy is in the process first.
+Which releases of the other gem it accepts follows from what that gem's
+version is about ([ADR 011](../adr/011.md)):
+
+- **Of a gem that only holds a library, a range,** as `"~> 0.1.3"`: that
+  release and every later one up to the next breaking one, each of which the
+  extension runs with ("The version of a gem that only holds a library").
+- **Of a gem with a Ruby API, its exact version.** Its libraries hold the
+  crate's wrapped types and conversions, which may change in any of its
+  releases, and its version says only what changes for Ruby.
+
+The gem lists each such gem with that requirement in its extension crate's
 `needs.yml`, as `ext/ferro_rb_sys/needs.yml`, which the gemspec reads to
-declare the dependency and `extconf.rb` reads to find that release's
-build code, beside the gem in a checkout or else installed
+declare the dependency and `extconf.rb` reads to find the build code of a
+release that meets it, beside the gem in a checkout or else installed
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "Finding the gems a gem needs"). An installed gem contains `needs.yml`
-but not the gemspec, and a version written into both files would be two
-lines to keep equal.
+but not the gemspec, and a requirement written into both files would be two
+lines to keep equal. `rake pins:check` fails for a requirement of the wrong
+kind, or one that the gem in the repository doesn't meet.
+
+Nobody raises the start of a range for a new release of the library. An app
+would then have to update the library to get a fix in a gem on it. The start
+moves in two cases:
+
+- **The library has a breaking release.** As Cutter writes its version,
+  `tasks/accept_breaking_release.rb`, Cutter's `record-command`, writes the
+  range that the release begins in each `needs.yml` and in `Gemfile.lock`.
+  The dependents build on the library in the repository, so from that commit
+  on, that is the range they run with. Cutter itself writes the exact
+  versions.
+- **The gem comes to call Ruby that a later release added,** as one that
+  calls a new method of `DllFolders` does. Whoever makes that change raises
+  the start to the first release that has it, which has to be out by then,
+  since the gem in the repository has to meet the requirement. CI loads each
+  gem that it releases with the oldest releases that the gem accepts, so a
+  start that is too low fails there.
 
 Such a gem holds each library crate it copies at the path the crate has
 in the gem that owns it, `ext/ferro_<name>_dylib`, and the patched magnus
@@ -148,8 +174,8 @@ it names, and each that `needs.yml` lists for its build (`tasks/gem_uses.rb`).
 Running the package with only its declared gems in reach lost, since those
 bring theirs along. The check reads no manifest of Cargo's: Rust reaches
 another gem's library only through the crates that `extconf.rb` copies, and
-`FerroStdNeeds` finds an installed gem to copy from only by the version that
-`needs.yml` lists, so a build outside a checkout fails for one that it lacks.
+`FerroStdNeeds` finds an installed gem to copy from only by what `needs.yml`
+lists, so a build outside a checkout fails for one that it lacks.
 
 The tooling follows the dependency: a `FerroGem` names the gems it
 `needs`, a change to a needed gem's code checks the gems that need it, the needed
@@ -272,9 +298,9 @@ the repository's, so `workspace = true` inheritance and a root lockfile
 would not ship.
 
 For the same reason, a gem's build, and the Ruby that loads its extension,
-use another gem's code only where the gem requires that gem at its exact
-version, so that the code is the release the gem was built with ("A gem
-that depends on another gem"). Each gem whose `needs.yml` lists ferro-std
+use another gem's code only where the gem requires that gem, in a range of
+releases that all have that code ("A gem that depends on another gem"). Each
+gem whose `needs.yml` lists ferro-std
 builds with ferro-std's `FerroStdToolchain` in its `extconf.rb`, and on
 Windows has ferro-std's `DllFolders` load the DLL beside its extension
 before its Ruby requires the extension, unless its crate compiles to no
@@ -295,9 +321,11 @@ and the code that reads offered features. The `extconf.rb` of each gem
 whose `needs.yml` lists ferro-std contains a copy of those changes too, beside what it
 takes from ferro-std. A reader who sees the same copy in every gem will
 want one shared file, and one can be shared only from a gem that each of
-them requires at its exact version. Adding one there takes a release of that
-gem and of every gem that requires it: a released gem requires the release
-before, which lacks the file.
+them requires. Adding one there takes a release of that gem first, and then
+one of each gem that comes to use the file, which has to require that release
+or a later one. And a released gem goes on using the file as it was, so a
+change to what it answers is a breaking release ("The version of a gem that
+only holds a library").
 
 ### Features of a build script's crates
 
@@ -477,9 +505,9 @@ checks"). A fault only a precompiled build shows then turns `trunk` red
 before the release.
 
 A gem that needs another (`FerroGem#needs`), as ferro-rb_sys needs
-ferro-std, requires it at its exact version ("A gem that depends on
-another gem"), so its precompiled gem installs only beside the other
-gem's precompiled gem, and the build checks the two together.
+ferro-std, requires it ("A gem that depends on another gem"), so its
+precompiled gem installs only beside one of the other gem's, and the build
+checks the two together.
 `package:native` of such a gem builds the needed gem's precompiled gem
 first, from the same commit, as a Rake prerequisite. The build installs
 that gem with each Ruby before the Ruby compiles, as RubyGems installs a
@@ -501,12 +529,11 @@ Two other sources for the needed gem's precompiled gem lost:
   installs beside the gem. But the build would need the network, a run
   that releases both gems has no such file yet, and ferro-rb_sys could
   have no precompiled build before ferro-std's first release.
-- **A build from the release tag of the version the gem requires.** It
-  would show a change to the needed gem since that release that its
-  CHANGELOG leaves out. But the gate's packaging check builds the two
-  from one commit, and a run that releases both has no such tag
-  yet. So it would be a second way to build beside the first, for one
-  kind of fault.
+- **A build from the release tag of a version the gem accepts.** It would
+  be a second way to build beside the gate's packaging check, which builds
+  the two from one commit, and a run that releases both has no such tag yet.
+  `package:deliver` loads the gem with its dependencies' released gems after
+  the build ("The version of a gem that only holds a library").
 
 Each platform builds in a job of its own, the precompiled job's, but
 arm64-darwin, which the macOS job builds after its checks, since a run
@@ -697,11 +724,11 @@ it was, since reading an outage as "nothing is behind" would close it.
 
 ### The gem's version
 
-Each gem's version follows [Semantic Versioning](https://semver.org/)
-for the gem's Ruby API alone. A major release of the crate that changes
-nothing a Ruby caller can see is a patch release of the gem, and a patch
-release of the crate that removes or changes a bound item is a breaking
-change of the gem.
+The version of a gem with a Ruby API follows [Semantic
+Versioning](https://semver.org/) for that API alone. A major release of the
+crate that changes nothing a Ruby caller can see is a patch release of the
+gem, and a patch release of the crate that removes or changes a bound item
+is a breaking change of the gem.
 
 A change is breaking when code that worked against the previous release
 can raise where it did not, or get a different answer: a narrower `==`,
@@ -730,7 +757,16 @@ these:
   comments alone doesn't count.
 - **It requires a breaking release of a gem below it.** An extension that
   uses a library uses those below it too, so one built with the old ones
-  can't be in a process with the new.
+  can't be in a process with the new. The requirements on the gem below aren't
+  enough to keep the two sides apart, though Bundler and `gem install` go by
+  them as they resolve. Without a bundle, RubyGems picks a release of each gem
+  on its own as a program requires it. So where a new release of a library on
+  magnus isn't breaking, `gem cleanup` removes the one before, which an older
+  gem on both needs, since the new one meets that gem's requirement too. The
+  older gem then raises `Gem::ConflictError`, a `LoadError`, as it loads
+  (checked with stand-in gems on RubyGems 4.1.4). A gem that required a
+  library before the gems below it would fail with no cleanup at all; none of
+  Ferro's does.
 - **Ruby that other gems call is gone, or answers something else.** As they
   load, gems call ferro-std's `DllFolders` and `LibraryFeatures`, and their
   `extconf.rb` calls its `FerroStdToolchain` and `FerroStdNeeds`, and
@@ -762,8 +798,9 @@ and Bundler may have locked an older one
 "Finding the gems a gem needs"), so an extension could import the new name
 from a library that lacks it. Each gem's last three releases as of 2027-01-01
 were compared, one with the next, on all five platforms. The lists were the
-same in 600 of 610 comparisons, and the other 10 were ferro-rb_sys 0.1.1, whose build turned on features of libc and memchr, and
-ferro-magnus 0.1.3, which has another release of magnus.
+same in 600 of 610 comparisons, and the other 10 were ferro-rb_sys 0.1.1,
+whose build turned on features of libc and memchr, and ferro-magnus 0.1.3,
+which has another release of magnus.
 
 Three other ways to tell lost:
 

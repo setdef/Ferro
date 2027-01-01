@@ -112,8 +112,8 @@ For futures-io it:
 - locks futures-io at the version this gem's
   `Cargo.lock` locks;
 - builds with this gem's release profile; and
-- requires ferro-futures_io at its exact version, and requires `ferro/futures_io`
-  before its extension, on every system.
+- requires ferro-futures_io at a range of its releases, and requires
+  `ferro/futures_io` before its extension, on every system.
 
 A type magnus wraps in the library would add symbols whose names hold the
 library crate's path

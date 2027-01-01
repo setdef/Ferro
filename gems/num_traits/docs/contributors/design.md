@@ -117,8 +117,8 @@ ferro-rb_sys's design document lists for rb-sys
 - asks num-traits for no feature the library lacks;
 - locks num-traits and autocfg at this gem's versions;
 - builds with this gem's release profile; and
-- requires ferro-num_traits at its exact version, and requires `ferro/num_traits`
-  before its extension.
+- requires ferro-num_traits at a range of its releases, and requires
+  `ferro/num_traits` before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the
 library crate's path

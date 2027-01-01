@@ -112,8 +112,8 @@ what ferro-rb_sys's design document lists for rb-sys
 - asks smallvec for no feature the library lacks;
 - locks smallvec at this gem's version;
 - builds with this gem's release profile; and
-- requires ferro-smallvec at its exact version, and requires `ferro/smallvec`
-  before its extension.
+- requires ferro-smallvec at a range of its releases, and requires
+  `ferro/smallvec` before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the
 library crate's path

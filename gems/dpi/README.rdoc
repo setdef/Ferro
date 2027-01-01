@@ -290,15 +290,14 @@ crate, <tt>ferro_dpi_dylib</tt>.
 
 === Upgrading
 
-A release of dpi, magnus, or Rust brings a release of ferro-dpi, and of
-every Ferro gem that uses it, since each requires the others at exact
-versions. Read CHANGELOG.md for what changed, then run
-<tt>bundle update ferro-dpi</tt>, with the name of each other Ferro gem in
-your Gemfile after it, since they move together. If you install from source,
-install the rustc that the release's Compatibility section lists first. The
-gem's version follows its Ruby API, not the version of dpi. Before 1.0.0, a
-minor release can break the API; the CHANGELOG marks each such change
-*Breaking*.
+Read CHANGELOG.md for what changed, then run
+<tt>bundle update ferro-dpi</tt>. Bundler updates the other Ferro gems in
+your app with it where it has to, and keeps the version you have while one
+of them has no release that goes with the new one. If you install from
+source, install the rustc that the release's Compatibility section lists
+first. The gem's version follows its Ruby API, not the version of dpi.
+Before 1.0.0, a minor release can break the API; the CHANGELOG marks each
+such change *Breaking*.
 
 == Cargo features
 

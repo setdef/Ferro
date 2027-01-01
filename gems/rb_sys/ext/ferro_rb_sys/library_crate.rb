@@ -14,8 +14,9 @@ require "fileutils"
 # installed gem, where the other gem's folder has its version in its name
 # (gems/rb_sys/docs/contributors/design.md, "A gem that uses
 # ferro-rb_sys"). Every Ferro gem whose Rust uses another's shared library
-# uses rb-sys's too, and so requires ferro-rb_sys at its exact version, so
-# this class copies the crates of the other gems' libraries as well.
+# uses rb-sys's too, and so requires ferro-rb_sys, so this class copies the
+# crates of the other gems' libraries as well. Released gems call it, so what
+# it answers changes only in a breaking release of ferro-rb_sys.
 class FerroRbSysLibraryCrate
   # Where rb-sys's crate goes in a gem: the path the gem's Cargo.toml gives,
   # in a folder git ignores.

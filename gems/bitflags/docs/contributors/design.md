@@ -33,8 +33,9 @@ it can load with, as #603 decides for such a crate.
 
 A later release moves together: this gem's `=` requirement, its library,
 its fixture, and its `bitflags_version`; the `Cargo.lock` of ferro-rb_sys,
-of every gem that uses its library, and of their fixtures; and a release of
-each of those gems, since each requires the others at exact versions.
+of every gem that uses its library, and of their fixtures; and a breaking
+release of each of those gems that only holds a library, and a release of each
+other, since their libraries then have other names.
 `test/test_lockfile.rb` fails when this gem's lock and ferro-rb_sys's
 differ.
 
@@ -128,7 +129,7 @@ lists for rb-sys
 - asks bitflags for no feature the library lacks;
 - locks bitflags at this gem's version;
 - builds with this gem's release profile; and
-- requires ferro-bitflags at its exact version, and requires
+- requires ferro-bitflags at a range of its releases, and requires
   `ferro/bitflags` before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the

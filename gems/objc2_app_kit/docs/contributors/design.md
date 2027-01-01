@@ -35,7 +35,7 @@ crate can't use two shared libraries that each contain a third (#470,
 ferro-objc2, ferro-block2, ferro-libc, ferro-bitflags, ferro-dispatch2,
 ferro-objc2_core_foundation, ferro-objc2_foundation,
 ferro-objc2_core_graphics, and ferro-objc2_uniform_type_identifiers, which
-`extconf.rb` copies into `ext/` from the releases `needs.yml` lists, and
+`extconf.rb` copies into `ext/` from releases `needs.yml` allows, and
 `lib/ferro/objc2_app_kit.rb` requires those gems first, so that dyld answers
 the requests for their libraries with the copies they loaded.
 

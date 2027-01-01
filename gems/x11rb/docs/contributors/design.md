@@ -39,7 +39,7 @@ the same pair
 but x11rb uses the last two in Ferro's gems, so they stay inside the library.
 rustix and bitflags are other gems' crates, so the library depends on
 ferro-rustix's and ferro-bitflags's library crates, which `extconf.rb` copies
-into `ext/` from the releases `needs.yml` lists. ferro-rustix's library is
+into `ext/` from releases `needs.yml` allows. ferro-rustix's library is
 built with every rustix feature x11rb asks for
 ([`gems/rustix/docs/contributors/design.md`](../../../rustix/docs/contributors/design.md),
 "rustix's features").
@@ -130,7 +130,7 @@ For x11rb it:
 - locks x11rb, x11rb-protocol, and gethostname at the versions this gem's
   `Cargo.lock` locks;
 - builds with this gem's release profile; and
-- requires ferro-x11rb at its exact version, and requires `ferro/x11rb`
+- requires ferro-x11rb at a range of its releases, and requires `ferro/x11rb`
   before its extension, on every system.
 
 A type magnus wraps in the library would add symbols whose names hold the

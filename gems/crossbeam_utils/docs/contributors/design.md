@@ -102,7 +102,7 @@ what ferro-rb_sys's design document lists for rb-sys
 - asks crossbeam-utils for no feature the library lacks;
 - locks crossbeam-utils at this gem's version;
 - builds with this gem's release profile; and
-- requires ferro-crossbeam_utils at its exact version, and requires
+- requires ferro-crossbeam_utils at a range of its releases, and requires
   `ferro/crossbeam_utils` before its extension.
 
 A type magnus wraps in the library would add symbols whose names hold the

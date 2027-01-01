@@ -48,11 +48,12 @@ Gem::Specification.new do |spec|
     spec.files.grep(%r{\Asig/.*\.rbs\z}).grep_v(%r{/(?:native|internal)(?:_[a-z0-9_]+)?\.rbs\z})
   spec.extensions = ["ext/ferro_dispatch2/extconf.rb"]
 
-  # Each Ferro gem whose copy of a crate the extension uses, at the exact
-  # version needs.yml lists, which extconf.rb builds against
-  # (docs/contributors/adr/008.md).
-  YAML.safe_load_file(File.join(__dir__, "ext", "ferro_dispatch2", "needs.yml")).each do |name, version|
-    spec.add_dependency name, "= #{version}"
+  # Each Ferro gem whose copy of a crate the extension uses, at the releases
+  # needs.yml allows, one of which extconf.rb builds against
+  # (docs/contributors/design/repository.md, "A gem that depends on another
+  # gem").
+  YAML.safe_load_file(File.join(__dir__, "ext", "ferro_dispatch2", "needs.yml")).each do |name, requirement|
+    spec.add_dependency name, requirement
   end
   spec.add_dependency "rb_sys", "~> 0.9.129"
 end

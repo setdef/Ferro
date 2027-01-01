@@ -98,7 +98,7 @@ without it. Such a gem:
 - locks thiserror and thiserror-impl at this gem's version;
 - builds with this gem's release profile, gives every crate
   `-C prefer-dynamic`, and uses ferro-std's toolchain; and
-- requires ferro-thiserror at its exact version, and requires
+- requires ferro-thiserror at a range of its releases, and requires
   `ferro/thiserror` before its extension.
 
 ## What it doesn't do

@@ -125,7 +125,7 @@ does for windows-link what ferro-rb_sys's design document lists for rb-sys
   same `cfg`;
 - locks windows-link at the version this gem's `Cargo.lock` locks;
 - builds with this gem's release profile; and
-- requires ferro-windows_link at its exact version, and requires
+- requires ferro-windows_link at a range of its releases, and requires
   `ferro/windows_link` before its extension, on every system.
 
 A type magnus wraps in the library would add symbols whose names hold the

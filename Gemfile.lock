@@ -2,207 +2,207 @@ PATH
   remote: gems/arboard
   specs:
     ferro-arboard (0.10.0)
-      ferro-bitflags (= 0.1.2)
-      ferro-block2 (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.2)
-      ferro-crossbeam_utils (= 0.1.2)
-      ferro-dispatch2 (= 0.1.2)
-      ferro-either (= 0.1.2)
-      ferro-image (= 0.1.2)
-      ferro-libc (= 0.1.3)
-      ferro-log (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-memchr (= 0.1.3)
-      ferro-num_traits (= 0.1.2)
-      ferro-objc2 (= 0.1.2)
-      ferro-objc2_app_kit (= 0.1.2)
-      ferro-objc2_core_foundation (= 0.1.2)
-      ferro-objc2_core_graphics (= 0.1.2)
-      ferro-objc2_foundation (= 0.1.2)
-      ferro-objc2_uniform_type_identifiers (= 0.1.2)
-      ferro-parking_lot (= 0.1.2)
+      ferro-bitflags (~> 0.1.2)
+      ferro-block2 (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-cfg_if (~> 0.1.2)
+      ferro-crossbeam_utils (~> 0.1.2)
+      ferro-dispatch2 (~> 0.1.2)
+      ferro-either (~> 0.1.2)
+      ferro-image (~> 0.1.2)
+      ferro-libc (~> 0.1.3)
+      ferro-log (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-memchr (~> 0.1.3)
+      ferro-num_traits (~> 0.1.2)
+      ferro-objc2 (~> 0.1.2)
+      ferro-objc2_app_kit (~> 0.1.2)
+      ferro-objc2_core_foundation (~> 0.1.2)
+      ferro-objc2_core_graphics (~> 0.1.2)
+      ferro-objc2_foundation (~> 0.1.2)
+      ferro-objc2_uniform_type_identifiers (~> 0.1.2)
+      ferro-parking_lot (~> 0.1.2)
       ferro-percent_encoding (= 0.3.0)
-      ferro-rb_sys (= 0.1.2)
-      ferro-rustix (= 0.1.2)
-      ferro-smallvec (= 0.1.3)
-      ferro-std (= 0.1.3)
-      ferro-thiserror (= 0.1.2)
-      ferro-windows_link (= 0.1.2)
-      ferro-windows_sys (= 0.1.2)
-      ferro-x11rb (= 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-rustix (~> 0.1.2)
+      ferro-smallvec (~> 0.1.3)
+      ferro-std (~> 0.1.3)
+      ferro-thiserror (~> 0.1.2)
+      ferro-windows_link (~> 0.1.2)
+      ferro-windows_sys (~> 0.1.2)
+      ferro-x11rb (~> 0.1.2)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/bitflags
   specs:
     ferro-bitflags (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/block2
   specs:
     ferro-block2 (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-objc2 (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-objc2 (~> 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/bytes
   specs:
     ferro-bytes (0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/cfg_if
   specs:
     ferro-cfg_if (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/core_foundation_sys
   specs:
     ferro-core_foundation_sys (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/crossbeam_channel
   specs:
     ferro-crossbeam_channel (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-crossbeam_utils (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-crossbeam_utils (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/crossbeam_utils
   specs:
     ferro-crossbeam_utils (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/dirs
   specs:
     ferro-dirs (0.2.3)
-      ferro-bytes (= 0.1.2)
-      ferro-libc (= 0.1.3)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-libc (~> 0.1.3)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/dispatch2
   specs:
     ferro-dispatch2 (0.1.2)
-      ferro-bitflags (= 0.1.2)
-      ferro-block2 (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-libc (= 0.1.3)
-      ferro-magnus (= 0.1.3)
-      ferro-objc2 (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bitflags (~> 0.1.2)
+      ferro-block2 (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-libc (~> 0.1.3)
+      ferro-magnus (~> 0.1.3)
+      ferro-objc2 (~> 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/dpi
   specs:
     ferro-dpi (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/either
   specs:
     ferro-either (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/form_urlencoded
   specs:
     ferro-form_urlencoded (0.3.0)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
       ferro-percent_encoding (= 0.3.0)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/futures_core
   specs:
     ferro-futures_core (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/futures_io
   specs:
     ferro-futures_io (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/global_hotkey
   specs:
     ferro-global_hotkey (0.14.0)
-      ferro-bitflags (= 0.1.2)
-      ferro-block2 (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-crossbeam_channel (= 0.1.2)
-      ferro-crossbeam_utils (= 0.1.2)
-      ferro-dispatch2 (= 0.1.2)
-      ferro-libc (= 0.1.3)
-      ferro-magnus (= 0.1.3)
-      ferro-objc2 (= 0.1.2)
-      ferro-objc2_app_kit (= 0.1.2)
-      ferro-objc2_core_foundation (= 0.1.2)
-      ferro-objc2_core_graphics (= 0.1.2)
-      ferro-objc2_foundation (= 0.1.2)
-      ferro-objc2_uniform_type_identifiers (= 0.1.2)
-      ferro-once_cell (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-rustix (= 0.1.2)
-      ferro-std (= 0.1.3)
-      ferro-thiserror (= 0.1.2)
-      ferro-x11rb (= 0.1.2)
+      ferro-bitflags (~> 0.1.2)
+      ferro-block2 (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-crossbeam_channel (~> 0.1.2)
+      ferro-crossbeam_utils (~> 0.1.2)
+      ferro-dispatch2 (~> 0.1.2)
+      ferro-libc (~> 0.1.3)
+      ferro-magnus (~> 0.1.3)
+      ferro-objc2 (~> 0.1.2)
+      ferro-objc2_app_kit (~> 0.1.2)
+      ferro-objc2_core_foundation (~> 0.1.2)
+      ferro-objc2_core_graphics (~> 0.1.2)
+      ferro-objc2_foundation (~> 0.1.2)
+      ferro-objc2_uniform_type_identifiers (~> 0.1.2)
+      ferro-once_cell (~> 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-rustix (~> 0.1.2)
+      ferro-std (~> 0.1.3)
+      ferro-thiserror (~> 0.1.2)
+      ferro-x11rb (~> 0.1.2)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -322,16 +322,16 @@ PATH
   remote: gems/image
   specs:
     ferro-image (0.1.2)
-      ferro-bitflags (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.2)
-      ferro-crossbeam_utils (= 0.1.2)
-      ferro-either (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-num_traits (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-smallvec (= 0.1.3)
-      ferro-std (= 0.1.3)
+      ferro-bitflags (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-cfg_if (~> 0.1.2)
+      ferro-crossbeam_utils (~> 0.1.2)
+      ferro-either (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-num_traits (~> 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-smallvec (~> 0.1.3)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -356,10 +356,10 @@ PATH
   remote: gems/libc
   specs:
     ferro-libc (0.1.3)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -376,29 +376,29 @@ PATH
   remote: gems/log
   specs:
     ferro-log (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/magnus
   specs:
     ferro-magnus (0.1.3)
-      ferro-bytes (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/memchr
   specs:
     ferro-memchr (0.1.3)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -458,127 +458,127 @@ PATH
   remote: gems/num_traits
   specs:
     ferro-num_traits (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/objc2_app_kit
   specs:
     ferro-objc2_app_kit (0.1.2)
-      ferro-bitflags (= 0.1.2)
-      ferro-block2 (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-dispatch2 (= 0.1.2)
-      ferro-libc (= 0.1.3)
-      ferro-magnus (= 0.1.3)
-      ferro-objc2 (= 0.1.2)
-      ferro-objc2_core_foundation (= 0.1.2)
-      ferro-objc2_core_graphics (= 0.1.2)
-      ferro-objc2_foundation (= 0.1.2)
-      ferro-objc2_uniform_type_identifiers (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bitflags (~> 0.1.2)
+      ferro-block2 (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-dispatch2 (~> 0.1.2)
+      ferro-libc (~> 0.1.3)
+      ferro-magnus (~> 0.1.3)
+      ferro-objc2 (~> 0.1.2)
+      ferro-objc2_core_foundation (~> 0.1.2)
+      ferro-objc2_core_graphics (~> 0.1.2)
+      ferro-objc2_foundation (~> 0.1.2)
+      ferro-objc2_uniform_type_identifiers (~> 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/objc2_core_foundation
   specs:
     ferro-objc2_core_foundation (0.1.2)
-      ferro-bitflags (= 0.1.2)
-      ferro-block2 (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-dispatch2 (= 0.1.2)
-      ferro-libc (= 0.1.3)
-      ferro-magnus (= 0.1.3)
-      ferro-objc2 (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bitflags (~> 0.1.2)
+      ferro-block2 (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-dispatch2 (~> 0.1.2)
+      ferro-libc (~> 0.1.3)
+      ferro-magnus (~> 0.1.3)
+      ferro-objc2 (~> 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/objc2_core_graphics
   specs:
     ferro-objc2_core_graphics (0.1.2)
-      ferro-bitflags (= 0.1.2)
-      ferro-block2 (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-dispatch2 (= 0.1.2)
-      ferro-libc (= 0.1.3)
-      ferro-magnus (= 0.1.3)
-      ferro-objc2 (= 0.1.2)
-      ferro-objc2_core_foundation (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bitflags (~> 0.1.2)
+      ferro-block2 (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-dispatch2 (~> 0.1.2)
+      ferro-libc (~> 0.1.3)
+      ferro-magnus (~> 0.1.3)
+      ferro-objc2 (~> 0.1.2)
+      ferro-objc2_core_foundation (~> 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/objc2_foundation
   specs:
     ferro-objc2_foundation (0.1.2)
-      ferro-bitflags (= 0.1.2)
-      ferro-block2 (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-dispatch2 (= 0.1.2)
-      ferro-libc (= 0.1.3)
-      ferro-magnus (= 0.1.3)
-      ferro-objc2 (= 0.1.2)
-      ferro-objc2_core_foundation (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bitflags (~> 0.1.2)
+      ferro-block2 (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-dispatch2 (~> 0.1.2)
+      ferro-libc (~> 0.1.3)
+      ferro-magnus (~> 0.1.3)
+      ferro-objc2 (~> 0.1.2)
+      ferro-objc2_core_foundation (~> 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/objc2_uniform_type_identifiers
   specs:
     ferro-objc2_uniform_type_identifiers (0.1.2)
-      ferro-bitflags (= 0.1.2)
-      ferro-block2 (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-dispatch2 (= 0.1.2)
-      ferro-libc (= 0.1.3)
-      ferro-magnus (= 0.1.3)
-      ferro-objc2 (= 0.1.2)
-      ferro-objc2_core_foundation (= 0.1.2)
-      ferro-objc2_foundation (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bitflags (~> 0.1.2)
+      ferro-block2 (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-dispatch2 (~> 0.1.2)
+      ferro-libc (~> 0.1.3)
+      ferro-magnus (~> 0.1.3)
+      ferro-objc2 (~> 0.1.2)
+      ferro-objc2_core_foundation (~> 0.1.2)
+      ferro-objc2_foundation (~> 0.1.2)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/objc2
   specs:
     ferro-objc2 (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/once_cell
   specs:
     ferro-once_cell (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/parking_lot
   specs:
     ferro-parking_lot (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.2)
-      ferro-libc (= 0.1.3)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-smallvec (= 0.1.3)
-      ferro-std (= 0.1.3)
-      ferro-windows_link (= 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-cfg_if (~> 0.1.2)
+      ferro-libc (~> 0.1.3)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-smallvec (~> 0.1.3)
+      ferro-std (~> 0.1.3)
+      ferro-windows_link (~> 0.1.2)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -595,10 +595,10 @@ PATH
   remote: gems/percent_encoding
   specs:
     ferro-percent_encoding (0.3.0)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -656,7 +656,7 @@ PATH
   remote: gems/rb_sys
   specs:
     ferro-rb_sys (0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -706,11 +706,11 @@ PATH
   remote: gems/rustix
   specs:
     ferro-rustix (0.1.2)
-      ferro-bitflags (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bitflags (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -738,10 +738,10 @@ PATH
   remote: gems/smallvec
   specs:
     ferro-smallvec (0.1.3)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -822,10 +822,10 @@ PATH
   remote: gems/thiserror
   specs:
     ferro-thiserror (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -987,21 +987,21 @@ PATH
   remote: gems/windows_link
   specs:
     ferro-windows_link (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH
   remote: gems/windows_sys
   specs:
     ferro-windows_sys (0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.3)
-      ferro-windows_link (= 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-std (~> 0.1.3)
+      ferro-windows_link (~> 0.1.2)
       rb_sys (~> 0.9.129)
 
 PATH
@@ -1051,12 +1051,12 @@ PATH
   remote: gems/x11rb
   specs:
     ferro-x11rb (0.1.2)
-      ferro-bitflags (= 0.1.2)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.3)
-      ferro-rb_sys (= 0.1.2)
-      ferro-rustix (= 0.1.2)
-      ferro-std (= 0.1.3)
+      ferro-bitflags (~> 0.1.2)
+      ferro-bytes (~> 0.1.2)
+      ferro-magnus (~> 0.1.3)
+      ferro-rb_sys (~> 0.1.2)
+      ferro-rustix (~> 0.1.2)
+      ferro-std (~> 0.1.3)
       rb_sys (~> 0.9.129)
 
 PATH

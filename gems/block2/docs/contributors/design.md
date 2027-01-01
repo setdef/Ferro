@@ -31,7 +31,7 @@ fixture's closure imports.
 block2 is built on objc2, which other gems' programs use too, and a crate
 can't use two shared libraries that each contain a third (#470, "Facts"). So
 `ferro_block2_dylib` depends on the library crate of ferro-objc2, which
-`extconf.rb` copies into `ext/` from the release `needs.yml` lists, and
+`extconf.rb` copies into `ext/` from a release `needs.yml` allows, and
 `lib/ferro/block2.rb` requires that gem first, so that dyld answers the
 request for that gem's library with the copy it loaded.
 

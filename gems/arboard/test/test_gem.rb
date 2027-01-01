@@ -98,17 +98,13 @@ class TestGem < Minitest::Test
     end
   end
 
-  # Each needed gem at the version needs.yml lists, which is the version of
-  # the gem beside this one in the repository.
-  def test_the_gem_requires_each_gem_of_needs_yml_at_its_exact_version
+  # rake pins:check says whether needs.yml requires the right releases
+  # (tasks/needs_check.rb).
+  def test_the_gem_requires_what_needs_yml_lists
     needs = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_arboard", "needs.yml"))
-    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement.to_s] }
+    required = SPEC.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement] }
 
-    assert_equal needs.transform_values { |version| "= #{version}" }, required.slice(*needs.keys)
-    needs.each do |name, version|
-      constant = name.delete_prefix("ferro-").split("_").map(&:capitalize).join
-      assert_equal version, Ferro.const_get(constant).const_get(:VERSION), name
-    end
+    assert_equal needs.transform_values { |requirement| Gem::Requirement.new(requirement) }, required.except("rb_sys")
   end
 
   def test_the_readme_names_that_arboard

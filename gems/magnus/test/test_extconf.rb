@@ -6,6 +6,7 @@
 #++
 
 require "test_helper"
+require "yaml"
 
 # extconf.rb builds with the toolchain of the ferro-std that needs.yml
 # lists, against the library crates of the ferro-rb_sys and the ferro-bytes
@@ -16,6 +17,9 @@ require "test_helper"
 # saying what to install.
 class TestExtconf < Minitest::Test
   include MagnusSuite
+
+  # What the gem requires of each Ferro gem it needs.
+  NEEDS = YAML.safe_load_file(File.join(ROOT, "ext", "ferro_magnus", "needs.yml"))
 
   # Runs extconf.rb of a copy of the gem in +dir+, where RubyGems finds no
   # Ferro gem installed, and the gems of +beside+, by short name, stand
@@ -52,7 +56,7 @@ class TestExtconf < Minitest::Test
       output, status = configure(dir)
 
       refute_predicate status, :success?
-      assert_includes output, "Could not find 'ferro-std' (= #{Ferro::Std::VERSION})"
+      assert_includes output, "Could not find 'ferro-std' (#{Gem::Requirement.new(NEEDS.fetch('ferro-std'))})"
     end
   end
 
@@ -61,7 +65,7 @@ class TestExtconf < Minitest::Test
       output, status = configure(dir, beside: %w[std])
 
       refute_predicate status, :success?
-      assert_includes output, "gem install ferro-rb_sys -v #{Ferro::RbSys::VERSION}"
+      assert_includes output, %(gem install ferro-rb_sys -v "#{NEEDS.fetch('ferro-rb_sys')}")
     end
   end
 
@@ -70,7 +74,7 @@ class TestExtconf < Minitest::Test
       output, status = configure(dir, beside: %w[std rb_sys])
 
       refute_predicate status, :success?
-      assert_includes output, "gem install ferro-bytes -v #{Ferro::Bytes::VERSION}"
+      assert_includes output, %(gem install ferro-bytes -v "#{NEEDS.fetch('ferro-bytes')}")
     end
   end
 end
