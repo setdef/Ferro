@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-std/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- An install from source of a Ferro gem can build with any release of another Ferro gem in a range that the gem requires, such as `~> 0.1.3`, where it could find only one exact version. It takes the newest release in the range that is installed.
+
 ## [0.1.2] - 2027-01-01
 
 ### Fixed

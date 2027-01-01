@@ -9,16 +9,16 @@ require "test_helper"
 require "yaml"
 require File.join(StdSuite::ROOT, "ext", "ferro_std", "needs")
 
-# How a gem's extconf.rb finds each Ferro gem its needs.yml lists, at the
-# release it lists: beside the gem in a checkout of the repository, or else
+# How a gem's extconf.rb finds each Ferro gem its needs.yml lists, at a
+# release that meets its requirement there: beside the gem in a checkout of the repository, or else
 # installed (gems/std/docs/contributors/design.md, "Finding the
 # gems a gem needs").
 class TestNeeds < Minitest::Test
   include StdSuite
 
-  # Stands for RubyGems' installed gems: answers the folder of each
-  # installed name and version as Gem::Specification.find_by_name does, and
-  # records each request.
+  # Stands for RubyGems' installed gems: answers the folder of the newest
+  # installed version of a name that the requirements accept, as
+  # Gem::Specification.find_by_name does, and records each request.
   class Installed
     attr_reader :requests
 
@@ -27,9 +27,13 @@ class TestNeeds < Minitest::Test
       @requests = []
     end
 
-    def find_by_name(name, requirement)
-      @requests << [name, requirement]
-      dir = @gems.fetch([name, requirement.delete_prefix("= ")]) { raise Gem::MissingSpecError.new(name, requirement) }
+    def find_by_name(name, *requirements)
+      @requests << [name, *requirements]
+      accepted = Gem::Requirement.new(*requirements)
+      _, dir = @gems.select { |(gem, version), _| gem == name && accepted.satisfied_by?(Gem::Version.new(version)) }
+        .max_by { |(_, version), _| Gem::Version.new(version) }
+      raise Gem::MissingSpecError.new(name, accepted) unless dir
+
       Struct.new(:gem_dir).new(dir)
     end
   end
@@ -55,14 +59,6 @@ class TestNeeds < Minitest::Test
     end
   end
 
-  def test_it_answers_the_version_needs_yml_lists
-    checkout do |_, ext|
-      needs = FerroStdNeeds.new("ferro-bytes", ext, installed: Installed.new)
-
-      assert_equal "0.2.0", needs.version("ferro-rb_sys")
-    end
-  end
-
   def test_a_needed_gem_beside_the_gem_in_a_checkout_is_found_there_and_not_asked_for
     checkout do |gems, ext|
       rb_sys = beside(gems, "ferro-rb_sys")
@@ -78,7 +74,29 @@ class TestNeeds < Minitest::Test
       installed = Installed.new({ %w[ferro-rb_sys 0.2.0] => "/gems/ferro-rb_sys-0.2.0" })
 
       assert_equal "/gems/ferro-rb_sys-0.2.0", FerroStdNeeds.new("ferro-bytes", ext, installed:).dir("ferro-rb_sys")
-      assert_equal [["ferro-rb_sys", "= 0.2.0"]], installed.requests
+      assert_equal ["ferro-rb_sys"], installed.requests.map(&:first)
+    end
+  end
+
+  # A gem that only holds a library is listed with the releases the gem runs
+  # with (docs/contributors/design/repository.md, "A gem that depends on
+  # another gem").
+  def test_an_installed_gem_finds_the_newest_installed_release_in_the_range_needs_yml_lists
+    checkout({ "ferro-rb_sys" => "~> 0.2.1" }) do |_, ext|
+      installed = Installed.new(%w[0.2.0 0.2.1 0.2.10 0.3.0].to_h { |version| [["ferro-rb_sys", version], "/gems/#{version}"] })
+
+      assert_equal "/gems/0.2.10", FerroStdNeeds.new("ferro-bytes", ext, installed:).dir("ferro-rb_sys")
+    end
+  end
+
+  def test_a_needed_gem_with_no_installed_release_in_its_range_says_what_to_install
+    checkout({ "ferro-rb_sys" => "~> 0.2.1" }) do |_, ext|
+      installed = Installed.new({ %w[ferro-rb_sys 0.3.0] => "/gems/ferro-rb_sys-0.3.0" })
+
+      error = assert_raises(FerroStdNeeds::Missing) { FerroStdNeeds.new("ferro-bytes", ext, installed:).dir("ferro-rb_sys") }
+
+      assert_includes error.message, "ferro-bytes builds with ferro-rb_sys ~> 0.2.1"
+      assert_includes error.message, %(gem install ferro-rb_sys -v "~> 0.2.1")
     end
   end
 

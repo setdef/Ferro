@@ -340,12 +340,19 @@ Other ways for a gem to find the library lost:
 ## Finding the gems a gem needs
 
 A gem's `extconf.rb` builds with code from the gems its `needs.yml`
-lists, each at the version listed there: beside the gem when the gem is
-in a checkout of the repository, as Bundler makes of a git source, or
-else installed, as RubyGems installs a dependency before the gem that
-needs it. `FerroStdNeeds`, in `ext/ferro_std/needs.rb`, finds each one
-that way, and raises an error that says what to install where a gem is
-neither beside nor installed.
+lists, each at a release that meets the requirement listed there, an exact
+version or a range: beside the gem when the gem is in a checkout of the
+repository, as Bundler makes of a git source, or else installed, as
+RubyGems installs a dependency before the gem that needs it.
+`FerroStdNeeds`, in `ext/ferro_std/needs.rb`, finds each one that way, and
+raises an error that says what to install where a gem is neither beside nor
+installed.
+
+Of several installed releases in a range, it takes the newest. Bundler
+doesn't tell `extconf.rb` which release it locked: on RubyGems and Bundler
+4.1.4, with two releases in the range installed and the older one locked,
+`find_by_name` in an `extconf.rb` that `bundle install` ran answered the
+newer, and the app then ran with the older.
 
 The class can't find itself, so each `extconf.rb` that uses it finds
 ferro-std first, with three lines that follow the same rule,
@@ -356,9 +363,9 @@ Without the class, each `extconf.rb` would need them all the same, since
 every gem that needs another builds with ferro-std's toolchain.
 ferro-rb_sys needs only ferro-std, so its `extconf.rb` has the three
 lines and doesn't load the class. Where ferro-std is neither beside the
-gem nor installed at the version `needs.yml` lists, `extconf.rb` stops
-with RubyGems' `Gem::MissingSpecError`, whose message says which gem and
-version RubyGems looked for.
+gem nor installed at a release that meets the requirement in `needs.yml`,
+`extconf.rb` stops with RubyGems' `Gem::MissingSpecError`, whose message
+says which gem and requirement RubyGems looked for.
 
 Other places for the class lost:
 
