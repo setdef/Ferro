@@ -2,8 +2,8 @@
 
 require "open3"
 
-# Runs a build command and fails on any warning rustc, Clippy, or Cargo
-# prints.
+# Runs a build command and fails on any warning rustc, Clippy, Cargo, or a C
+# compiler prints.
 #
 # The gate allows no warnings, but most build steps exit zero with them:
 # cargo build and cargo test print rustc warnings and succeed, and even
@@ -20,6 +20,13 @@ class CargoOutput
   # or <tt>warning[E0602]: ...</tt>, at the start of the line.
   WARNING = /^warning(?:\[[A-Za-z0-9_]+\])?: /
 
+  # A line that starts a GCC or Clang warning: about a file, as
+  # <tt>load_library.c:12:3: warning: ...</tt>, or about the compiler's
+  # arguments, as <tt>clang: warning: ...</tt>. An extension's C is compiled
+  # without <tt>-Werror</tt>, so that an install with a compiler that warns
+  # where the repository's doesn't still succeeds.
+  C_WARNING = /^(?:.+?:\d+:\d+|[\w.+-]*(?:clang|gcc|cc1?)(?:\.exe)?): warning: /
+
   # A terminal color or style sequence. Cargo and rustc color their output
   # when CARGO_TERM_COLOR is +always+, as dtolnay/rust-toolchain sets it in
   # CI, and a colored warning starts with one of these instead of
@@ -31,7 +38,7 @@ class CargoOutput
 
   # The warning lines in +output+.
   def self.warnings(output)
-    output.lines.map { |line| line.gsub(STYLE, "") }.grep(WARNING).map(&:chomp)
+    output.lines.map { |line| line.gsub(STYLE, "") }.grep(Regexp.union(WARNING, C_WARNING)).map(&:chomp)
   end
 
   # Runs +command+ in +chdir+, echoing its output to +out+, and raises
