@@ -250,7 +250,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_url"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "ferro_form_urlencoded_core",
  "ferro_form_urlencoded_dylib",

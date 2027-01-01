@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2027-01-01
+
 ### Changed
 
 - Requires a range of releases of each Ferro gem that only holds a library for the others, such as ferro-std, every one up to the next breaking one, where it required one exact version. So an app can update one of those gems, or this one, and leave the others as they are. It still requires one exact version of ferro-time, which has a Ruby API. Bundler updates the other Ferro gems in an app with it this time, since a release of theirs from before this change requires exact versions.
@@ -314,7 +316,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing and waiting release Ruby's global VM lock; on Linux an interrupt ends a wait.
 - Built with notify-rust's `z` (zbus), `images`, and `chrono` features; `d`, `tokio`, `debug_namespace`, and `preview-macos-un` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.13.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-notify_rust/v0.13.1...HEAD
+[0.13.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.13.1
 [0.13.0]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.13.0
 [0.12.2]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.12.2
 [0.12.1]: https://github.com/setdef/Ferro/releases/tag/ferro-notify_rust/v0.12.1

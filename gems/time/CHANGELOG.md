@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2027-01-01
+
 ### Changed
 
 - Requires a range of releases of each Ferro gem that only holds a library for the others, such as ferro-std, every one up to the next breaking one, where it required one exact version. So an app can update one of those gems, or this one, and leave the others as they are. Bundler updates the other Ferro gems in an app with it this time, since a release of theirs from before this change requires exact versions.
@@ -267,7 +269,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UtcOffset.current_local_offset`, `.local_offset_at`, `OffsetDateTime.now_local`, and `Util` with `refresh_tz`.
 - `Error` with a class for each of time's error types and variants, and time's messages. Inputs time panics on raise `RangeError` with time's message instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.8.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.8.1...HEAD
+[0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.8.1
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.8.0
 [0.7.2]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.2
 [0.7.1]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.1

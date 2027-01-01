@@ -104,7 +104,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_icu_provider"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "ferro_icu_provider_dylib",
  "ferro_magnus_dylib",

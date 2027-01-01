@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.20.1] - 2027-01-01
+
 ### Changed
 
 - Requires a range of releases of each Ferro gem that only holds a library for the others, such as ferro-std, every one up to the next breaking one, where it required one exact version. So an app can update one of those gems, or this one, and leave the others as they are. It still requires one exact version of ferro-percent_encoding, ferro-form_urlencoded, and ferro-idna, which have a Ruby API. Bundler updates the other Ferro gems in an app with it this time, since a release of theirs from before this change requires exact versions.
@@ -366,7 +368,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.20.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.20.1...HEAD
+[0.20.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.20.1
 [0.20.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.20.0
 [0.19.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.19.1
 [0.19.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.19.0

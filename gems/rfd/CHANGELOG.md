@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2027-01-01
+
 ### Changed
 
 - Requires a range of releases of each Ferro gem that only holds a library for the others, such as ferro-std, every one up to the next breaking one, where it required one exact version. So an app can update one of those gems, or this one, and leave the others as they are. It still requires one exact version of ferro-percent_encoding and ferro-raw_window_handle, which have a Ruby API. Bundler updates the other Ferro gems in an app with it this time, since a release of theirs from before this change requires exact versions.
@@ -257,7 +259,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs release Ruby's global VM lock while open. Calls rfd would panic on raise `ArgumentError` or `Ferro::Rfd::Error` instead: a NUL byte in a filter, a window handle the platform cannot use, and on macOS a dialog off the main thread without a running app; any other panic inside rfd raises `Ferro::Rfd::Error`.
 - On Linux, rfd's XDG desktop portal backend (rfd's default); its GTK backend and Windows' `common-controls-v6` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.9.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.9.1...HEAD
+[0.9.1]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.9.1
 [0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.9.0
 [0.8.2]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.8.2
 [0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.8.1

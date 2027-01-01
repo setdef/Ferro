@@ -13,6 +13,8 @@ API. Releases are tagged `ferro-proc_macro2/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.4] - 2027-01-01
+
 ### Changed
 
 - Requires a range of releases of each Ferro gem that only holds a library for the others, such as ferro-std, every one up to the next breaking one, where it required one exact version. So an app can update one of those gems, or this one, and leave the others as they are. Bundler updates the other Ferro gems in an app with it this time, since a release of theirs from before this change requires exact versions.
@@ -56,7 +58,8 @@ API. Releases are tagged `ferro-proc_macro2/vX.Y.Z`.
 - `require "ferro/proc_macro2"`, which loads proc-macro2 1.0.112, which reads and writes Rust tokens, and which ferro-time uses, as one shared library that the gem carries beside its extension. ferro-proc_macro2 loads the Ferro gems it runs on first, and requires each at one exact version: ferro-std, ferro-rb_sys, ferro-bytes, ferro-magnus, and ferro-unicode_ident. A Ferro gem whose Rust was built against that library by rustc 1.100.1, for the same target, runs on this copy of proc-macro2 once ferro-proc_macro2 is loaded. The gem doesn't bind any item of proc-macro2 yet.
 - Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-proc_macro2/v0.1.3...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-proc_macro2/v0.1.4...HEAD
+[0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-proc_macro2/v0.1.4
 [0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-proc_macro2/v0.1.3
 [0.1.2]: https://github.com/setdef/Ferro/releases/tag/ferro-proc_macro2/v0.1.2
 [0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-proc_macro2/v0.1.1

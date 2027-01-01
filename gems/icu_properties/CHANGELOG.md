@@ -13,6 +13,8 @@ API. Releases are tagged `ferro-icu_properties/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.1.4] - 2027-01-01
+
 ### Changed
 
 - Requires a range of releases of each Ferro gem that only holds a library for the others, such as ferro-std, every one up to the next breaking one, where it required one exact version. So an app can update one of those gems, or this one, and leave the others as they are. Bundler updates the other Ferro gems in an app with it this time, since a release of theirs from before this change requires exact versions.
@@ -53,7 +55,8 @@ API. Releases are tagged `ferro-icu_properties/vX.Y.Z`.
 - Installing from source needs rustc 1.100.1 and libclang, and stops with an error, before it builds anything, for any other rustc. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang.
 - Precompiled gems, which install without Rust or libclang: Linux on x86_64 and arm64 with glibc 2.28 or newer, macOS on arm64, and Windows on x64 and arm64, each holding an extension for Ruby 4.0 and one for Ruby 4.1, compiled with Outfit's build of Ruby 4.1.0 (outfit-rb/builds 1.0.0), with icu_properties's shared library beside each. Each installs with the precompiled gems of the gems it runs on, for the same system, of the versions it requires, which you download from their releases, as the README shows.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-icu_properties/v0.1.3...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-icu_properties/v0.1.4...HEAD
+[0.1.4]: https://github.com/setdef/Ferro/releases/tag/ferro-icu_properties/v0.1.4
 [0.1.3]: https://github.com/setdef/Ferro/releases/tag/ferro-icu_properties/v0.1.3
 [0.1.2]: https://github.com/setdef/Ferro/releases/tag/ferro-icu_properties/v0.1.2
 [0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-icu_properties/v0.1.1

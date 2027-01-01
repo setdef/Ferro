@@ -102,7 +102,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_writeable"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "ferro_magnus_dylib",
  "ferro_writeable_dylib",

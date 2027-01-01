@@ -95,7 +95,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_kdl"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "ferro_kdl_core",
  "ferro_kdl_dylib",

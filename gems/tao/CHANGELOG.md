@@ -12,6 +12,8 @@ own API. Releases are tagged `ferro-tao/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.2.1] - 2027-01-01
+
 ### Changed
 
 - Requires a range of releases of each Ferro gem that only holds a library for the others, such as ferro-std, every one up to the next breaking one, where it required one exact version. So an app can update one of those gems, or this one, and leave the others as they are. It still requires one exact version of ferro-percent_encoding, ferro-form_urlencoded, ferro-raw_window_handle, ferro-dpi, ferro-idna, and ferro-url, which have a Ruby API. Bundler updates the other Ferro gems in an app with it this time, since a release of theirs from before this change requires exact versions.
@@ -47,7 +49,8 @@ own API. Releases are tagged `ferro-tao/vX.Y.Z`.
 - On Linux, ferro-tao links the system's GTK 3, D-Bus, and the libraries below them, and contains none of them, so the precompiled gem needs GTK 3 and D-Bus installed, and `require "ferro/tao"` raises `LoadError` where one is missing. Its `LICENSE-DEPENDENCIES.md` lists each library of the system it links, with its license and the text of each version of the LGPL among them.
 - Installing from source needs Ruby 4.0 or newer, rustc 1.100.1, and libclang, and stops with an error, before it builds anything, for any other rustc. On Linux it needs the development packages of GTK 3 and D-Bus. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang. On Linux with musl, as on Alpine, an install from source needs Alpine's `build-base`, `clang-dev`, `lld`, `rustup`, `pkgconf`, `gtk+3.0-dev`, and `dbus-dev` packages.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-tao/v0.2.0...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-tao/v0.2.1...HEAD
+[0.2.1]: https://github.com/setdef/Ferro/releases/tag/ferro-tao/v0.2.1
 [0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-tao/v0.2.0
 [0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-tao/v0.1.1
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-tao/v0.1.0
