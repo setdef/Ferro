@@ -761,9 +761,8 @@ and Bundler may have locked an older one
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "Finding the gems a gem needs"), so an extension could import the new name
 from a library that lacks it. Each gem's last three releases as of 2027-01-01
-were compared, one with the next, on every platform but ARM64 Windows. The
-lists were the same in 480 of 488 comparisons, and the other 8 were
-ferro-rb_sys 0.1.1, whose build turned on features of libc and memchr, and
+were compared, one with the next, on all five platforms. The lists were the
+same in 600 of 610 comparisons, and the other 10 were ferro-rb_sys 0.1.1, whose build turned on features of libc and memchr, and
 ferro-magnus 0.1.3, which has another release of magnus.
 
 Three other ways to tell lost:
