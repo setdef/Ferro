@@ -45,7 +45,7 @@ Gem::Specification.new do |spec|
   # "magnus's path"). The library crates of ferro-rb_sys and ferro-bytes
   # that extconf.rb writes into ext/ come from those gems, so the gem
   # leaves them out.
-  packaged = %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES]
+  packaged = %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES LICENSE-MIT]
   patched = Dir.glob("vendor/magnus_magnus/**/*", File::FNM_DOTMATCH, base: __dir__).select do |file|
     File.file?(File.join(__dir__, file))
   end

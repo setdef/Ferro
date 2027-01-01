@@ -45,7 +45,7 @@ Gem::Specification.new do |spec|
   # The library crates and the patched magnus that extconf.rb writes into
   # ext/ and vendor/ come from the gems needs.yml lists, so the gem leaves
   # them out.
-  packaged = %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES]
+  packaged = %w[lib sig ext vendor Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES LICENSE-MIT]
   folder = "vendor/time_macros_time"
   patched = Dir.glob("#{folder}/**/*", File::FNM_DOTMATCH, base: __dir__).select do |file|
     File.file?(File.join(__dir__, file))

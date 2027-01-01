@@ -39,7 +39,7 @@ Gem::Specification.new do |spec|
   # against its pinned dependencies, and the license texts. The library
   # crates and the patched magnus that extconf.rb writes into ext/ and
   # vendor/ come from the gems needs.yml lists, so the gem leaves them out.
-  packaged = %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES]
+  packaged = %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES LICENSE-MIT]
   spec.files = PackagedFiles.under(__dir__, packaged)
   spec.require_paths = ["lib"]
   spec.rdoc_options = ["--main", "README.rdoc", "--exclude", "\\Alib/ferro/idna/internal/"]

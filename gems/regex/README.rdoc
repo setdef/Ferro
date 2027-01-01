@@ -411,6 +411,9 @@ When you install from source, Cargo downloads the crates the extension
 is built from, each under its license, and the build links regex into the
 shared library the gem carries.
 
+To pass on ferro-regex's MIT notice, copy <tt>LICENSE-MIT</tt> in the gem's
+folder, which has its copyright lines.
+
 An install from source puts the licenses and notices of the crates in
 the gem in <tt>lib/ferro/regex/licenses</tt>, in its folder.
 

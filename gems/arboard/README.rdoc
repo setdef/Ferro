@@ -958,6 +958,9 @@ and arboard's shared library, and its <tt>LICENSE-DEPENDENCIES.md</tt> lists
 each crate in them, with its license and copyright notices. The libraries of the gems it runs on come
 with those gems' precompiled gems.
 
+To pass on ferro-arboard's MIT notice, copy <tt>LICENSE-MIT</tt> in the gem's
+folder, which has its copyright lines.
+
 An install from source puts the licenses and notices of the crates in
 the gem in <tt>lib/ferro/arboard/licenses</tt>, in its folder.
 

@@ -37,7 +37,7 @@ Gem::Specification.new do |spec|
 
   # Ship what an installed app loads, what compiles the native extension
   # against its pinned dependencies, and the license texts.
-  packaged = %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES]
+  packaged = %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES LICENSE-MIT]
   spec.files = PackagedFiles.under(__dir__, packaged)
   spec.require_paths = ["lib"]
   spec.rdoc_options = ["--main", "README.rdoc", "--exclude", "\\Alib/ferro/rfd/internal/"]

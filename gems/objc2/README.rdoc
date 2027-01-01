@@ -387,6 +387,9 @@ When you install from source on macOS, Cargo downloads the crates the
 extension is built from, each under its license, and the build links objc2
 into the shared library the gem carries.
 
+To pass on ferro-objc2's MIT notice, copy <tt>LICENSE-MIT</tt> in the gem's
+folder, which has its copyright lines.
+
 On macOS, an install from source puts the licenses and notices of the crates in
 the gem in <tt>lib/ferro/objc2/licenses</tt>, in its folder.
 

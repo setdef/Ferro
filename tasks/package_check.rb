@@ -209,6 +209,7 @@ class PackageCheck
       each_gem_at_once do |gem|
         verify_files(gem, unpacked[gem.name])
         verify_licensing(gem, unpacked[gem.name])
+        verify_mit_notice(gem, unpacked[gem.name], specs[gem.name])
         write_library_crates(gem, unpacked)
         verify_crate(gem, unpacked[gem.name], specs[gem.name])
         verify_declared(gem, unpacked[gem.name], specs[gem.name])
@@ -548,6 +549,24 @@ class PackageCheck
 
     self.class.verify_licensing(gem.name, dir)
     out.puts "✅ #{gem.name}: the package is REUSE-compliant on its own, with no copyleft file"
+  end
+
+  # The file, at the root of each gem under MIT, with that license and the
+  # gem's copyright lines (docs/contributors/design/repository.md,
+  # "Licenses").
+  MIT_NOTICE = "LICENSE-MIT"
+
+  # Fails where a gem under MIT lacks MIT_NOTICE, or where that isn't the
+  # license's text with copyright lines in place of its placeholder.
+  private def verify_mit_notice(gem, dir, spec)
+    return unless spec.licenses.include?("MIT")
+
+    notice = File.join(dir, MIT_NOTICE)
+    before, after = File.read(File.join(dir, "LICENSES", "MIT.txt")).split("Copyright (c) <year> <copyright holders>\n")
+    lines = /(?:Copyright \(c\) [^<\n][^\n]*\n)+/
+    return if File.file?(notice) && File.read(notice, encoding: "UTF-8").match?(/\A#{Regexp.escape(before)}#{lines}#{Regexp.escape(after)}\z/)
+
+    raise Failure, "#{gem.name} is under MIT, and its #{MIT_NOTICE} isn't LICENSES/MIT.txt with the gem's copyright lines"
   end
 
   # Runs the REUSE tool on the unpacked gem in +dir+, which has no
