@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
 ### Changed
 
 - Builds with magnus 0.10.0, where it built with 0.9.4, and requires ferro-magnus's release made together with this one, with the releases of the other Ferro gems on ferro-magnus that it requires, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -251,7 +253,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs release Ruby's global VM lock while open. Calls rfd would panic on raise `ArgumentError` or `Ferro::Rfd::Error` instead: a NUL byte in a filter, a window handle the platform cannot use, and on macOS a dialog off the main thread without a running app; any other panic inside rfd raises `Ferro::Rfd::Error`.
 - On Linux, rfd's XDG desktop portal backend (rfd's default); its GTK backend and Windows' `common-controls-v6` are not built.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.8.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-rfd/v0.9.0...HEAD
+[0.9.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.9.0
 [0.8.2]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.8.2
 [0.8.1]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.8.1
 [0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-rfd/v0.8.0

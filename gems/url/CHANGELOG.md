@@ -14,6 +14,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 
 ## [Unreleased]
 
+## [0.20.0] - 2027-01-01
+
 ### Changed
 
 - Builds with magnus 0.10.0, where it built with 0.9.4, and requires ferro-magnus's release made together with this one, with the releases of the other Ferro gems on ferro-magnus that it requires, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -360,7 +362,8 @@ Version 0.2.0 was never tagged, so its link goes to its release commit.
 - `ParseError` with a subclass per variant, and `Error` for url's `Err(())` results. A panic inside url raises `Error` instead of ending the process.
 - Built with url's `serde` and `expose_internals` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.19.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-url/v0.20.0...HEAD
+[0.20.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.20.0
 [0.19.1]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.19.1
 [0.19.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.19.0
 [0.18.0]: https://github.com/setdef/Ferro/releases/tag/ferro-url/v0.18.0

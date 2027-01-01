@@ -118,7 +118,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_dispatch2"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ferro_dispatch2_dylib",
  "ferro_magnus_dylib",

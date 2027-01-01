@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
 ### Changed
 
 - Builds with magnus 0.10.0, where it built with 0.9.4, and requires ferro-magnus's release made together with this one, with the releases of the other Ferro gems on ferro-magnus that it requires, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -172,7 +174,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The deprecated `Config` and `Idna`, warning as deprecated constants.
 - `Errors` and `Uts46::ProcessingError` with a subclass per variant. A panic inside idna raises `Errors` instead of ending the process, and the inputs idna panics on raise `ArgumentError` with idna's message.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.6.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-idna/v0.7.0...HEAD
+[0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.7.0
 [0.6.2]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.6.2
 [0.6.1]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.6.1
 [0.6.0]: https://github.com/setdef/Ferro/releases/tag/ferro-idna/v0.6.0

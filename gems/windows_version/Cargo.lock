@@ -109,7 +109,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_windows_version"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ferro_magnus_dylib",
  "ferro_windows_version_dylib",

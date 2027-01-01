@@ -7,6 +7,6 @@
 
 module Ferro
   module Bitflags
-    VERSION = "0.1.1"
+    VERSION = "0.1.2"
   end
 end

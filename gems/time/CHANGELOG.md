@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
 ### Changed
 
 - Builds with magnus 0.10.0, where it built with 0.9.4, and requires ferro-magnus's release made together with this one, with the releases of the other Ferro gems on ferro-magnus that it requires, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -261,7 +263,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UtcOffset.current_local_offset`, `.local_offset_at`, `OffsetDateTime.now_local`, and `Util` with `refresh_tz`.
 - `Error` with a class for each of time's error types and variants, and time's messages. Inputs time panics on raise `RangeError` with time's message instead of ending the process.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.7.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-time/v0.8.0...HEAD
+[0.8.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.8.0
 [0.7.2]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.2
 [0.7.1]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.1
 [0.7.0]: https://github.com/setdef/Ferro/releases/tag/ferro-time/v0.7.0

@@ -12,6 +12,8 @@ own API. Releases are tagged `ferro-tao/vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
 ### Changed
 
 - Builds with magnus 0.10.0, where it built with 0.9.4, and requires ferro-magnus's release made together with this one, with the releases of the other Ferro gems on ferro-magnus that it requires, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -41,6 +43,7 @@ own API. Releases are tagged `ferro-tao/vX.Y.Z`.
 - On Linux, ferro-tao links the system's GTK 3, D-Bus, and the libraries below them, and contains none of them, so the precompiled gem needs GTK 3 and D-Bus installed, and `require "ferro/tao"` raises `LoadError` where one is missing. Its `LICENSE-DEPENDENCIES.md` lists each library of the system it links, with its license and the text of each version of the LGPL among them.
 - Installing from source needs Ruby 4.0 or newer, rustc 1.100.1, and libclang, and stops with an error, before it builds anything, for any other rustc. On Linux it needs the development packages of GTK 3 and D-Bus. On Windows x64 the gem builds for Rust's `x86_64-pc-windows-gnullvm` target, as ferro-std does, and needs that target's standard library and llvm-mingw 20261202's clang. On Linux with musl, as on Alpine, an install from source needs Alpine's `build-base`, `clang-dev`, `lld`, `rustup`, `pkgconf`, `gtk+3.0-dev`, and `dbus-dev` packages.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-tao/v0.1.1...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-tao/v0.2.0...HEAD
+[0.2.0]: https://github.com/setdef/Ferro/releases/tag/ferro-tao/v0.2.0
 [0.1.1]: https://github.com/setdef/Ferro/releases/tag/ferro-tao/v0.1.1
 [0.1.0]: https://github.com/setdef/Ferro/releases/tag/ferro-tao/v0.1.0

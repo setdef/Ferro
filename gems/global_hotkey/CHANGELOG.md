@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-01
+
 ### Changed
 
 - Builds with magnus 0.10.0, where it built with 0.9.4, and requires ferro-magnus's release made together with this one, with the releases of the other Ferro gems on ferro-magnus that it requires, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
@@ -290,7 +292,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Error` with a subclass per global-hotkey error variant, `Hotkey::HotKeyParseError` with its three, `Hotkey::UnrecognizedCodeError`, and crossbeam's receive errors. A panic inside global-hotkey raises `Error` instead of ending the process.
 - Built with global-hotkey's `serde` and `tracing` features.
 
-[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.13.2...HEAD
+[Unreleased]: https://github.com/setdef/Ferro/compare/ferro-global_hotkey/v0.14.0...HEAD
+[0.14.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.14.0
 [0.13.2]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.13.2
 [0.13.1]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.13.1
 [0.13.0]: https://github.com/setdef/Ferro/releases/tag/ferro-global_hotkey/v0.13.0

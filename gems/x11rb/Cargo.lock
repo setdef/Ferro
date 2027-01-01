@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "ferro_x11rb"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ferro_magnus_dylib",
  "ferro_x11rb_dylib",
