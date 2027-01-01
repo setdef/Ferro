@@ -114,6 +114,38 @@ class TestToolchain < Minitest::Test
     assert_equal ["-C", "prefer-dynamic", *built.target_flags], built.rustflags
   end
 
+  def test_on_musl_every_crate_links_with_the_unwinder
+    unwinder = Struct.new(:rustflags).new(%w[-l dylib=ferro_unwinder])
+    built = toolchain(nil, linux: true, musl: true, unwinder:)
+
+    assert_equal ["-C", "target-feature=-crt-static", "-l", "dylib=ferro_unwinder", "--cfg", "ferro_system_lld"], built.target_flags
+    assert_same unwinder, built.unwinder
+  end
+
+  def test_this_machine_links_with_the_unwinder_for_musl_alone
+    asked = []
+    unwinders = Struct.new(:asked) { def of(*given) = asked << given }.new(asked)
+    given = { rustc: "rustc-that-is-missing", windows_x64: false, path: "", cc: "musl-cc", given_target: nil, unwinders: }
+
+    assert_nil FerroStdToolchain.of(host_os: "linux", **given).unwinder
+    assert_empty asked
+    refute_nil FerroStdToolchain.of(host_os: "linux-musl", **given).unwinder
+    assert_equal [[nil, "musl-cc"]], asked
+  end
+
+  def test_the_notices_for_std_are_those_the_toolchain_has
+    Dir.mktmpdir("ferro-std-sysroot") do |sysroot|
+      libdir = File.join(sysroot, "lib", "rustlib", MUSL, "lib")
+      doc = File.join(sysroot, "share", "doc", "rust")
+      FileUtils.mkdir_p([libdir, File.join(doc, "licenses")])
+      found = ["COPYRIGHT-library.html", "licenses/Unicode-3.0.txt"].map { |name| File.join(doc, name) }
+      found.each { |file| File.write(file, "") }
+
+      assert_equal found, toolchain(libdir).notices
+      assert_empty toolchain(nil).notices
+    end
+  end
+
   def test_off_musl_the_system_adds_no_flags
     [toolchain(nil), toolchain(nil, linux: true), toolchain(nil, windows_x64: true)].each do |built|
       assert_empty built.target_flags

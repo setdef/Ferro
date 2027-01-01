@@ -13,6 +13,10 @@ Releases are tagged `ferro-std/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Linux with musl, an app with Ferro's gems runs where GCC's `libgcc_s.so.1` isn't installed, as in an Alpine image without the `libgcc` package, where `require "ferro/std"` raised `LoadError`. ferro-std carries LLVM's unwinder, from the Rust toolchain that compiles it, and the other Ferro gems link with it when they compile. Where the system has GCC's, the gems use that one. An app built with Fledge no longer lists `libgcc_s.so.1` in `system-libraries` for Ferro's gems. The licenses of the unwinder and of std are in the `licenses` folder beside the extension.
+
 ## [0.1.4] - 2027-01-01
 
 ### Fixed

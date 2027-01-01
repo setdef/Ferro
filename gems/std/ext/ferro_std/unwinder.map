@@ -1,0 +1,32 @@
+/*
+ * SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+ * SPDX-License-Identifier: MIT OR Apache-2.0
+ */
+
+/*
+ * What the unwinder exports (unwinder.rb): the functions that GCC's has too,
+ * at the versions GCC's has them, which std's library asks for and GNU ld
+ * checks. LLVM's other functions, unw_*, have the names of another library's,
+ * libunwind's, which a gem may load.
+ */
+GCC_3.0 {
+  global:
+    _Unwind_*;
+    __register_frame*;
+    __deregister_frame*;
+  local:
+    *;
+};
+
+GCC_3.3 {
+  global:
+    _Unwind_Backtrace;
+    _Unwind_FindEnclosingFunction;
+    _Unwind_GetCFA;
+    _Unwind_Resume_or_Rethrow;
+} GCC_3.0;
+
+GCC_4.2.0 {
+  global:
+    _Unwind_GetIPInfo;
+} GCC_3.3;

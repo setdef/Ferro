@@ -11,6 +11,7 @@ require "rb_sys/mkmf"
 require "shellwords"
 require "tmpdir"
 require_relative "triple"
+require_relative "unwinder"
 
 # The Rust toolchain extconf.rb builds ferro-std with, and what it checks
 # before Cargo runs: the one rustc release every Ferro gem builds with
@@ -56,6 +57,9 @@ class FerroStdToolchain
   # hash stands for the rustc build and the target.
   STD = /\A(?:lib)?std-\h+\.(?:so|dylib|dll)\z/
 
+  # What the toolchain says of std's licenses, in its documentation.
+  NOTICES = %w[COPYRIGHT-library.html licenses/LLVM-exception.txt licenses/Unicode-3.0.txt].freeze
+
   # [rustc_version] What <tt>rustc -V</tt> prints, or +nil+ where rustc
   #   doesn't run.
   # [windows_x64] Whether the Ruby is a Windows x64 one.
@@ -77,9 +81,11 @@ class FerroStdToolchain
   # [cc] The C compiler rustc links with, as a command line.
   # [cc_machine] Answers the machine that +cc+ says it compiles for, or
   #   +nil+ where it doesn't say.
+  # [unwinder] The FerroStdUnwinder that the gems link with, or +nil+ for
+  #   the system's.
   def initialize(rustc_version:, windows_x64:, clang:, target_libdir:, linux: false, lld_on_path: false,
     cc_links: -> (_flags) { true }, musl: false, bindgen_clang: false, libclang: false, given_target: nil, host: nil,
-    host_libdir: target_libdir, cc: "cc", cc_machine: -> {}
+    host_libdir: target_libdir, cc: "cc", cc_machine: -> {}, unwinder: nil
   )
     @rustc_version = rustc_version
     @windows_x64 = windows_x64
@@ -96,6 +102,7 @@ class FerroStdToolchain
     @host_libdir = host_libdir
     @cc = cc
     @cc_machine = cc_machine
+    @unwinder = unwinder
   end
 
   # The toolchain of this machine, asking +rustc+ (the rustc Cargo runs),
@@ -104,20 +111,23 @@ class FerroStdToolchain
   # +given_target+ is the target rb_sys compiles for, from the variables and
   # Cargo's configuration that it reads. What the build is for, Linux or musl,
   # follows from that target where it isn't rustc's host, and else from
-  # +host_os+.
+  # +host_os+. +unwinders+ answers the unwinder of a folder of libraries, for
+  # musl.
   def self.of(rustc: ENV.fetch("RUSTC", "rustc"), windows_x64: windows_x64?, path: ENV.fetch("PATH", ""),
     host_os: RbConfig::CONFIG["host_os"], cc: RbConfig::MAKEFILE_CONFIG["CC"], env: ENV,
-    given_target: rb_sys_target
+    given_target: rb_sys_target, unwinders: FerroStdUnwinder
   )
     given_target = nil if given_target.to_s.empty?
     host = host_of(rustc)
     system = (given_target && given_target != host) ? given_target : host_os
     target = windows_x64 ? WINDOWS_X64 : given_target
     libdir = libdir_of(rustc, target)
+    musl = system.include?("musl")
     new(rustc_version: ask(rustc, "-V"), windows_x64:, clang: clang_on?(path), target_libdir: libdir,
       linux: system.include?("linux"), lld_on_path: on_path?("ld.lld", path), cc_links: -> (flags) { links?(cc, flags) },
-      musl: system.include?("musl"), bindgen_clang: on_path?("clang", path), libclang: libclang?(env),
-      given_target:, host:, host_libdir: target ? libdir_of(rustc, nil) : libdir, cc:, cc_machine: -> { machine_of(cc) })
+      musl:, bindgen_clang: on_path?("clang", path), libclang: libclang?(env),
+      given_target:, host:, host_libdir: target ? libdir_of(rustc, nil) : libdir, cc:, cc_machine: -> { machine_of(cc) },
+      unwinder: (unwinders.of(libdir, cc) if musl))
   end
 
   # The target rb_sys compiles for, from the configuration that
@@ -192,6 +202,10 @@ class FerroStdToolchain
   end
   private_class_method :ask
 
+  # The FerroStdUnwinder that the gems link with, which ferro-std carries for
+  # Linux with musl, or +nil+.
+  attr_reader :unwinder
+
   # The target Cargo builds for: WINDOWS_X64 for a Windows x64 Ruby, unless
   # the target given is another system's, and else the target given, or +nil+,
   # rustc's host.
@@ -230,14 +244,15 @@ class FerroStdToolchain
   # The flags the system needs Cargo to give every crate of any gem, which
   # rustflags holds too. For musl, rustc links the C library into what it
   # builds unless told not to, and Cargo then refuses to build a shared
-  # library. Compiling on musl, <tt>--cfg ferro_system_lld</tt> tells the build
-  # scripts of the shared libraries, which see it as
-  # CARGO_CFG_FERRO_SYSTEM_LLD, to link with the LLD on PATH, as rustc_args
-  # does for the extension.
+  # library. Every crate links with the unwinder too, in place of a static copy
+  # of GCC's that a tool may have given the linker. Compiling on musl,
+  # <tt>--cfg ferro_system_lld</tt> tells the build scripts of the shared
+  # libraries, which see it as CARGO_CFG_FERRO_SYSTEM_LLD, to link with the LLD
+  # on PATH, as rustc_args does for the extension.
   def target_flags
     return [] unless @musl
 
-    ["-C", "target-feature=-crt-static", *(["--cfg", "ferro_system_lld"] if on_musl?)]
+    ["-C", "target-feature=-crt-static", *@unwinder&.rustflags, *(["--cfg", "ferro_system_lld"] if on_musl?)]
   end
 
   # The path of std's shared library, which the gem carries beside the
@@ -249,6 +264,15 @@ class FerroStdToolchain
     # as escapes, so the folder is the listing's base, not its pattern.
     name = Dir.children(@target_libdir).sort.find { |file| file.match?(STD) }
     File.join(@target_libdir, name) if name
+  end
+
+  # The toolchain's notices for std, and the texts of the licenses they list
+  # beyond Rust's own, each that the toolchain has.
+  def notices
+    return [] unless @target_libdir
+
+    doc = File.expand_path("../../../../share/doc/rust", @target_libdir)
+    NOTICES.map { |name| File.join(doc, name) }.select { |file| File.file?(file) }
   end
 
   # Raises Refused unless this machine builds the gem as every other Ferro

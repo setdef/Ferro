@@ -180,6 +180,9 @@ two are about the system that compiles.
   on Ruby 4.0 with `'stdckdint.h' file not found`. With `clang-dev` it
   found them.
 
+An app that runs there needs one thing more, an unwinder ("The unwinder on
+musl").
+
 Alpine's `rust` package can't build the gem, though its rustc may be the
 pinned release: it has std's rlibs and no shared library of std. rustup's
 toolchain for musl has one.
@@ -206,6 +209,72 @@ Other ways lost:
 - **GNU ld for the extensions.** ferro-rb_sys's library still needs LLD
   for its second version script, and GNU ld leaves some shared libraries
   out of an extension's records ("The linker on Linux").
+
+## The unwinder on musl
+
+An unwinder takes a Rust panic up the stack, running destructors, to where a
+gem catches it. On musl, `std`'s library calls one in `libgcc_s.so.1`, GCC's,
+and so does each library and extension with a destructor to run. A Linux with
+musl need not have that library: Alpine installs it with a package of its own
+([#307](https://github.com/setdef/Ferro/issues/307)).
+
+So ferro-std carries LLVM's unwinder, under GCC's file name, by which musl's
+loader knows a library. `FerroStdUnwinder` links it from `libunwind.a`, which
+rustup's toolchains for musl have beside their libraries. Its version script
+gives each function the version that GCC's library has it at. musl's loader
+passes over versions, but Alpine's GNU ld, which links the build scripts, looks
+for the ones that `std` asks for.
+
+**GCC's library comes first where the system has it.** `std.rb` requires an
+extension of a few lines of C, `ferro_std_system_unwinder.so`, before
+ferro-std's. It opens `libgcc_s.so.1` by its name alone, as the loader would for
+any gem. Where that finds one, the process has it, and the loader gives it to
+`std`. Where it doesn't, the loader looks for what `std` needs in the folder that
+ferro-std's extension gives as its search path, and finds LLVM's. Without that
+extension, the folder would come before the system's. A C++ gem that Ruby loads
+later would then get LLVM's library by GCC's name, which lacks the other
+functions that GCC's has.
+
+**Every file calls one unwinder.** An unwinder keeps its state in the panic's
+record, in a layout of its own, so a panic that LLVM's raises and a static copy
+of GCC's resumes crashes the process. Fledge puts such a copy in what it
+compiles on musl: a linker script named `libgcc_s.a`, in the folder of Ruby's
+library, where the linker finds it before GCC's shared library. rb_sys gives
+rustc that folder ahead of any that a gem can add. So `target_flags` has rustc
+link each crate with the library under a name that only ferro-std uses, with
+`-l`, which rustc puts ahead of the libraries `std` asks for. The calls are then
+that library's before the linker reads GCC's copy, and it takes nothing from the
+copy. Each gem's `extconf.rb` links the library again in its build folder, from
+the same toolchain, since the folder that ferro-std was built in may be gone.
+The copy, about 88 KB, stays in the gem's `ext` folder after an install, as the
+copy of each gem's library does.
+
+An extension that was compiled before its ferro-std had the library may have a
+copy of GCC's unwinder all the same. It runs as it did where the system has
+GCC's, which it needed then too.
+
+ferro-std carries no unwinder where the toolchain has no `libunwind.a`, since
+that toolchain's `std` may be built on another one.
+
+Other ways lost:
+
+- **GCC's library, copied from the system that compiles.** It is under
+  GPL-3.0-or-later with the GCC Runtime Library Exception, which covers the
+  runtime in a program compiled with GCC and not the library by itself. GCC's
+  static libraries can't be made into a shared one, since they hide the
+  functions.
+- **No shared `std` on musl.** Each gem would have a copy of `std` and of every
+  crate below it ([ADR 008](../../../../docs/contributors/adr/008.md)).
+- **The library in each app's runtime, or a package to install.** Whoever builds
+  or installs the app would have to know of it, and an app that no tool packs has
+  no runtime to put it in.
+- **LLVM's library under another name,** with the name changed in `std`'s file
+  and in each gem's. It takes patchelf on each computer that compiles, and
+  `std`'s library would no longer be the toolchain's.
+- **The folder of the library given to rustc with `-L` alone.** The linker
+  searches rb_sys's folder first, and takes GCC's copy from there.
+- **LLVM's static library in each file.** It is the same mix of two unwinders
+  where the system has GCC's.
 
 ## How the extension reaches Ruby
 

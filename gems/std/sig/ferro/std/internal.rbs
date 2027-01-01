@@ -20,7 +20,8 @@ module Ferro
 
       # The extensions of ferro-std's that load another library before its
       # own extension is loaded: the one that defines `Native.load_library`,
-      # on Windows.
+      # on Windows, and the one that loads the system's unwinder, on Linux
+      # with musl.
       LOADERS: Array[String]
 
       # Requires each of `LOADERS` that is in `folder`, that of ferro-std's

@@ -8,7 +8,7 @@
 module Ferro
   module Std
     class DllFolders # :nodoc:
-      LOADERS = %w[ferro_std_load_library].freeze
+      LOADERS = %w[ferro_std_load_library ferro_std_system_unwinder].freeze
 
       def self.for_this_process
         new(windows: Gem.win_platform?, load_library: -> (path) { Native.load_library(path) })

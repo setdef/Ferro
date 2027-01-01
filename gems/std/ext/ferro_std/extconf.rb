@@ -89,6 +89,35 @@ File.open("Makefile", "a") do |makefile|
     install: install-ferro-std-lib
   MAKE
 
+  if toolchain.unwinder
+    # LLVM's unwinder, which std's library needs, and the extension that loads
+    # the system's in its place where there is one (system_unwinder.c), beside
+    # ferro-std's extension. The notices for both libraries go there too: every
+    # install on musl is from source, and no precompiled gem brings them.
+    loader = "ferro_std_system_unwinder.#{RbConfig::CONFIG['DLEXT']}"
+    notices = toolchain.notices.map { |file| %("#{file}") }.join(" ")
+    makefile.puts <<~MAKE
+
+      #{FerroStdUnwinder::NAME}: $(DLLIB)
+      \t$(Q) $(COPY) "#{toolchain.unwinder.library}" $@
+
+      #{loader}: $(srcdir)/system_unwinder.c
+      \t$(ECHO) compiling $(@)
+      \t$(Q) $(CC) -O2 -Wall -Wextra -fPIC $(CPPFLAGS) -isystem "$(arch_hdrdir)" -isystem "$(hdrdir)" -shared -o $@ "$<"
+
+      install-so: #{FerroStdUnwinder::NAME}
+
+      install-ferro-std-unwinder: install-so #{loader}
+      \t$(ECHO) installing #{FerroStdUnwinder::NAME} and #{loader} to $(RUBYARCHDIR)
+      \t$(Q) $(MAKEDIRS) $(RUBYARCHDIR)/licenses
+      \t$(INSTALL_PROG) #{FerroStdUnwinder::NAME} #{loader} $(RUBYARCHDIR)
+      \t$(INSTALL_DATA) "$(srcdir)/LICENSE-libunwind.txt" #{notices} $(RUBYARCHDIR)/licenses
+
+      all: #{FerroStdUnwinder::NAME} #{loader}
+      install: install-ferro-std-unwinder
+    MAKE
+  end
+
   next unless Gem.win_platform?
 
   # The extension that loads each DLL a Ferro gem carries beside its

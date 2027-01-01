@@ -91,7 +91,9 @@ install the source gem. Every other Ruby installs from source.
 
 On Linux with musl, as on Alpine, no precompiled gem applies. Install
 the source gem, which needs what the table's "From source" rows list, and
-what "Install from source" says for Alpine.
+what "Install from source" says for Alpine. An app with the gems runs where
+nothing but musl is installed: ferro-std carries LLVM's unwinder, the library
+with which Rust turns a panic into an error, for a system that lacks GCC's.
 
 On Windows, use {RubyInstaller}[https://rubyinstaller.org/]'s Ruby, with
 its MSYS2 DevKit. Its Ruby is a MinGW build, so on x64 Rust needs its
@@ -210,10 +212,6 @@ For Linux, the C compiler that <tt>rbconfig.rb</tt> names has to compile
 for the target: the install stops, before it builds anything, when that
 compiler compiles for another processor or C library. It stops the same way
 when the toolchain has no shared std for the target.
-
-An app for Linux with musl also needs +libgcc+ on the system that runs it,
-which std's library imports. On Alpine, install it with
-<tt>apk add libgcc</tt>.
 
 == Usage
 
@@ -416,6 +414,11 @@ with parts under other licenses, which the toolchain's
 carries that file as <tt>LICENSE-RUST-STANDARD-LIBRARY.html</tt>, beside
 <tt>LICENSE-DEPENDENCIES.md</tt>, which lists every crate in its
 extension with its license and copyright notices.
+
+On Linux with musl, the build also makes a shared library of the LLVM
+unwinder in your Rust toolchain, which is under Apache-2.0 with the LLVM
+exception. Its license, and the toolchain's notices for std, are in the
++licenses+ folder beside the extension.
 
 == How ferro-std is made
 
