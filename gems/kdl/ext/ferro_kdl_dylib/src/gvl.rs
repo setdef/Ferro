@@ -28,8 +28,7 @@
 //!
 //! magnus wraps `rb_thread_call_without_gvl` only under its `gvl` feature,
 //! which ferro-magnus's library doesn't build, so this module calls rb-sys
-//! directly. The design is
-//! ferro-usage_lib's `gvl.rs`.
+//! directly. The design is ferro-usage_lib's `gvl.rs`.
 //!
 //! Another gem's extension that calls kdl does so through `deep`, so its
 //! users' other threads run meanwhile, a document as deep as ferro-kdl reads
