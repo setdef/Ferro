@@ -134,7 +134,7 @@ class CompatibilityCheck
   private def check_oldest(gem, built, work)
     return unless next_release?(gem, built)
 
-    mix = ReleaseMix.new { |name| released(name) + [in_repository(name)].compact }.of([built])
+    mix = ReleaseMix.new { |name| oldest_first(name) }.of([built])
     return if mix.all? { |each| each.version == in_repository(each.name)&.version }
 
     run_together(gem, mix, File.join(work, "oldest"))
@@ -236,6 +236,16 @@ class CompatibilityCheck
     @people_have[name] ||= @released.versions(name).map do |version|
       ReleaseMix::Release.new(name, version) { @released.file(name, version) }
     end
+  end
+
+  # The releases of the gem named +name+ that people will have once what waits
+  # is released, from the oldest. A gem whose changes wait for a release has the
+  # version of its last one until Cutter raises it, so its build in the
+  # repository stands in that release's place.
+  private def oldest_first(name)
+    built = in_repository(name) or return released(name)
+    waits = next_release?(FERRO_GEMS.find { |gem| gem.name == name }, built)
+    (waits ? released(name).reject { |release| release.version == built.version } : released(name)) + [built]
   end
 
   # The gem named +name+ as the repository builds it, where that is no
