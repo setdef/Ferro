@@ -27,7 +27,7 @@ class TestSharing < Minitest::Test
   # ferro-arboard.
   private def run_alone(script)
     includes = LIBS.flat_map { |lib| ["-I", lib] }
-    Open3.capture3(UNBUNDLED.merge("PATH" => ClipboardSuite.path_without_native), RbConfig.ruby, *includes, "-",
+    Open3.capture3(UNBUNDLED, RbConfig.ruby, *includes, "-",
       stdin_data: script)
   end
 

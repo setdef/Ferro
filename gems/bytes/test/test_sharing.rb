@@ -59,7 +59,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroBytesDependent::LENGTH"
-    in_child(script, env: { "PATH" => BytesSuite.path_without_native })
+    in_child(script)
   end
 
   # It makes a BytesMut of six bytes and splits it after the second, with

@@ -29,7 +29,7 @@ class TestLinking < Minitest::Test
   # where they are.
   private def loads_from(lib)
     includes = [lib, *LIBS.drop(1)].flat_map { |each| ["-I", each] }
-    Open3.capture3(UNBUNDLED.merge("PATH" => RfdSuite.path_without_native), RbConfig.ruby, *includes, "-",
+    Open3.capture3(UNBUNDLED, RbConfig.ruby, *includes, "-",
       stdin_data: %(require "ferro/rfd"; print Ferro::Rfd::VERSION))
   end
 

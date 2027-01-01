@@ -24,8 +24,7 @@ class TestLinking < Minitest::Test
   # Loads the gem in a child Ruby from +lib+, and ferro-std from where it
   # is.
   private def loads_from(lib)
-    in_child(%(require "ferro/rb_sys"; print Ferro::RbSys::VERSION), libs: [lib, LIBS.last],
-      env: { "PATH" => RbSysSuite.path_without_native })
+    in_child(%(require "ferro/rb_sys"; print Ferro::RbSys::VERSION), libs: [lib, LIBS.last])
   end
 
   def test_the_gem_loads_with_rb_sys_beside_the_extension

@@ -62,7 +62,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroWriteableDependent::LENGTH"
-    in_child(script, env: { "PATH" => WriteableSuite.path_without_native })
+    in_child(script)
   end
 
   # It asks writeable how long -12345 is as text as it loads, with

@@ -62,7 +62,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroIcuPropertiesDependent::LETTERS"
-    in_child(script, env: { "PATH" => IcuPropertiesSuite.path_without_native })
+    in_child(script)
   end
 
   # As it loads, it counts the characters of "a1b" that have the property

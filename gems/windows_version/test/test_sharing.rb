@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nputs FerroWindowsVersionDependent::ANSWER"
-    in_child(script, env: { "PATH" => WindowsVersionSuite.path_without_native })
+    in_child(script)
   end
 
   # On Windows it asks for the version as it loads, with code it imports from

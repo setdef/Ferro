@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroUtf8IterDependent::CHAR_ERROR, '; ', FerroUtf8IterDependent::BYTE_ERROR"
-    in_child(script, env: { "PATH" => Utf8IterSuite.path_without_native })
+    in_child(script)
   end
 
   # It asks utf8_iter what is wrong with a byte that no UTF-8 sequence has,

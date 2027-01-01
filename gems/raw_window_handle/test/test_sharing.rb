@@ -43,7 +43,7 @@ class TestSharing < Minitest::Test
   def test_the_extension_without_ferro_raw_window_handle_finds_no_raw_window_handle
     includes = LIBS.flat_map { |lib| ["-I", lib] }
     script = %(\nrequire "ferro/magnus"\nrequire "ferro/dispatch2"\nrequire #{DependentExtension.path.dump})
-    _, errors, status = Open3.capture3(UNBUNDLED.merge("PATH" => HandleSuite.path_without_native), RbConfig.ruby, *includes, "-",
+    _, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, *includes, "-",
       stdin_data: script)
 
     refute_predicate status, :success?

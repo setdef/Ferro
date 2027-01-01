@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroZerovecDependent::LENGTH"
-    in_child(script, env: { "PATH" => ZerovecSuite.path_without_native })
+    in_child(script)
   end
 
   # It asks zerovec to read one byte as u16s as it loads, and keeps the

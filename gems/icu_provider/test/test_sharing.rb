@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroIcuProviderDependent::LENGTH"
-    in_child(script, env: { "PATH" => IcuProviderSuite.path_without_native })
+    in_child(script)
   end
 
   # It makes a DataError as it loads, and keeps the length of its message,

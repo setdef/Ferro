@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroOnceCellDependent::ANSWERS"
-    in_child(script, env: { "PATH" => OnceCellSuite.path_without_native })
+    in_child(script)
   end
 
   # As it loads, it fills a Lazy and a OnceCell, with code it imports from the

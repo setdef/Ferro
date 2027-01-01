@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroIcuLocaleCoreDependent::LENGTH"
-    in_child(script, env: { "PATH" => IcuLocaleCoreSuite.path_without_native })
+    in_child(script)
   end
 
   # It asks icu_locale_core for a Language of "x2" as it loads, and keeps the

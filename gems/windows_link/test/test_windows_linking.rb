@@ -41,10 +41,11 @@ class TestWindowsLinking < Minitest::Test
     end
   end
 
-  # No DLL imports windows-link's library, so loading the gem adds no folder
-  # to Windows' DLL search for it (gems/std/docs/contributors/design.md, "A
-  # gem that uses ferro-std"). The gems it needs add theirs first.
-  def test_loading_the_gem_adds_no_folder_to_the_dll_search
+  # No DLL imports windows-link's library, so the gem doesn't give its folder
+  # to ferro-std's DllFolders, which loads the DLLs in the folders it is given
+  # (gems/std/docs/contributors/design.md, "A gem that uses ferro-std"). The
+  # gems it needs give theirs first.
+  def test_loading_the_gem_gives_dll_folders_no_folder
     script = <<~RUBY
       require "ferro/magnus"
       added = []

@@ -69,15 +69,6 @@ module NotifySuite
       raise "no shared library of notify-rust in #{NATIVE}; compile the gem first"
   end
 
-  # PATH without the extension's folder. On a Windows Ruby without
-  # RubyInstaller, loading the gem here put that folder first on PATH, where
-  # a child would find notify-rust's shared library whatever the child loads.
-  def self.path_without_native
-    native = NATIVE.tr("\\", "/")
-    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
-      .join(File::PATH_SEPARATOR)
-  end
-
   # A child runs outside Bundler: it needs only the lib directories of the
   # gem and of those it requires, and Ruby's own libraries.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]

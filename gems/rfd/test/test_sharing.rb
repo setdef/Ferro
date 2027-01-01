@@ -25,7 +25,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     includes = LIBS.flat_map { |lib| ["-I", lib] }
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
-    _, errors, status = Open3.capture3(UNBUNDLED.merge("PATH" => RfdSuite.path_without_native), RbConfig.ruby, *includes, "-",
+    _, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, *includes, "-",
       stdin_data: requires)
     [errors, status]
   end

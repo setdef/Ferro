@@ -12,9 +12,10 @@ require "test_helper"
 # rustc links the extension with windows-core's shared library, which the gem
 # carries beside it, and with the shared libraries of magnus, bytes, rb-sys,
 # and std that ferro-magnus, ferro-bytes, ferro-rb_sys, and ferro-std carry.
-# The extension imports code from windows-core's library, so Windows loads it
-# with the extension, from the folder the gem adds to the DLL search
-# (gems/windows_core/docs/contributors/design.md, "Where the library is found").
+# The extension imports code from windows-core's library, so the gem has
+# ferro-std load it from the extension's folder first
+# (gems/windows_core/docs/contributors/design.md, "Where the library is
+# found").
 class TestWindowsLinking < Minitest::Test
   include WindowsCoreSuite
 
@@ -33,15 +34,14 @@ class TestWindowsLinking < Minitest::Test
   def test_the_extension_needs_the_library_beside_it
     Dir.mktmpdir("ferro-windows_core") do |dir|
       script = %(require "ferro/windows_core")
-      _, errors, status = in_child(script, libs: [lib_without_dylib(dir), *LIBS.drop(1)],
-        env: { "PATH" => WindowsCoreSuite.path_without_native })
+      _, errors, status = in_child(script, libs: [lib_without_dylib(dir), *LIBS.drop(1)])
 
       refute_predicate status, :success?
       assert_match(/LoadError/, errors)
     end
   end
 
-  def test_loading_the_gem_adds_its_extension_s_folder_to_the_dll_search
+  def test_loading_the_gem_gives_dll_folders_its_extension_s_folder
     script = <<~RUBY
       require "ferro/windows_link"
       added = []

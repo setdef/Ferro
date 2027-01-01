@@ -25,8 +25,7 @@ class TestLinking < Minitest::Test
   # Loads the gem in a child Ruby from +lib+, and the gems it needs from
   # where they are.
   private def loads_from(lib)
-    in_child(%(require "ferro/magnus"; print Ferro::Magnus::VERSION), libs: [lib, *LIBS.drop(1)],
-      env: { "PATH" => MagnusSuite.path_without_native })
+    in_child(%(require "ferro/magnus"; print Ferro::Magnus::VERSION), libs: [lib, *LIBS.drop(1)])
   end
 
   def test_the_gem_loads_with_magnus_beside_the_extension

@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroIcuCollectionsDependent::MESSAGE"
-    in_child(script, env: { "PATH" => IcuCollectionsSuite.path_without_native })
+    in_child(script)
   end
 
   # It writes the message of a CodePointTrie error as it loads, and keeps the

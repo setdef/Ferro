@@ -81,7 +81,7 @@ class TestSharing < Minitest::Test
   # Runs +script+ in a child Ruby that requires each of +features+ first.
   private def load_in_child(*features, script:)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
-    in_child("#{requires}\n#{script}", env: { "PATH" => RegexSuite.path_without_native })
+    in_child("#{requires}\n#{script}")
   end
 
   # It compiles a regular expression as it loads, with regex's code, which

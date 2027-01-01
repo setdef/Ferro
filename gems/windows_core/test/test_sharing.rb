@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nputs FerroWindowsCoreDependent::ANSWER"
-    in_child(script, env: { "PATH" => WindowsCoreSuite.path_without_native })
+    in_child(script)
   end
 
   # On Windows it makes a GUID as it loads, with code it imports from the

@@ -104,7 +104,7 @@ class TestSharing < Minitest::Test
   # and answers its standard output, standard error, and status.
   private def load_in_child(*features, script:)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
-    Open3.capture3(UNBUNDLED.merge("PATH" => TimeSuite.path_without_native), RbConfig.ruby, *INCLUDES, "-",
+    Open3.capture3(UNBUNDLED, RbConfig.ruby, *INCLUDES, "-",
       stdin_data: "#{requires}\n#{script}")
   end
 

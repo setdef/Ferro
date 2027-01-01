@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroProcMacro2Dependent::TOKENS"
-    in_child(script, env: { "PATH" => ProcMacro2Suite.path_without_native })
+    in_child(script)
   end
 
   # It has proc-macro2 parse Rust tokens and print them as it loads, with code

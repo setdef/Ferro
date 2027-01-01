@@ -26,8 +26,7 @@ class TestLinking < Minitest::Test
   # Loads the gem in a child Ruby from +lib+, and the gems it needs from
   # where they are.
   private def loads_from(lib)
-    in_child(%(require "ferro/log"; print Ferro::Log::VERSION), libs: [lib, *LIBS.drop(1)],
-      env: { "PATH" => LogSuite.path_without_native })
+    in_child(%(require "ferro/log"; print Ferro::Log::VERSION), libs: [lib, *LIBS.drop(1)])
   end
 
   def test_the_gem_loads_with_log_beside_the_extension

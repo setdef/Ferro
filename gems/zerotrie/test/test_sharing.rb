@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroZerotrieDependent::LENGTH"
-    in_child(script, env: { "PATH" => ZerotrieSuite.path_without_native })
+    in_child(script)
   end
 
   # It measures the text of one of zerotrie's errors as it loads, through the

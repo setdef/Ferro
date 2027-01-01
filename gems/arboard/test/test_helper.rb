@@ -74,15 +74,6 @@ module ClipboardSuite
       raise "no shared library of arboard in #{NATIVE}; compile the gem first"
   end
 
-  # PATH without the extension's folder. On a Windows Ruby without
-  # RubyInstaller, loading the gem here put that folder first on PATH, where
-  # a child would find arboard's shared library whatever the child loads.
-  def self.path_without_native
-    native = NATIVE.tr("\\", "/")
-    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
-      .join(File::PATH_SEPARATOR)
-  end
-
   # The environment of a child that bundles nothing, as an installed app's
   # Ruby does.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]

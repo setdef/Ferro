@@ -61,15 +61,6 @@ module KdlSuite
     "#{'lib' unless Gem.win_platform?}ferro_kdl_dylib.#{RbConfig::CONFIG['SOEXT']}"
   end
 
-  # PATH without the extension's folder. On a Windows Ruby without
-  # RubyInstaller, loading the gem here put that folder first on PATH, where
-  # a child would find kdl's shared library whatever the child loads.
-  def self.path_without_native
-    native = NATIVE.tr("\\", "/")
-    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
-      .join(File::PATH_SEPARATOR)
-  end
-
   # The -I arguments that put LIBS on a child's load path.
   INCLUDES = LIBS.flat_map { |lib| ["-I", lib] }.freeze
 

@@ -69,15 +69,6 @@ module TaoSuite
       raise "no shared library of tao in #{NATIVE}; compile the gem first"
   end
 
-  # PATH without the extension's folder. On a Windows Ruby without
-  # RubyInstaller, loading the gem here put that folder first on PATH, where
-  # a child would find tao's shared library whatever the child loads.
-  def self.path_without_native
-    native = NATIVE.tr("\\", "/")
-    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
-      .join(File::PATH_SEPARATOR)
-  end
-
   # The platform the extension was built for.
   PLATFORM = Ferro::Tao.const_get(:Native)::PLATFORM
 

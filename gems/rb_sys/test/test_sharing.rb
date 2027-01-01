@@ -60,7 +60,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroRbSysDependent::LENGTH, ' ', FerroRbSysDependent::MEMSIZE_DELTA"
-    in_child(script, env: { "PATH" => RbSysSuite.path_without_native })
+    in_child(script)
   end
 
   # It calls rb-sys's stable API, whose C fallback, on a Ruby newer than

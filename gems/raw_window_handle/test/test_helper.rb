@@ -67,16 +67,6 @@ module HandleSuite
       raise "no shared library of raw-window-handle in #{NATIVE}; compile the gem first"
   end
 
-  # PATH without the extension's folder. On a Windows Ruby without
-  # RubyInstaller, loading the gem here put that folder first on PATH, where
-  # a child would find raw-window-handle's shared library whatever the child
-  # loads.
-  def self.path_without_native
-    native = NATIVE.tr("\\", "/")
-    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
-      .join(File::PATH_SEPARATOR)
-  end
-
   # A child runs outside Bundler: it needs only the gems' lib directories and
   # Ruby's own libraries.
   UNBUNDLED = %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RUBYLIB]
@@ -151,7 +141,7 @@ module HandleSuite
       $stdout.binmode.write(JSON.generate(value))
     RUBY
     includes = [*LIBS, *BUNDLED_PATHS].flat_map { |path| ["-I", path] }
-    Open3.popen3(UNBUNDLED.merge("PATH" => HandleSuite.path_without_native), RbConfig.ruby, *includes, "-") do |stdin, stdout, stderr, thread|
+    Open3.popen3(UNBUNDLED, RbConfig.ruby, *includes, "-") do |stdin, stdout, stderr, thread|
       stdin.binmode.write(child)
       stdin.close
       output = Thread.new { stdout.binmode.read }

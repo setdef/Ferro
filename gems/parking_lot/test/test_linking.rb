@@ -28,8 +28,7 @@ class TestLinking < Minitest::Test
   # Loads the gem in a child Ruby from +lib+, and the gems it needs from
   # where they are.
   private def loads_from(lib)
-    in_child(%(require "ferro/parking_lot"; print Ferro::ParkingLot::VERSION), libs: [lib, *LIBS.drop(1)],
-      env: { "PATH" => ParkingLotSuite.path_without_native })
+    in_child(%(require "ferro/parking_lot"; print Ferro::ParkingLot::VERSION), libs: [lib, *LIBS.drop(1)])
   end
 
   def test_the_gem_loads_with_parking_lot_beside_the_extension
@@ -50,10 +49,9 @@ class TestLinking < Minitest::Test
     end
   end
 
-  # Windows finds the DLL only in a folder added to its DLL search, which
-  # ferro-std's DllFolders does. On Linux its add takes the folder and does
-  # nothing with it.
-  def test_loading_the_gem_adds_its_extension_s_folder_to_the_dll_search
+  # On Windows, ferro-std's DllFolders loads the DLL from the folder it is
+  # given. On Linux its add does nothing with the folder.
+  def test_loading_the_gem_gives_dll_folders_its_extension_s_folder
     script = <<~SCRIPT
       require "ferro/std"
       require "ferro/smallvec"

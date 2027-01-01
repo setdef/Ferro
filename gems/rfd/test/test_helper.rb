@@ -78,15 +78,6 @@ module RfdSuite
       raise "no shared library of rfd in #{NATIVE}; compile the gem first"
   end
 
-  # PATH without the extension's folder. On a Windows Ruby without
-  # RubyInstaller, loading the gem here put that folder first on PATH, where
-  # a child would find rfd's shared library whatever the child loads.
-  def self.path_without_native
-    native = NATIVE.tr("\\", "/")
-    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
-      .join(File::PATH_SEPARATOR)
-  end
-
   # The Cargo features the extension was built with
   # (gems/rfd/docs/contributors/design.md, "Backends and Cargo features").
   FEATURES = Ferro::Rfd::FEATURES

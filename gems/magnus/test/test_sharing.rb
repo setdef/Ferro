@@ -78,7 +78,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroMagnusDependent::GREETING"
-    in_child(script, env: { "PATH" => MagnusSuite.path_without_native })
+    in_child(script)
   end
 
   # It defines a module and a constant with magnus's code, which it imports

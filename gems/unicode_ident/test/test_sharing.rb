@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroUnicodeIdentDependent::ANSWERS"
-    in_child(script, env: { "PATH" => UnicodeIdentSuite.path_without_native })
+    in_child(script)
   end
 
   # It asks unicode-ident, as it loads, whether "a" and "1" can start an

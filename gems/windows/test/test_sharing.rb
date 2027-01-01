@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nputs FerroWindowsDependent::ANSWER"
-    in_child(script, env: { "PATH" => WindowsSuite.path_without_native })
+    in_child(script)
   end
 
   # On Windows it reads an XML document as it loads, with code it imports from

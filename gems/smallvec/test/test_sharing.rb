@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroSmallvecDependent::ANSWERS"
-    in_child(script, env: { "PATH" => SmallvecSuite.path_without_native })
+    in_child(script)
   end
 
   # As it loads, it fills a SmallVec that holds two bytes with three, and

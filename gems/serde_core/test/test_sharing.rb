@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroSerdeCoreDependent::ANSWERS"
-    in_child(script, env: { "PATH" => SerdeCoreSuite.path_without_native })
+    in_child(script)
   end
 
   # As it loads, it writes a string it didn't expect, with code it imports

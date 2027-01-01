@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroYokeDependent::NONE"
-    in_child(script, env: { "PATH" => YokeSuite.path_without_native })
+    in_child(script)
   end
 
   # It makes a yoke with no cart as it loads, whose CartableOptionPointer

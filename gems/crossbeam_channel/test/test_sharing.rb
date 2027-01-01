@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroCrossbeamChannelDependent::ANSWERS"
-    in_child(script, env: { "PATH" => CrossbeamChannelSuite.path_without_native })
+    in_child(script)
   end
 
   # As it loads, it sends a number through a channel and receives it, and waits on

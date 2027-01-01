@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroUnicodeWidthDependent::ANSWERS"
-    in_child(script, env: { "PATH" => UnicodeWidthSuite.path_without_native })
+    in_child(script)
   end
 
   # As it loads, it measures "a" and a wide character with the tables it

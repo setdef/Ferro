@@ -61,7 +61,7 @@ class TestSharing < Minitest::Test
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
     script = "#{requires}\nprint FerroWinnowDependent::ANSWERS"
-    in_child(script, env: { "PATH" => WinnowSuite.path_without_native })
+    in_child(script)
   end
 
   # As it loads, it has winnow read the number that starts "12 rest", with

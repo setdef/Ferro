@@ -29,7 +29,7 @@ class TestSharing < Minitest::Test
   # ferro-magnus puts every library but global-hotkey's in the process.
   def test_the_extension_without_ferro_global_hotkey_finds_no_global_hotkey
     includes = LIBS.flat_map { |lib| ["-I", lib] }
-    _, errors, status = Open3.capture3(UNBUNDLED.merge("PATH" => HotkeySuite.path_without_native), RbConfig.ruby, *includes, "-",
+    _, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, *includes, "-",
       stdin_data: %(require "ferro/magnus"\nrequire #{DependentExtension.path.dump}))
 
     refute_predicate status, :success?

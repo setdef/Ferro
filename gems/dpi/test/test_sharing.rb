@@ -33,7 +33,7 @@ class TestSharing < Minitest::Test
 
   def test_the_extension_loads_only_once_ferro_dpi_is_loaded
     includes = LIBS.drop(1).flat_map { |lib| ["-I", lib] }
-    _, errors, status = Open3.capture3(UNBUNDLED.merge("PATH" => DpiSuite.path_without_native), RbConfig.ruby, *includes, "-",
+    _, errors, status = Open3.capture3(UNBUNDLED, RbConfig.ruby, *includes, "-",
       stdin_data: %(require "ferro/magnus"\nrequire #{DependentExtension.path.dump}))
 
     refute_predicate status, :success?

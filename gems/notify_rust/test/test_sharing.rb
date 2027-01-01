@@ -29,7 +29,7 @@ class TestSharing < Minitest::Test
   # its standard error and status.
   private def load_in_child(*features)
     includes = LIBS.flat_map { |lib| ["-I", lib] }
-    Open3.capture3(UNBUNDLED.merge("PATH" => NotifySuite.path_without_native), RbConfig.ruby, *includes, "-",
+    Open3.capture3(UNBUNDLED, RbConfig.ruby, *includes, "-",
       stdin_data: features.map { |feature| "require #{feature.dump}" }.join("\n")).drop(1)
   end
 
