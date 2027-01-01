@@ -647,6 +647,24 @@ gains a dependency does that, with a line in its `needs.yml` and in
 [#738](https://github.com/setdef/Ferro/issues/738)). Then `trunk` waits for
 a person to revert the commit.
 
+Until Cutter finds that revert, it releases nothing. It counts a commit as
+the revert only where both of these hold ([what counts as a
+revert](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/build-cop.md#what-counts-as-a-revert)):
+
+- **Its message has the line `This reverts commit SHA.`,** as `git revert`
+  writes it, with all 40 characters of the SHA.
+- **It changes what the revert changes, and nothing else.** Cutter makes the
+  revert on the commit's parent and compares the whole tree, so a CHANGELOG
+  entry edited in the same commit is enough for it not to count.
+
+Where the revert conflicts, no commit on top of `trunk` can meet the second.
+So first revert the later commits whose lines are in the way, then revert
+Cutter's, and then bring the later commits back, each in a commit of its own
+and all in one push. Where an earlier commit has taken the changes out without
+counting, git has nothing left to revert after the first step, and `git commit
+--allow-empty` makes the commit, as in the revert of ferro-std 0.1.4
+([#847](https://github.com/setdef/Ferro/issues/847)).
+
 ### Changing a workflow file
 
 A push that edits, renames, or removes a file under `.github/workflows/`
