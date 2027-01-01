@@ -12,6 +12,15 @@ its own API. Releases are tagged `ferro-tinystr/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires the releases of ferro-std and the other Ferro gems it runs on that are made together with this one, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
+
+### Fixed
+
+- On Windows with a Ruby that isn't RubyInstaller's, `require "ferro/tinystr"` succeeds in a program that has limited where Windows looks for DLLs with `SetDefaultDllDirectories`, as an app built with Fledge has. It raised `LoadError` there.
+- On Windows with such a Ruby, loading the gem leaves `PATH` as it was. It put the folders of Ferro's extensions first on `PATH`, where the programs that the process started looked for DLLs too.
+
 ## [0.1.1] - 2026-12-30
 
 ### Changed
