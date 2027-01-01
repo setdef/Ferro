@@ -149,18 +149,27 @@ class CompatibilityCheck
 
     dependents = FERRO_GEMS.select { |each| each.needs.include?(gem.short_name) }.filter_map do |dependent|
       last = released(dependent.name).last
-      [dependent, last] if last && last.needs.any? { |need| need.name == gem.name && need.requirement.satisfied_by?(built.version) }
+      mix = mix_with(built, last) if last && last.needs.any? { |need| need.name == gem.name && need.requirement.satisfied_by?(built.version) }
+      [dependent, last, mix] if mix
     end
     return if dependents.empty?
 
-    dependents.each do |dependent, last|
-      mix = ReleaseMix.new { |name| released(name).last(1) + [in_repository(name)].compact }.of([built, last])
+    dependents.each do |dependent, last, mix|
       run_together(dependent, mix, File.join(work, "dependents"))
     rescue Failure => e
       raise Failure, "#{built} breaks #{last}, and has to be a breaking release, marked with **Breaking:** in " \
         "#{gem.dir}/CHANGELOG.md, or keep what #{dependent.name} calls:\n#{e.message}"
     end
     @out.puts "✅ #{built} runs with the last releases of the #{dependents.size} gems that accept it"
+  end
+
+  # The releases that RubyGems would activate for +built+ and +last+, the last
+  # release of a gem that accepts it, or +nil+ where none fit both, so that it
+  # never activates the two together.
+  private def mix_with(built, last)
+    ReleaseMix.new { |name| released(name).last(1) + [in_repository(name)].compact }.of([built, last])
+  rescue ReleaseMix::Failure
+    nil
   end
 
   # The text of each file of SHARED_RUBY in the gem unpacked in +dir+.
