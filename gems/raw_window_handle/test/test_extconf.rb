@@ -47,7 +47,7 @@ class TestExtconf < Minitest::Test
       std = File.join(dir, "std")
       FileUtils.mkdir_p(File.join(std, "ext", "ferro_std"))
       std_ext = File.join(File.dirname(HandleSuite.lib_of("ferro/std")), "ext", "ferro_std")
-      %w[toolchain.rb needs.rb].each { |file| FileUtils.cp(File.join(std_ext, file), File.join(std, "ext", "ferro_std")) }
+      Dir.glob("*.rb", base: std_ext).each { |file| FileUtils.cp(File.join(std_ext, file), File.join(std, "ext", "ferro_std")) }
       File.write(File.join(std, "ferro-std.gemspec"), "")
 
       output, status = configure(dir)

@@ -44,7 +44,7 @@ class TestExtconf < Minitest::Test
     Dir.mktmpdir("ferro-utf8_iter-installed") do |dir|
       std = File.join(dir, "std")
       FileUtils.mkdir_p(File.join(std, "ext", "ferro_std"))
-      %w[toolchain.rb needs.rb].each do |file|
+      Dir.glob("*.rb", base: File.join(File.dirname(LIBS.last), "ext", "ferro_std")).each do |file|
         FileUtils.cp(File.join(File.dirname(LIBS.last), "ext", "ferro_std", file), File.join(std, "ext", "ferro_std"))
       end
       File.write(File.join(std, "ferro-std.gemspec"), "")

@@ -46,7 +46,7 @@ class TestExtconf < Minitest::Test
     return unless short == "std"
 
     FileUtils.mkdir_p(File.join(gem, "ext", "ferro_std"))
-    %w[toolchain.rb needs.rb].each do |file|
+    Dir.glob("*.rb", base: File.join(File.dirname(LIBS.last), "ext", "ferro_std")).each do |file|
       FileUtils.cp(File.join(File.dirname(LIBS.last), "ext", "ferro_std", file), File.join(gem, "ext", "ferro_std"))
     end
   end
