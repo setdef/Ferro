@@ -13,6 +13,10 @@ Releases are tagged `ferro-std/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- A later release of rb_sys, which the Ferro gems accept, can't stop their installs from source by renaming a private class of its own. ferro-std read the target to compile for from that class.
+
 ## [0.1.4] - 2027-01-01
 
 ### Fixed

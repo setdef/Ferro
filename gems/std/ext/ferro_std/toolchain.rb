@@ -7,7 +7,7 @@
 
 require "open3"
 require "rbconfig"
-require "rb_sys/cargo_builder"
+require "rb_sys/mkmf"
 require "shellwords"
 require "tmpdir"
 require_relative "triple"
@@ -107,7 +107,7 @@ class FerroStdToolchain
   # +host_os+.
   def self.of(rustc: ENV.fetch("RUSTC", "rustc"), windows_x64: windows_x64?, path: ENV.fetch("PATH", ""),
     host_os: RbConfig::CONFIG["host_os"], cc: RbConfig::MAKEFILE_CONFIG["CC"], env: ENV,
-    given_target: RbSys::CargoBuilder.new(nil).target
+    given_target: rb_sys_target
   )
     given_target = nil if given_target.to_s.empty?
     host = host_of(rustc)
@@ -119,6 +119,14 @@ class FerroStdToolchain
       musl: system.include?("musl"), bindgen_clang: on_path?("clang", path), libclang: libclang?(env),
       given_target:, host:, host_libdir: target ? libdir_of(rustc, nil) : libdir, cc:, cc_machine: -> { machine_of(cc) })
   end
+
+  # The target rb_sys compiles for, from the configuration that
+  # create_rust_makefile, what rb_sys documents for an extconf.rb, yields to
+  # its block. The block is left with throw, so rb_sys writes no Makefile.
+  def self.rb_sys_target
+    catch(:target) { create_rust_makefile("ferro_std_target") { |config| throw :target, config.target } }
+  end
+  private_class_method :rb_sys_target
 
   # rustc's host, the machine it runs on, or +nil+ where +rustc+ doesn't run.
   def self.host_of(rustc)

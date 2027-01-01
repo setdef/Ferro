@@ -39,11 +39,27 @@ the one every other gem's rustc links against.
 A build is for the target that Cargo or rb_sys was given, where that isn't
 rustc's host, as when [Fledge](https://github.com/setdef/Fledge) compiles
 an app's gems for another system. rb_sys then passes `--target` to Cargo,
-so `FerroStdToolchain` takes the target from rb_sys's
-`CargoBuilder#target`, which reads `CARGO_BUILD_TARGET`, `RUST_TARGET`, and
-then `build.target` in Cargo's configuration. It is rb_sys's private class,
-taken all the same: a second reader of the three would drift from the one
-that writes Cargo's command.
+from `CARGO_BUILD_TARGET`, `RUST_TARGET`, or `build.target` in Cargo's
+configuration, so `FerroStdToolchain` asks rb_sys for its answer: it calls
+`create_rust_makefile`, reads the `target` of the configuration that the
+block gets, and leaves the block with `throw`, before rb_sys writes a
+Makefile. The `throw` is there for the toolchain to answer before the
+`extconf.rb`'s `create_rust_makefile`, whose block takes what the toolchain
+says.
+
+A release of rb_sys that keeps what it documents for an `extconf.rb` must
+not stop an install, since the gems take such releases by themselves. Other
+ways to take the target lost:
+
+- **rb_sys's `CargoBuilder#target`,** the reader itself. rb_sys marks the
+  class `@api private`, and any release may rename it.
+- **The two variables and Cargo's configuration, read here.** It is a second
+  reader, which can drift from the one that writes Cargo's command. The
+  variables alone miss a target in Cargo's configuration, and the extension
+  would then carry the std of another target than it is built for.
+- **`r.target` in each `extconf.rb`'s block,** handed to the toolchain. The
+  gems already released don't hand it over, and they build with a later
+  ferro-std.
 
 What the build is for, Linux or musl, then follows from the target's name.
 Some of what the toolchain does is instead about the machine that

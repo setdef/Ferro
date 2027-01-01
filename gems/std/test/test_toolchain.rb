@@ -334,6 +334,38 @@ class TestToolchain < Minitest::Test
     environment("CARGO_BUILD_TARGET" => MUSL) { assert_equal %w[-C target-feature=-crt-static], machine.target_flags }
   end
 
+  # Puts on a child's load path an rb_sys that keeps what rb_sys documents for
+  # an extconf.rb, create_rust_makefile with its block and the configuration's
+  # target, and has renamed the class that read the target.
+  private def another_release_of_rb_sys
+    Dir.mktmpdir("ferro-std-rb_sys") do |dir|
+      FileUtils.mkdir_p(File.join(dir, "rb_sys"))
+      File.write(File.join(dir, "rb_sys", "cargo_builder.rb"), "raise LoadError, %(rb_sys renamed its builder)\n")
+      File.write(File.join(dir, "rb_sys", "mkmf.rb"), <<~RUBY)
+        def create_rust_makefile(_name)
+          yield Struct.new(:target).new(#{MUSL.dump})
+          File.write("Makefile", "")
+        end
+      RUBY
+      yield dir
+    end
+  end
+
+  def test_the_target_is_taken_from_what_rb_sys_documents_alone_and_nothing_is_written
+    another_release_of_rb_sys do |dir|
+      output, error, status = in_child(<<~RUBY)
+        $LOAD_PATH.unshift(#{dir.dump})
+        require #{File.join(ROOT, 'ext', 'ferro_std', 'toolchain').dump}
+        Dir.chdir(#{dir.dump})
+        puts FerroStdToolchain.of(rustc: "rustc-that-is-missing", windows_x64: false, path: "").target
+        puts File.exist?("Makefile")
+      RUBY
+
+      assert status.success?, error
+      assert_equal "#{MUSL}\nfalse\n", output
+    end
+  end
+
   def test_this_machine_given_its_own_target_builds_as_without_one
     host = FerroStdToolchain.host_of(ENV.fetch("RUSTC", "rustc"))
     built = FerroStdToolchain.of(windows_x64: false, path: "", given_target: host)
