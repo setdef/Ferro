@@ -466,9 +466,10 @@ for none, so whoever adds a gem states it there. It is a list, and not one
 `true` or `false` for the gem, because a license or a system library can
 hold back one platform's gem and not another's, and on a platform that a
 release has no precompiled gem for, the gem installs from source.
-`ci.yml`'s `choose_gems` job reads the lists from there, so the workflow
-files don't name the gems ("Changing a workflow file"), and each platform's
-job builds the gems whose lists have its platform. The gate, `rake gate:every_gem`,
+`ci.yml`'s `choose_gems` job reads the lists from there, and each
+platform's job builds the gems whose lists have its platform. A list in
+`ci.yml` of the gems with precompiled gems lost, since a new gem could be
+left off a second list. The gate, `rake gate:every_gem`,
 doesn't build precompiled gems, so CI's run on `trunk` builds those of
 each gem that what changed can affect, and of each gem it releases, and
 the scheduled run every gem's ([`gate.md`](gate.md), "What a trunk run
@@ -600,34 +601,30 @@ the same one would move with the gem.
 ### Changing a workflow file
 
 A push that edits, renames, or removes a file under `.github/workflows/`
-while a release is under way can stop that release, since GitHub may then
-refuse the run's token the release's tags
-([what a GitHub App is
-for](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/github-app.md#what-its-for)).
-A release is under way from when Cutter's `prepare` job pushes its
-`chore: release` commit until a run tags that commit or the build cop takes
-it back. Where GitHub refuses the tags, Cutter takes its commit back, files
-an issue, and releases the changes from a later run ([when a version doesn't
-come
-out](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/release.md#when-a-version-doesnt-come-out)).
-The revert of its commit conflicts where a later push changed a line beside
-one that the commit changed, such as by adding a CHANGELOG entry
-([setdef/Cutter#344](https://github.com/setdef/Cutter/issues/344)), and
-then `trunk` waits for a person to revert it
-([#730](https://github.com/setdef/Ferro/issues/730)).
+while a release is under way doesn't stop that release. A release is under
+way from when Cutter's `prepare` job pushes its `chore: release` commit
+until a run tags that commit or the build cop takes it back. After such a
+push, GitHub may refuse the run's token the release's tags, and Cutter then
+makes them with the token of setdef's GitHub App ([what a GitHub App is
+for](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/github-app.md#what-its-for)),
+as the build cop does for a revert or a `bisect/` branch that GitHub refuses
+it.
 
-Since such a push can stop a release, adding a gem, or giving one
-precompiled gems for a platform, doesn't change a workflow file, except where
-the gem outgrows a job's limit, such as a part of the gate's
-([`gate.md`](gate.md), "Parts of the gate"). Raising a limit is a change to a
-workflow file like any other. Two other ways lost:
+The App's private key is the secret `RELEASE_APP_PRIVATE_KEY` of the
+GitHub environment `release`, which only the branch `trunk`, branches that
+match `**/release/*`, and tags that match `**/v[0-9]*` may use, and which
+has no reviewer or wait timer. The App's ID is the repository's variable
+`RELEASE_APP_ID`. These names, and the App, are the ones
+[RDoculous's workflows](https://github.com/setdef/RDoculous/blob/v0.16.0/.github/workflows/ci.yml)
+have, in place of the `cutter` environment and `CUTTER_APP_` names of
+Cutter's guide. Whoever has the key can push to every repository that the
+App is installed on, and change its workflows ([Cutter's account of
+it](https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/security.md#a-github-app)).
 
-- **A GitHub App**, whose token gets past the refusal. Its key is a stored
-  credential that can push to the repository and change its workflows
-  ([Cutter's account of
-  it](https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/security.md#a-github-app)).
-- **A list in `ci.yml` of the gems with precompiled gems.** Each gem added
-  to it would change a workflow file.
+Releasing without an App lost. Nobody would have such a key to guard,
+but a push to a workflow file could then stop a release, which for every
+gem is another run of about three hours, and people would hold such pushes
+back ([#746](https://github.com/setdef/Ferro/issues/746)).
 
 ### Publishing to RubyGems.org
 
@@ -739,8 +736,7 @@ MISE_ENV=docs mise x -- rdoculous build
 
 In `mise.toml` it would be downloaded, about 48 MB, by every CI job and
 by `bin/setup` in every checkout. RDoculous's reusable workflow for GitHub
-Pages, whose pin is its pin of RDoculous too, lost: each new release would
-change a workflow file ("Changing a workflow file"), and a build on a
+Pages, whose pin is its pin of RDoculous too, lost: a build on a
 contributor's computer would need a second pin.
 
 Some releases have no page on their gem's site. RDoculous reads a release

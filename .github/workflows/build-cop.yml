@@ -19,3 +19,7 @@ jobs:
       issues: write
     with:
       workflow: ci.yml
+      app-id: ${{ vars.RELEASE_APP_ID }}
+      app-environment: release
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

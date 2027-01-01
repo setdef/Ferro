@@ -1187,6 +1187,11 @@ jobs:
             exit 1
           fi
 
+  # Cutter uses the GitHub App's token only where GitHub refuses the run's.
+  # Only trunk, release branches, and version tags may use the release
+  # environment, which has the App's key, so a run on any other branch, such
+  # as one of the build cop's bisect/ branches, names none: GitHub would fail
+  # the job.
   release:
     needs: [prepare, choose_gems, gate, options, precompiled, package, ci]
     if: ${{ !cancelled() }}
@@ -1197,6 +1202,10 @@ jobs:
       issues: write
     with:
       artifact: release
+      app-id: ${{ vars.RELEASE_APP_ID }}
+      app-environment: ${{ (github.ref == 'refs/heads/trunk' || contains(github.ref_name, '/release/') || github.ref_type == 'tag') && 'release' || '' }}
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   # The rubygems environment is the maintainer's to set up, with cutter
   # connect rubygems (docs/contributors/design/repository.md, "Publishing to
