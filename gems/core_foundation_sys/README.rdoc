@@ -396,6 +396,9 @@ When you install from source on macOS, Cargo downloads the crates the
 extension is built from, each under its license, and the build links
 core-foundation-sys into the shared library the gem carries.
 
+On macOS, an install from source puts the licenses and notices of the crates in
+the gem in <tt>lib/ferro/core_foundation_sys/licenses</tt>, in its folder.
+
 == How ferro-core_foundation_sys is made
 
 I use four words for how code and prose comes to exist. Code or prose I

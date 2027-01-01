@@ -406,19 +406,46 @@ cover the folder:
 [CC0-1.0]
   The lockfile.
 
-When you install from source, Cargo downloads the crates the extension
-is built from, each under its license, and the build copies std's
-shared library from your Rust toolchain. std is under MIT or Apache-2.0,
-with parts under other licenses, which the toolchain's
-<tt>share/doc/rust/COPYRIGHT-library.html</tt> lists. A precompiled gem
-carries that file as <tt>LICENSE-RUST-STANDARD-LIBRARY.html</tt>, beside
-<tt>LICENSE-DEPENDENCIES.md</tt>, which lists every crate in its
-extension with its license and copyright notices.
+The gem also carries std's shared library, which an install from source
+copies from your Rust toolchain. std is under MIT or Apache-2.0, with parts
+under other licenses. Rust's notices for it, which list those parts, are in
+<tt>LICENSE-RUST-STANDARD-LIBRARY.html</tt>, with the texts of the other
+licenses. On Linux with musl, the build also makes a shared library of the
+LLVM unwinder in your Rust toolchain, which is under Apache-2.0 with the LLVM
+exception.
 
-On Linux with musl, the build also makes a shared library of the LLVM
-unwinder in your Rust toolchain, which is under Apache-2.0 with the LLVM
-exception. Its license, and the toolchain's notices for std, are in the
-+licenses+ folder beside the extension.
+=== The notices an app passes on
+
+An app that ships a compiled Ferro gem ships the code of the crates in it, and
+most of their licenses ask for a notice to go with it. Each Ferro gem has them:
+
+- An install from source puts them in a +licenses+ folder beside the gem's
+  extension, as <tt>lib/ferro/std/licenses</tt> in this gem. It lists the
+  crates of that build, with the Cargo features you chose.
+- A precompiled gem has them in its folder, and the license texts in
+  +LICENSES+.
+
+<tt>LICENSE-DEPENDENCIES.md</tt> is the list: each crate in the extension and
+in the libraries beside it, with its license, its copyright notices, and its
+NOTICE files. The other files are the license texts that the gem's +LICENSES+
+folder lacks. This line of Ruby prints the path of each list that the Ferro
+gems in your bundle have:
+
+--
+SPDX-SnippetBegin
+SPDX-SnippetCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: MIT-0
+++
+
+  bundle exec ruby -e 'puts Dir.glob(Gem.loaded_specs.values.map { |gem| File.join(gem.gem_dir, "{,lib/ferro/*/licenses/}LICENSE-DEPENDENCIES.md") })'
+
+--
+SPDX-SnippetEnd
+++
+
+Where an install couldn't gather the notices, as when Cargo couldn't list the
+crates, the gem is installed all the same, and its
+<tt>LICENSE-DEPENDENCIES.md</tt> says so.
 
 == How ferro-std is made
 

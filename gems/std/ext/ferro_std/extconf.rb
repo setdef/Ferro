@@ -67,6 +67,8 @@ end
 # the repository's lib/ alike. The copy is in the build folder, which a
 # RubyGems install's clean of Cargo's folders leaves alone.
 std = File.expand_path(toolchain.std)
+notices = toolchain.notices.write("licenses")
+notices << File.join(__dir__, "LICENSE-libunwind.txt") if toolchain.unwinder
 File.open("Makefile", "a") do |makefile|
   makefile.puts <<~MAKE
 
@@ -87,15 +89,21 @@ File.open("Makefile", "a") do |makefile|
 
     all: ferro-std-lib
     install: install-ferro-std-lib
+
+    # The notices for the libraries that the gem carries, beside them.
+    install-ferro-std-notices:
+    \t$(ECHO) installing license notices to $(RUBYARCHDIR)/licenses
+    \t$(Q) $(MAKEDIRS) $(RUBYARCHDIR)/licenses
+    \t$(INSTALL_DATA) #{notices.map { |file| %("#{file}") }.join(' ')} $(RUBYARCHDIR)/licenses
+
+    install-so: install-ferro-std-notices
   MAKE
 
   if toolchain.unwinder
     # LLVM's unwinder, which std's library needs, and the extension that loads
     # the system's in its place where there is one (system_unwinder.c), beside
-    # ferro-std's extension. The notices for both libraries go there too: every
-    # install on musl is from source, and no precompiled gem brings them.
+    # ferro-std's extension.
     loader = "ferro_std_system_unwinder.#{RbConfig::CONFIG['DLEXT']}"
-    notices = toolchain.notices.map { |file| %("#{file}") }.join(" ")
     makefile.puts <<~MAKE
 
       #{FerroStdUnwinder::NAME}: $(DLLIB)
@@ -109,9 +117,7 @@ File.open("Makefile", "a") do |makefile|
 
       install-ferro-std-unwinder: install-so #{loader}
       \t$(ECHO) installing #{FerroStdUnwinder::NAME} and #{loader} to $(RUBYARCHDIR)
-      \t$(Q) $(MAKEDIRS) $(RUBYARCHDIR)/licenses
       \t$(INSTALL_PROG) #{FerroStdUnwinder::NAME} #{loader} $(RUBYARCHDIR)
-      \t$(INSTALL_DATA) "$(srcdir)/LICENSE-libunwind.txt" #{notices} $(RUBYARCHDIR)/licenses
 
       all: #{FerroStdUnwinder::NAME} #{loader}
       install: install-ferro-std-unwinder

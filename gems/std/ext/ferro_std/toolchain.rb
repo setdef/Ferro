@@ -10,6 +10,8 @@ require "rbconfig"
 require "rb_sys/mkmf"
 require "shellwords"
 require "tmpdir"
+require_relative "notices_install"
+require_relative "std_notices"
 require_relative "triple"
 require_relative "unwinder"
 
@@ -56,9 +58,6 @@ class FerroStdToolchain
   # libstd-<hash>.dylib on macOS, and std-<hash>.dll on Windows, where the
   # hash stands for the rustc build and the target.
   STD = /\A(?:lib)?std-\h+\.(?:so|dylib|dll)\z/
-
-  # What the toolchain says of std's licenses, in its documentation.
-  NOTICES = %w[COPYRIGHT-library.html licenses/LLVM-exception.txt licenses/Unicode-3.0.txt].freeze
 
   # [rustc_version] What <tt>rustc -V</tt> prints, or +nil+ where rustc
   #   doesn't run.
@@ -266,13 +265,9 @@ class FerroStdToolchain
     File.join(@target_libdir, name) if name
   end
 
-  # The toolchain's notices for std, and the texts of the licenses they list
-  # beyond Rust's own, each that the toolchain has.
+  # The toolchain's notices for std (FerroStdStdNotices).
   def notices
-    return [] unless @target_libdir
-
-    doc = File.expand_path("../../../../share/doc/rust", @target_libdir)
-    NOTICES.map { |name| File.join(doc, name) }.select { |file| File.file?(file) }
+    FerroStdStdNotices.new(File.expand_path("../../../../share/doc/rust", @target_libdir))
   end
 
   # Raises Refused unless this machine builds the gem as every other Ferro

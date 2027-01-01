@@ -111,8 +111,9 @@ class FerroExtensionTask < RbSys::ExtensionTask
     file built => remove.name
 
     # extconf.rb writes into the Makefile the rustc arguments ferro-std's
-    # toolchain gives, so a change to the toolchain configures the gem again.
-    file "#{tmp_dir}/#{platform}/#{@name}/#{ruby_ver}/Makefile" => "gems/std/ext/ferro_std/toolchain.rb"
+    # toolchain gives, and the rule that installs the license notices, so a
+    # change to ferro-std's build code configures the gem again.
+    file "#{tmp_dir}/#{platform}/#{@name}/#{ruby_ver}/Makefile" => FileList["gems/std/ext/ferro_std/*.rb"]
 
     compile = "compile:#{@name}:#{platform}"
     task "compile:assume:#{@ferro_gem.short_name}" do

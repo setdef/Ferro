@@ -957,6 +957,9 @@ contains <tt>LICENSE-DEPENDENCIES.md</tt>, which lists every crate in its
 extension with its license and copyright notices. The libraries of the
 gems it runs on come with those gems' precompiled gems.
 
+An install from source puts the licenses and notices of the crates in
+the gem in <tt>lib/ferro/kdl/licenses</tt>, in its folder.
+
 == How ferro-kdl is made
 
 I use four words for how code and prose comes to exist. Code or prose I

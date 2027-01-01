@@ -784,6 +784,9 @@ libdbus-sys crate ships, under AFL-2.1 OR GPL-2.0-or-later. The gem does
 not ship it, and only an install that asks for +d_vendored+ compiles it
 into notify-rust's shared library.
 
+An install from source puts the licenses and notices of the crates in
+the gem in <tt>lib/ferro/notify_rust/licenses</tt>, in its folder.
+
 == How ferro-notify_rust is made
 
 I use four words for how code and prose comes to exist. Code or prose I

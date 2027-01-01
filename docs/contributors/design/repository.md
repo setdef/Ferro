@@ -938,6 +938,11 @@ tooling in `tasks/`, is `MIT`.
 Documentation follows the license of the code it documents, which is
 permissive everywhere, so every document is `CC-BY-4.0`.
 
+A compiled gem has the code of its crates in it, so it has their notices too,
+whether it was precompiled or compiled from source
+([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
+"License notices").
+
 ## Ruby versions
 
 When a new Ruby ships, Ferro adds it and keeps the older ones until they

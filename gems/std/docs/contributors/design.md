@@ -409,6 +409,62 @@ Copying the toolchain's file keeps the notices in step with the rustc
 that built the library, where a list of the repository's would have to
 be redone for every rustc.
 
+## License notices
+
+Whoever ships an app with a compiled gem passes on what the licenses of the
+crates in it ask for. An install from source therefore puts a `licenses`
+folder beside each gem's extension, with what a precompiled gem has at its
+root and in its `LICENSES` folder: the list of the crates with their licenses
+and notices, and the text of each license that the gem's own files aren't
+under ([#848](https://github.com/setdef/Ferro/issues/848)). The same classes
+write both (`FerroStdCrates`, `FerroStdNotices`), so the two can't come apart.
+In ferro-std, which links no crate but `std`, the folder has the toolchain's
+notices for the library, as a precompiled ferro-std has (`FerroStdStdNotices`),
+and on musl the unwinder's license.
+
+**No gem's `extconf.rb` calls for it.** `toolchain.rb` gives the main object a
+`create_rust_makefile` that calls rb_sys's and then gathers the notices, and
+each gem calls that method after it loads the toolchain. So every release of
+every gem that compiles with this ferro-std has its notices, and a gem that is
+added can't go without them. The choice of features comes from the
+configuration that rb_sys gives the block in `extconf.rb`.
+
+**They are gathered before the gem compiles.** Cargo downloads the crates then
+in place of a few seconds later, for the same target and features, and finds
+them downloaded as it compiles.
+
+**The folder is beside the extension,** and not at the gem's root, since it is
+about one build. Bundler's global gem cache restores a compiled extension and
+what was installed with it, and nothing in the gem's folder.
+
+**An install that can't gather them goes on.** Where Cargo doesn't answer, or
+no crate has the text of a license that it is under, the list says so, since
+RubyGems shows what an install printed only when it fails. The build of a
+precompiled gem fails there instead, so CI shows a default build's fault
+before the release.
+
+Every crate that the gem's build links is listed, those that the libraries of
+other gems hold among them. Their generic and inline code is compiled into each
+gem that uses it.
+
+Other ways lost:
+
+- **A call in each `extconf.rb`.** It is plainer to read, but it takes a release
+  of each of the 77 gems, and reaches no other release of them.
+- **A hook as `extconf.rb` ends,** with `at_exit`. It also runs for an
+  `extconf.rb` that refuses the toolchain, where an earlier build's Makefile may
+  lie, and for any other program that loads the toolchain.
+- **A RubyGems plugin in ferro-std,** which would see each install. It would run
+  in every `gem install` on the computer, whatever the gem.
+- **A program that `make` runs once the gem has compiled.** Every crate would be
+  there, with no question of a download. But a Makefile names the Ruby of
+  `rbconfig.rb`, which in a build for another system doesn't run on the computer
+  that compiles, and the features would come from variables of rb_sys's Makefile
+  that it doesn't document.
+- **A list in each source gem,** written as the gem is packaged. It would have to
+  hold the crates of every system and every choice of features, and an app would
+  pass on notices for code that it doesn't have.
+
 ## A gem that uses ferro-std
 
 Another gem's extension uses ferro-std's copy when rustc 1.100.1 links

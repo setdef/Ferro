@@ -420,6 +420,9 @@ library, and lists each crate in it and in the extension, with its license
 and copyright notices, in <tt>LICENSE-DEPENDENCIES.md</tt>. The libraries
 of the gems it runs on come with those gems' precompiled gems.
 
+An install from source puts the licenses and notices of the crates in
+the gem in <tt>lib/ferro/num_traits/licenses</tt>, in its folder.
+
 == How ferro-num_traits is made
 
 I use four words for how code and prose comes to exist. Code or prose I

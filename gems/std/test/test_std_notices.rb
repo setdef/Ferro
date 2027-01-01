@@ -54,4 +54,11 @@ class TestStdNotices < Minitest::Test
 
     assert_equal %w[LICENSE-DEPENDENCIES.md], Dir.children(@folder)
   end
+
+  def test_the_build_installed_them_beside_the_extension
+    folder = File.join(NATIVE, "licenses")
+
+    assert_includes File.read(File.join(folder, "LICENSE-DEPENDENCIES.md")), "## Rust's standard library"
+    assert_includes File.read(File.join(folder, "LICENSE-RUST-STANDARD-LIBRARY.html"), encoding: "UTF-8"), "The Rust Standard Library"
+  end
 end

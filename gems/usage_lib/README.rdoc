@@ -892,6 +892,9 @@ kdl-rs, heck, and shell-words, which it takes under the Apache License
 2.0. A precompiled gem carries <tt>LICENSE-DEPENDENCIES.md</tt>, which
 lists every crate compiled into it with its license and notices.
 
+An install from source puts the licenses and notices of the crates in
+the gem in <tt>lib/ferro/usage_lib/licenses</tt>, in its folder.
+
 == How ferro-usage_lib is made
 
 I use four words for how code and prose comes to exist. Code or prose I

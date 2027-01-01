@@ -133,17 +133,10 @@ class TestToolchain < Minitest::Test
     assert_equal [[nil, "musl-cc"]], asked
   end
 
-  def test_the_notices_for_std_are_those_the_toolchain_has
-    Dir.mktmpdir("ferro-std-sysroot") do |sysroot|
-      libdir = File.join(sysroot, "lib", "rustlib", MUSL, "lib")
-      doc = File.join(sysroot, "share", "doc", "rust")
-      FileUtils.mkdir_p([libdir, File.join(doc, "licenses")])
-      found = ["COPYRIGHT-library.html", "licenses/Unicode-3.0.txt"].map { |name| File.join(doc, name) }
-      found.each { |file| File.write(file, "") }
+  def test_the_notices_for_std_are_in_the_toolchains_documentation
+    libdir = File.join("/rust", "lib", "rustlib", MUSL, "lib")
 
-      assert_equal found, toolchain(libdir).notices
-      assert_empty toolchain(nil).notices
-    end
+    assert_equal File.expand_path("/rust/share/doc/rust/COPYRIGHT-library.html"), toolchain(libdir).notices.source
   end
 
   def test_off_musl_the_system_adds_no_flags

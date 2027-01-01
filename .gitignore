@@ -15,6 +15,10 @@
 # (gems/std/lib/ferro/std/internal/library_features.rb).
 ferro_*_features
 
+# The license notices of the crates in a gem's extension, which make installs
+# beside it (gems/std/ext/ferro_std/notices_install.rb).
+/gems/*/lib/ferro/*/licenses/
+
 # Each patched crate, as vendor/patched_crates.rb writes it into a gem,
 # with the stamp it writes beside it
 # (docs/contributors/design/repository.md, "A crate patched in vendor/"),
