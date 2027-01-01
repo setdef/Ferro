@@ -141,8 +141,8 @@ Other ways lost:
 - macOS: the library's install name is
   `@rpath/libferro_global_hotkey_dylib.dylib`, and the extension carries an
   rpath of `@loader_path`.
-- Windows: `lib/ferro/global_hotkey.rb` adds the extension's folder to the
-  DLL search, with ferro-std's `DllFolders`, before it requires the
+- Windows: `lib/ferro/global_hotkey.rb` has ferro-std's `DllFolders`
+  load the library from the extension's folder before it requires the
   extension.
 
 ## A gem that uses ferro-global_hotkey

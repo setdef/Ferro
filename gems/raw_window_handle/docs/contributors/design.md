@@ -168,8 +168,8 @@ for the same messages.
 - macOS: the library's install name is
   `@rpath/libferro_raw_window_handle_dylib.dylib`, and the extension carries
   an rpath of `@loader_path`.
-- Windows: `lib/ferro/raw_window_handle.rb` adds the extension's folder to
-  the DLL search, with ferro-std's `DllFolders`, before it requires the
+- Windows: `lib/ferro/raw_window_handle.rb` has ferro-std's `DllFolders`
+  load the library from the extension's folder before it requires the
   extension.
 
 ## raw-window-handle's features

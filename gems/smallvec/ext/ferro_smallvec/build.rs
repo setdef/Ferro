@@ -2,17 +2,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Gives the extension a run-time search path of its own folder, where
-//! the gem carries `smallvec`'s shared library, so the system's
-//! loader finds the library there when Ruby loads the extension. Windows
-//! has no such path; there `lib/ferro/smallvec.rb` adds the
-//! folder to the DLL search
-//! (`gems/smallvec/docs/contributors/design.md`, "Where the
-//! library is found"). On macOS it also binds every symbol as Ruby loads
-//! the extension, so that a name one of the shared libraries it links
-//! doesn't export is a `LoadError` there, rather than a crash at the
-//! first call
-//! (`gems/rb_sys/docs/contributors/design.md`, "A gem that uses
-//! ferro-rb_sys").
+//! the gem carries `smallvec`'s shared library, so the system's loader
+//! finds the library there when Ruby loads the extension. Windows has no
+//! such path; there `lib/ferro/smallvec.rb` has ferro-std load the
+//! library first (`gems/smallvec/docs/contributors/design.md`, "Where
+//! the library is found"). On macOS it also binds every symbol as Ruby
+//! loads the extension, so that a name one of the shared libraries it
+//! links doesn't export is a `LoadError` there, rather than a crash at
+//! the first call (`gems/rb_sys/docs/contributors/design.md`, "A gem
+//! that uses ferro-rb_sys").
 
 fn main() {
     println!("cargo:rerun-if-env-changed=CARGO_CFG_TARGET_OS");

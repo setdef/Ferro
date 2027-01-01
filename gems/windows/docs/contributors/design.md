@@ -76,12 +76,13 @@ can choose
 ## Where the library is found
 
 A Windows DLL imports only what it refers to, so the extension refers to
-`XmlDocument::new` (`src/Windows/Data/Xml/Dom/mod.rs`), which the library
-defines, and loading the extension loads the library. Nothing in a DLL says
-where its imports are, so `lib/ferro/windows.rb` adds the extension's folder
-to the DLL search before it requires the extension, as ferro-memchr's Ruby
-does. Once the library is loaded, Windows answers another extension's request
-for it with that copy, by module name.
+`XmlDocument::new` (`src/Windows/Data/Xml/Dom/mod.rs`), which the
+library defines, and so imports the library. Nothing in a DLL says where
+its imports are, so `lib/ferro/windows.rb` has ferro-std's `DllFolders`
+load the library from the extension's folder before it requires the
+extension, as ferro-memchr's Ruby does. Once the library is loaded,
+Windows answers another extension's request for it with that copy, by
+module name.
 
 A Windows DLL can export at most 65,535 names, and this one exports 5,788,
 in the build for x64 (`llvm-readobj --coff-exports`). A feature the programs

@@ -88,4 +88,26 @@ File.open("Makefile", "a") do |makefile|
     all: ferro-std-lib
     install: install-ferro-std-lib
   MAKE
+
+  next unless Gem.win_platform?
+
+  # The extension that loads each DLL a Ferro gem carries beside its
+  # extension, std's first (load_library.c), which goes beside them too. The
+  # compiler that links ferro-std's own extension compiles it, so that the
+  # build needs no other. Ruby's headers are system headers, so that -Werror
+  # is for load_library.c alone.
+  loader = "ferro_std_load_library.#{RbConfig::CONFIG['DLEXT']}"
+  makefile.puts <<~MAKE
+
+    #{loader}: $(srcdir)/load_library.c
+    \t$(ECHO) compiling $(@)
+    \t$(Q) #{toolchain.linker || '$(CC)'} -O2 -Wall -Wextra -Werror $(CPPFLAGS) -isystem "$(arch_hdrdir)" -isystem "$(hdrdir)" -shared -o $@ "$<" -L"#{RbConfig::CONFIG['libdir']}" $(LIBRUBYARG_SHARED)
+
+    install-ferro-std-load-library: install-so #{loader}
+    \t$(ECHO) installing #{loader} to $(RUBYARCHDIR)
+    \t$(INSTALL_PROG) #{loader} $(RUBYARCHDIR)
+
+    all: #{loader}
+    install: install-ferro-std-load-library
+  MAKE
 end

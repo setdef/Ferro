@@ -6,88 +6,124 @@
 #++
 
 require "test_helper"
+require "tasks/windows_imports"
 
-# How the gem makes Windows find a DLL beside an extension, on each of
-# Ruby's two Windows builds, given the facts of the machine as values.
+# How the gem has Windows load the DLLs beside an extension before the
+# extension, given the facts of the machine as values.
 class TestDllFolders < Minitest::Test
   include StdSuite
 
   DllFolders = Ferro::Std.const_get(:DllFolders)
 
-  # RubyInstaller::Runtime, as far as the gem uses it.
-  class FakeInstaller
-    attr_reader :added
+  # Has a child's process limit its DLL search to where
+  # SetDefaultDllDirectories has Windows look, which leaves out PATH, as a
+  # program does to keep other programs' DLLs out. No other system has such a
+  # search to limit.
+  LIMIT_DLL_SEARCH = Gem.win_platform? ? <<~RUBY : ""
+    require "fiddle"
+    limit = Fiddle::Function.new(Fiddle.dlopen("kernel32.dll")["SetDefaultDllDirectories"], [Fiddle::TYPE_INT], Fiddle::TYPE_INT)
+    load_library_search_default_dirs = 0x1000
+    raise "the DLL search isn't limited" if limit.call(load_library_search_default_dirs).zero?
+  RUBY
 
-    def initialize
-      @added = []
-    end
-
-    def add_dll_directory(path)
-      @added << path
-      Object.new
-    end
+  def setup
+    @loaded = []
+    @folder = Dir.mktmpdir("ferro-std-folder")
   end
 
-  private def folders(windows: true, installer: nil, env: { "PATH" => "C:\\Windows" })
-    DllFolders.new(windows:, ruby_installer: installer, env:)
+  def teardown
+    FileUtils.remove_entry(@folder)
   end
 
-  def test_rubyinstallers_ruby_adds_the_folder_to_its_dll_search
-    installer = FakeInstaller.new
-    env = { "PATH" => "C:\\Windows" }
-
-    assert_nil folders(installer:, env:).add("C:/gems/ferro-std/lib/ferro/std")
-    assert_equal ["C:\\gems\\ferro-std\\lib\\ferro\\std"], installer.added
-    assert_equal({ "PATH" => "C:\\Windows" }, env)
+  # What adds a folder on Windows, or elsewhere where +windows+ is false, and
+  # records the path of each DLL it loads, for which Windows answers +error+.
+  private def folders(windows: true, error: 0)
+    DllFolders.new(windows:, load_library: lambda { |path|
+      @loaded << path
+      error
+    })
   end
 
-  def test_a_windows_ruby_without_rubyinstaller_searches_the_folder_first_on_path
-    env = { "PATH" => "C:\\Windows" }
-    folders(env:).add("C:/gems/ferro-std/lib/ferro/std")
-
-    first, rest = env.fetch("PATH").split(";", 2)
-
-    assert_match(/\AC:\\gems\\ferro-std\\lib\\ferro\\std\z/, first)
-    assert_equal "C:\\Windows", rest
+  private def write(*names)
+    names.each { |name| File.write(File.join(@folder, name), "") }
   end
 
-  def test_an_empty_path_becomes_the_folder
-    env = {}
-    folders(env:).add("C:/gems/ferro-std/lib")
-
-    assert_match(/\AC:\\gems\\ferro-std\\lib\z/, env.fetch("PATH"))
+  # LoadLibraryExW takes the path with Windows' separators
+  # (ext/ferro_std/load_library.c).
+  private def windows_path(name)
+    "#{@folder}/#{name}".tr("/", "\\")
   end
 
-  def test_a_folder_is_added_once
-    installer = FakeInstaller.new
-    added = folders(installer:)
-    added.add("C:/gems/a")
-    added.add("C:/gems/a")
+  def test_windows_loads_each_dll_in_the_folder_by_its_full_path
+    write("std-0123456789abcdef.dll", "ferro_url_dylib.dll", "ferro_std.so", "ferro_time_features")
 
-    assert_equal 1, installer.added.size
+    assert_nil folders.add(@folder)
+    assert_equal [windows_path("ferro_url_dylib.dll"), windows_path("std-0123456789abcdef.dll")], @loaded
   end
 
-  def test_elsewhere_nothing_is_added
-    installer = FakeInstaller.new
-    env = { "PATH" => "/usr/bin" }
-    folders(windows: false, installer:, env:).add("/gems/a")
+  def test_a_dll_windows_cannot_load_raises_load_error
+    write("ferro_url_dylib.dll")
 
-    assert_empty installer.added
-    assert_equal({ "PATH" => "/usr/bin" }, env)
+    error = assert_raises(LoadError) { folders(error: 126).add(@folder) }
+
+    assert_equal "Windows can't load #{windows_path('ferro_url_dylib.dll')} (error 126)", error.message
   end
 
-  def test_a_nil_folder_adds_nothing
-    env = { "PATH" => "C:\\Windows" }
+  def test_elsewhere_nothing_is_loaded
+    write("ferro_url_dylib.dll")
 
-    assert_nil folders(env:).add(nil)
-    assert_equal({ "PATH" => "C:\\Windows" }, env)
+    assert_nil folders(windows: false).add(@folder)
+    assert_empty @loaded
   end
 
-  def test_this_process_adds_through_rubyinstaller_where_it_has_one
-    process = DllFolders.for_this_process
+  # On a Ruby whose ABI a precompiled gem has no folder for, the gem's loader
+  # is what says so, as Ruby requires the extension.
+  def test_a_folder_that_does_not_exist_loads_nothing
+    assert_nil folders.add(File.join(@folder, "4.2.0"))
+    assert_empty @loaded
+  end
 
-    assert_equal Gem.win_platform?, process.instance_variable_get(:@windows)
-    assert_same defined?(RubyInstaller::Runtime) ? RubyInstaller::Runtime : nil, process.instance_variable_get(:@ruby_installer)
+  def test_a_nil_folder_loads_nothing
+    assert_nil folders.add(nil)
+    assert_empty @loaded
+  end
+
+  def test_a_folder_without_the_extension_that_loads_dlls_requires_nothing
+    write("ferro_std.so")
+
+    assert_nil DllFolders.require_load_library(@folder)
+    assert_nil DllFolders.require_load_library(nil)
+  end
+
+  def test_only_windows_builds_have_the_extension_that_loads_dlls
+    expected = Gem.win_platform? ? ["ferro_std_load_library.so"] : []
+
+    assert_equal expected, Dir.glob("ferro_std_load_library.*", base: NATIVE)
+  end
+
+  # Windows has to load that extension before any of the gems' DLLs, so it can
+  # import only what Windows and Ruby hold.
+  def test_the_extension_that_loads_dlls_imports_no_dll_of_a_gem
+    imports = Dir.glob("ferro_std_load_library.*", base: NATIVE).flat_map { |name| WindowsImports.of(File.join(NATIVE, name)) }
+
+    assert_empty(imports.reject do |dll|
+      dll.casecmp?(RbConfig::CONFIG["LIBRUBY_SO"]) || dll.downcase.start_with?("api-ms-win-") ||
+        File.file?(File.join(ENV.fetch("SystemRoot"), "System32", dll))
+    end)
+  end
+
+  def test_the_gem_loads_in_a_process_that_limits_its_dll_search
+    printed, errors, status = in_child(%(#{LIMIT_DLL_SEARCH}require "ferro/std"; print Ferro::Std::VERSION))
+
+    assert_predicate status, :success?, errors
+    assert_equal Ferro::Std::VERSION, printed
+  end
+
+  def test_loading_the_gem_leaves_path_alone
+    printed, errors, status = in_child(%(path = ENV["PATH"]; require "ferro/std"; print ENV["PATH"] == path))
+
+    assert_predicate status, :success?, errors
+    assert_equal "true", printed
   end
 
   # The gem's lib/ferro/std, holding +files+.

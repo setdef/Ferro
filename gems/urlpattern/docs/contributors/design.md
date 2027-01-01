@@ -112,8 +112,9 @@ would be a second parse, and no crate's value crosses between gems as text
 - macOS: the library's install name is
   `@rpath/libferro_urlpattern_dylib.dylib`, and the extension carries an
   rpath of `@loader_path`.
-- Windows: `lib/ferro/urlpattern.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the extension.
+- Windows: `lib/ferro/urlpattern.rb` has ferro-std's `DllFolders` load
+  the library from the extension's folder before it requires the
+  extension.
 
 ## A gem that uses ferro-urlpattern
 

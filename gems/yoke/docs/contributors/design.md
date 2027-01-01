@@ -74,8 +74,8 @@ no search path to it.
 - macOS: the library's install name is
   `@rpath/libferro_yoke_dylib.dylib`, and the extension carries an rpath of
   `@loader_path`.
-- Windows: `lib/ferro/yoke.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the extension.
+- Windows: `lib/ferro/yoke.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 Other ways lost:
 

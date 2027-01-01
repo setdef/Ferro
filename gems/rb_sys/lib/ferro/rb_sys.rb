@@ -12,11 +12,10 @@ require_relative "rb_sys/version"
 
 module Ferro
   module RbSys
-    # Windows finds the DLL the extension imports, rb-sys's, only in a folder
-    # added to its DLL search, so the extension's folder goes there before
-    # Ruby loads the extension, by the means ferro-std uses for its own
-    # (gems/rb_sys/docs/contributors/design.md, "Where the library is
-    # found").
+    # Windows doesn't look for rb-sys's DLL, which the extension imports, in
+    # the extension's folder, so ferro-std loads the DLL from there before Ruby
+    # loads the extension (gems/rb_sys/docs/contributors/design.md, "Where the
+    # library is found").
     dll_folders = Ferro::Std.const_get(:DllFolders)
     dll_folders.for_this_process.add(
       dll_folders.native_folder(

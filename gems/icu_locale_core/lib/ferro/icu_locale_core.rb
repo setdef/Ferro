@@ -23,9 +23,9 @@ require_relative "icu_locale_core/version"
 
 module Ferro
   module IcuLocaleCore
-    # Windows finds the DLL the extension imports, icu_locale_core's, only in
-    # a folder added to its DLL search, so the extension's folder goes there
-    # before Ruby loads the extension, by the means ferro-std uses for its own
+    # Windows doesn't look for icu_locale_core's DLL, which the extension
+    # imports, in the extension's folder, so ferro-std loads the DLL from there
+    # before Ruby loads the extension
     # (gems/icu_locale_core/docs/contributors/design.md, "Where the library is
     # found").
     dll_folders = Ferro::Std.const_get(:DllFolders)

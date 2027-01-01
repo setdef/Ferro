@@ -91,8 +91,8 @@ changes the names of rb-sys's and magnus's symbols, as GTK4's macros do
   is the LLD on `PATH` (ferro-std's design, "Linux with musl").
 - macOS: the library's install name is `@rpath/libferro_rfd_dylib.dylib`, and
   the extension carries an rpath of `@loader_path`.
-- Windows: `lib/ferro/rfd.rb` adds the extension's folder to the DLL search,
-  with ferro-std's `DllFolders`, before it requires the extension.
+- Windows: `lib/ferro/rfd.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 Beside a library it wasn't built against, the extension imports names the
 library lacks, and Ruby raises `LoadError` as it requires the gem, on every

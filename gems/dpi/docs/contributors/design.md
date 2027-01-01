@@ -151,8 +151,8 @@ gem that offered one would have to say both.
   and the extension carries a run-time search path of `$ORIGIN`.
 - macOS: the library's install name is `@rpath/libferro_dpi_dylib.dylib`,
   and the extension carries an rpath of `@loader_path`.
-- Windows: `lib/ferro/dpi.rb` adds the extension's folder to the DLL search,
-  with ferro-std's `DllFolders`, before it requires the extension.
+- Windows: `lib/ferro/dpi.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 ## A gem that uses ferro-dpi
 

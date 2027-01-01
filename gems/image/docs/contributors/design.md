@@ -129,8 +129,8 @@ installs it there. The other libraries stay in their gems.
 - macOS: the library's install name is
   `@rpath/libferro_image_dylib.dylib`, and the extension carries an rpath of
   `@loader_path`.
-- Windows: `lib/ferro/image.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the extension.
+- Windows: `lib/ferro/image.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 `lib/ferro/image.rb` requires each gem that `needs.yml` lists first, so each
 system's loader answers the requests for their libraries with the copies

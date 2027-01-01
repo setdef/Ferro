@@ -3,8 +3,8 @@
 
 module Ferro
   module Std
-    # What the extension defines: nothing yet, since the gem binds no item
-    # of std yet.
+    # What the extensions define: no item of std, since the gem binds none
+    # yet, and on Windows `load_library` (native_windows.rbs).
     module Native
     end
   end

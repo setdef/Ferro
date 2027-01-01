@@ -9,8 +9,12 @@ module Ferro
   module Std
     class DllFolders # :nodoc:
       def self.for_this_process
-        installer = Object.const_get(:RubyInstaller)::Runtime if Object.const_defined?(:RubyInstaller)
-        new(windows: Gem.win_platform?, ruby_installer: installer, env: ENV)
+        new(windows: Gem.win_platform?, load_library: -> (path) { Native.load_library(path) })
+      end
+
+      def self.require_load_library(folder)
+        extension = File.join(folder.to_s, "ferro_std_load_library.#{RbConfig::CONFIG['DLEXT']}")
+        require extension if File.file?(extension)
       end
 
       def self.native_folder(own, name, resolved, abi: RbConfig::CONFIG["ruby_version"], dlext: RbConfig::CONFIG["DLEXT"])
@@ -24,27 +28,21 @@ module Ferro
         File.dirname(path) if path
       end
 
-      def initialize(windows:, ruby_installer:, env:)
+      def initialize(windows:, load_library:)
         @windows = windows
-        @ruby_installer = ruby_installer
-        @env = env
-        @added = {} #: Hash[String, Object]
-        @lock = Mutex.new
+        @load_library = load_library
       end
 
       def add(folder)
         return unless @windows && folder
 
-        path = folder.tr("/", "\\")
-        @lock.synchronize do
-          @added[path] ||= @ruby_installer ? @ruby_installer.add_dll_directory(path) : prepend_to_path(path)
-        end
+        Dir.glob("*.dll", base: folder).sort.each { |name| load_dll(File.join(folder, name).tr("/", "\\")) }
         nil
       end
 
-      private def prepend_to_path(path)
-        @env["PATH"] = [path, @env["PATH"]].compact.join(";")
-        path
+      private def load_dll(path)
+        error = @load_library.call(path)
+        raise LoadError, "Windows can't load #{path} (error #{error})" unless error.zero?
       end
     end
   end

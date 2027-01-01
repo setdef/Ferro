@@ -55,11 +55,10 @@ module Ferro
       File.join(File.dirname(File.expand_path(__FILE__)), "notify_rust"), "ferro_notify_rust", $LOAD_PATH.resolve_feature_path("ferro/notify_rust/ferro_notify_rust")
     )
     TimeLibrary.check!(folder)
-    # Windows finds the DLL the extension imports, notify-rust's, only in a
-    # folder added to its DLL search, so the extension's folder goes there
-    # before Ruby loads the extension, by the means ferro-std uses for its own
-    # (gems/notify_rust/docs/contributors/design.md, "Where the library is
-    # found").
+    # Windows doesn't look for notify-rust's DLL, which the extension imports,
+    # in the extension's folder, so ferro-std loads the DLL from there before
+    # Ruby loads the extension (gems/notify_rust/docs/contributors/design.md,
+    # "Where the library is found").
     dll_folders.for_this_process.add(folder)
   end
 end

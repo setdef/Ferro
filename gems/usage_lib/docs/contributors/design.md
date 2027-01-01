@@ -101,8 +101,9 @@ extension built as another gem's is wouldn't find them.
 - macOS: the library's install name is
   `@rpath/libferro_usage_lib_dylib.dylib`, and the extension carries an rpath
   of `@loader_path`.
-- Windows: `lib/ferro/usage_lib.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the extension.
+- Windows: `lib/ferro/usage_lib.rb` has ferro-std's `DllFolders` load
+  the library from the extension's folder before it requires the
+  extension.
 
 Beside a library it wasn't built against, the extension imports names the
 library lacks, and Ruby raises `LoadError` as it requires the gem, on every

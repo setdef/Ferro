@@ -62,8 +62,8 @@ Linux and Windows record a library only for a symbol the extension refers to
 - macOS: the library's install name is
   `@rpath/libferro_regex_dylib.dylib`, and the extension carries an rpath of
   `@loader_path`.
-- Windows: `lib/ferro/regex.rb` adds the extension's folder to the DLL search,
-  with ferro-std's `DllFolders`, before it requires the extension.
+- Windows: `lib/ferro/regex.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 ## regex's features
 

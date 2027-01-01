@@ -58,11 +58,12 @@ whether the extension depends on the library:
   it without the library beside it. Loading ferro-icu_properties_data puts
   the library in the process for another gem's extension, which has no
   search path to it.
-- On Linux, where rustc links with `--as-needed`, the linker leaves out a
-  library that nothing is imported from, and a Windows DLL imports another
-  only for a symbol it refers to. So no process loads the library there.
-  Neither `build.rs` gives a soname or an `$ORIGIN` path, and the gem's
-  Ruby adds no folder to Windows' DLL search.
+- On Linux, where rustc links with `--as-needed`, the linker leaves out
+  a library that nothing is imported from, and a Windows DLL imports
+  another only for a symbol it refers to. So no process loads the
+  library there. Neither `build.rs` gives a soname or an `$ORIGIN` path,
+  and the gem's Ruby doesn't have ferro-std's `DllFolders` load it on
+  Windows.
 
 The gem carries the library on all three, so that one `extconf.rb` builds
 it on each. The tests of loading expect what each system does,

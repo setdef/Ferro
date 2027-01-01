@@ -63,8 +63,8 @@ for another gem's extension, which has no search path to it.
 - macOS: the library's install name is
   `@rpath/libferro_potential_utf_dylib.dylib`, and the extension carries an
   rpath of `@loader_path`.
-- Windows: `lib/ferro/potential_utf.rb` adds the extension's folder to the
-  DLL search, with ferro-std's `DllFolders`, before it requires the
+- Windows: `lib/ferro/potential_utf.rb` has ferro-std's `DllFolders`
+  load the library from the extension's folder before it requires the
   extension.
 
 A function added to the library for the extension to refer to would do the

@@ -506,8 +506,8 @@ FERRO_GEMS = [
     extension: "lib/ferro/std/ferro_std",
     packaged: %w[lib sig ext Cargo.toml Cargo.lock Cargo.lock.license README.rdoc CHANGELOG.md LICENSES],
     native_namespace: "Ferro::Std",
-    platform_sigs: {},
-    platform_probe: %(require "ferro/std"; print "any"),
+    platform_sigs: { "windows" => "sig/ferro/std/native_windows.rbs" },
+    platform_probe: %(print RbConfig::CONFIG["host_os"].match?(/mingw|mswin/) ? "windows" : "any"),
     smoke: <<~RUBY),
       require "ferro/std"
       # The extension loads only with std's shared library beside it

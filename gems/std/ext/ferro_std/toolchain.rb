@@ -140,6 +140,13 @@ class FerroStdToolchain
     WINDOWS_X64 if @windows_x64
   end
 
+  # The linker rustc runs in place of the C compiler Ruby was built with:
+  # CLANG on Windows x64, whose target that compiler can't link for, and
+  # +nil+, Ruby's own, elsewhere.
+  def linker
+    CLANG if @windows_x64
+  end
+
   # The arguments rustc links the extension with, after rb_sys's own:
   # std as a shared library, on Windows x64, CLANG as the linker, and on
   # Linux, LLD where there is one, so that the extension records each shared
@@ -148,8 +155,7 @@ class FerroStdToolchain
   # can't link for WINDOWS_X64, and takes the GCC arguments rb_sys gives
   # with it.
   def rustc_args
-    linker = @windows_x64 ? ["-C", "linker=#{CLANG}"] : []
-    ["-C", "prefer-dynamic", *linker, *lld_flags.flat_map { |flag| ["-C", "link-arg=#{flag}"] }]
+    ["-C", "prefer-dynamic", *(["-C", "linker=#{linker}"] if linker), *lld_flags.flat_map { |flag| ["-C", "link-arg=#{flag}"] }]
   end
 
   # The flags Cargo gives every crate of a build on a shared library of

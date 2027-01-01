@@ -76,8 +76,8 @@ for another gem's extension, which has no search path to it.
 - macOS: the library's install name is
   `@rpath/libferro_icu_provider_dylib.dylib`, and the extension carries an
   rpath of `@loader_path`.
-- Windows: `lib/ferro/icu_provider.rb` adds the extension's folder to the
-  DLL search, with ferro-std's `DllFolders`, before it requires the
+- Windows: `lib/ferro/icu_provider.rb` has ferro-std's `DllFolders` load
+  the library from the extension's folder before it requires the
   extension.
 
 A function added to the library for the extension to refer to lost: the

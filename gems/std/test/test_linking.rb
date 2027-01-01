@@ -22,7 +22,7 @@ class TestLinking < Minitest::Test
 
   private def loads_from(lib)
     script = %($LOAD_PATH.unshift(#{lib.dump}); require "ferro/std"; print Ferro::Std::VERSION)
-    in_child(script, env: { "PATH" => StdSuite.path_without_native })
+    in_child(script)
   end
 
   def test_the_gem_loads_with_std_beside_the_extension

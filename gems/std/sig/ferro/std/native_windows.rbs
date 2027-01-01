@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+module Ferro
+  module Std
+    module Native
+      # Loads the DLL at `path`, a full path, and answers 0, or Windows' error
+      # code, such as 126 where there is no such file or Windows doesn't find
+      # a DLL that it imports. It is in an extension of its own, which only
+      # Windows builds have (ext/ferro_std/load_library.c).
+      def self.load_library: (String path) -> Integer
+    end
+  end
+end

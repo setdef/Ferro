@@ -17,10 +17,9 @@ require_relative "serde_core/version"
 
 module Ferro
   module SerdeCore
-    # Windows finds the DLL the extension imports, serde_core's,
-    # only in a folder added to its DLL search, so the extension's folder
-    # goes there before Ruby loads the extension, by the means ferro-std
-    # uses for its own (gems/serde_core/docs/contributors/design.md,
+    # Windows doesn't look for serde_core's DLL, which the extension imports,
+    # in the extension's folder, so ferro-std loads the DLL from there before
+    # Ruby loads the extension (gems/serde_core/docs/contributors/design.md,
     # "Where the library is found").
     dll_folders = Ferro::Std.const_get(:DllFolders)
     dll_folders.for_this_process.add(

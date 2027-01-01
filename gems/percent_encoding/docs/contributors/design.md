@@ -150,8 +150,8 @@ crate that depends on rb-sys by name, as ferro-magnus's library does
 - macOS: the library's install name is
   `@rpath/libferro_percent_encoding_dylib.dylib`, and the extension
   carries an rpath of `@loader_path`.
-- Windows: `lib/ferro/percent_encoding.rb` adds the extension's folder to
-  the DLL search, with ferro-std's `DllFolders`, before it requires the
+- Windows: `lib/ferro/percent_encoding.rb` has ferro-std's `DllFolders`
+  load the library from the extension's folder before it requires the
   extension.
 
 `lib/ferro/percent_encoding.rb` requires `ferro/std`, `ferro/rb_sys`,

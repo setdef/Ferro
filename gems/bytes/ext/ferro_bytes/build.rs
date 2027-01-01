@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: MIT
 
-//! Gives the extension a run-time search path of its own folder, where the
-//! gem carries bytes's shared library, so the system's loader finds the
-//! library there when Ruby loads the extension. Windows has no such path;
-//! there `lib/ferro/bytes.rb` adds the folder to the DLL search
+//! Gives the extension a run-time search path of its own folder, where
+//! the gem carries bytes's shared library, so the system's loader finds
+//! the library there when Ruby loads the extension. Windows has no such
+//! path; there `lib/ferro/bytes.rb` has ferro-std load the library first
 //! (`gems/bytes/docs/contributors/design.md`, "Where the library is
 //! found"). On macOS it also binds every symbol as Ruby loads the
 //! extension, so that a name rb-sys's shared library doesn't export is a

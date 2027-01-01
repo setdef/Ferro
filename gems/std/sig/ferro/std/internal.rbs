@@ -3,28 +3,25 @@
 
 module Ferro
   module Std
-    # The folders added to Windows' DLL search, so that Windows finds the
-    # DLLs a gem carries beside its extension. Windows doesn't find a DLL in the
-    # folder of the extension that imports it, and Ruby's two Windows builds
-    # search differently: RubyInstaller's searches only the folders added
-    # with `RubyInstaller::Runtime.add_dll_directory`, and not `PATH`, while
-    # Outfit's build of Ruby 4.1, which Ferro's gate runs on, has no
-    # RubyInstaller and searches `PATH`. Elsewhere it adds nothing, since each library records
-    # where its dependencies are.
+    # The folders whose DLLs are loaded before an extension is. Nothing in a
+    # DLL says where its imports are, and Windows doesn't look for them in
+    # the folder of an extension that Ruby loads, but it takes a DLL that the
+    # process already holds, by its name. So each DLL that a gem carries
+    # beside its extension is loaded by its full path first, wherever the
+    # process has Windows search. Elsewhere it loads nothing, since each
+    # library records where its dependencies are.
     class DllFolders
-      # RubyInstaller::Runtime, as far as the class uses it.
-      interface _RubyInstaller
-        def add_dll_directory: (String path) -> Object
-      end
-
-      # The process's environment, as far as the class uses it.
-      interface _Env
-        def []: (String name) -> String?
-        def []=: (String name, String? value) -> String?
-      end
+      # Loads the DLL at the path it is given, and answers 0, or Windows'
+      # error code.
+      type load_library = ^(String path) -> Integer
 
       # The one for this process.
       def self.for_this_process: () -> DllFolders
+
+      # Requires the extension that defines `Native.load_library` from
+      # `folder`, that of ferro-std's extension. A folder that lacks it, as
+      # every one does off Windows, or a `nil` one, requires nothing.
+      def self.require_load_library: (String? folder) -> void
 
       # The folder the extension named `name`, such as `ferro_std`, loads
       # from, or `nil` where none is found: in `own`, the gem's folder
@@ -40,18 +37,19 @@ module Ferro
       # asks it for its own folder.
       def self.native_folder: (String own, String name, [Symbol, String]? resolved, ?abi: String, ?dlext: String) -> String?
 
-      # `windows`, whether the process is a Windows one; `ruby_installer`,
-      # RubyInstaller::Runtime where the Ruby is RubyInstaller's, or `nil`;
-      # and `env`, the environment whose `PATH` the other Windows Ruby
-      # searches.
-      def initialize: (windows: bool, ruby_installer: _RubyInstaller?, env: _Env) -> void
+      # `windows`, whether the process is a Windows one, and `load_library`,
+      # what loads a DLL.
+      def initialize: (windows: bool, load_library: load_library) -> void
 
-      # Adds `folder` to the DLL search, once, and answers `nil`. A `nil`
-      # folder adds nothing.
+      # Loads each DLL in `folder`, and answers `nil`. They stay loaded for as
+      # long as the process runs. Windows loads a DLL once, however often it
+      # is asked to. A folder that doesn't exist or has no DLL, or a `nil`
+      # one, loads nothing. Raises LoadError where Windows can't load one.
+      # The gems whose libraries the DLLs import have to be loaded before.
       def add: (String? folder) -> nil
 
-      # Puts `path` first on `PATH`, and answers it.
-      private def prepend_to_path: (String path) -> String
+      # Loads the DLL at `path`, or raises LoadError.
+      private def load_dll: (String path) -> void
     end
 
     # The Cargo features that the shared library of a gem's crate was built

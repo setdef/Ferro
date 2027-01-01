@@ -101,10 +101,11 @@ Windows DLL imports a library only for the symbols it takes from it, as
 ferro-zerofrom's design document describes
 ([`gems/zerofrom/docs/contributors/design.md`](../../../zerofrom/docs/contributors/design.md),
 "Where the library is found"). So nothing loads the library, and
-`lib/ferro/windows_link.rb` adds no folder to the DLL search. The gem
-carries the library beside the extension all the same, as every gem that
-holds a library does, so that a type magnus wraps there later, which the
-extension would import, is found where the other gems' libraries are.
+`lib/ferro/windows_link.rb` doesn't have ferro-std's `DllFolders` load
+it. The gem carries the library beside the extension all the same, as
+every gem that holds a library does, so that a type magnus wraps there
+later, which the extension would import, is found where the other gems'
+libraries are.
 
 ## A gem that uses ferro-windows_link
 

@@ -275,10 +275,10 @@ For the same reason, a gem's build, and the Ruby that loads its extension,
 use another gem's code only where the gem requires that gem at its exact
 version, so that the code is the release the gem was built with ("A gem
 that depends on another gem"). Each gem whose `needs.yml` lists ferro-std
-builds with ferro-std's `FerroStdToolchain` in its `extconf.rb`, and adds
-its extension's folder to Windows' DLL search in its Ruby with ferro-std's
-`DllFolders`, unless its crate compiles to no code, so that no DLL imports
-its library, or doesn't build on Windows
+builds with ferro-std's `FerroStdToolchain` in its `extconf.rb`, and on
+Windows has ferro-std's `DllFolders` load the DLL beside its extension
+before its Ruby requires the extension, unless its crate compiles to no
+code, so that no DLL imports its library, or doesn't build on Windows
 ([`gems/std/docs/contributors/design.md`](../../../gems/std/docs/contributors/design.md),
 "A gem that uses ferro-std"). Each whose `needs.yml` lists ferro-std and
 gems besides it also finds those with ferro-std's `FerroStdNeeds`, and copies the

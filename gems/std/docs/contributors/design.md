@@ -12,8 +12,9 @@ gem's Rust runs on, so that a process holds one copy of it
 first gem whose copy of its crate other gems use. This document holds
 what spans its files: where its copy of `std` comes from, how the
 extension links it and reaches Ruby, how each system's loader finds it,
-and how another gem's extension comes to use it. Citations are to rb_sys 0.9.130 and
-rustc 1.100.1, the versions the gem builds with.
+what loads the DLLs on Windows, and how another gem's extension comes to
+use it. Citations are to rb_sys 0.9.130 and rustc 1.100.1, the versions
+the gem builds with.
 
 ## The copy of std
 
@@ -207,17 +208,60 @@ there by a rule of its own:
   the extension carries an rpath of `@loader_path`, which `build.rs`
   gives it.
 - Windows: nothing in a DLL says where its imports are, and Windows
-  doesn't search the folder of the DLL that imports one, so
-  `lib/ferro/std.rb` adds the extension's folder to the DLL search before
-  it requires the extension (`DllFolders`). RubyInstaller's Ruby searches
-  only the folders `RubyInstaller::Runtime.add_dll_directory` adds;
-  Outfit's build of Ruby 4.1, which the gate runs on there, has no
-  RubyInstaller and searches `PATH`.
+  doesn't look for them in the folder of an extension that Ruby loads. It
+  does take a DLL that the process already holds, by its name. So
+  `lib/ferro/std.rb` has `DllFolders` load each DLL in the extension's
+  folder by its full path before it requires the extension.
 
-The folder to add is found beside `lib/ferro/std.rb` first, and through
+Where Windows looks for a DLL by its name differs by process. Outfit's
+ruby.exe has it search `PATH`. RubyInstaller's has it search only the
+folders that `RubyInstaller::Runtime.add_dll_directory` adds, and a program
+that holds Ruby may have called `SetDefaultDllDirectories`, as an app built
+with [Fledge](https://github.com/setdef/Fledge) has, to keep other programs'
+DLLs out (#805). A full path works in each of them, and adds nothing to where
+the process looks.
+
+Other ways for Windows lost:
+
+- **Adding the folder to the search,** with RubyInstaller's method where
+  there is one and on `PATH` elsewhere. Windows doesn't search `PATH` in a
+  process that has limited its search, so there the extension didn't load.
+- **`AddDllDirectory`.** It has no effect in a process that hasn't limited
+  its search, so on Outfit's ruby.exe `PATH` would change as well.
+- **Loading the DLLs with Fiddle.** Fiddle is a bundled gem from Ruby 4.0
+  on, so every Ferro gem would need it at run time, for one call.
+
+The first two were tried on x64 Windows with the precompiled gems, on
+Outfit's Ruby 4.1.0 and RubyInstaller 4.0.10-1 (#805).
+
+The folder is found beside `lib/ferro/std.rb` first, and through
 `$LOAD_PATH` only after: a file required by its full path, before
 RubyGems activates the gem, as a precompiled gem's delivery check
 requires each file, leaves the gem off `$LOAD_PATH`.
+
+## The extension that loads DLLs
+
+Ruby has no method that loads a DLL by its path, and ferro-std's extension
+can't define one, since it imports the DLL to load. So on Windows the build
+makes a second extension, `ferro_std_load_library.so`, from
+`ext/ferro_std/load_library.c`, which defines `Native.load_library`. `make
+install` puts it beside ferro-std's extension, so RubyGems and a precompiled
+gem carry it as they carry std's DLL, and `DllFolders.require_load_library`
+requires it from there. The gems that use `DllFolders` don't carry one.
+
+It imports only Ruby's DLL, `KERNEL32.dll`, and the UCRT's API sets, and
+doesn't hold a copy of any of std ([ADR
+008](../../../../docs/contributors/adr/008.md)). It is C, compiled with the
+compiler that links ferro-std's extension, llvm-mingw's clang on x64 and the
+compiler Ruby was built with on ARM64, so a source install needs nothing
+more for it. It takes its declarations from Ruby's and Windows' headers.
+
+A `no_std` Rust crate lost. One loaded DLLs as well as the C does, on x64
+Windows with Ruby 4.0 and 4.1, and imported the same DLLs. But it declared by
+hand seven functions of Ruby's C API and three of Windows', and called them
+in `unsafe` code, where the compiler checks the C against the headers. It
+also needed a panic handler and `-C panic=abort`. And whatever it used of
+`core`, which std's DLL holds, would be a second copy of that.
 
 ## Precompiled gems
 
@@ -227,8 +271,8 @@ extension finds it by the rules of "Where the library is found". The
 library is the same file for both ABIs, and the gem holds a copy for
 each: about 5.6 MB on Windows, and 1.5 MB on macOS. Keeping one copy in
 `lib/ferro/std` instead would take a search path of `$ORIGIN/..` or
-`@loader_path/..` in each extension, and a second folder in Windows' DLL
-search, to save that much disk space.
+`@loader_path/..` in each extension, and a second folder for `DllFolders`
+to load from, to save that much disk space.
 
 `tasks/platform_gem.rb` takes every shared library `make install` puts
 beside the extension, whatever its name, and holds each to the rule a
@@ -267,9 +311,10 @@ gem requires: its `extconf.rb` loads
 `ext/ferro_std/toolchain.rb` from that ferro-std and builds with
 `FerroStdToolchain`. Where a DLL imports a library that the gem carries
 beside its extension, the gem's Ruby asks `DllFolders` for its
-extension's folder, by the extension's name, and where it needs other gems
-besides ferro-std, its `extconf.rb` finds them with `FerroStdNeeds`
-("Finding the gems a gem needs"). ferro-rb_sys is the first
+extension's folder, by the extension's name, and has it load the DLLs
+there, once the gems whose libraries they import are loaded. Where a gem
+needs others besides ferro-std, its `extconf.rb` finds them with
+`FerroStdNeeds` ("Finding the gems a gem needs"). ferro-rb_sys is the first
 ([`gems/rb_sys/docs/contributors/design.md`](../../../rb_sys/docs/contributors/design.md)).
 A gem whose library is built with features its installer chooses, and each
 gem that uses that library, take `LibraryFeatures` the same way ("The
@@ -288,10 +333,9 @@ Other ways for a gem to find the library lost:
 - **A run-time search path into ferro-std's installed folder.** The
   folder isn't known when a precompiled gem is built, it moves with
   `GEM_HOME` and every new version, and Windows has no such path.
-- **Loading the library by its path from Ruby, with Fiddle,** and no
-  extension in ferro-std. ferro-std binds `std`'s items as other gems need
-  them, which takes an extension (ADR 009), and Fiddle is a bundled gem
-  from Ruby 4.0 on, which a Gemfile would have to list.
+- **Loading the library by its path from Ruby on every system,** and no
+  extension in ferro-std that imports it. ferro-std binds `std`'s items as
+  other gems need them, which takes an extension (ADR 009).
 
 ## Finding the gems a gem needs
 
@@ -418,9 +462,9 @@ name.
 
 ## What it doesn't do
 
-- It doesn't bind any item of `std` yet, so `Ferro::Std::Native` is empty. A gem
-  whose crate takes a type of `std` has the gem bind it when it needs it
-  (#494).
+- It doesn't bind any item of `std` yet, so `Ferro::Std::Native` is empty
+  but for `load_library` on Windows. A gem whose crate takes a type of
+  `std` has the gem bind it when it needs it (#494).
 - Its extension doesn't mark itself Ractor-safe, since it defines no
   methods.
 - Nothing in it lists the gems that use it. Each such gem requires it at

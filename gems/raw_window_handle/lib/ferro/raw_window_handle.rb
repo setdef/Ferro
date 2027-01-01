@@ -25,10 +25,10 @@ require_relative "raw_window_handle/version"
 
 module Ferro
   module RawWindowHandle
-    # Windows finds the DLL the extension imports, raw-window-handle's, only in a
-    # folder added to its DLL search, so the extension's folder goes there
-    # before Ruby loads the extension, by the means ferro-std uses for its
-    # own (gems/raw_window_handle/docs/contributors/design.md, "Where the library
+    # Windows doesn't look for raw-window-handle's DLL, which the extension
+    # imports, in the extension's folder, so ferro-std loads the DLL from there
+    # before Ruby loads the extension
+    # (gems/raw_window_handle/docs/contributors/design.md, "Where the library
     # is found").
     dll_folders = Ferro::Std.const_get(:DllFolders)
     dll_folders.for_this_process.add(

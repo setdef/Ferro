@@ -87,8 +87,9 @@ stay in their gems.
 - macOS: the library's install name is
   `@rpath/libferro_unicode_width_dylib.dylib`, and the extension carries an rpath
   of `@loader_path`.
-- Windows: `lib/ferro/unicode_width.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the extension.
+- Windows: `lib/ferro/unicode_width.rb` has ferro-std's `DllFolders`
+  load the library from the extension's folder before it requires the
+  extension.
 
 `lib/ferro/unicode_width.rb` requires `ferro/std`, `ferro/rb_sys`, `ferro/bytes`,
 and `ferro/magnus`

@@ -14,15 +14,15 @@ module Ferro
   module Std
     private_constant :DllFolders
 
-    # Windows finds the DLL the extension imports, std's, only in a folder
-    # added to its DLL search, so the extension's folder goes there before
-    # Ruby loads the extension (gems/std/docs/contributors/design.md,
+    # Windows doesn't look for std's DLL, which the extension imports, in the
+    # extension's folder, so the DLL is loaded from there by its full path
+    # before Ruby loads the extension (gems/std/docs/contributors/design.md,
     # "Where the library is found").
-    DllFolders.for_this_process.add(
-      DllFolders.native_folder(
-        File.join(File.dirname(File.expand_path(__FILE__)), "std"), "ferro_std", $LOAD_PATH.resolve_feature_path("ferro/std/ferro_std")
-      )
+    folder = DllFolders.native_folder(
+      File.join(File.dirname(File.expand_path(__FILE__)), "std"), "ferro_std", $LOAD_PATH.resolve_feature_path("ferro/std/ferro_std")
     )
+    DllFolders.require_load_library(folder)
+    DllFolders.for_this_process.add(folder)
   end
 end
 

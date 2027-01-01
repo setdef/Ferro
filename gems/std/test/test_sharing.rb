@@ -76,7 +76,7 @@ class TestSharing < Minitest::Test
 
   private def load_in_child(*features)
     requires = features.map { |feature| "require #{feature.dump}" }.join("\n")
-    in_child("#{requires}\nprint :loaded", env: { "PATH" => StdSuite.path_without_native })
+    in_child("#{requires}\nprint :loaded")
   end
 
   def test_the_extension_loads_once_ferro_std_is_loaded

@@ -88,9 +88,8 @@ the library and passes a `Date` both ways.
   it, and the extension carries a run-time search path of `$ORIGIN`.
 - macOS: the library's install name is `@rpath/libferro_time_dylib.dylib`,
   and the extension carries an rpath of `@loader_path`.
-- Windows: `lib/ferro/time.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the
-  extension.
+- Windows: `lib/ferro/time.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 ## A gem that uses ferro-time
 

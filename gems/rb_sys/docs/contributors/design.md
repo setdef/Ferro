@@ -91,27 +91,25 @@ installs it where it installs the extension.
 - macOS: the library's install name is
   `@rpath/libferro_rb_sys_dylib.dylib`, and the extension carries an
   rpath of `@loader_path`.
-- Windows: `lib/ferro/rb_sys.rb` adds the extension's folder to the DLL
-  search before it requires the extension, with ferro-std's `DllFolders`,
-  which takes an extension's name and finds its folder, as ferro-std's
-  Ruby does for ferro-std's extension (ferro-std's design document,
-  "Where the library is found").
+- Windows: `lib/ferro/rb_sys.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
+  `DllFolders` takes an extension's name and finds its folder, as
+  ferro-std's Ruby does for ferro-std's extension (ferro-std's design
+  document, "Where the library is found").
 
 `std`'s shared library isn't beside them: `lib/ferro/rb_sys.rb` requires
 `ferro/std` first, and each system's loader answers the extension's and
 the library's request for `std` with the copy ferro-std loaded.
 
-Two other ways for Windows lost:
+Another way for Windows lost:
 
 - **A copy of `DllFolders` in this gem,** as a gem carries a copy of what
   several gems share in their build (`repository.md`, "Builds"). Every
   gem whose crate others use carries a library beside its extension, so
-  each would carry the same class and its tests. ferro-rb_sys requires
-  ferro-std at its exact version, so ferro-std's class is the one of the
-  release the gem was built with.
-- **Loading the library by its path before the extension.** Ruby can do
-  that only through Fiddle, which ferro-std's design document records as
-  the way it rejected for the same job.
+  each would carry the same class, the extension that makes the call for
+  it, and their tests. ferro-rb_sys requires ferro-std at its exact
+  version, so ferro-std's class is the one of the release the gem was
+  built with.
 
 ## rb-sys's C fallbacks
 

@@ -45,12 +45,12 @@ in the programs of ferro-notify_rust, in each option set, and ferro-tao.
 ## Where the library is found
 
 A Windows DLL imports only what it refers to, so the extension refers to
-`OsVersion::current` (`src/lib.rs:38`), which the library defines, and loading
-the extension loads the library. Nothing in a DLL says where its imports are,
-so `lib/ferro/windows_version.rb` adds the extension's folder to the DLL
-search before it requires the extension, as ferro-memchr's Ruby does. Once the
-library is loaded, Windows answers another extension's request for it with
-that copy, by module name.
+`OsVersion::current` (`src/lib.rs:38`), which the library defines, and
+so imports the library. Nothing in a DLL says where its imports are, so
+`lib/ferro/windows_version.rb` has ferro-std's `DllFolders` load the
+library from the extension's folder before it requires the extension, as
+ferro-memchr's Ruby does. Once the library is loaded, Windows answers
+another extension's request for it with that copy, by module name.
 
 A Windows DLL can export at most 65,535 names, and this one exports 4,
 in the build for x64 (`llvm-readobj --coff-exports`).

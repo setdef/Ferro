@@ -96,9 +96,8 @@ ferro-percent_encoding's library does
   it, and the extension carries a run-time search path of `$ORIGIN`.
 - macOS: the library's install name is `@rpath/libferro_idna_dylib.dylib`,
   and the extension carries an rpath of `@loader_path`.
-- Windows: `lib/ferro/idna.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the
-  extension.
+- Windows: `lib/ferro/idna.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 The extension imports idna's code from the library, so every system's
 linker records it there.

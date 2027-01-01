@@ -135,9 +135,8 @@ in their gems.
 - macOS: the library's install name is
   `@rpath/libferro_magnus_dylib.dylib`, and the extension carries an
   rpath of `@loader_path`.
-- Windows: `lib/ferro/magnus.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the
-  extension.
+- Windows: `lib/ferro/magnus.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 `lib/ferro/magnus.rb` requires `ferro/std`, `ferro/rb_sys`, and
 `ferro/bytes` first, so each system's loader answers the library's

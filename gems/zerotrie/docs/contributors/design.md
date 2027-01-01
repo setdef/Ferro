@@ -80,8 +80,8 @@ code from it and has no search path to it.
 - macOS: the library's install name is
   `@rpath/libferro_zerotrie_dylib.dylib`, and the extension carries an rpath
   of `@loader_path`.
-- Windows: `lib/ferro/zerotrie.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the extension.
+- Windows: `lib/ferro/zerotrie.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 A function added to the library for the extension to refer to lost: the
 crate has compiled code to refer to, and a gem adds nothing its crate

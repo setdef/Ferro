@@ -47,9 +47,10 @@ depends on the library:
 - Linux and Windows: the linker records nothing, so no process loads the
   library. The extension and every gem built against it load without it.
 
-The gem carries the library on all three, so that one `extconf.rb` builds
-it on each. Its Ruby doesn't add a folder to Windows' DLL search, since no
-DLL imports this library. The tests take what the linker of each system does from
+The gem carries the library on all three, so that one `extconf.rb`
+builds it on each. Its Ruby doesn't have ferro-std's `DllFolders` load
+it on Windows, since no DLL imports this library. The tests take what
+the linker of each system does from
 `StableDerefTraitSuite::RECORDS_LIBRARY`, so that each test runs on all
 three systems.
 

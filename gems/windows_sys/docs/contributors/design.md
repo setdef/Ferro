@@ -56,12 +56,12 @@ installer can choose
 
 ## Where the library is found
 
-windows-sys declares each function with `link!` (windows-link's macro), so the
-function is imported from Windows' DLL by the crate that calls it, and its
-types and constants are compiled into that crate too. The extension imports
-nothing from the library, so nothing loads it, and
-`lib/ferro/windows_sys.rb` adds no folder to the DLL search, as in
-ferro-windows_link
+windows-sys declares each function with `link!` (windows-link's macro),
+so the function is imported from Windows' DLL by the crate that calls
+it, and its types and constants are compiled into that crate too. The
+extension imports nothing from the library, so nothing loads it, and
+`lib/ferro/windows_sys.rb` doesn't have ferro-std's `DllFolders` load
+it, as in ferro-windows_link
 ([`gems/windows_link/docs/contributors/design.md`](../../../windows_link/docs/contributors/design.md),
 "Where the library is found"). The gem carries the library beside the
 extension all the same, as every gem that holds a library does.

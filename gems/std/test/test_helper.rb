@@ -46,22 +46,12 @@ module StdSuite
       raise "no shared library of std in #{NATIVE}; compile the gem first"
   end
 
-  # PATH without the extension's folder. On a Windows Ruby without
-  # RubyInstaller, loading the gem here put that folder first on PATH, where
-  # a child would find std's shared library whatever the child loads.
-  def self.path_without_native
-    native = NATIVE.tr("\\", "/")
-    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).reject { |entry| entry.tr("\\", "/").casecmp?(native) }
-      .join(File::PATH_SEPARATOR)
-  end
-
-  # Runs +script+ in a fresh Ruby, with +env+ added to its environment, and
-  # answers its standard output, standard error, and status. The child
-  # reads the script from standard input: Ruby on Windows expands the
-  # wildcards and braces of its command line's arguments as a shell would
-  # (gems/dirs/test/test_helper.rb says where).
-  private def in_child(script, env: {})
-    Open3.capture3(UNBUNDLED.merge(env), RbConfig.ruby, "-I", LIB, "-", stdin_data: script)
+  # Runs +script+ in a fresh Ruby, and answers its standard output, standard
+  # error, and status. The child reads the script from standard input: Ruby on
+  # Windows expands the wildcards and braces of its command line's arguments as
+  # a shell would (gems/dirs/test/test_helper.rb says where).
+  private def in_child(script)
+    Open3.capture3(UNBUNDLED, RbConfig.ruby, "-I", LIB, "-", stdin_data: script)
   end
 end
 

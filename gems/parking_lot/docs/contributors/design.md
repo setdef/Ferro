@@ -97,10 +97,10 @@ their gems.
 - Linux: the library's soname is its file name, which `build.rs` gives it,
   and the extension carries a run-time search path of `$ORIGIN`.
 - Windows: nothing in a DLL says where its imports are, so
-  `lib/ferro/parking_lot.rb` adds the extension's folder to the DLL search
-  before it requires the extension, with ferro-std's `DllFolders`. Once the
-  library is loaded, Windows answers another extension's request for it with
-  that copy, by module name.
+  `lib/ferro/parking_lot.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
+  Once the library is loaded, Windows answers another extension's
+  request for it with that copy, by module name.
 
 `lib/ferro/parking_lot.rb` requires the gems whose libraries it runs on
 first, so each system's loader answers the requests for their libraries with

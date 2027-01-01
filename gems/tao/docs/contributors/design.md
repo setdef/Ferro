@@ -246,8 +246,8 @@ names a file without its crate.
   is the LLD on `PATH` (ferro-std's design, "Linux with musl").
 - macOS: the library's install name is `@rpath/libferro_tao_dylib.dylib`, and
   the extension carries an rpath of `@loader_path`.
-- Windows: `lib/ferro/tao.rb` adds the extension's folder to the DLL search,
-  with ferro-std's `DllFolders`, before it requires the extension.
+- Windows: `lib/ferro/tao.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 Beside a library it wasn't built against, the extension imports names the
 library lacks, and Ruby raises `LoadError` as it requires the gem, on every

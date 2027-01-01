@@ -4,7 +4,7 @@
 //! Gives the extension a run-time search path of its own folder, where the
 //! gem carries Rust's standard library, so the system's loader finds the
 //! library there when Ruby loads the extension. Windows has no such path;
-//! there `lib/ferro/std.rb` adds the folder to the DLL search
+//! there `lib/ferro/std.rb` loads the library from the folder first
 //! (gems/std/docs/contributors/design.md, "Where the library is found").
 
 fn main() {

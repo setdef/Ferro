@@ -76,9 +76,8 @@ check, target, and `rustc_args` from the ferro-std that `needs.yml` lists.
 - macOS: the library's install name is
   `@rpath/libferro_bytes_dylib.dylib`, and the extension carries an rpath
   of `@loader_path`.
-- Windows: `lib/ferro/bytes.rb` adds the extension's folder to the DLL
-  search, with ferro-std's `DllFolders`, before it requires the
-  extension.
+- Windows: `lib/ferro/bytes.rb` has ferro-std's `DllFolders` load the
+  library from the extension's folder before it requires the extension.
 
 `lib/ferro/bytes.rb` requires `ferro/std` and `ferro/rb_sys` first, so
 each system's loader answers the requests for their libraries with the

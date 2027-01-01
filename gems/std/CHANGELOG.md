@@ -12,6 +12,11 @@ own API. Releases are tagged `ferro-std/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows with a Ruby that isn't RubyInstaller's, `require "ferro/std"` succeeds in a program that has limited where Windows looks for DLLs with `SetDefaultDllDirectories`, as an app built with Fledge has. It raised `LoadError` there, "The specified module could not be found.", and so did each Ferro gem that requires ferro-std.
+- On Windows, loading ferro-std or a Ferro gem that requires it leaves `PATH` and RubyInstaller's DLL folders as they were. With a Ruby that isn't RubyInstaller's, each gem put the folder of its extension first on `PATH`, where the programs that the process started looked for DLLs too.
+
 ## [0.1.1] - 2026-12-30
 
 ### Added
