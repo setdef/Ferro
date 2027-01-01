@@ -561,13 +561,13 @@ plain `v0.11.4` tags would collide between gems.
 [Cutter](https://github.com/setdef/Cutter) releases the gems and keeps
 `trunk` green. Its documentation says how:
 
-- [Why it releases the way it does](https://github.com/setdef/Cutter/blob/v3.1.0/docs/explanation/releases.md),
-  and [how it picks a version](https://github.com/setdef/Cutter/blob/v3.1.0/docs/explanation/versions.md)
-- [Several packages in one repository](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/release-packages.md)
-- [How a job with nothing to do still lets a release out](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/leave-out-work.md)
-- [How to stop a release](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/stop-a-release.md),
-  and [how to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/release-1.0.md)
-- [What to do when `trunk` is red](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/build-cop.md)
+- [Why it releases the way it does](https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/releases.md),
+  and [how it picks a version](https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/versions.md)
+- [Several packages in one repository](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/release-packages.md)
+- [How a job with nothing to do still lets a release out](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/leave-out-work.md)
+- [How to stop a release](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/stop-a-release.md),
+  and [how to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/release-1.0.md)
+- [What to do when `trunk` is red](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/build-cop.md)
 
 The rest of this section is what is particular to Ferro.
 
@@ -603,13 +603,13 @@ A push that edits, renames, or removes a file under `.github/workflows/`
 while a release is under way can stop that release, since GitHub may then
 refuse the run's token the release's tags
 ([what a GitHub App is
-for](https://github.com/setdef/Cutter/blob/v3.1.0/docs/reference/github-app.md#what-its-for)).
+for](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/github-app.md#what-its-for)).
 A release is under way from when Cutter's `prepare` job pushes its
 `chore: release` commit until a run tags that commit or the build cop takes
 it back. Where GitHub refuses the tags, Cutter takes its commit back, files
 an issue, and releases the changes from a later run ([when a version doesn't
 come
-out](https://github.com/setdef/Cutter/blob/v3.1.0/docs/reference/release.md#when-a-version-doesnt-come-out)).
+out](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/release.md#when-a-version-doesnt-come-out)).
 The revert of its commit conflicts where a later push changed a line beside
 one that the commit changed, such as by adding a CHANGELOG entry
 ([setdef/Cutter#344](https://github.com/setdef/Cutter/issues/344)), and
@@ -625,7 +625,7 @@ workflow file like any other. Two other ways lost:
 - **A GitHub App**, whose token gets past the refusal. Its key is a stored
   credential that can push to the repository and change its workflows
   ([Cutter's account of
-  it](https://github.com/setdef/Cutter/blob/v3.1.0/docs/explanation/security.md#a-github-app)).
+  it](https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/security.md#a-github-app)).
 - **A list in `ci.yml` of the gems with precompiled gems.** Each gem added
   to it would change a workflow file.
 
@@ -636,7 +636,7 @@ requires others at exact versions ([ADR 008](../adr/008.md)) installs from
 there only when RubyGems.org has each of them. So a version that is missing
 there, such as one released before its gem was set up, keeps each release
 that requires it from installing.
-[Cutter's guide](https://github.com/setdef/Cutter/blob/v3.1.0/docs/how-to/push-gems.md)
+[Cutter's guide](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/push-gems.md)
 says how to set a gem up, and how to push a version by hand.
 
 A gem that RubyGems.org lacks is set up there only after every Ferro gem
