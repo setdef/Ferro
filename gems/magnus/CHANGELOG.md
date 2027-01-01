@@ -12,6 +12,10 @@ own API. Releases are tagged `ferro-magnus/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- Carries magnus 0.10.0, where it carried 0.9.4. A Ferro gem whose Rust is built against this gem's library builds with magnus 0.10.0, which has neither the `old-api` feature nor the functions it held ([magnus's changelog](https://github.com/matsadler/magnus/blob/0.10.0/CHANGELOG.md)).
+
 ## [0.1.2] - 2027-01-01
 
 ### Changed

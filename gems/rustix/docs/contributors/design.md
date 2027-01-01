@@ -14,7 +14,7 @@ wl-clipboard-rs, and zbus. ferro-x11rb builds on this gem. This document
 holds what spans its files: what the shared library is, which systems and
 features it is built for, how the extension reaches Ruby, how Linux's
 loader finds the library, and what another gem's build has to match to use
-it. Citations are to rustix 1.1.7, magnus 0.9.4, rustc 1.100.1, and Cargo
+it. Citations are to rustix 1.1.7, magnus 0.10.0, rustc 1.100.1, and Cargo
 1.100.1, the versions the gem builds with.
 
 ## Two crates

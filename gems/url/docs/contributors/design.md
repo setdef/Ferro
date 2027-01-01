@@ -258,9 +258,9 @@ files take part in:
 The extension depends on `ferro_url_dylib`, `ferro_url_core`, and the
 library crates of ferro-form_urlencoded, whose `Serializer` the native
 layer drives over url's `UrlQuery` and whose iterator it wraps a URL's query
-in, ferro-magnus, and ferro-rb_sys, for `rb_ext_ractor_safe` and
-`rb_thread_call_without_gvl`, which magnus does not wrap. magnus's library
-is built with `bytes`, for a String's bytes whatever its encoding, and
+in, ferro-magnus, and ferro-rb_sys, for `rb_ext_ractor_safe`, which magnus
+does not wrap, and `rb_thread_call_without_gvl`, which magnus wraps only
+under its `gvl` feature. magnus's library is built with `bytes`, for a String's bytes whatever its encoding, and
 `rb-sys`, for `protect`, which `gvl.rs` needs
 ([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
 "magnus's features").

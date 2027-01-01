@@ -14,7 +14,7 @@ holds what spans its files: what the shared library is, how the extension
 reaches Ruby, why the type behind a Ruby `AsciiSet` is in the library, how
 each system's loader finds the library, and what another gem's build has
 to match to use it. Citations are to percent-encoding
-2.3.2, magnus 0.9.4, rustc 1.100.1, and Cargo 1.100.1, the versions the
+2.3.2, magnus 0.10.0, rustc 1.100.1, and Cargo 1.100.1, the versions the
 gem builds with.
 
 ## Two crates
@@ -75,7 +75,7 @@ need this gem, and this gem can need ferro-magnus. Two other ways lost:
 magnus takes a Ruby object as a Rust type it wraps only where Ruby's type
 record for the object, its `rb_data_type_t`, is the type's record or has
 it among its parents, and Ruby raises `TypeError` for any other (magnus
-0.9.4 `src/r_typed_data.rs:376-416`; Ruby 4.1.0-preview1
+0.10.0 `src/r_typed_data.rs:363-403`; Ruby 4.1.0-preview1
 `include/ruby/internal/core/rtypeddata.h:705-745`). `#[magnus::wrap]`
 makes the record a static of the crate that defines the type. So
 `NativeAsciiSet`, the type behind `Ferro::PercentEncoding::AsciiSet`, is
@@ -114,8 +114,8 @@ Other ways lost:
 - **A type record of each gem's own, with this gem's as its parent.** Ruby
   takes an object whose record has the expected one among its parents, so
   this gem would take the other gem's sets, and the other gem would still
-  refuse this gem's. magnus 0.9.4 also gives every record it builds a null
-  parent (`src/typed_data.rs:381`).
+  refuse this gem's. magnus 0.10.0 also gives every record it builds a null
+  parent (`src/typed_data.rs:430`).
 - **The record exported from the extension, for another gem's Rust to
   look up.** The extension is a `cdylib`, which exports nothing to another
   Rust crate ("Two crates"), and the other gem would check each object

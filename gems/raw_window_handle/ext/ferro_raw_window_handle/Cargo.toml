@@ -28,7 +28,7 @@ ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_raw_window_handle_core = { path = "../ferro_raw_window_handle_core" }
 ferro_raw_window_handle_dylib = { path = "../ferro_raw_window_handle_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
-magnus = { version = "=0.9.4", features = ["rb-sys"] }
+magnus = { version = "=0.10.0", features = ["rb-sys"] }
 raw-window-handle = "=0.6.2"
 rb-sys = "=0.9.130"
 

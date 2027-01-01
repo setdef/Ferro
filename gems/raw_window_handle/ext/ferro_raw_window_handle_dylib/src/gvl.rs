@@ -14,8 +14,9 @@
 //! magnus's `protect`, which catches the jump and returns it as an `Err`, for
 //! magnus to raise again once every Rust value of the call has been dropped.
 //! Nothing can cancel the work, so an interrupt that arrives while it runs
-//! waits for it, and then discards its value. magnus 0.9.4 doesn't wrap
-//! `rb_thread_call_without_gvl`, so this module calls rb-sys.
+//! waits for it, and then discards its value. magnus wraps
+//! `rb_thread_call_without_gvl` only under its `gvl` feature, which
+//! ferro-magnus's library doesn't build, so this module calls rb-sys.
 
 use std::ffi::c_void;
 use std::panic::{self, AssertUnwindSafe};
@@ -70,7 +71,7 @@ pub fn without_gvl<F: FnOnce() -> T, T>(
             // unblocking function is allowed (`thread.c:367-372`). An
             // interrupt that raises jumps out of this call with `longjmp`,
             // before the GVL is released or after it is taken back. `protect`
-            // (magnus `src/rb_sys.rs:186-191`) runs this closure under
+            // (magnus `src/rb_sys.rs:188-193`) runs this closure under
             // `rb_protect`, so the jump lands there and skips only this
             // closure and magnus's adapter, which hold raw pointers and a
             // `VALUE`, nothing with a destructor; `call` lives in the frame

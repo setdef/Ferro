@@ -16,7 +16,7 @@
 //! These rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
+//!   uncatchable `fatal` (magnus 0.10.0 `src/error.rs:259-263`). Every call
 //!   into kdl runs under `catch_unwind` and raises `Ferro::Kdl::Error`
 //!   instead (`gems/kdl/docs/contributors/design.md`, "Panics").
 //! - A call that parses or prints a document runs without Ruby's global VM

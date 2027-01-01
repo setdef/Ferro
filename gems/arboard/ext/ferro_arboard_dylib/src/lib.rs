@@ -17,7 +17,7 @@
 //! - An `arboard::Error` raises the matching `Ferro::Arboard::Error`
 //!   subclass with the crate's `Display` text.
 //! - A panic never reaches magnus, which would turn it into Ruby's uncatchable
-//!   `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into arboard
+//!   `fatal` (magnus 0.10.0 `src/error.rs:259-263`). Every call into arboard
 //!   runs under `catch_unwind` and raises `Ferro::Arboard::Error` instead.
 //! - Running out of memory raises `NoMemoryError`, as Ruby's own copies do:
 //!   every copy between a Ruby String and Rust goes through `memory.rs`.

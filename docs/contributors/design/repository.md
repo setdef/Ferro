@@ -382,13 +382,14 @@ Cargo's registry copy would need the network and escape `--locked`.
 Ruby 4.1 types the C API's lengths as `rb_len_t`, which Outfit's Windows
 builds, Ferro's Ruby 4.1 there ([`setup.md`](setup.md), "Ruby 4.1 on
 Windows"), make 64 bits wide where `long` is 32. The fix has two halves:
-the patched magnus passes and reads lengths as `rb_len_t`, and each gem's
-`extconf.rb` keeps RbConfig's case-only duplicate keys out of the
+the patched magnus reads a String's and an Array's length as `rb_len_t`,
+where magnus as released reads them through rb-sys as `long`, and each
+gem's `extconf.rb` keeps RbConfig's case-only duplicate keys out of the
 Makefile, so bindgen binds `rb_len_t` at its true width. Each half's
 comments explain it. Every gem that links magnus carries both, and they go
-together there: with only the Makefile fixed, magnus does not compile, and
-with only magnus fixed, a gem passes Ruby 32-bit lengths where it reads
-64. Each gem whose `needs.yml` lists ferro-magnus takes the patched magnus
+together there: with only the Makefile fixed, a String of 2 GiB or more
+loses its length, and with only magnus fixed, a gem passes Ruby 32-bit
+lengths where it reads 64. Each gem whose `needs.yml` lists ferro-magnus takes the patched magnus
 from ferro-magnus, and carries the Makefile's half. ferro-rb_sys and
 ferro-bytes call Ruby's C API through rb-sys alone, so they carry only the
 Makefile's half, which rb-sys's bindings need in every gem. ferro-std

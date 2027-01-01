@@ -44,7 +44,7 @@ ferro_libc_dylib = { path = "../ferro_libc_dylib" }
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_proc_macro2_dylib = { path = "../ferro_proc_macro2_dylib" }
 ferro_time_core = { path = "../ferro_time_core" }
-magnus = { version = "=0.9.4", features = ["rb-sys"] }
+magnus = { version = "=0.10.0", features = ["rb-sys"] }
 rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
 time = { version = "=0.3.55", features = ["std", "formatting", "parsing", "local-offset", "macros"] }
 time_macros = { package = "time_macros_time", path = "../../vendor/time_macros_time" }

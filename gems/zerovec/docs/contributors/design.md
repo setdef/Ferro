@@ -12,7 +12,7 @@ items from a byte buffer without copying them, which ICU4X's crates use
 holds what spans its files: what the shared library holds, where it takes
 zerofrom and yoke from, why every system loads it, which features it is
 built with, and what another gem's build has to match to use it. Citations
-are to zerovec 0.11.9, magnus 0.9.4, rustc 1.100.1, and Cargo 1.100.1, the
+are to zerovec 0.11.9, magnus 0.10.0, rustc 1.100.1, and Cargo 1.100.1, the
 versions the gem builds with.
 
 ## Two crates

@@ -13,8 +13,8 @@
 //! into the crate.
 //!
 //! magnus takes a Ruby object as a wrapped type only where the object's type
-//! record is the one that type's `TypedData` answers (magnus 0.9.4
-//! `src/r_typed_data.rs:376-416`). The record is a static of the crate that
+//! record is the one that type's `TypedData` answers (magnus 0.10.0
+//! `src/r_typed_data.rs:363-403`). The record is a static of the crate that
 //! wraps the type, so every wrapped type that holds one of usage's values is
 //! here, in the one copy of the library in a process
 //! (`docs/contributors/adr/010.md`). Their methods are the extension's.

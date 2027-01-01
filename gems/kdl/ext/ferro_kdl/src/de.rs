@@ -116,7 +116,7 @@ fn new_from(ruby: &Ruby, class: Value, items: RArray) -> Result<Value, Error> {
         // copies its items to an `ALLOCA_N` buffer (or, for 256 or more, to
         // a hidden Array it guards) before it calls `new` (`vm_eval.c`,
         // `rb_apply`, at v4.0.9 and v4.1.0-preview1). `new` may raise, so it
-        // runs under `protect` (magnus `src/rb_sys.rs:186-191`), where a
+        // runs under `protect` (magnus `src/rb_sys.rs:188-193`), where a
         // raise skips only this closure and magnus's adapter, which hold
         // `VALUE`s and nothing with a destructor. What it answers is a live
         // Ruby value, which `from_raw` keeps as one.

@@ -13,7 +13,7 @@ crates use, so that a process holds one copy of it
 holds what spans its files: what the shared library is, why it holds a
 second crate, how the extension reaches Ruby, how each system's loader
 finds the library, and what another gem's build has to match to use it.
-Citations are to utf8_iter 1.1.0, utf_types 1.0.0, magnus 0.9.4, rustc
+Citations are to utf8_iter 1.1.0, utf_types 1.0.0, magnus 0.10.0, rustc
 1.100.1, and Cargo 1.100.1, the versions the gem builds with.
 
 ## Two crates

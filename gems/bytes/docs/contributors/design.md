@@ -89,7 +89,7 @@ Cargo hashes a crate's features into the names of its symbols, so every
 crate that uses the library builds bytes with the library's features,
 and no feature of bytes can be one an installer chooses, as with rb-sys's.
 The library builds bytes with its default feature, `std`, which magnus
-0.9.4 asks for. Whoever binds bytes's items sorts the rest of its
+0.10.0 asks for. Whoever binds bytes's items sorts the rest of its
 features into those the gem builds in and those it drops.
 
 ## A gem that uses ferro-bytes

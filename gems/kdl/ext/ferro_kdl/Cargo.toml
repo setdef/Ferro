@@ -60,7 +60,7 @@ kdl = { version = "=6.7.1", default-features = false, features = ["span", "serde
 # and rb-sys from them.
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
-magnus = { version = "=0.9.4", features = ["rb-sys"] }
+magnus = { version = "=0.10.0", features = ["rb-sys"] }
 rb-sys = "=0.9.130"
 # The constructors of serde's `de::Error` and `ser::Error`, which kdl's
 # errors implement (gems/kdl/docs/contributors/design.md, "Dependencies").

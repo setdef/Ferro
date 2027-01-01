@@ -20,8 +20,8 @@ use percent_encoding::AsciiSet;
 /// `AsciiSet` (`src/ascii_set.rs:27-100`, at 2.3.2), wrapped.
 ///
 /// magnus takes a Ruby object as this type only where the object's type
-/// record is the one this type's `TypedData` answers (magnus 0.9.4
-/// `src/r_typed_data.rs:376-416`). The record is a static of the crate that
+/// record is the one this type's `TypedData` answers (magnus 0.10.0
+/// `src/r_typed_data.rs:363-403`). The record is a static of the crate that
 /// wraps the type, so it is here, in the one copy of the library in a
 /// process: every Ferro gem's extension that takes or makes a set then
 /// shares one record, and each takes the sets the others made

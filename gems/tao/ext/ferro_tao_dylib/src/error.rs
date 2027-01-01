@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Panics inside tao, caught before they reach magnus, which would turn
-//! them into Ruby's uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-307`).
+//! them into Ruby's uncatchable `fatal` (magnus 0.10.0 `src/error.rs:259-276`).
 
 pub use ferro_tao_core::panic::{capture, Panic};
 

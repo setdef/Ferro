@@ -147,7 +147,7 @@ on Windows, so `build.rs` exports them only for a newer Ruby, by
 Cargo hashes a crate's features into the names of its symbols, so every
 crate that uses the library builds rb-sys with the library's features. The
 library asks rb-sys for its default, `stable-api-compiled-fallback`,
-and for the three features magnus 0.9.4 asks for, `bindgen-rbimpls`,
+and for the three features magnus 0.10.0 asks for, `bindgen-rbimpls`,
 `bindgen-deprecated-types`, and `stable-api`, which every Ferro gem's
 build asks for today. A build that asked rb-sys for one more feature
 would import names the library doesn't export.

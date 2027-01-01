@@ -12,7 +12,7 @@
 //! Three rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
+//!   uncatchable `fatal` (magnus 0.10.0 `src/error.rs:259-263`). Every call
 //!   into url runs under `catch_unwind` and raises `Ferro::Url::Error`
 //!   instead (`gems/url/docs/contributors/design.md`, "Inputs url panics on").
 //! - Nothing of Ruby's is touched while a `Url`'s lock is held: no method
@@ -69,8 +69,8 @@ impl Raise for Failure {
 /// The class at `path` under `Ferro::Url`, such as `Error` or
 /// `ParseError::EmptyHost`. Each step calls Ruby's `const_get` on a plain
 /// `Value`, since magnus converts a constant to an `RModule` only when it
-/// is a module, and `ParseError` is a class (magnus 0.9.4
-/// `src/module.rs:90-95`, `:208-219`).
+/// is a module, and `ParseError` is a class (magnus 0.10.0
+/// `src/module.rs:129-134`, `:221-232`).
 pub(crate) fn class(ruby: &Ruby, path: &str) -> Result<ExceptionClass, Error> {
     let root: Value = ruby
         .class_object()

@@ -72,7 +72,7 @@ tao function is undefined behavior, and no method of the gem passes a
 
 `MouseScrollDelta::LineDelta` holds two `f32`s, the only `f32` fields
 of tao's events. Its `new` rounds each Float to an `f32`, as magnus
-converts one (magnus 0.9.4 `src/try_convert.rs:181-186`), so the value
+converts one (magnus 0.10.0 `src/try_convert.rs:181-186`), so the value
 holds what a Rust `LineDelta` holds, and `==` and `debug` agree with
 Rust's for a value Ruby built and one tao handed over. Keeping the Float
 unrounded lost: `LineDelta.new(0.1, 0.0)` would then
@@ -279,7 +279,7 @@ features"), since Cargo hashes the features into the names of tao's symbols.
 
 tao's `EventLoop` and `EventLoopWindowTarget` are neither `Send` nor
 `Sync` (`src/event_loop.rs:35-55`), and magnus wraps only `Send` types
-(magnus 0.9.4 `src/typed_data.rs:415-417`). `thread_bound.rs` keeps each
+(magnus 0.10.0 `src/typed_data.rs:468-470`). `thread_bound.rs` keeps each
 value in a table of its thread's own and gives Ruby only the key, so
 another thread's call finds nothing and raises `ThreadError`, and a key
 the garbage collector frees on another thread leaves the value to its
@@ -484,7 +484,7 @@ compiles ferro-tao does.
 ## Dependencies
 
 - tao `=0.38.0`, the crate the gem binds.
-- magnus 0.9.4 and rb-sys 0.9.130, as every gem
+- magnus 0.10.0 and rb-sys 0.9.130, as every gem
   ([ADR 009](../../../../docs/contributors/adr/009.md)).
 - objc2 0.6.5, on macOS only, which tao already locks, for the test of
   the main thread ("Threads").

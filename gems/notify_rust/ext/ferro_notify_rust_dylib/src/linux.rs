@@ -198,7 +198,7 @@ fn held_source(ruby: &Ruby, failure: &ImageError) -> Option<Value> {
     // The array is made last, from values that sit in an array on the
     // stack, never in a `Vec`: the string is made before the array, and
     // allocating the array can start a collection, which scans the machine
-    // stack but not Rust's heap (magnus 0.9.4 `README.md:458-467`).
+    // stack but not Rust's heap (magnus 0.10.0 `README.md:521-530`).
     let tag = if format!("{held:?}").starts_with("IoError(") {
         ruby.ary_new_from_values(&[
             ruby.to_symbol("io").as_value(),

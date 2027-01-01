@@ -215,7 +215,7 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "magnus"
-version = "0.9.4"
+version = "0.10.0"
 dependencies = [
  "bytes",
  "magnus-macros",
@@ -226,7 +226,7 @@ dependencies = [
 
 [[package]]
 name = "magnus-macros"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "proc-macro2",
  "quote",

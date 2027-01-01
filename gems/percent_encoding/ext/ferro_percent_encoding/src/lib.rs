@@ -18,7 +18,7 @@
 //! percent-encoding's shared library defines it (`ascii_set.rs`), and
 //! `Native::PercentEncode` and
 //! `Native::PercentDecode` its iterators (`encode.rs`, `decode.rs`). A panic never reaches magnus, which would turn it
-//! into Ruby's uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-307`):
+//! into Ruby's uncatchable `fatal` (magnus 0.10.0 `src/error.rs:259-276`):
 //! every call into the crate runs under `catch_unwind`.
 
 mod ascii_set;

@@ -12,7 +12,7 @@
 //! Four rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). The panics
+//!   uncatchable `fatal` (magnus 0.10.0 `src/error.rs:259-263`). The panics
 //!   time documents are refused first with `RangeError` and time's own
 //!   message, and every call runs under `catch_unwind` as a net, raising
 //!   `Ferro::Time::Error` (`gems/time/docs/contributors/design.md`, "Panics").

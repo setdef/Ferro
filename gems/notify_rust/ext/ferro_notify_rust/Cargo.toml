@@ -31,7 +31,7 @@ ferro_notify_rust_dylib = { path = "../ferro_notify_rust_dylib" }
 # lacks.
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
-magnus = { version = "=0.9.4", features = ["rb-sys"] }
+magnus = { version = "=0.10.0", features = ["rb-sys"] }
 rb-sys = "=0.9.130"
 
 [target.'cfg(target_os = "macos")'.dependencies]

@@ -89,7 +89,7 @@ class TestLockfile < Minitest::Test
   def test_the_gem_locks_magnus_and_the_crates_below_it_as_ferro_magnus_does
     theirs = TestLockfile.locked_below(File.join(MAGNUS, "Cargo.lock"), "magnus")
 
-    assert_includes theirs, ["magnus-macros", "0.9.1"]
+    assert_includes theirs, ["magnus-macros", "0.10.0"]
     assert_equal theirs, TestLockfile.locked_below(File.join(ROOT, "Cargo.lock"), "magnus")
   end
 

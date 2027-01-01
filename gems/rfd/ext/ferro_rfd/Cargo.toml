@@ -48,7 +48,7 @@ ferro_rfd_dylib = { path = "../ferro_rfd_dylib" }
 # rb-sys from them, and asks neither for a feature its library lacks.
 ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
-magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+magnus = { version = "=0.10.0", features = ["bytes", "rb-sys"] }
 rb-sys = "=0.9.130"
 rfd = { version = "=0.18.0", default-features = false }
 

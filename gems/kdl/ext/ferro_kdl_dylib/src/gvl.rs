@@ -26,8 +26,10 @@
 //! panics, since a panic cannot unwind out of the `extern "C"` function
 //! Ruby calls.
 //!
-//! magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so this module
-//! calls rb-sys directly. The design is ferro-usage_lib's `gvl.rs`.
+//! magnus wraps `rb_thread_call_without_gvl` only under its `gvl` feature,
+//! which ferro-magnus's library doesn't build, so this module calls rb-sys
+//! directly. The design is
+//! ferro-usage_lib's `gvl.rs`.
 //!
 //! Another gem's extension that calls kdl does so through `deep`, so its
 //! users' other threads run meanwhile, a document as deep as ferro-kdl reads
@@ -82,7 +84,7 @@ pub fn released<F: FnOnce() -> T, T>(ruby: &Ruby, work: F) -> Result<Result<T, P
         // interrupt that raises jumps out of this call with `longjmp`,
         // either before the GVL is released (`unblock_function_set`,
         // `thread.c:328-329`) or after it is taken back (`thread.c:1636-1638`);
-        // `protect` (magnus `src/rb_sys.rs:186-191`, `src/error.rs:452-513`)
+        // `protect` (magnus `src/rb_sys.rs:188-193`, `src/error.rs:421-482`)
         // runs this closure under `rb_protect`, so the jump lands there and
         // skips only this closure and magnus's adapter, which hold raw
         // pointers and a `VALUE`, nothing with a destructor; `call` lives in

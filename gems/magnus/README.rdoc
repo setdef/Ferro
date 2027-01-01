@@ -8,10 +8,10 @@ SPDX-License-Identifier: CC-BY-4.0
 {rdoc-image:https://img.shields.io/github/v/tag/setdef/Ferro?filter=ferro-magnus%2F*&label=ferro-magnus}[https://github.com/setdef/Ferro/releases]
 {rdoc-image:https://github.com/setdef/Ferro/actions/workflows/ci.yml/badge.svg?branch=trunk}[https://github.com/setdef/Ferro/actions/workflows/ci.yml]
 {rdoc-image:https://img.shields.io/badge/license-MIT-blue}[https://github.com/setdef/Ferro/tree/trunk/gems/magnus/LICENSES]
-{rdoc-image:https://img.shields.io/badge/docs-magnus%200.9.4-blue}[https://docs.rs/magnus/0.9.4/magnus/]
+{rdoc-image:https://img.shields.io/badge/docs-magnus%200.10.0-blue}[https://docs.rs/magnus/0.10.0/magnus/]
 {rdoc-image:https://justin.searls.co/img/shovelware.svg}[https://justin.searls.co/shovelware/]
 
-Rust's +magnus+ for the Ferro gems: ferro-magnus carries magnus 0.9.4,
+Rust's +magnus+ for the Ferro gems: ferro-magnus carries magnus 0.10.0,
 the {Rust}[https://www.rust-lang.org/] crate that a Ruby extension written
 in Rust calls Ruby through, as one shared library, and loads it into your
 Ruby process when you require it.
@@ -54,7 +54,7 @@ SPDX-License-Identifier: MIT-0
   require "ferro/magnus"
 
   Gem.loaded_specs.fetch("ferro-magnus").metadata.fetch("magnus_version")
-  # => "0.9.4"
+  # => "0.10.0"
 
 --
 SPDX-SnippetEnd
@@ -120,10 +120,10 @@ On arm64, Rust needs its
 <tt>aarch64-pc-windows-gnullvm</tt> toolchain, and the build reads Ruby's
 headers with the DevKit's libclang.
 
-The magnus it carries is magnus 0.9.4 with one change of Ferro's, which
-passes the lengths of Ruby's Strings and Arrays at the width Ruby 4.1
-gives them, 64 bits on Windows; magnus 0.9.4 as released doesn't compile
-there. Every other Ferro gem builds magnus with the same change.
+The magnus it carries is magnus 0.10.0 with one change of Ferro's, which
+reads the lengths of Ruby's Strings and Arrays at the width Ruby 4.1 gives
+them, 64 bits on Windows, where magnus 0.10.0 as released reads them as 32
+bits. Every other Ferro gem builds magnus with the same change.
 
 On Windows with Ruby 4.0, a program that uses Ractors, Ruby's way to run
 code in parallel with objects that are not shared, can hang in a garbage
@@ -278,8 +278,8 @@ page.
 
 - Ferro::Magnus, the overview, says which magnus the gem carries.
 - CHANGELOG.md, beside this README, lists each release's changes.
-- The {documentation of magnus}[https://docs.rs/magnus/0.9.4/magnus/] for
-  0.9.4 describes the crate.
+- The {documentation of magnus}[https://docs.rs/magnus/0.10.0/magnus/] for
+  0.10.0 describes the crate.
 
 === Read the reference
 

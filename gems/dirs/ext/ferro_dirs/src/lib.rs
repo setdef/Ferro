@@ -10,7 +10,7 @@
 //! its name, and each answers the path as a String, or `nil` for `None`.
 //!
 //! No panic reaches magnus, which would turn it into Ruby's uncatchable
-//! `fatal` (magnus 0.9.4 `src/error.rs:295-299`): every call into dirs runs
+//! `fatal` (magnus 0.10.0 `src/error.rs:259-263`): every call into dirs runs
 //! under `catch_unwind` (`docs/contributors/design/translation.md`, the
 //! error rule).
 

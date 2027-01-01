@@ -13,7 +13,7 @@ holds what spans its files: why a crate of macros has a shared library,
 where its data ends up, which systems load the library, how the extension
 reaches Ruby, and what another gem's build has to match to use it.
 Citations are to icu_properties_data 2.4.0, icu_properties 2.4.0, magnus
-0.9.4, rustc 1.100.1, and Cargo 1.100.1, the versions the gem builds with.
+0.10.0, rustc 1.100.1, and Cargo 1.100.1, the versions the gem builds with.
 
 ## Two crates
 

@@ -13,7 +13,7 @@ module Ferro
   # When each gem holds a copy of magnus inside it, a process holds one
   # copy for each gem, and a value of one of magnus's types passes from one
   # gem's Rust to another's only as plain Ruby data. ferro-magnus carries
-  # magnus 0.9.4 as a shared library: `require "ferro/magnus"` loads it,
+  # magnus 0.10.0 as a shared library: `require "ferro/magnus"` loads it,
   # after ferro-std, ferro-rb_sys, and ferro-bytes, and every Ferro gem that
   # uses it loads this gem first.
   #

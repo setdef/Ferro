@@ -24,7 +24,7 @@ test = false
 doctest = false
 
 # magnus with the features every Ferro gem's crates ask of it: its
-# default, old-api and io, and bytes and rb-sys. Cargo hashes a crate's
+# default features, and bytes and rb-sys. Cargo hashes a crate's
 # features into the names of its symbols, so another gem whose build asked
 # magnus for a feature this library lacks would import names the library
 # doesn't export (gems/magnus/docs/contributors/design.md, "magnus's
@@ -37,7 +37,7 @@ doctest = false
 [dependencies]
 ferro_bytes_dylib = { path = "../ferro_bytes_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
-magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+magnus = { version = "=0.10.0", features = ["bytes", "rb-sys"] }
 rb-sys = { version = "=0.9.130", features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
 
 # Each crate states its lints itself instead of inheriting them with

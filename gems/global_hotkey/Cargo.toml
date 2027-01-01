@@ -44,7 +44,7 @@ exclude = [
 ]
 resolver = "2"
 
-# magnus 0.9.4 with Ferro's change for Ruby 4.1
+# magnus 0.10.0 with Ferro's change for Ruby 4.1
 # (docs/contributors/design/repository.md, "magnus and rb-sys on Ruby
 # 4.1"), as ferro-magnus holds it. Cargo hashes a path package's path
 # within its workspace into the names of its symbols, so it is at the path

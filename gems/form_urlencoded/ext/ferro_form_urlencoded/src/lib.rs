@@ -11,7 +11,7 @@
 //! (`gems/form_urlencoded/docs/contributors/design.md`).
 //!
 //! A panic never reaches magnus, which would turn it into Ruby's uncatchable
-//! `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into
+//! `fatal` (magnus 0.10.0 `src/error.rs:259-263`). Every call into
 //! `form_urlencoded` runs under `catch_unwind` and raises `RuntimeError`
 //! instead, since the crate has no error type.
 

@@ -12,7 +12,7 @@ notify-rust use it. This document holds what spans its files: what the shared
 library is, which features it is built with, which crates below image it
 holds and which it takes from other gems, what holds the lockfile back, how
 each system's loader finds the library, and what another gem's build has to
-match to use it. Citations are to image 0.25.10, magnus 0.9.4, rustc 1.100.1,
+match to use it. Citations are to image 0.25.10, magnus 0.10.0, rustc 1.100.1,
 and Cargo 1.100.1, the versions the gem builds with.
 
 ## Two crates

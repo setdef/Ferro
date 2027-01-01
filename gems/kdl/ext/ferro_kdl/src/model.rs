@@ -42,7 +42,7 @@ fn names(ruby: &Ruby, value: Value) -> Result<&'static [&'static str], Error> {
 
 /// `text` as serde takes a name, `&'static str`: the name of the static
 /// Symbol of that text, which Ruby keeps for the life of the process
-/// (magnus 0.9.4 `src/value.rs:3081`, `StaticSymbol::name`).
+/// (magnus 0.10.0 `src/value/static_symbol.rs:145`, `StaticSymbol::name`).
 fn name(ruby: &Ruby, text: &str) -> Result<&'static str, Error> {
     ruby.sym_new(text).name()
 }

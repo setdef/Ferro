@@ -216,8 +216,8 @@ library crates of ferro-magnus and ferro-rb_sys, and reaches Ruby through
 magnus from ferro-magnus's library
 ([`gems/magnus/docs/contributors/design.md`](../../../magnus/docs/contributors/design.md),
 "A gem that uses ferro-magnus"). It reads a String's bytes whatever its
-encoding with magnus's `RString::to_bytes` (magnus 0.9.4
-`src/r_string.rs:1327-1332`), for the functions that take bytes, which
+encoding with magnus's `RString::to_bytes` (magnus 0.10.0
+`src/r_string.rs:1221-1226`), for the functions that take bytes, which
 magnus's `bytes` feature adds, and ferro-magnus's library is built with it.
 
 ### Cargo features

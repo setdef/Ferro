@@ -73,12 +73,12 @@ ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 # Command, which only Rust reaches (cargo-features.md).
 usage-lib = { version = "=7.6.0", default-features = false, features = ["miette"] }
 # bytes is the feature that gives RString::to_bytes, which src/lib.rs calls
-# to copy a String's bytes (magnus 0.9.4, src/r_string.rs:1311-1332).
+# to copy a String's bytes (magnus 0.10.0, src/r_string.rs:1205-1226).
 # rb-sys is the feature that gives magnus's public protect, which src/gvl.rs
-# runs rb_thread_call_without_gvl inside (magnus 0.9.4, src/rb_sys.rs:183-191,
-# src/error.rs:450-513). It adds no crate, since magnus depends on rb-sys
+# runs rb_thread_call_without_gvl inside (magnus 0.10.0, src/rb_sys.rs:185-193,
+# src/error.rs:419-482). It adds no crate, since magnus depends on rb-sys
 # already.
-magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+magnus = { version = "=0.10.0", features = ["bytes", "rb-sys"] }
 rb-sys = "=0.9.130"
 
 # Each crate states its lints itself instead of inheriting them with

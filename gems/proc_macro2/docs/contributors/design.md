@@ -14,7 +14,7 @@ ferro-notify_rust's program. This document holds what spans its files: what
 the shared library is, which crates it holds, how the extension reaches
 Ruby, how each system's loader finds the library, and what another gem's
 build has to match to use it. Citations are to proc-macro2 1.0.112,
-unicode-ident 1.0.27, magnus 0.9.4, rustc 1.100.1, and Cargo 1.100.1, the
+unicode-ident 1.0.27, magnus 0.10.0, rustc 1.100.1, and Cargo 1.100.1, the
 versions the gem builds with.
 
 ## Two crates

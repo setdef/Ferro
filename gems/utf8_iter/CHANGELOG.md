@@ -12,6 +12,10 @@ its own API. Releases are tagged `ferro-utf8_iter/vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- Builds with magnus 0.10.0, where it built with 0.9.4, and requires ferro-magnus's release made together with this one, with the releases of the other Ferro gems on ferro-magnus that it requires, each at its exact version. A precompiled gem installs with the precompiled gems of those releases, for the same system. Update every Ferro gem in an app together, since a release from before this one requires the versions before.
+
 ## [0.1.2] - 2027-01-01
 
 ### Changed

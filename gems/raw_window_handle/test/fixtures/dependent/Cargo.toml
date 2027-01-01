@@ -32,7 +32,7 @@ ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
 ferro_raw_window_handle_dylib = { path = "ext/ferro_raw_window_handle_dylib" }
 ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
-magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+magnus = { version = "=0.10.0", features = ["bytes", "rb-sys"] }
 raw-window-handle = "=0.6.2"
 rb-sys = "=0.9.130"
 

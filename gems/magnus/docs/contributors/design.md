@@ -13,7 +13,7 @@ first gem whose shared library holds a crate that Ferro patches. This
 document holds what spans its files: what the shared library is, why
 magnus has to be at one path in every workspace that builds it, how each
 system's loader finds the library, and what another gem's build has to
-match to use it. Citations are to magnus 0.9.4, rustc 1.100.1, and Cargo
+match to use it. Citations are to magnus 0.10.0, rustc 1.100.1, and Cargo
 1.100.1, the versions the gem builds with.
 
 ## Two crates
@@ -26,8 +26,8 @@ gives for the same pair
 "Two crates").
 
 The extension defines its modules with magnus's `Ruby::define_module`,
-which is neither generic nor marked `#[inline]` (`src/lib.rs:2133`, at
-the 0.9.4 tag), so it is compiled into the library alone, and the
+which is neither generic nor marked `#[inline]` (`src/global.rs:252`, at
+the 0.10.0 tag), so it is compiled into the library alone, and the
 extension refers to the library through it. So this extension, unlike
 ferro-rb_sys's and ferro-bytes's, doesn't need a reference made only to
 keep the library among its dependencies. It doesn't refer to rb-sys's `ruby_abi_version`
@@ -82,7 +82,7 @@ fixture with magnus at `vendor/magnus_magnus` loaded. So `vendor/magnus_magnus`,
 writes the patched magnus for this gem as for every gem, is the path at
 which every gem that uses the library holds it, and the gem ships the
 folder for those gems to copy, beside `ext/ferro_magnus_dylib`. magnus
-0.9.4 takes magnus-macros from a folder of the same repository, so the
+0.10.0 takes magnus-macros from a folder of the same repository, so the
 same holds for `vendor/magnus_magnus/magnus-macros`.
 
 Each copy keeps its files' times, so in the repository, where every gem
@@ -96,7 +96,7 @@ The times are enough only for a crate whose build script prints a
 `rerun-if` line. Cargo runs a build script that prints none again
 whenever the newest file time in its package differs from the last
 run's, and a gem keeps a copy whose files match ferro-magnus's though
-their times differ (`FerroRbSysLibraryCrate#write`). magnus 0.9.4's build
+their times differ (`FerroRbSysLibraryCrate#write`). magnus 0.10.0's build
 script prints none, since rb-sys-env's `activate` leaves those lines
 out, so Ferro's patch adds one (`vendor/magnus.patch`). Without it, on
 Linux, with two gems' copies at other times than
@@ -114,8 +114,10 @@ Other ways lost:
 - **A path from a gem's `Cargo.toml` to ferro-magnus's folder.** The
   path is outside the gem's workspace, where Cargo hashes the whole path,
   and an installed gem's folder has its version in its name.
-- **magnus from crates.io.** magnus 0.9.4 doesn't compile against
-  Outfit's Ruby 4.1 for Windows (ADR 009).
+- **magnus from crates.io.** magnus 0.10.0 reads a String's and an
+  Array's length through rb-sys, whose compiled C returns it as `long`,
+  so on Outfit's Ruby 4.1 for Windows a String of 2 GiB or more would
+  lose its length (ADR 009).
 
 ## How the libraries are linked
 
@@ -147,10 +149,12 @@ requests for theirs with the copies those gems loaded.
 Cargo hashes a crate's features into the names of its symbols, so every
 crate that uses the library builds magnus with the library's features,
 and no feature of magnus can be one an installer chooses, as with
-rb-sys's. The library builds magnus with its defaults, `old-api` and
+rb-sys's. The library builds magnus with its default features, one for
+each part of magnus that a build may leave out, such as `typed_data` and
 `io`, and with `bytes` and `rb-sys`, the features Ferro's gems ask for.
-Whoever binds magnus's items sorts the rest, `chrono` and `embed`, into
-those the gem builds in and those it drops.
+Whoever binds magnus's items sorts the rest, `chrono`, `embed`, `gvl`,
+`jiff`, `jiff-zoned`, and `non-fatal-panic`, into those the gem builds in
+and those it drops.
 
 ## A gem that uses ferro-magnus
 

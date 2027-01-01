@@ -12,7 +12,7 @@
 //! library rather than copying tao into the crate.
 //!
 //! A panic never reaches magnus, which would turn it into Ruby's uncatchable
-//! `fatal` (magnus 0.9.4 `src/error.rs:295-307`): every call into tao runs
+//! `fatal` (magnus 0.10.0 `src/error.rs:259-276`): every call into tao runs
 //! under `catch_unwind` (`error.rs`;
 //! `docs/contributors/design/translation.md`, the error rule).
 

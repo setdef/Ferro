@@ -169,7 +169,7 @@ fn ordering_of(ruby: &Ruby, answer: Value, left: Value, right: Value) -> Result<
         // caller holds on this stack, with the GVL, as magnus guarantees for
         // any `&Ruby`. It may call `>` and `<` on `answer` and may raise
         // (`bignum.c`, `rb_cmpint`; `compar.c`, `rb_cmperr`), so it runs
-        // under `protect` (magnus `src/rb_sys.rs:186-191`), where a raise
+        // under `protect` (magnus `src/rb_sys.rs:188-193`), where a raise
         // jumps to `rb_protect` and skips only this closure and magnus's
         // adapter, which hold an `i32` slot and `VALUE`s, nothing with a
         // destructor.

@@ -12,7 +12,7 @@ and locale identifiers, which ICU4X's crates use
 holds what spans its files: what the shared library holds, where it takes
 the crates it uses from, why every system loads it, which features it is
 built with, and what another gem's build has to match to use it. Citations
-are to icu_locale_core 2.4.0, magnus 0.9.4, rustc 1.100.1, and Cargo
+are to icu_locale_core 2.4.0, magnus 0.10.0, rustc 1.100.1, and Cargo
 1.100.1, the versions the gem builds with.
 
 ## Two crates

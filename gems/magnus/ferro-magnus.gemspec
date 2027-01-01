@@ -32,7 +32,7 @@ Gem::Specification.new do |spec|
   spec.metadata["changelog_uri"] = "https://github.com/setdef/Ferro/blob/trunk/gems/magnus/CHANGELOG.md"
   spec.metadata["documentation_uri"] = "https://ferro.setdef.com/docs/magnus/"
   spec.metadata["rubygems_mfa_required"] = "true"
-  spec.metadata["magnus_version"] = "0.9.4"
+  spec.metadata["magnus_version"] = "0.10.0"
 
   # Ship what an installed app loads, what compiles the native extension
   # against its pinned dependencies, and the license texts. The patched

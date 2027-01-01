@@ -3,8 +3,8 @@
 
 version = 1
 
-# magnus 0.9.4, which vendor/patched_crates.rb writes into magnus_time
-# from magnus's repository at its 0.9.4 tag with Ferro's change for Ruby
+# magnus 0.10.0, which vendor/patched_crates.rb writes into magnus_time
+# from magnus's repository at its 0.10.0 tag with Ferro's change for Ruby
 # 4.1 applied (docs/contributors/design/repository.md, "A crate patched
 # in vendor/"). magnus is MIT; Ferro's changes are MIT or MIT-0. This
 # file ships in the gem, so the package is REUSE-compliant on its own.

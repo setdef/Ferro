@@ -6,7 +6,7 @@
 //! tao's `EventLoop` and `EventLoopWindowTarget` are neither `Send` nor
 //! `Sync` (tao 0.38.0 `src/event_loop.rs:35-43`, `:52-55`), so Rust code
 //! reaches one only on its thread. magnus wraps only `Send` types (magnus
-//! 0.9.4 `src/typed_data.rs:415-417`), since Ruby's garbage collector
+//! 0.10.0 `src/typed_data.rs:468-470`), since Ruby's garbage collector
 //! frees an object on whichever thread sweeps it, and Ruby can hand any
 //! object to any thread. So the value lives in a table of its thread's own
 //! (`thread_local!`), and the wrapped object holds only its key: on

@@ -42,10 +42,10 @@ ferro_magnus_dylib = { path = "../ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 notify-rust = { version = "=4.19.1", default-features = false }
 # rb-sys is the feature that gives magnus's public protect, which src/gvl.rs
-# runs rb_thread_call_without_gvl inside (magnus 0.9.4, src/rb_sys.rs:186-191,
-# src/error.rs:452-513). It adds no crate, since magnus depends on rb-sys
+# runs rb_thread_call_without_gvl inside (magnus 0.10.0, src/rb_sys.rs:188-193,
+# src/error.rs:421-482). It adds no crate, since magnus depends on rb-sys
 # already.
-magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+magnus = { version = "=0.10.0", features = ["bytes", "rb-sys"] }
 # Cargo hands rb-sys's report of Ruby's library to the build script of each
 # crate that depends on rb-sys by name, so this one does, with the features
 # ferro-rb_sys's library asks for, and build.rs links Ruby's library on

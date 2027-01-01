@@ -49,8 +49,9 @@
 //! thread of its own, and the work here only waits for that thread, a
 //! wait the unblocking function ends too (`wait_thread.rs`).
 //!
-//! magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so this module
-//! calls rb-sys directly.
+//! magnus wraps `rb_thread_call_without_gvl` only under its `gvl` feature,
+//! which ferro-magnus's library doesn't build, so this module calls rb-sys
+//! directly.
 
 use std::ffi::c_void;
 use std::ptr;
@@ -84,12 +85,12 @@ fn release_and_run<W: FnMut() -> Option<G>, F: FnOnce(G) -> T, G, T, U: Unblock>
         // that raises jumps out of this call with `longjmp`, either before
         // the GVL is released (`unblock_function_set`, `thread.c:328`) or
         // after it is taken back (`thread.c:1636-1638`). `protect` (magnus
-        // `src/error.rs:452-513`) runs this closure under `rb_protect`, so
+        // `src/error.rs:421-482`) runs this closure under `rb_protect`, so
         // the jump lands there and skips only this closure and magnus's
         // adapter, which hold raw pointers and a `VALUE`, nothing with a
         // destructor; `call` and everything it owns live in the caller's
         // frame and drop normally. magnus's own `thread_check_ints` jumps
-        // over its closure the same way (`src/thread.rs:404-410`).
+        // over its closure the same way (`src/thread.rs:396-402`).
         #[allow(unsafe_code)]
         unsafe {
             rb_sys::rb_thread_call_without_gvl(Some(function), data, Some(ubf), ubf_data);

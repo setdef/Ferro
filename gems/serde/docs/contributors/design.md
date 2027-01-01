@@ -13,7 +13,7 @@ notify-rust, urlpattern, usage-lib, and the crates below them use it. This
 document holds what spans its files: what the shared library is, which
 features it is built with, how the extension reaches Ruby, how each system's
 loader finds the library, and what another gem's build has to match to use
-it. Citations are to serde 1.0.230, magnus 0.9.4, rustc 1.100.1, and Cargo
+it. Citations are to serde 1.0.230, magnus 0.10.0, rustc 1.100.1, and Cargo
 1.100.1, the versions the gem builds with.
 
 ## Two crates

@@ -42,9 +42,9 @@ ferro_rb_sys_dylib = { path = "../ferro_rb_sys_dylib" }
 # gems/arboard/docs/contributors/design.md, "Dependencies and Cargo features").
 arboard = { version = "=3.7.0", default-features = false, features = ["image-data"] }
 # rb-sys is the feature that gives magnus's AsRawValue
-# (magnus 0.9.4, src/rb_sys.rs). It adds no crate, since magnus depends on
+# (magnus 0.10.0, src/rb_sys.rs). It adds no crate, since magnus depends on
 # rb-sys already.
-magnus = { version = "=0.9.4", features = ["rb-sys"] }
+magnus = { version = "=0.10.0", features = ["rb-sys"] }
 rb-sys = "=0.9.130"
 
 [features]

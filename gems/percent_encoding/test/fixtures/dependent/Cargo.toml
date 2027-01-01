@@ -34,7 +34,7 @@ ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
 ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
 ferro_percent_encoding_dylib = { path = "ext/ferro_percent_encoding_dylib" }
 ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
-magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+magnus = { version = "=0.10.0", features = ["bytes", "rb-sys"] }
 percent-encoding = { version = "=2.3.2", default-features = false, features = ["alloc"] }
 rb-sys = "=0.9.130"
 

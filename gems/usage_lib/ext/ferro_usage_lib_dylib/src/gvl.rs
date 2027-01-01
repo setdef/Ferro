@@ -30,8 +30,9 @@
 //! panics, since a panic cannot unwind out of the `extern "C"` function
 //! Ruby calls.
 //!
-//! magnus 0.9.4 does not wrap `rb_thread_call_without_gvl`, so this module
-//! calls rb-sys directly.
+//! magnus wraps `rb_thread_call_without_gvl` only under its `gvl` feature,
+//! which ferro-magnus's library doesn't build, so this module calls rb-sys
+//! directly.
 //!
 //! Another gem's extension that calls usage does so through `deep`, so its
 //! users' other threads run meanwhile, a spec as deep as ferro-usage_lib reads

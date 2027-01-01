@@ -24,7 +24,7 @@ test = false
 doctest = false
 
 # rb-sys with the features every Ferro gem's crates ask of it: its
-# default, and those magnus 0.9.4 asks for. Cargo hashes a crate's
+# default, and those magnus 0.10.0 asks for. Cargo hashes a crate's
 # features into the names of its symbols, so another gem whose build
 # asked rb-sys for a feature this library lacks would import names the
 # library doesn't export (gems/rb_sys/docs/contributors/design.md,

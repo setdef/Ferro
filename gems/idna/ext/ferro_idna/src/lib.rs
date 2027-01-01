@@ -9,7 +9,7 @@
 //! variant names.
 //!
 //! No panic reaches magnus, which would turn it into Ruby's uncatchable
-//! `fatal` (magnus 0.9.4 `src/error.rs:295-299`): every call into idna
+//! `fatal` (magnus 0.10.0 `src/error.rs:259-263`): every call into idna
 //! runs under `catch_unwind` and raises `Ferro::Idna::Error` instead, and
 //! the inputs idna is known to panic on are refused first, but for the
 //! panic a sink's failed write can cause, which raises what the write
@@ -37,7 +37,7 @@ pub(crate) fn panic_error(ruby: &Ruby, panic: &Panic) -> Error {
 /// `Uts46::ProcessingError::ValidityError`.
 ///
 /// The walk calls `const_get` on plain values. magnus's `RModule` refuses
-/// a class (magnus 0.9.4 `src/module.rs:85-86`, `:208-218`), so a walk
+/// a class (magnus 0.10.0 `src/module.rs:124-125`, `:221-231`), so a walk
 /// through it would stop at the first nested class and never reach
 /// `Uts46::ProcessingError::ValidityError`.
 pub(crate) fn class(ruby: &Ruby, path: &str) -> Result<ExceptionClass, Error> {

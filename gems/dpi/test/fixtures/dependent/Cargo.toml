@@ -32,7 +32,7 @@ ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
 ferro_dpi_dylib = { path = "ext/ferro_dpi_dylib" }
 ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
-magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+magnus = { version = "=0.10.0", features = ["bytes", "rb-sys"] }
 dpi = "=0.1.2"
 rb-sys = "=0.9.130"
 

@@ -13,7 +13,7 @@ crates below it, pulldown-cmark, pest, and glib use it. This document holds
 what spans its files: what the shared library is, how the extension reaches
 Ruby, how each system's loader finds the library, which features it is built
 with, and what another gem's build has to match to use it. Citations are to
-memchr 2.8.4, magnus 0.9.4, rustc 1.100.1, and Cargo 1.100.1, the versions
+memchr 2.8.4, magnus 0.10.0, rustc 1.100.1, and Cargo 1.100.1, the versions
 the gem builds with.
 
 ## Two crates

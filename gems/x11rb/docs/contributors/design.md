@@ -13,7 +13,7 @@ global-hotkey. This document holds what spans its files: which release it
 binds, what the shared library is, which systems and features it is built
 for, how the extension reaches Ruby, how Linux's loader finds the library,
 and what another gem's build has to match to use it. Citations are to x11rb
-0.13.2, magnus 0.9.4, rustc 1.100.1, and Cargo 1.100.1, the versions the gem
+0.13.2, magnus 0.10.0, rustc 1.100.1, and Cargo 1.100.1, the versions the gem
 builds with.
 
 ## The release it binds

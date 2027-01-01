@@ -165,7 +165,7 @@ The smoke script of the package check fails the package when
 ## Dependencies
 
 The extension depends on dirs `=7.0.0`, and on the library crates of
-ferro-magnus, ferro-rb_sys, and ferro-libc: magnus 0.9.4, rb-sys 0.9.130,
+ferro-magnus, ferro-rb_sys, and ferro-libc: magnus 0.10.0, rb-sys 0.9.130,
 for `rb_ext_ractor_safe`, which magnus does not wrap, and libc 0.2.192.
 dirs depends on dirs-sys 0.5.0, and dirs-sys on option-ext 0.2.0, whose
 license is MPL-2.0, on libc on Unix, and on windows-sys on Windows. Cargo

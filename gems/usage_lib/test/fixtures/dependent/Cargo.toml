@@ -44,7 +44,7 @@ ferro_bytes_dylib = { path = "ext/ferro_bytes_dylib" }
 ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
 ferro_usage_lib_dylib = { path = "ext/ferro_usage_lib_dylib" }
-magnus = { version = "=0.9.4", features = ["rb-sys"] }
+magnus = { version = "=0.10.0", features = ["rb-sys"] }
 rb-sys = "=0.9.130"
 usage-lib = { version = "=7.6.0", default-features = false }
 

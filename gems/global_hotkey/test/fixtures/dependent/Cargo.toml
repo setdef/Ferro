@@ -33,7 +33,7 @@ ferro_global_hotkey_dylib = { path = "ext/ferro_global_hotkey_dylib" }
 ferro_magnus_dylib = { path = "ext/ferro_magnus_dylib" }
 ferro_rb_sys_dylib = { path = "ext/ferro_rb_sys_dylib" }
 global-hotkey = "=0.11.0"
-magnus = { version = "=0.9.4", features = ["bytes", "rb-sys"] }
+magnus = { version = "=0.10.0", features = ["bytes", "rb-sys"] }
 rb-sys = "=0.9.130"
 
 [workspace]

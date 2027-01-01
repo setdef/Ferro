@@ -12,7 +12,7 @@
 //! Three rules hold for every function:
 //!
 //! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call
+//!   uncatchable `fatal` (magnus 0.10.0 `src/error.rs:259-263`). Every call
 //!   into usage runs under `catch_unwind`, and a panic raises
 //!   `Ferro::UsageLib::Error` as `usage panicked: ...`.
 //! - A call that can fail answers `[:ok, value]` or

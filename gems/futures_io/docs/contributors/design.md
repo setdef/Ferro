@@ -12,7 +12,7 @@ programs of ferro-notify_rust, ferro-tao, and, with `gtk4`, ferro-rfd use it, am
 zruntime. This document holds what spans its files: what the shared library
 is, which systems and features it is built for, how each loader finds it,
 and what another gem's build has to match to use it. Citations are to
-futures-io 0.3.34, magnus 0.9.4, rustc 1.100.1, and Cargo 1.100.1, the
+futures-io 0.3.34, magnus 0.10.0, rustc 1.100.1, and Cargo 1.100.1, the
 versions the gem builds with.
 
 ## Two crates

@@ -266,7 +266,7 @@ class PatchedCrates
     # cargo package does: with core.symlinks off, git wrote the link as a
     # file that holds the name. A gem's files can't hold a link, since
     # RubyGems warns of one and Windows checks it out as text, and magnus
-    # 0.9.4's magnus-macros/LICENSE is one.
+    # 0.10.0's magnus-macros/LICENSE is one.
     private def replace_link(staging, link)
       path = File.join(staging, link)
       target = File.expand_path(File.binread(path), File.dirname(path))

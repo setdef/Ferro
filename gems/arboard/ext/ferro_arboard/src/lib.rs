@@ -129,8 +129,8 @@ fn image_data_debug(
 ) -> Result<RString, Error> {
     let raw = bytes.as_raw();
     // SAFETY: magnus asks that Ruby neither free nor change `bytes` while
-    // the slice lives (`RString::as_slice`, magnus 0.9.4
-    // `src/r_string.rs:714-742`). While Rust formats, Ruby only appends to
+    // the slice lives (`RString::as_slice`, magnus 0.10.0
+    // `src/r_string.rs:562-590`). While Rust formats, Ruby only appends to
     // the text, which doesn't run Ruby code, and a GC an append starts neither
     // frees nor moves `bytes`, whose VALUE `raw` keeps on this frame's stack
     // until the guard below (`memory::binary_copy` cites Ruby's source).

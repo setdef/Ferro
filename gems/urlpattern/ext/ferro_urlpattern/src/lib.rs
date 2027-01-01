@@ -13,7 +13,7 @@
 //! match compiles no regular expression the crate does not compile itself.
 //!
 //! A panic never reaches magnus, which would turn it into Ruby's
-//! uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`): every call
+//! uncatchable `fatal` (magnus 0.10.0 `src/error.rs:259-263`): every call
 //! into urlpattern runs under `catch_unwind` and raises
 //! `Ferro::Urlpattern::Error` instead
 //! (`docs/contributors/design/translation.md`, the error rule).

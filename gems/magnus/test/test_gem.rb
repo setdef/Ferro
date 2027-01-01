@@ -21,7 +21,7 @@ class TestGem < Minitest::Test
   LOCKED = File.read(File.join(ROOT, "Cargo.lock"))[/^name = "magnus"\nversion = "([^"]+)"$/, 1]
 
   def test_the_metadata_names_the_locked_magnus
-    assert_equal "0.9.4", LOCKED
+    assert_equal "0.10.0", LOCKED
     assert_equal LOCKED, SPEC.metadata.fetch("magnus_version")
   end
 

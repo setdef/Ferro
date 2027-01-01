@@ -16,10 +16,10 @@ members = ["ext/ferro_magnus", "ext/ferro_magnus_dylib"]
 exclude = ["vendor", "test", "ext/ferro_rb_sys_dylib", "ext/ferro_bytes_dylib"]
 resolver = "2"
 
-# magnus 0.9.4 with Ferro's change for Ruby 4.1: it passes Ruby 4.1's
-# lengths and indices as rb_len_t, and reads a String's and an Array's
-# length from Ruby's structures (docs/contributors/design/repository.md,
-# "magnus and rb-sys on Ruby 4.1"). vendor/patched_crates.rb writes it
+# magnus 0.10.0 with Ferro's change for Ruby 4.1: it reads a String's and
+# an Array's length from Ruby's structures, where magnus would read them
+# through rb-sys as long (docs/contributors/design/repository.md, "magnus
+# and rb-sys on Ruby 4.1"). vendor/patched_crates.rb writes it
 # into vendor/magnus_magnus from the vendor/magnus submodule and
 # vendor/magnus.patch at the repository's root, and the gem ships the
 # folder, so an installed gem builds the same. Cargo.lock names it as a

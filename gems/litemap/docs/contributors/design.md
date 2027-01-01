@@ -12,7 +12,7 @@ in one sorted vector, which ICU4X's crates use
 holds what spans its files: why a crate with no machine code has a shared
 library, how the extension reaches Ruby, which systems load the library,
 and what another gem's build has to match to use it. Citations are to
-litemap 0.8.3, magnus 0.9.4, rustc 1.100.1, and Cargo 1.100.1, the
+litemap 0.8.3, magnus 0.10.0, rustc 1.100.1, and Cargo 1.100.1, the
 versions the gem builds with.
 
 ## Two crates

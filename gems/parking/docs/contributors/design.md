@@ -12,7 +12,7 @@ programs of ferro-notify_rust and ferro-tao use it, event-listener and
 futures-lite. This document holds what spans its files: what the shared
 library is, which systems it is built for, which features it has, how each
 loader finds it, and what another gem's build has to match to use it.
-Citations are to parking 2.2.1, magnus 0.9.4, rustc 1.100.1, and Cargo
+Citations are to parking 2.2.1, magnus 0.10.0, rustc 1.100.1, and Cargo
 1.100.1, the versions the gem builds with.
 
 ## Two crates

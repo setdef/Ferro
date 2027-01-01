@@ -18,7 +18,7 @@
 //! - One of notify-rust's errors raises the Ruby exception that stands for it,
 //!   with the crate's `Display` text (`error.rs`).
 //! - A panic never reaches magnus, which would turn it into Ruby's
-//!   uncatchable `fatal` (magnus 0.9.4 `src/error.rs:295-299`). Every call into
+//!   uncatchable `fatal` (magnus 0.10.0 `src/error.rs:259-263`). Every call into
 //!   notify-rust runs under `catch_unwind` and raises
 //!   `Ferro::NotifyRust::Error` instead
 //!   (`docs/contributors/design/translation.md`, "The error rule").

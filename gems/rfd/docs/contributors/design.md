@@ -573,10 +573,11 @@ system.
   ferro-raw_window_handle's core crate, for the numbers a handle holds.
 - objc2 0.6.5 and dispatch2 0.3.1, on macOS only, both rfd's already, which
   ferro-raw_window_handle's lookup uses.
-- magnus 0.9.4 with `bytes`, to take a String's bytes whatever its
+- magnus 0.10.0 with `bytes`, to take a String's bytes whatever its
   encoding, and `rb-sys`, for `protect`, which brings in no other crate.
 - rb-sys 0.9.130, for the calls magnus does not wrap, such as
-  `rb_thread_call_without_gvl` and `rb_ext_ractor_safe`.
+  `rb_ext_ractor_safe`, and for `rb_thread_call_without_gvl`, which magnus
+  wraps only under its `gvl` feature.
 - embed-resource 3.0.12, an optional build dependency only
   `common-controls-v6` turns on ("common-controls-v6").
 

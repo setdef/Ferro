@@ -23,7 +23,7 @@ crate-type = ["dylib"]
 test = false
 doctest = false
 
-# bytes with its default feature, std, which magnus 0.9.4 asks for. Cargo
+# bytes with its default feature, std, which magnus 0.10.0 asks for. Cargo
 # hashes a crate's features into the names of its symbols, so another gem
 # whose build asked bytes for another feature would import names the
 # library doesn't export (gems/bytes/docs/contributors/design.md,

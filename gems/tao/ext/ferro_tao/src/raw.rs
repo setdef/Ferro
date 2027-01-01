@@ -12,7 +12,7 @@ use ferro_tao_dylib::raw::control_flow_from;
 use magnus::{prelude::*, Error, Ruby, Value};
 
 /// `Native.f32`: `value` rounded to an `f32`, as magnus converts a Float
-/// to one (magnus 0.9.4 `src/try_convert.rs:181-186`), and widened back.
+/// to one (magnus 0.10.0 `src/try_convert.rs:181-186`), and widened back.
 const fn f32_of(value: f32) -> f32 {
     value
 }

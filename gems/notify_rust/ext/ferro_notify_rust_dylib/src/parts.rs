@@ -226,7 +226,7 @@ pub fn hint_from_ruby(ruby: &Ruby, tag: RArray) -> Result<Hint, Error> {
 pub fn hint_to_ruby(ruby: &Ruby, hint: &Hint) -> RArray {
     // The values are made before the symbol and the array, and each
     // allocation can start a collection, which scans the machine stack but
-    // not Rust's heap (magnus 0.9.4 `src/into_value.rs:154-158`), so they
+    // not Rust's heap (magnus 0.10.0 `src/into_value.rs:128-132`), so they
     // travel in arrays on the stack, never in a `Vec`. A hint has two fields at
     // most.
     let tag = |name: &str, values: &[Value]| {

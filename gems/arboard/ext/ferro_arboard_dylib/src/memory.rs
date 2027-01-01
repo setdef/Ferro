@@ -15,8 +15,8 @@
 //! the library borrows, and raises `NoMemoryError` itself
 //! (`ruby_xmalloc`, Ruby v4.0.10 `gc.c:5144-5148`).
 //!
-//! magnus 0.9.4 makes Strings and Arrays without `rb_protect`
-//! (`src/r_string.rs:62-67`, `:233-237`; `src/r_array.rs:75-77`), so
+//! magnus 0.10.0 makes Strings and Arrays without `rb_protect`
+//! (`src/r_string.rs:68-73`, `:314-319`; `src/r_array.rs:76-78`), so
 //! `NoMemoryError` would jump out of them with `longjmp`, over Rust frames
 //! that own values, which the Rust Reference makes undefined
 //! (setdef/Ferro#488). Every call here that makes a Ruby object runs inside
@@ -104,8 +104,8 @@ pub fn utf8_str(ruby: &Ruby, text: &str) -> Result<RString, Error> {
 pub fn binary_copy(ruby: &Ruby, source: RString) -> Result<RString, Error> {
     let raw = source.as_raw();
     // SAFETY: magnus asks that Ruby neither free nor change `source` while
-    // the slice lives (`RString::as_slice`, magnus 0.9.4
-    // `src/r_string.rs:714-742`). `rb_str_new` doesn't run Ruby code, so nothing
+    // the slice lives (`RString::as_slice`, magnus 0.10.0
+    // `src/r_string.rs:562-590`). `rb_str_new` doesn't run Ruby code, so nothing
     // changes it. A GC that `rb_str_new` starts for memory neither frees nor
     // moves it: `raw` is on this frame's stack until the guard below, and
     // Ruby's collector marks and pins what the stack holds (Ruby v4.0.10
@@ -183,7 +183,7 @@ pub fn owned_bytes(ruby: &Ruby, source: RString) -> Result<Vec<u8>, Error> {
 ///
 /// It refuses what magnus's conversion to
 /// `String` refuses, with magnus's message (`RString::to_string`, magnus
-/// 0.9.4 `src/r_string.rs:1197-1224`, `:1276-1285`).
+/// 0.10.0 `src/r_string.rs:1071-1099`, `:1165-1174`).
 ///
 /// # Errors
 ///
