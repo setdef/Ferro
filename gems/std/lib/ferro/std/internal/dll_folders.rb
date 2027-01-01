@@ -8,15 +8,20 @@
 module Ferro
   module Std
     class DllFolders # :nodoc:
+      LOADERS = %w[ferro_std_load_library].freeze
+
       def self.for_this_process
         new(windows: Gem.win_platform?, load_library: -> (path) { Native.load_library(path) })
       end
 
-      def self.require_load_library(folder)
+      def self.require_loaders(folder)
         return unless folder
 
-        extension = File.join(folder, "ferro_std_load_library.#{RbConfig::CONFIG['DLEXT']}")
-        require extension if File.file?(extension)
+        LOADERS.each do |name|
+          extension = File.join(folder, "#{name}.#{RbConfig::CONFIG['DLEXT']}")
+          require extension if File.file?(extension)
+        end
+        nil
       end
 
       def self.native_folder(own, name, resolved, abi: RbConfig::CONFIG["ruby_version"], dlext: RbConfig::CONFIG["DLEXT"])

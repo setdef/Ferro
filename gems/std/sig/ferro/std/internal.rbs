@@ -18,10 +18,15 @@ module Ferro
       # The one for this process.
       def self.for_this_process: () -> DllFolders
 
-      # Requires the extension that defines `Native.load_library` from
-      # `folder`, that of ferro-std's extension. A folder that lacks it, as
-      # every one does off Windows, or a `nil` one, requires nothing.
-      def self.require_load_library: (String? folder) -> void
+      # The extensions of ferro-std's that load another library before its
+      # own extension is loaded: the one that defines `Native.load_library`,
+      # on Windows.
+      LOADERS: Array[String]
+
+      # Requires each of `LOADERS` that is in `folder`, that of ferro-std's
+      # extension. A folder that has none, as on any other system, or a `nil`
+      # one, requires nothing.
+      def self.require_loaders: (String? folder) -> nil
 
       # The folder the extension named `name`, such as `ferro_std`, loads
       # from, or `nil` where none is found: in `own`, the gem's folder

@@ -91,8 +91,8 @@ class TestDllFolders < Minitest::Test
   def test_a_folder_without_the_extension_that_loads_dlls_requires_nothing
     write("ferro_std.so")
 
-    assert_nil DllFolders.require_load_library(@folder)
-    assert_nil DllFolders.require_load_library(nil)
+    assert_nil DllFolders.require_loaders(@folder)
+    assert_nil DllFolders.require_loaders(nil)
   end
 
   # File.join("", name) is a path in the root of the drive, where a file may
@@ -102,7 +102,7 @@ class TestDllFolders < Minitest::Test
     _, errors, status = in_child(<<~RUBY)
       require "ferro/std"
       def File.file?(_path) = true
-      Ferro::Std.const_get(:DllFolders).require_load_library(nil)
+      Ferro::Std.const_get(:DllFolders).require_loaders(nil)
     RUBY
 
     assert_predicate status, :success?, errors

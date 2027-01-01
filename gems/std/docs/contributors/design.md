@@ -299,7 +299,7 @@ can't define one, since it imports the DLL to load. So on Windows the build
 makes a second extension, `ferro_std_load_library.so`, from
 `ext/ferro_std/load_library.c`, which defines `Native.load_library`. `make
 install` puts it beside ferro-std's extension, so RubyGems and a precompiled
-gem carry it as they carry std's DLL, and `DllFolders.require_load_library`
+gem carry it as they carry std's DLL, and `DllFolders.require_loaders`
 requires it from there. The gems that use `DllFolders` don't carry one.
 
 It imports only Ruby's DLL, `KERNEL32.dll`, and the UCRT's API sets, and

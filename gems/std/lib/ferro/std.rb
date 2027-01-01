@@ -21,7 +21,7 @@ module Ferro
     folder = DllFolders.native_folder(
       File.join(File.dirname(File.expand_path(__FILE__)), "std"), "ferro_std", $LOAD_PATH.resolve_feature_path("ferro/std/ferro_std")
     )
-    DllFolders.require_load_library(folder)
+    DllFolders.require_loaders(folder)
     DllFolders.for_this_process.add(folder)
   end
 end
